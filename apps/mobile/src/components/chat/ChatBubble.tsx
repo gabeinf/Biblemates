@@ -129,7 +129,7 @@ export default function ChatBubble({
 
       {message.crisis && !message.streaming ? (
         <FadeIn enabled={!!message.live} delay={150} style={styles.crisis}>
-          <Text style={styles.crisisTitle}>You don't have to face this alone</Text>
+          <Text style={styles.crisisTitle}>You don&apos;t have to face this alone</Text>
           <View style={styles.crisisButtons}>
             <Pressable style={styles.crisisButton} onPress={() => Linking.openURL('tel:988')}>
               <Ionicons name="call" size={14} color={colors.surface} />

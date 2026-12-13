@@ -14,7 +14,7 @@ export default function PrayerRequest() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.content}>
-        <Muted>Share what's on your heart with {circle.name}. They'll be able to let you know they prayed.</Muted>
+        <Muted>Share what&apos;s on your heart with {circle.name}. They&apos;ll be able to let you know they prayed.</Muted>
         <TextInput
           style={styles.input}
           multiline

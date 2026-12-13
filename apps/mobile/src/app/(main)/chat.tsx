@@ -253,7 +253,7 @@ export default function Chat() {
             </Animated.View>
             <Eyebrow>Scripture for today</Eyebrow>
             <Text style={styles.hero}>How are you feeling?</Text>
-            <Muted>Tap a feeling or write what's on your heart. Every answer comes from the Bible.</Muted>
+            <Muted>Tap a feeling or write what&apos;s on your heart. Every answer comes from the Bible.</Muted>
           </View>
         ) : (
           <View style={{ flex: 1 }}>

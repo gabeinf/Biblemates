@@ -115,7 +115,7 @@ function Plans() {
         <Eyebrow>Your study</Eyebrow>
 
         <Card>
-          <Eyebrow>Your group's current study</Eyebrow>
+          <Eyebrow>Your group&apos;s current study</Eyebrow>
           <Text style={styles.hero}>{study.title}</Text>
           <Muted>{study.description}</Muted>
           <View style={styles.progressHeader}>
