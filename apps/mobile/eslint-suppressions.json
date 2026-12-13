@@ -2,24 +2,11 @@
   "src/app/(main)/(tabs)/study.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
-    },
-    "react/no-unescaped-entities": {
-      "count": 1
     }
   },
   "src/app/(main)/_layout.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
-    }
-  },
-  "src/app/(main)/chat.tsx": {
-    "react/no-unescaped-entities": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/prayer.tsx": {
-    "react/no-unescaped-entities": {
-      "count": 2
     }
   },
   "src/components/AnimatedSplash.tsx": {
@@ -51,9 +38,6 @@
   "src/components/chat/ChatBubble.tsx": {
     "react-hooks/refs": {
       "count": 12
-    },
-    "react/no-unescaped-entities": {
-      "count": 1
     }
   },
   "src/components/chat/StreamingText.tsx": {
