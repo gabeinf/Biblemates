@@ -10,3 +10,7 @@ verify_jwt = false
 
 [functions.daily-reminder]
 verify_jwt = false
+
+# RevenueCat can't send a JWT; the function checks REVENUECAT_WEBHOOK_AUTH itself.
+[functions.revenuecat]
+verify_jwt = false
