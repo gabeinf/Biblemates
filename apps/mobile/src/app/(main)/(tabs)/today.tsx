@@ -3,11 +3,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { useFocusEffect, useRouter } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedBalance } from '../../../hooks/queries'
+import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedBalance, useStreak } from '../../../hooks/queries'
 import { useAuthContext, useUserId } from '../../../hooks/use-auth-context'
 import { currentDay, currentDayNumber, isDayDone } from '../../../lib/study-day'
 import { GUIDED_STEPS, loadGuidedStep } from '../../../lib/guided-session'
-import { currentStreak } from '../../../lib/streak'
 import { weekGoal } from '../../../lib/week-goal'
 import { firstName } from '../../../lib/format'
 import { LearningPath } from '../../../components/LearningPath'
@@ -54,7 +53,7 @@ export default function Today() {
   const iAmDone = !!dayNumber && isDayDone(done, userId, dayNumber)
   // shortcut: streak and week goal count this study's completions only; a cross-study count needs its own query.
   const myCompletions = done.filter((c) => c.user_id === userId).map((c) => c.completed_at)
-  const streak = currentStreak(myCompletions)
+  const streak = useStreak(myCompletions)
   // Not before completions load: an empty list would read as a missed week.
   const goal = circle.goal_days_per_week && completions.data ? weekGoal(myCompletions, circle.goal_days_per_week) : null
   const days: DayState[] = (cs.data?.study.days ?? []).map((d) =>
