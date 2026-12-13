@@ -46,4 +46,15 @@ describe('AppTabBar', () => {
     await render(setup(1, 0.5).ui)
     expect(screen.getByTestId('today-ring').props.accessibilityValue.now).toBe(2)
   })
+
+  it('every tab is a labelled tab, and Today speaks its progress', async () => {
+    await render(setup(0, 0.5).ui)
+    for (const name of ['Pasture', 'Today', 'Study']) expect(screen.getByRole('tab', { name })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Today' }).props.accessibilityValue).toEqual({ text: '2 of 4 tasks done' })
+  })
+
+  it('Today says all tasks done at full progress', async () => {
+    await render(setup(1, 1).ui)
+    expect(screen.getByRole('tab', { name: 'Today' }).props.accessibilityValue).toEqual({ text: 'All tasks done' })
+  })
 })

@@ -23,6 +23,8 @@ export type TypeVariant = keyof typeof type
 export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 24, xl: 32, xxl: 48 } as const
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20, sheet: 28, pill: 999 } as const
 export const control = { height: 56, lip: 4, radius: radius.lg, hitSlop: 8, minTouch: 44, pill: 38 } as const
+export const icon = { md: 24, lg: 26 } as const
+export const border = { thin: 2, thick: 4 } as const
 
 /** Geometry only: the color comes from `theme.outline` so shadows follow the palette. */
 export const shadow = {

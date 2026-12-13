@@ -13,7 +13,7 @@ import { LearningPath } from '../../../components/LearningPath'
 import { HomeSkeleton } from '../../../components/Skeleton'
 import { AppText, Avatar, EmptyState, Pill, type DayState } from '../../../components/ui'
 import { colors, spacing } from '../../../theme/tokens'
-import { useTheme } from '../../../theme'
+import { control, icon, useTheme } from '../../../theme'
 
 // EmptyState falls back to a lamb when none is passed; Today shows no lamb anywhere.
 const noLamb = <View />
@@ -97,14 +97,14 @@ export default function Today() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.Gold} />}
       >
         <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
-          <Pressable hitSlop={8} onPress={() => router.push('/profile')} accessibilityLabel="Profile">
-            <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={40} />
+          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="Profile">
+            <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={control.minTouch} />
           </Pressable>
           <View style={{ flex: 1 }} />
           {seeds.data !== undefined && <Pill kind="seed" value={seeds.data} />}
           {streak > 0 && <Pill kind="streak" value={streak} />}
-          <Pressable hitSlop={8} onPress={() => router.push('/chat')} accessibilityLabel="Scripture chat" style={styles.chat}>
-            <Ionicons name="chatbubbles-outline" size={26} color={colors.Ink} />
+          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Scripture chat" style={styles.chat}>
+            <Ionicons name="chatbubbles-outline" size={icon.lg} color={colors.Ink} />
           </Pressable>
         </View>
 
@@ -131,7 +131,7 @@ export default function Today() {
                 onTodayLayout={setTodayY}
               />
             </View>
-            <Pressable hitSlop={8} onPress={openReading} accessibilityRole="link" accessibilityLabel="Open in Bible" style={styles.link}>
+            <Pressable hitSlop={control.hitSlop} onPress={openReading} accessibilityRole="link" accessibilityLabel="Open in Bible" style={styles.link}>
               <AppText variant="callout" color="textSecondary">
                 Open in Bible
               </AppText>
@@ -155,7 +155,7 @@ export default function Today() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { paddingBottom: spacing.xxl },
-  chat: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  chat: { width: control.minTouch, height: control.minTouch, alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
   heading: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xs },
   center: { textAlign: 'center' },

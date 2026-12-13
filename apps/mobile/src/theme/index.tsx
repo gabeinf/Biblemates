@@ -7,7 +7,7 @@ export { ACTIVE_PALETTE, PALETTE_BY_TIME, palettes }
 export type { Theme, TimeOfDay, PaletteName }
 export { alpha } from './color'
 export { makeTheme } from './semantic'
-export { type, space, radius, control, shadow, motion, pasture, font, type TypeVariant } from './system'
+export { type, space, radius, control, icon, border, shadow, motion, pasture, font, type TypeVariant } from './system'
 
 const Ctx = createContext<Theme>(makeTheme(ACTIVE_PALETTE))
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
-import { motion, radius, space, useTheme } from '../../theme'
+import { border, motion, radius, space, useTheme } from '../../theme'
 import { AppText } from './AppText'
 import { Reveal } from './Reveal'
 import type { PillKind } from './Pill'
@@ -59,7 +59,7 @@ export function StatTile({
   const valueInk = { seed: 'rewardInk', streak: 'streakInk', friends: 'primary' }[kind] as 'rewardInk' | 'streakInk' | 'primary'
   return (
     <Reveal delay={delay} scaleFrom={0.95} style={styles.flex}>
-      <View accessible accessibilityLabel={`${label} ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
+      <View accessible accessibilityRole="text" accessibilityLabel={`${label} ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
         <View style={[styles.strip, { backgroundColor: strip }]}>
           <AppText variant="label" color={stripInk}>
             {label}
@@ -78,7 +78,7 @@ export function StatTile({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  tile: { borderRadius: radius.lg, borderWidth: 2, overflow: 'hidden' },
+  tile: { borderRadius: radius.lg, borderWidth: border.thin, overflow: 'hidden' },
   strip: { paddingVertical: space.xxs, alignItems: 'center' },
   body: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xxs, paddingVertical: space.sm },
 })
