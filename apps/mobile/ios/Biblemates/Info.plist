@@ -48,7 +48,7 @@
 		<true/>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Allow $(PRODUCT_NAME) to access your Face ID biometric data.</string>
+	<string>Biblemates uses Face ID to keep your account secure.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Biblemates uses your photos so you can add a profile picture for your circle.</string>
 	<key>NSUserActivityTypes</key>
