@@ -31,6 +31,7 @@ let mockSeeds: number | undefined
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC123', ...mockCircle }),
   useSeedBalance: () => mockQuery(mockSeeds),
+  useStreak: (c: string[]) => require('../lib/streak').currentStreak(c),
   useMembers: () =>
     mockQuery([
       { user_id: 'u1', profile: { display_name: 'Me Self' } },

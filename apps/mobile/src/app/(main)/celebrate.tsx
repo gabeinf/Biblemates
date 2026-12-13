@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { CelebrationScaffold, Chibi, haptic, LambView, SeedIcon, type Tile } from '../../components/ui'
-import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedsEarnedToday } from '../../hooks/queries'
+import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedsEarnedToday, useStreak } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
-import { currentStreak } from '../../lib/streak'
 import { celebrationClosed } from '../../lib/celebrations'
 
 const COUNT_MS = 700
@@ -69,7 +68,7 @@ export default function Celebrate() {
   const day = cs.data ? currentDay(cs.data) : undefined
   const dayNumber = cs.data ? currentDayNumber(cs.data) : undefined
   const readToday = memberList.filter((m) => !!dayNumber && isDayDone(done, m.user_id, dayNumber)).length
-  const streak = currentStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at))
+  const streak = useStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at))
   const shown = kind === 'study' ? 'study' : 'checkin'
   useEffect(() => () => celebrationClosed(shown), [shown])
   const [phase, setPhase] = useState<'congrats' | 'seeds'>('congrats')
