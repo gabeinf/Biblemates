@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { control, radius, space, useTheme } from '../../theme'
+import { border, control, icon as iconSize, radius, space, useTheme } from '../../theme'
 import { useTabBarHidden } from '../../lib/tab-bar'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
@@ -13,7 +13,7 @@ const ITEMS: { name: string; label: string; icon: Icon; active: Icon }[] = [
   { name: 'study', label: 'Study', icon: 'library-outline', active: 'library' },
 ]
 const DT_CAP = 1.2
-const RING = 52
+const RING = control.minTouch + space.xs
 
 /**
  * Opaque 3-tab bar. Today (center) is raised and wears a progress ring.
@@ -45,7 +45,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
             navigateToTab(route.key)
           }
         }
-        const glyph = <Ionicons name={selected ? active : icon} size={raised ? 26 : 24} color={tint} />
+        const glyph = <Ionicons name={selected ? active : icon} size={raised ? iconSize.lg : iconSize.md} color={tint} />
         return (
           <Pressable
             key={name}
@@ -53,6 +53,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
+            accessibilityValue={raised ? { text: done ? 'All tasks done' : `${quarters} of 4 tasks done` } : undefined}
             style={styles.item}
           >
             {raised ? (
@@ -74,7 +75,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
                   },
                 ]}
               >
-                <View style={styles.center}>{done ? <Ionicons name="checkmark" size={26} color={theme.success} /> : glyph}</View>
+                <View style={styles.center}>{done ? <Ionicons name="checkmark" size={iconSize.lg} color={theme.success} /> : glyph}</View>
               </View>
             ) : (
               <View style={[styles.pill, selected && { backgroundColor: theme.primaryTint }]}>{glyph}</View>
@@ -92,13 +93,13 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-end', borderTopWidth: 1, paddingTop: space.xs },
   item: { flex: 1, alignItems: 'center', gap: space.xxs, minHeight: control.minTouch },
-  pill: { width: 56, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: control.minTouch + space.sm, height: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   // -space.md lifts the center item above the bar's top edge.
   ring: {
     width: RING,
     height: RING,
     borderRadius: RING / 2,
-    borderWidth: 4,
+    borderWidth: border.thick,
     marginTop: -space.md,
     alignItems: 'center',
     justifyContent: 'center',

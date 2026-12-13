@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { control, radius, space, useTheme } from '../../theme'
+import { border, control, radius, space, useTheme } from '../../theme'
 import { AppText } from './AppText'
 import { SeedIcon } from './SeedIcon'
 
@@ -24,6 +24,7 @@ export function Pill({ kind, value, icon }: { kind: PillKind; value: number | st
   return (
     <View
       accessible
+      accessibilityRole="text"
       accessibilityLabel={`${value} ${LABEL[kind]}`}
       style={[styles.pill, { backgroundColor: theme.surface, borderColor: tone.border }]}
     >
@@ -40,7 +41,7 @@ const styles = StyleSheet.create({
     height: control.pill,
     minWidth: control.minTouch + space.md,
     borderRadius: radius.pill,
-    borderWidth: 2,
+    borderWidth: border.thin,
     paddingHorizontal: space.sm,
     flexDirection: 'row',
     alignItems: 'center',

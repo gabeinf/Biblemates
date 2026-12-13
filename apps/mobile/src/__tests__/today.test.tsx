@@ -93,6 +93,20 @@ describe('Today', () => {
     expect(screen.queryByLabelText(/Your flock/)).toBeNull()
   })
 
+  it('exposes the top bar controls as buttons and the stats as text', async () => {
+    mockSeeds = 25
+    mockCompleted = ['u1']
+    await render(<Today />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }))
+    expect(mockPush).toHaveBeenCalledWith('/profile')
+    await fireEvent.press(screen.getByRole('button', { name: 'Scripture chat' }))
+    expect(mockPush).toHaveBeenCalledWith('/chat')
+    expect(screen.getByRole('text', { name: '25 seeds' })).toBeTruthy()
+    expect(screen.getByRole('text', { name: '1 day streak' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open in Bible' })).toBeTruthy()
+    expect(screen.getByRole('header')).toHaveTextContent('Journey, Day 1 of 7')
+  })
+
   it('draws one node per day and starts the guided session from today’s node', async () => {
     await render(<Today />)
     expect(screen.getByLabelText('Day 1, today')).toBeTruthy()
