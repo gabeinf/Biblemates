@@ -3,7 +3,8 @@
 
 insert into public.studies (slug, title, description, total_days) values
   ('faith-over-fear', 'Faith Over Fear', 'A 7-day journey through trusting God in uncertain seasons.', 7),
-  ('abide', 'Abide', 'Seven days in John 15 and what it means to remain in Christ.', 7)
+  ('abide', 'Abide', 'Seven days in John 15 and what it means to remain in Christ.', 7),
+  ('rest', 'Rest', 'Seven days learning to stop, breathe and receive God''s rest.', 7)
 on conflict (slug) do update set title = excluded.title, description = excluded.description, total_days = excluded.total_days;
 
 with s as (select id from public.studies where slug = 'faith-over-fear')
@@ -34,6 +35,23 @@ from s, (values
   (5, 'Chosen',                 'JHN', 15, 16, 17, 2, 'How does being chosen by Jesus shape how you see yourself?'),
   (6, 'When the World Pushes Back', 'JHN', 15, 18, 27, 3, 'Where have you felt resistance for following Jesus?'),
   (7, 'The Helper',             'JHN', 16, 7,  15, 3, 'Where do you need the Spirit''s guidance most this week?')
+) as d(day_number, title, book_id, chapter, verse_start, verse_end, read_minutes, question)
+on conflict (study_id, day_number) do update set
+  title = excluded.title, book_id = excluded.book_id, chapter = excluded.chapter,
+  verse_start = excluded.verse_start, verse_end = excluded.verse_end,
+  read_minutes = excluded.read_minutes, question = excluded.question;
+
+with s as (select id from public.studies where slug = 'rest')
+insert into public.study_days (study_id, day_number, title, book_id, chapter, verse_start, verse_end, read_minutes, question)
+select s.id, d.day_number, d.title, d.book_id, d.chapter, d.verse_start, d.verse_end, d.read_minutes, d.question
+from s, (values
+  (1, 'Come to Me',             'MAT', 11, 28, 30, 2, 'What are you carrying today that you could set down in front of Jesus?'),
+  (2, 'Be Still',               'PSA', 46, 10, 11, 2, 'When did you last sit in silence with God, and what got in the way?'),
+  (3, 'Quiet Waters',           'PSA', 23, 1,  3,  2, 'What restores your soul, and how can you make room for it this week?'),
+  (4, 'A Day to Stop',          'EXO', 20, 8,  11, 3, 'What would resting one full day from striving look like for you?'),
+  (5, 'Rest in Returning',      'ISA', 30, 15, 18, 3, 'Where are you leaning on your own effort instead of quiet trust?'),
+  (6, 'Casting Your Cares',     '1PE', 5,  6,  11, 3, 'Which anxiety could you name out loud to God today?'),
+  (7, 'Entering His Rest',      'HEB', 4,  9,  11, 3, 'How will you protect one habit of rest after this week ends?')
 ) as d(day_number, title, book_id, chapter, verse_start, verse_end, read_minutes, question)
 on conflict (study_id, day_number) do update set
   title = excluded.title, book_id = excluded.book_id, chapter = excluded.chapter,
