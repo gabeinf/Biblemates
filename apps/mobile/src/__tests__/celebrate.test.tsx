@@ -55,6 +55,7 @@ jest.mock('../hooks/queries', () => ({
       },
     }),
   useSeedsEarnedToday: () => mockQuery(mockSeeds),
+  useStreak: (c: string[]) => require('../lib/streak').currentStreak(c),
   useCompletions: () =>
     mockQuery([{ user_id: 'u1', day_number: 1, completed_at: new Date().toISOString() }]),
 }))

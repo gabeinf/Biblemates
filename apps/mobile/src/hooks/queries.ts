@@ -18,6 +18,8 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
+import { getStreak } from '../services/streak'
+import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
 import type { NotificationPrefs } from '../types/db'
@@ -42,6 +44,7 @@ export const qk = {
   conversations: ['conversations'] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
   seeds: ['seeds'] as const,
+  streak: (userId: string) => ['streak', userId] as const,
 }
 
 // ---------------------------------------------------------------- circle
@@ -190,6 +193,7 @@ export function useMarkDayComplete(csId: string) {
       Promise.all([
         qc.invalidateQueries({ queryKey: qk.completions(csId) }),
         qc.invalidateQueries({ queryKey: qk.seeds }),
+        qc.invalidateQueries({ queryKey: ['streak'] }),
       ]),
   })
 }
@@ -203,6 +207,12 @@ export function useSeedBalance() {
     queryFn: seeds.getSeedBalance,
     enabled: !!userId,
   })
+}
+
+/** Server streak; until it loads (or offline) falls back to the device calculation over `completedAt`. */
+export function useStreak(completedAt: readonly string[]) {
+  const q = useQuery({ queryKey: qk.streak(useUserId()), queryFn: getStreak })
+  return q.isError ? currentStreak(completedAt) : (q.data ?? currentStreak(completedAt))
 }
 
 export function useSeedsEarnedToday() {
