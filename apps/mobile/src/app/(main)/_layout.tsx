@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
 import { showCelebration } from '../../lib/celebrations'
 import { useCallback, useEffect, useState } from 'react'
+import { Platform } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import * as Notifications from 'expo-notifications'
 import { useAuthContext } from '../../hooks/use-auth-context'
@@ -18,7 +19,8 @@ function useNotificationRouting() {
       const url = n.request.content.data?.url
       if (typeof url === 'string') router.push(url as any)
     }
-    const last = Notifications.getLastNotificationResponse()
+    // Not implemented in expo-notifications' web module: it throws and blanks the whole signed-in app.
+    const last = Platform.OS === 'web' ? null : Notifications.getLastNotificationResponse()
     if (last) open(last.notification)
     const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification))
     return () => sub.remove()
