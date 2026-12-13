@@ -1,6 +1,6 @@
 // Screenshots every /onboarding/<n> route (found on disk) plus a "/" smoke route.
 // Fails if a page throws, logs a console error, hits the not-found screen, or renders blank.
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
@@ -58,10 +58,15 @@ for (const route of routes) {
 
     if (route.path === '/') {
       // A cold launch shows the intro first; Continue sends a new user to the hook (02).
-      await expect.poll(() => visited, { message: 'launch never showed the intro' }).toContain('/onboarding/1')
+      await expect
+        .poll(() => visited, { message: 'launch never showed the intro' })
+        .toContain('/onboarding/1')
       await page.getByRole('button', { name: 'Continue' }).click()
       await expect
-        .poll(() => new URL(page.url()).pathname, { message: 'Continue never moved on', timeout: 10_000 })
+        .poll(() => new URL(page.url()).pathname, {
+          message: 'Continue never moved on',
+          timeout: 10_000,
+        })
         .toBe('/onboarding/2')
     }
 
@@ -70,7 +75,9 @@ for (const route of routes) {
       // pauseAt can't go backwards, so aim just past "now" (time still runs until it lands).
       await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50))
       await page.clock.runFor(AUTO_ADVANCE_SETTLE_MS)
-      expect(new URL(page.url()).pathname, `${route.path} advanced before the screenshot`).toBe(route.path)
+      expect(new URL(page.url()).pathname, `${route.path} advanced before the screenshot`).toBe(
+        route.path,
+      )
     }
 
     // Wait for real content (fonts + auth gate resolve first), or bail early on an error.
@@ -148,4 +155,230 @@ test('/onboarding/14 unlocks on a drawn stroke and Clear resets it', async ({ pa
 
   await page.getByRole('button', { name: 'Clear signature' }).click()
   await expect(button).toHaveAttribute('aria-disabled', 'true')
+})
+
+// ---------------------------------------------------------------------------------------------
+// Signed-in screens: the guided Today session, the Today hero card and the seeds celebration.
+// The export runs against a placeholder Supabase, so the session, REST rows and passage text
+// are all faked at the network layer. Nothing here talks to a real backend.
+// ---------------------------------------------------------------------------------------------
+const SUPABASE = 'http://127.0.0.1:54321'
+const USER = '00000000-0000-4000-8000-000000000001'
+const PARTNER = '00000000-0000-4000-8000-000000000002'
+const CIRCLE = '00000000-0000-4000-8000-0000000000c1'
+const CIRCLE_STUDY = '00000000-0000-4000-8000-0000000000c5'
+const STUDY = '00000000-0000-4000-8000-0000000000a1'
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+// HS256 header → supabase-js verifies via GET /auth/v1/user (mocked below), not a JWKS.
+const exp = Math.floor(Date.now() / 1000) + 3600 * 24
+const ACCESS_TOKEN = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER, aud: 'authenticated', role: 'authenticated', exp })}.sig`
+const SESSION = {
+  access_token: ACCESS_TOKEN,
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 3600 * 24,
+  expires_at: exp,
+  user: { id: USER, aud: 'authenticated', role: 'authenticated', email: 'ruth@example.com' },
+}
+
+const localIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const STARTED_ON = localIso(new Date(Date.now() - 2 * 86_400_000)) // today is day 3
+const TOTAL_DAYS = 7
+const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => ({
+  id: `day-${i + 1}`,
+  study_id: STUDY,
+  day_number: i + 1,
+  title: `Day ${i + 1}`,
+  book_id: 'JHN',
+  chapter: i + 1,
+  verse_start: 1,
+  verse_end: 5,
+  read_minutes: 3,
+  question: 'What stands out to you in this passage?',
+}))
+const PROFILES = [
+  { id: USER, display_name: 'Ruth Miller', avatar_url: null },
+  { id: PARTNER, display_name: 'Caleb Stone', avatar_url: null },
+]
+const CIRCLE_ROW = {
+  id: CIRCLE,
+  name: 'Sunday Flock',
+  invite_code: 'F3A9C1',
+  created_by: USER,
+  created_at: '2026-01-01T00:00:00Z',
+  goal_days_per_week: 5,
+  stakes_label: null,
+}
+const verseText = (n: number) =>
+  `Verse ${n}: In the beginning was the Word, and the Word was with God.`
+
+const pageErrors = new WeakMap<Page, string[]>()
+
+/** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
+async function signIn(
+  page: Page,
+  { done = false, step = 0 }: { done?: boolean; step?: number } = {},
+) {
+  const today = DAYS[2]
+  const errors: string[] = []
+  pageErrors.set(page, errors)
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(
+    ([session, stepKey, stepValue]) => {
+      localStorage.setItem('sb-127-auth-token', JSON.stringify(session))
+      localStorage.setItem(stepKey, stepValue)
+    },
+    [SESSION, `guided:${CIRCLE_STUDY}:${today.day_number}`, String(step)] as const,
+  )
+
+  const completion = (user: string) => ({
+    user_id: user,
+    circle_study_id: CIRCLE_STUDY,
+    day_number: today.day_number,
+    completed_at: new Date().toISOString(),
+  })
+  const tables: Record<string, (select: string) => unknown> = {
+    circle_members: (select) =>
+      select.startsWith('circle:')
+        ? [{ circle: CIRCLE_ROW }]
+        : [USER, PARTNER].map((u) => ({
+            circle_id: CIRCLE,
+            user_id: u,
+            role: u === USER ? 'owner' : 'member',
+            joined_at: '2026-01-01T00:00:00Z',
+          })),
+    profiles: () => PROFILES,
+    circle_studies: () => [
+      {
+        id: CIRCLE_STUDY,
+        circle_id: CIRCLE,
+        study_id: STUDY,
+        started_on: STARTED_ON,
+        status: 'active',
+        study: {
+          id: STUDY,
+          slug: 'john',
+          title: 'Gospel of John',
+          description: '',
+          total_days: TOTAL_DAYS,
+          days: DAYS,
+        },
+      },
+    ],
+    day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
+    seed_ledger: () => [{ amount: 10 }],
+    reflections: () => [
+      {
+        id: 'r1',
+        user_id: PARTNER,
+        circle_id: CIRCLE,
+        circle_study_id: CIRCLE_STUDY,
+        day_number: today.day_number,
+        book_id: 'JHN',
+        chapter: today.chapter,
+        verse: 1,
+        body: 'The Word being with God from the start makes me trust him more.',
+        visibility: 'circle',
+        created_at: new Date().toISOString(),
+        encouragements: [],
+      },
+    ],
+  }
+
+  await page.route(`${SUPABASE}/**`, (route) => {
+    const url = new URL(route.request().url())
+    const json = (body: unknown) =>
+      route.fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      })
+    if (url.pathname === '/auth/v1/user') return json(SESSION.user)
+    const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
+    if (!table || route.request().method() !== 'GET') return json([])
+    const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
+    // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
+    const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
+    return json(wantsObject ? rows[0] : rows)
+  })
+  await page.route('https://bible-api.com/**', (route) =>
+    route.fulfill({
+      json: {
+        verses: Array.from({ length: 12 }, (_, i) => ({
+          chapter: Number(route.request().url().split('/').pop()),
+          verse: i + 1,
+          text: verseText(i + 1),
+        })),
+      },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+}
+
+/** Waits for the page to stop animating, then saves artifacts/screenshots/<name>.png. */
+async function shoot(page: Page, name: string, ready: () => Promise<unknown>) {
+  await ready()
+  let previous = Buffer.alloc(0)
+  await expect
+    .poll(
+      async () => {
+        await page.waitForTimeout(250)
+        const frame = await page.screenshot({ animations: 'disabled' })
+        const stable = frame.equals(previous)
+        previous = frame
+        return stable
+      },
+      { message: `${name} never stopped animating`, timeout: 10_000 },
+    )
+    .toBe(true)
+  await page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
+  expect(pageErrors.get(page), `page errors on ${name}`).toEqual([])
+}
+
+const GUIDED = [
+  { name: 'guided-intro', text: /Day 3/ },
+  { name: 'guided-read', text: /Verse 1:/ },
+  { name: 'guided-reflect', text: /What stands out/ },
+  { name: 'guided-together', text: /Caleb/ },
+]
+GUIDED.forEach(({ name, text }, step) => {
+  test(`/guided ${name} renders`, async ({ page }) => {
+    await signIn(page, { step })
+    await page.goto('/guided', { waitUntil: 'networkidle' })
+    await shoot(page, name, () =>
+      expect(page.getByRole('button', { name: /Continue|Finish/ }))
+        .toBeVisible({ timeout: 15_000 })
+        .then(() => expect(page.getByText(text).first()).toBeVisible()),
+    )
+  })
+})
+
+for (const [name, done, label] of [
+  ['today-hero-not-started', false, 'Start'],
+  ['today-hero-done', true, /waiting on|Whole flock/],
+] as const) {
+  test(`/today ${name} renders`, async ({ page }) => {
+    await signIn(page, { done })
+    await page.goto('/today', { waitUntil: 'networkidle' })
+    await shoot(page, name, () =>
+      expect(page.getByText(label, { exact: typeof label === 'string' }).first()).toBeVisible({ timeout: 15_000 }),
+    )
+  })
+}
+
+test('/celebrate shows the seeds earned after the congrats', async ({ page }) => {
+  await signIn(page, { done: true })
+  await page.goto('/celebrate?kind=checkin', { waitUntil: 'networkidle' })
+  await shoot(page, 'celebrate-congrats', () =>
+    expect(page.getByText('Faithful today!')).toBeVisible({ timeout: 15_000 }),
+  )
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await shoot(page, 'celebrate-seeds', () => expect(page.getByText('+10')).toBeVisible())
 })
