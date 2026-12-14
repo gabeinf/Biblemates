@@ -115,6 +115,30 @@ describe('purchase', () => {
   })
 })
 
+describe('restore', () => {
+  it('is false and never touches the SDK without an API key', async () => {
+    delete process.env.EXPO_PUBLIC_REVENUECAT_API_KEY
+    expect(await load().restore()).toBe(false)
+    expect(mockSdk.configure).not.toHaveBeenCalled()
+    expect(mockSdk.restorePurchases).not.toHaveBeenCalled()
+  })
+
+  it('is true only when the restore finds an active entitlement', async () => {
+    configure()
+    const { restore } = load()
+    mockSdk.restorePurchases.mockResolvedValueOnce({ entitlements: { active: { pro: {} } } })
+    expect(await restore()).toBe(true)
+    mockSdk.restorePurchases.mockResolvedValueOnce({ entitlements: { active: {} } })
+    expect(await restore()).toBe(false)
+  })
+
+  it('rethrows SDK failures so the caller can show them', async () => {
+    configure()
+    mockSdk.restorePurchases.mockRejectedValueOnce(new Error('offline'))
+    await expect(load().restore()).rejects.toThrow('offline')
+  })
+})
+
 describe('superwallStatus', () => {
   const info = (ids: string[]) =>
     ({ entitlements: { active: Object.fromEntries(ids.map((k) => [k, {}])) } }) as never
@@ -137,7 +161,10 @@ describe('superwallPurchaseController', () => {
   it('fails without touching the SDK when there is no API key', async () => {
     delete process.env.EXPO_PUBLIC_REVENUECAT_API_KEY
     const c = load().superwallPurchaseController
-    expect(await c.onPurchase(ios)).toEqual({ type: 'failed', error: 'Purchases are not configured' })
+    expect(await c.onPurchase(ios)).toEqual({
+      type: 'failed',
+      error: 'Purchases are not configured',
+    })
     expect(await c.onPurchaseRestore()).toEqual({
       type: 'failed',
       error: 'Purchases are not configured',

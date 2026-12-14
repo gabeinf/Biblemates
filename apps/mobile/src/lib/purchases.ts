@@ -77,8 +77,9 @@ export async function purchase(pkg: PurchasesPackage): Promise<boolean> {
   }
 }
 
-/** True when the restore found an active subscription. */
+/** True when the restore found an active subscription; false (without touching the SDK) when unconfigured. */
 export async function restore(): Promise<boolean> {
+  if (!apiKey()) return false
   const info = await sdk().restorePurchases()
   return Object.keys(info.entitlements.active).length > 0
 }
@@ -109,13 +110,12 @@ export const superwallPurchaseController: CustomPurchaseControllerContext = {
         [params.productId],
         Purchases.PRODUCT_CATEGORY.SUBSCRIPTION,
       )
-      const product =
-        products.find(
-          (p) =>
-            p.identifier === params.productId ||
-            (params.platform === 'android' &&
-              p.identifier === `${params.productId}:${params.basePlanId}`),
-        )
+      const product = products.find(
+        (p) =>
+          p.identifier === params.productId ||
+          (params.platform === 'android' &&
+            p.identifier === `${params.productId}:${params.basePlanId}`),
+      )
       if (!product) return { type: 'failed', error: 'Product not found' }
 
       if (params.platform === 'android') {
