@@ -10,10 +10,13 @@ import { GUIDED_STEPS, loadGuidedStep } from '../../../lib/guided-session'
 import { weekGoal } from '../../../lib/week-goal'
 import { firstName } from '../../../lib/format'
 import { LearningPath } from '../../../components/LearningPath'
+import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { HomeSkeleton } from '../../../components/Skeleton'
 import { AppText, Avatar, EmptyState, Pill, type DayState } from '../../../components/ui'
 import { colors, spacing } from '../../../theme/tokens'
 import { control, icon, useTheme } from '../../../theme'
+
+export { TabErrorBoundary as ErrorBoundary }
 
 // EmptyState falls back to a lamb when none is passed; Today shows no lamb anywhere.
 const noLamb = <View />
@@ -76,6 +79,7 @@ export default function Today() {
     members.refetch(); cs.refetch(); completions.refetch()
   }
 
+  if ((members.isError && !members.data) || (cs.isError && cs.data === undefined)) return <TabError onRetry={onRefresh} />
   if (members.isPending || cs.isPending) return <HomeSkeleton />
 
   const openReading = () => {

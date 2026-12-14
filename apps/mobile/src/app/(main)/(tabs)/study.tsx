@@ -17,8 +17,9 @@ import { useUserId } from '../../../hooks/use-auth-context'
 import { currentDayNumber, isDayDone, percentComplete } from '../../../lib/study-day'
 import { formatRef, getBook, TRANSLATIONS } from '../../../constants/books'
 import { getLastTranslation } from '../../../lib/reader-prefs'
+import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import ReflectionCard from '../../../components/ReflectionCard'
-import { Button, Card, ErrorState, Eyebrow, LambView, Muted, ProgressTrack, SectionTitle } from '../../../components/ui'
+import { Button, Card, Eyebrow, LambView, Muted, ProgressTrack, SectionTitle } from '../../../components/ui'
 import { RowSkeleton, StudySkeleton } from '../../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../../theme/tokens'
 
@@ -54,7 +55,7 @@ function Plans() {
   const reflections = useDayReflections(cs.data?.id, viewDay)
 
   if (cs.isPending) return <StudySkeleton />
-  if (cs.isError) return <ErrorState message={cs.error.message} onRetry={() => cs.refetch()} />
+  if (cs.isError) return <TabError onRetry={() => cs.refetch()} />
 
   const isOwner = members.data?.some((m) => m.user_id === userId && m.role === 'owner')
 
@@ -241,6 +242,8 @@ function BiblePanel() {
     </ScrollView>
   )
 }
+
+export { TabErrorBoundary as ErrorBoundary }
 
 export default function Study() {
   const [tab, setTab] = useState<'plans' | 'bible'>('plans')
