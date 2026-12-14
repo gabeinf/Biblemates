@@ -116,6 +116,8 @@ describe('Today', () => {
     expect(mockPush).toHaveBeenCalledWith('/chat')
     expect(screen.getByRole('text', { name: '25 seeds' })).toBeTruthy()
     expect(screen.getByRole('text', { name: '1 day streak' })).toBeTruthy()
+    await fireEvent.press(screen.getByRole('link', { name: 'View seed history' }))
+    expect(mockPush).toHaveBeenCalledWith('/seeds')
     await fireEvent.press(screen.getByRole('link', { name: 'View streak calendar' }))
     expect(mockPush).toHaveBeenCalledWith('/streak')
     expect(screen.getByRole('link', { name: 'Open in Bible' })).toBeTruthy()

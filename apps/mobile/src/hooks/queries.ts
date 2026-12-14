@@ -221,6 +221,15 @@ export function useStreakHistory() {
   return useQuery({ queryKey: [...qk.streak(userId), 'history'], queryFn: () => getStreakHistory(userId) })
 }
 
+export function useSeedHistory() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: [...qk.seeds, 'history', userId],
+    queryFn: seeds.getSeedHistory,
+    enabled: !!userId,
+  })
+}
+
 export function useSeedsEarnedToday() {
   const userId = useUserId()
   return useQuery({

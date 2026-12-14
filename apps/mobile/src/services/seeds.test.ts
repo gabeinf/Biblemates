@@ -2,15 +2,16 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 type Res = { data: unknown; error: { message: string } | null }
 const mockRpc = jest.fn<(fn: string, args: unknown) => Promise<Res>>()
+const mockLimit = jest.fn<() => Promise<Res>>()
 const mockMaybeSingle = jest.fn<() => Promise<Res>>()
 jest.mock('../lib/supabase', () => ({
   supabase: {
     rpc: (fn: string, args: unknown) => mockRpc(fn, args),
-    from: () => ({ select: () => ({ maybeSingle: () => mockMaybeSingle() }) }),
+    from: () => ({ select: () => ({ maybeSingle: () => mockMaybeSingle(), order: () => ({ limit: () => mockLimit() }) }) }),
   },
 }))
 
-import { buyStreakFreeze, getBankedFreezes } from './seeds'
+import { buyStreakFreeze, getBankedFreezes, getSeedHistory } from './seeds'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -33,5 +34,15 @@ describe('seeds service', () => {
     await expect(getBankedFreezes()).resolves.toBe(2)
     mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null })
     await expect(getBankedFreezes()).resolves.toBe(0)
+  })
+
+  it('reads the ledger history, empty when there are no rows, and surfaces errors', async () => {
+    const row = { amount: 10, reason: 'day', ref: 'r', created_at: '2026-12-10T09:00:00Z' }
+    mockLimit.mockResolvedValueOnce({ data: [row], error: null })
+    await expect(getSeedHistory()).resolves.toEqual([row])
+    mockLimit.mockResolvedValueOnce({ data: null, error: null })
+    await expect(getSeedHistory()).resolves.toEqual([])
+    mockLimit.mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
+    await expect(getSeedHistory()).rejects.toThrow('boom')
   })
 })
