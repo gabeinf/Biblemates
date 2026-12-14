@@ -5,6 +5,19 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import Chat from '../app/(main)/chat'
 import ChatHistory from '../app/(main)/chat-history'
 
+let mockMood: string | undefined
+jest.mock('../components/ui/LambView', () => {
+  const { LambStatic } = jest.requireActual(
+    '../components/ui/LambStatic',
+  ) as typeof import('../components/ui/LambStatic')
+  return {
+    LambView: (p: object & { mood?: string }) => {
+      mockMood = p.mood
+      return <LambStatic {...(p as object as React.ComponentProps<typeof LambStatic>)} />
+    },
+  }
+})
+
 let mockParams: { id?: string } = {}
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -46,6 +59,7 @@ describe('Chat empty state', () => {
     expect(screen.getAllByLabelText('A lamb')).toHaveLength(1)
     expect(screen.getByText('How are you feeling?')).toBeTruthy()
     expect(useReanimatedKeyboardAnimation).toHaveBeenCalled()
+    expect(mockMood).toBe('curious')
   })
 
   it('has no lamb once a conversation is open', async () => {
@@ -62,6 +76,7 @@ describe('Chat history empty state', () => {
     await render(<ChatHistory />)
     expect(screen.getAllByLabelText('A lamb')).toHaveLength(1)
     expect(screen.getByText('No chats yet')).toBeTruthy()
+    expect(mockMood).toBe('sleepy')
   })
 
   it('has no lamb when chats exist', async () => {
