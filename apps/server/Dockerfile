@@ -6,7 +6,7 @@ ENV NODE_ENV=production
 RUN npm install -g pnpm@12.6.0
 WORKDIR /app
 
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY .npmrc pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
 # tsx is a devDependency but runs the server (`pnpm start`), so install everything for these two packages.

@@ -90,8 +90,8 @@ curl localhost:3000/health   # → {"ok":true,"translation":"asv"}
 | `SUPABASE_URL` | yes | Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Server-only; never ship to the app |
 | `OPENAI_API_KEY` | yes | Embeddings for search |
-| `ANTHROPIC_API_KEY` | for chat | Needed for `/ask` and the socket |
-| `DATABASE_URL` | for chat history | Supabase session pooler (IPv4) |
+| `ANTHROPIC_API_KEY` | for chat | Needed for `/ask` and the socket; boots without it |
+| `DATABASE_URL` | yes | Supabase session pooler (IPv4); the server exits at boot without it |
 | `PORT` | no | Hosts inject it; default 3000 |
 
 Point the host's health check at `GET /health`. For production builds, set the app's
