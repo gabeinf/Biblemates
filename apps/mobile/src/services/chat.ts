@@ -121,6 +121,8 @@ export async function getMessages(conversationId: string): Promise<ChatMessage[]
 }
 
 export async function deleteConversation(conversationId: string) {
-  const { error } = await supabase.from('conversations').delete().eq('id', conversationId);
+  // RLS hides rows that aren't yours: a delete that matched nothing is an error, not a silent success.
+  const { data, error } = await supabase.from('conversations').delete().eq('id', conversationId).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete this chat.');
 }
