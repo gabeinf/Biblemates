@@ -106,7 +106,11 @@ export default function Today() {
           </Pressable>
           <View style={{ flex: 1 }} />
           {seeds.data !== undefined && <Pill kind="seed" value={seeds.data} />}
-          {streak > 0 && <Pill kind="streak" value={streak} />}
+          {streak > 0 && (
+            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/streak')} accessibilityRole="link" accessibilityLabel="View streak calendar">
+              <Pill kind="streak" value={streak} />
+            </Pressable>
+          )}
           <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Scripture chat" style={styles.chat}>
             <Ionicons name="chatbubbles-outline" size={icon.lg} color={colors.Ink} />
           </Pressable>

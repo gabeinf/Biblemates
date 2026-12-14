@@ -13,3 +13,17 @@ export async function useStreakFreeze(): Promise<boolean> {
   if (error) throw new Error(error.message)
   return data === true
 }
+
+/** Everything the streak screen draws: all my completion timestamps and my freeze days (YYYY-MM-DD). */
+export async function getStreakHistory(userId: string): Promise<{ completedAt: string[]; frozen: string[] }> {
+  const [done, frozen] = await Promise.all([
+    supabase.from('day_completions').select('completed_at').eq('user_id', userId),
+    supabase.from('streak_freezes').select('frozen_on').eq('user_id', userId),
+  ])
+  const error = done.error ?? frozen.error
+  if (error) throw new Error(error.message)
+  return {
+    completedAt: (done.data ?? []).map((r) => r.completed_at as string),
+    frozen: (frozen.data ?? []).map((r) => r.frozen_on as string),
+  }
+}

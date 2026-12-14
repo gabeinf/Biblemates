@@ -18,7 +18,7 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
-import { getStreak } from '../services/streak'
+import { getStreak, getStreakHistory } from '../services/streak'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
@@ -213,6 +213,12 @@ export function useSeedBalance() {
 export function useStreak(completedAt: readonly string[]) {
   const q = useQuery({ queryKey: qk.streak(useUserId()), queryFn: getStreak })
   return q.isError ? currentStreak(completedAt) : (q.data ?? currentStreak(completedAt))
+}
+
+/** All completions and freeze days for the streak screen. Under ['streak', …] so finishing a day refreshes it. */
+export function useStreakHistory() {
+  const userId = useUserId()
+  return useQuery({ queryKey: [...qk.streak(userId), 'history'], queryFn: () => getStreakHistory(userId) })
 }
 
 export function useSeedsEarnedToday() {
