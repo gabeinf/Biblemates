@@ -230,6 +230,24 @@ export function useSeedHistory() {
   })
 }
 
+export function useBankedFreezes() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: [...qk.seeds, 'banked', userId],
+    queryFn: seeds.getBankedFreezes,
+    enabled: !!userId,
+  })
+}
+
+export function useBuyStreakFreeze() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: seeds.buyStreakFreeze,
+    onSettled: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: qk.seeds }), qc.invalidateQueries({ queryKey: ['streak'] })]),
+  })
+}
+
 export function useSeedsEarnedToday() {
   const userId = useUserId()
   return useQuery({

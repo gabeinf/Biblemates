@@ -3,6 +3,7 @@ import {
   FREEZE_COST,
   MAX_BANKED_FREEZES,
   SEEDS_PER_DAY,
+  freezeBlockedReason,
   groupSeedsByDay,
   SEEDS_PER_REFLECTION,
   startOfTodayIso,
@@ -14,6 +15,14 @@ const migration = (name: string): string =>
   require('fs').readFileSync(`../../supabase/migrations/${name}`, 'utf8')
 
 describe('seeds', () => {
+  it('explains why a freeze cannot be bought, cap first', () => {
+    expect(freezeBlockedReason(FREEZE_COST, 0)).toBeNull()
+    expect(freezeBlockedReason(FREEZE_COST + 100, 1)).toBeNull()
+    expect(freezeBlockedReason(FREEZE_COST - 1, 0)).toBe('You need 1 more seeds.')
+    expect(freezeBlockedReason(1000, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
+    expect(freezeBlockedReason(0, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
+  })
+
   it('uses the agreed defaults', () => {
     expect(SEEDS_PER_DAY).toBe(10)
     expect(SEEDS_PER_REFLECTION).toBe(5)
