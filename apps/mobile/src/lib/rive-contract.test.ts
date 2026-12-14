@@ -1,24 +1,35 @@
-import { describe, expect, it } from '@jest/globals'
-import { MOOD_IDS } from '@biblemates/shared'
-import { LAMB_MOOD_INPUT, RIVE_CONTRACT } from './rive-contract'
+import { describe, expect, it, jest } from '@jest/globals'
+import { RIVE_CONTRACT, SHEEP_MOOD, SHEEP_MOODS } from './rive-contract'
+
+// The app has no Node types; Jest runs from apps/mobile.
+const { readFileSync } = jest.requireActual('node:fs') as {
+  readFileSync: (path: string) => { toString: (encoding: string) => string }
+}
+const sheepRiv = readFileSync('assets/rive/biblemates-sheep.riv').toString('latin1')
 
 describe('rive contract', () => {
-  it('maps every MoodId to a declared lamb trigger', () => {
-    for (const id of MOOD_IDS) {
-      expect(RIVE_CONTRACT.lamb.triggers as readonly string[]).toContain(LAMB_MOOD_INPUT[id])
-    }
+  it('maps the 14 sheep moods to mood values 0-13 in order', () => {
+    expect(SHEEP_MOODS).toHaveLength(14)
+    expect(Object.values(SHEEP_MOOD)).toEqual(Array.from({ length: 14 }, (_, i) => i))
+    expect(SHEEP_MOOD.idle).toBe(0)
+    expect(SHEEP_MOOD.encouraging).toBe(13)
   })
 
-  it('declares no mood trigger without a MoodId', () => {
-    const mapped = Object.values(LAMB_MOOD_INPUT)
-    for (const t of RIVE_CONTRACT.lamb.triggers) {
-      if (t.startsWith('mood_')) expect(mapped).toContain(t)
+  it('declares the sheep mood number and hop trigger', () => {
+    expect(RIVE_CONTRACT.lamb.numbers).toEqual(['mood'])
+    expect(RIVE_CONTRACT.lamb.triggers).toEqual(['hop'])
+  })
+
+  it('has every sheep input and artboard name inside the shipped .riv', () => {
+    const { artboard, stateMachine, numbers, triggers } = RIVE_CONTRACT.lamb
+    for (const name of [artboard, stateMachine, ...numbers, ...triggers]) {
+      expect(sheepRiv.includes(name)).toBe(true)
     }
   })
 
   it('has unique input names per character', () => {
     for (const c of Object.values(RIVE_CONTRACT)) {
-      const all = [...c.booleans, ...c.triggers]
+      const all = [...c.booleans, ...c.numbers, ...c.triggers]
       expect(new Set(all).size).toBe(all.length)
     }
   })

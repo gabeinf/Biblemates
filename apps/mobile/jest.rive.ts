@@ -10,8 +10,8 @@ export function riveStub() {
   const React = require('react')
   const { View } = require('react-native')
   return {
-    Fit: { Cover: 'cover' },
-    Alignment: { BottomCenter: 'bottomCenter' },
+    Fit: { Cover: 'cover', Contain: 'contain' },
+    Alignment: { BottomCenter: 'bottomCenter', Center: 'center' },
     RiveView: () => React.createElement(View, { testID: 'rive-view' }),
     useRiveFile: () => ({
       riveFile: failure.error ? null : {},
