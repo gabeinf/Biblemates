@@ -8,6 +8,7 @@ export function TabError({ onRetry }: { onRetry: () => void }) {
   return (
     <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme.bg }}>
       <EmptyState
+        mood="sad"
         headline="Something went wrong"
         body="We couldn't load this just now. Check your connection and try again."
         cta={{ label: 'Try again', onPress: onRetry }}

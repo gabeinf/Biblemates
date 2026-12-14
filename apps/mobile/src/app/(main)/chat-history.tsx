@@ -48,7 +48,7 @@ export default function ChatHistory() {
             <Text style={styles.newText}>New chat</Text>
           </Pressable>
         }
-        ListEmptyComponent={<EmptyState headline="No chats yet" body="Your conversations will show up here." />}
+        ListEmptyComponent={<EmptyState mood="sleepy" headline="No chats yet" body="Your conversations will show up here." />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const mood = MOODS.find((m) => m.id === item.mood)

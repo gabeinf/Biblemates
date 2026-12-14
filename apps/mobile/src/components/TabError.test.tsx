@@ -4,6 +4,13 @@ import { ErrorBoundary as PastureBoundary } from '../app/(main)/(tabs)/pasture'
 import { ErrorBoundary as StudyBoundary } from '../app/(main)/(tabs)/study'
 import { ErrorBoundary as TodayBoundary } from '../app/(main)/(tabs)/today'
 
+let mockMood: string | undefined
+jest.mock('./ui/LambView', () => ({
+  LambView: ({ mood }: { mood?: string }) => {
+    mockMood = mood
+    return null
+  },
+}))
 jest.mock('expo-router', () => ({ useRouter: () => ({}), useFocusEffect: () => {} }))
 jest.mock('../hooks/queries', () => ({}))
 jest.mock('../hooks/use-auth-context', () => ({}))
@@ -18,5 +25,6 @@ describe('tab ErrorBoundary exports', () => {
     await render(<Boundary error={new Error('boom')} retry={retry} />)
     await fireEvent.press(screen.getByText('Try again'))
     expect(retry).toHaveBeenCalledTimes(1)
+    expect(mockMood).toBe('sad')
   })
 })
