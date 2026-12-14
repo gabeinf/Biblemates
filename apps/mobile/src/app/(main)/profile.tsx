@@ -247,11 +247,17 @@ export default function Profile() {
           <Text style={styles.rowLabel}>Restore purchases</Text>
         </Pressable>
         {privacyUrl() && (
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(privacyUrl()!)}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(privacyUrl()!).catch(() => {})}
+          >
             <Text style={styles.rowLabel}>Privacy policy</Text>
           </Pressable>
         )}
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(termsUrl())}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => Linking.openURL(termsUrl()).catch(() => {})}
+        >
           <Text style={styles.rowLabel}>Terms of use</Text>
         </Pressable>
       </Card>
