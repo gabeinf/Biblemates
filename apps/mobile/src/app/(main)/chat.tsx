@@ -271,11 +271,12 @@ export default function Chat() {
               onMomentumScrollEnd={onMomentumEnd}
               onContentSizeChange={followIfPinned}
               onLayout={() => pinned.current && listRef.current?.scrollToEnd({ animated: false })}
-              renderItem={({ item }) => (
+              renderItem={({ item, index }) => (
                 <ChatBubble
                   message={item}
                   onOpenPassage={openPassage}
-                  onRetry={item.retry ? () => send(item.retry!.message, item.retry!.mood, item.retry) : undefined}
+                  // Only the last message can be retried: an older retry would re-append out of order.
+                  onRetry={item.retry && index === messages.length - 1 ? () => send(item.retry!.message, item.retry!.mood, item.retry) : undefined}
                 />
               )}
             />
