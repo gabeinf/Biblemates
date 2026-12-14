@@ -1,9 +1,26 @@
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native'
+import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
-import { useCircle, useLeaveCircle, useMembers, usePrefs, useUpdatePrefs } from '../../hooks/queries'
+import {
+  useCircle,
+  useLeaveCircle,
+  useMembers,
+  usePrefs,
+  useUpdatePrefs,
+} from '../../hooks/queries'
 import { unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
@@ -27,7 +44,17 @@ function Stepper({ value, onChange }: { value: number; onChange: (h: number) => 
   )
 }
 
-function ToggleRow({ label, sub, value, onChange }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+function ToggleRow({
+  label,
+  sub,
+  value,
+  onChange,
+}: {
+  label: string
+  sub?: string
+  value: boolean
+  onChange: (v: boolean) => void
+}) {
   return (
     <View style={styles.row}>
       <View style={{ flex: 1 }}>
@@ -57,6 +84,18 @@ export default function Profile() {
       message: `Join my Bible reading circle "${circle.name}" on Biblemates! Use invite code ${circle.invite_code}.`,
     })
 
+  const restorePurchases = async () => {
+    try {
+      const found = await restore()
+      Alert.alert(
+        found ? 'Purchases restored' : 'Nothing to restore',
+        found ? undefined : 'No earlier purchase was found.',
+      )
+    } catch (e) {
+      Alert.alert('Could not restore', e instanceof Error ? e.message : 'Try again.')
+    }
+  }
+
   const signOut = async () => {
     await unregisterPush()
     const { error } = await supabase.auth.signOut()
@@ -71,30 +110,41 @@ export default function Profile() {
 
   // Two steps: explain, then a final "Delete forever". Signing out last sends the signed-out guard to onboarding.
   const confirmDelete = () =>
-    Alert.alert('Delete account?', 'This removes your profile, reflections and progress. It cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Continue',
-        style: 'destructive',
-        onPress: () =>
-          Alert.alert('Delete forever?', 'Your account and everything in it will be gone for good.', [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Delete forever',
-              style: 'destructive',
-              onPress: async () => {
-                try {
-                  await unregisterPush() // needs the still-valid session, so before the delete
-                  await deleteAccount()
-                  await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
-                } catch (e) {
-                  Alert.alert('Could not delete account', e instanceof Error ? e.message : 'Try again.')
-                }
-              },
-            },
-          ]),
-      },
-    ])
+    Alert.alert(
+      'Delete account?',
+      'This removes your profile, reflections and progress. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              'Delete forever?',
+              'Your account and everything in it will be gone for good.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete forever',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await unregisterPush() // needs the still-valid session, so before the delete
+                      await deleteAccount()
+                      await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
+                    } catch (e) {
+                      Alert.alert(
+                        'Could not delete account',
+                        e instanceof Error ? e.message : 'Try again.',
+                      )
+                    }
+                  },
+                },
+              ],
+            ),
+        },
+      ],
+    )
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -103,7 +153,12 @@ export default function Profile() {
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
         <Text style={styles.name}>{profile?.display_name ?? 'You'}</Text>
         <Muted>{circle.name}</Muted>
-        <Button label="Edit profile" variant="outline" onPress={() => router.push('/edit-profile')} style={styles.editButton} />
+        <Button
+          label="Edit profile"
+          variant="outline"
+          onPress={() => router.push('/edit-profile')}
+          style={styles.editButton}
+        />
       </View>
 
       <Eyebrow>Your circle</Eyebrow>
@@ -142,7 +197,12 @@ export default function Profile() {
             value={p.daily_reminder}
             onChange={(v) => updatePrefs.mutate({ daily_reminder: v })}
           />
-          {p.daily_reminder && <Stepper value={p.reminder_hour} onChange={(h) => updatePrefs.mutate({ reminder_hour: h })} />}
+          {p.daily_reminder && (
+            <Stepper
+              value={p.reminder_hour}
+              onChange={(h) => updatePrefs.mutate({ reminder_hour: h })}
+            />
+          )}
           <ToggleRow
             label="Circle activity"
             sub="When someone finishes the reading, shares a reflection or asks for prayer."
@@ -158,18 +218,49 @@ export default function Profile() {
           <ToggleRow
             label="Quiet hours"
             value={quietOn}
-            onChange={(v) => updatePrefs.mutate(v ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null })}
+            onChange={(v) =>
+              updatePrefs.mutate(
+                v ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null },
+              )
+            }
           />
           {quietOn && (
             <View style={{ gap: spacing.xs }}>
               <Muted>From</Muted>
-              <Stepper value={p.quiet_start!} onChange={(h) => updatePrefs.mutate({ quiet_start: h })} />
+              <Stepper
+                value={p.quiet_start!}
+                onChange={(h) => updatePrefs.mutate({ quiet_start: h })}
+              />
               <Muted>Until</Muted>
-              <Stepper value={p.quiet_end!} onChange={(h) => updatePrefs.mutate({ quiet_end: h })} />
+              <Stepper
+                value={p.quiet_end!}
+                onChange={(h) => updatePrefs.mutate({ quiet_end: h })}
+              />
             </View>
           )}
         </Card>
       )}
+
+      <Eyebrow>Subscription & legal</Eyebrow>
+      <Card style={{ gap: spacing.md }}>
+        <Pressable accessibilityRole="button" onPress={restorePurchases}>
+          <Text style={styles.rowLabel}>Restore purchases</Text>
+        </Pressable>
+        {privacyUrl() && (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(privacyUrl()!).catch(() => {})}
+          >
+            <Text style={styles.rowLabel}>Privacy policy</Text>
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => Linking.openURL(termsUrl()).catch(() => {})}
+        >
+          <Text style={styles.rowLabel}>Terms of use</Text>
+        </Pressable>
+      </Card>
 
       <Button label="Sign out" variant="outline" onPress={signOut} />
       <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
@@ -182,14 +273,45 @@ export default function Profile() {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   identity: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md },
-  name: { fontFamily: typography.fontFamily.display, fontSize: typography.fontSize.title, color: colors.Ink, marginTop: spacing.xs },
+  name: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: typography.fontSize.title,
+    color: colors.Ink,
+    marginTop: spacing.xs,
+  },
   editButton: { alignSelf: 'stretch', marginTop: spacing.sm },
-  codeBox: { alignItems: 'center', padding: spacing.md, backgroundColor: colors.goldSoft, borderRadius: radii.md },
-  code: { fontFamily: typography.fontFamily.body, fontSize: 28, letterSpacing: 8, color: colors.Gold },
+  codeBox: {
+    alignItems: 'center',
+    padding: spacing.md,
+    backgroundColor: colors.goldSoft,
+    borderRadius: radii.md,
+  },
+  code: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 28,
+    letterSpacing: 8,
+    color: colors.Gold,
+  },
   member: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rowLabel: { fontFamily: typography.fontFamily.body, fontSize: 16, color: colors.Ink, flexShrink: 1 },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  rowLabel: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 16,
+    color: colors.Ink,
+    flexShrink: 1,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
   stepperBtn: { fontSize: 24, color: colors.Gold, paddingHorizontal: spacing.sm },
-  stepperValue: { fontFamily: typography.fontFamily.body, fontSize: 16, color: colors.Ink, minWidth: 90, textAlign: 'center' },
+  stepperValue: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 16,
+    color: colors.Ink,
+    minWidth: 90,
+    textAlign: 'center',
+  },
 })
