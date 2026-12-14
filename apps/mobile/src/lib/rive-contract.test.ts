@@ -1,5 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals'
-import { RIVE_CONTRACT, SHEEP_MOOD, SHEEP_MOODS } from './rive-contract'
+import {
+  CHIBI_SHEEP_MOOD,
+  RIVE_CONTRACT,
+  SHEEP_MOOD,
+  SHEEP_MOODS,
+  setSheepMood,
+} from './rive-contract'
 
 // The app has no Node types; Jest runs from apps/mobile.
 const { readFileSync } = jest.requireActual('node:fs') as {
@@ -32,5 +38,28 @@ describe('rive contract', () => {
       const all = [...c.booleans, ...c.numbers, ...c.triggers]
       expect(new Set(all).size).toBe(all.length)
     }
+  })
+
+  it('maps every Chibi mood to a real sheep mood', () => {
+    expect(Object.keys(CHIBI_SHEEP_MOOD)).toEqual(['idle', 'cheer', 'reading', 'think', 'waiting'])
+    for (const m of Object.values(CHIBI_SHEEP_MOOD)) expect(SHEEP_MOODS).toContain(m)
+  })
+
+  it('setSheepMood sets the mood number, and is a no-op when the runtime cannot', () => {
+    const set = jest.fn()
+    setSheepMood({ numberProperty: () => ({ set }) }, 'celebrate')
+    expect(set).toHaveBeenCalledWith(SHEEP_MOOD.celebrate)
+    expect(() => setSheepMood(null, 'idle')).not.toThrow()
+    expect(() => setSheepMood({ numberProperty: () => undefined }, 'idle')).not.toThrow()
+    expect(() =>
+      setSheepMood(
+        {
+          numberProperty: () => {
+            throw new Error('deprecated')
+          },
+        },
+        'idle',
+      ),
+    ).not.toThrow()
   })
 })
