@@ -79,7 +79,7 @@ export default function Today() {
     members.refetch(); cs.refetch(); completions.refetch()
   }
 
-  if ((members.isError && !members.data) || (cs.isError && !cs.data)) return <TabError onRetry={onRefresh} />
+  if ((members.isError && !members.data) || (cs.isError && cs.data === undefined)) return <TabError onRetry={onRefresh} />
   if (members.isPending || cs.isPending) return <HomeSkeleton />
 
   const openReading = () => {
