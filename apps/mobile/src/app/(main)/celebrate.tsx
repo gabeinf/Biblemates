@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { CelebrationScaffold, Chibi, haptic, LambView, SeedIcon, type Tile } from '../../components/ui'
+import { CelebrationScaffold, Chibi, haptic, LambView, type Tile } from '../../components/ui'
 import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedsEarnedToday, useStreak } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
-import { celebrationClosed } from '../../lib/celebrations'
+import { celebrationClosed, celebrationMood } from '../../lib/celebrations'
 import { answerPushPriming, shouldPrimePush } from '../../services/notifications'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 
@@ -42,7 +42,7 @@ function SeedsPhase({ seeds, onContinue }: { seeds: number; onContinue: () => vo
   return (
     <CelebrationScaffold
       silent
-      lamb={<SeedIcon size={120} />}
+      lamb={<LambView view="front" size={140} mood={celebrationMood('seeds')} />}
       eyebrow="Seeds earned"
       headline={`+${count}`}
       body="For showing up today."
@@ -109,7 +109,7 @@ export default function Celebrate() {
   if (kind === 'study') {
     return (
       <CelebrationScaffold
-        lamb={<LambView view="front" />}
+        lamb={<LambView view="front" mood={celebrationMood('study')} />}
         eyebrow={circle.name}
         headline="Study complete!"
         body={cs.data ? `${cs.data.study.title}, together.` : undefined}
@@ -121,7 +121,7 @@ export default function Celebrate() {
   return (
     <>
       <CelebrationScaffold
-        lamb={<Chibi mood="cheer" />}
+        lamb={<Chibi mood="cheer" sheep={celebrationMood('checkin', streak)} />}
         eyebrow={cs.data && day ? `Day ${day.day_number} of ${cs.data.study.total_days}` : undefined}
         headline="Faithful today!"
         body={
