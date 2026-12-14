@@ -48,4 +48,34 @@ export const SHEEP_MOODS = [
 export type SheepMood = (typeof SHEEP_MOODS)[number]
 
 /** `mood` value for each sheep mood (not the scripture MoodId set). */
-export const SHEEP_MOOD = Object.fromEntries(SHEEP_MOODS.map((m, i) => [m, i])) as Record<SheepMood, number>
+export const SHEEP_MOOD = Object.fromEntries(SHEEP_MOODS.map((m, i) => [m, i])) as Record<
+  SheepMood,
+  number
+>
+
+/** Sheep mood each Chibi mood plays (keys mirror ChibiMood in components/ui/Chibi.tsx). */
+export const CHIBI_SHEEP_MOOD = {
+  idle: 'idle',
+  cheer: 'celebrate',
+  reading: 'curious',
+  think: 'thinking',
+  waiting: 'encouraging',
+} as const satisfies Record<string, SheepMood>
+
+/**
+ * Sets the sheep's `mood` on its ViewModel instance. The shipped .riv has no ViewModel yet (and the 0.5 runtime's
+ * input setter is deprecated and throws), so a missing instance or property, or any throw, is a quiet no-op.
+ */
+export function setSheepMood(
+  instance:
+    | { numberProperty: (path: string) => { set: (v: number) => void } | undefined }
+    | null
+    | undefined,
+  mood: SheepMood,
+): void {
+  try {
+    instance?.numberProperty('mood')?.set(SHEEP_MOOD[mood])
+  } catch {
+    // runtime can't drive the mood; the idle loop keeps playing
+  }
+}
