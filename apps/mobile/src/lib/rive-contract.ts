@@ -1,5 +1,3 @@
-import { MOOD_IDS, type MoodId } from '@biblemates/shared'
-
 /**
  * What the app expects from each character `.riv`. An artist re-export must keep these names;
  * rive-contract.test.ts fails when the map and the contract drift apart.
@@ -10,32 +8,44 @@ export const RIVE_CONTRACT = {
   intro: {
     artboard: 'Intro',
     booleans: ['reduceMotion'],
+    numbers: [],
     triggers: ['skip', 'landed', 'onboardingReady', 'continueTapped'],
   },
-  /** Sheep rig inputs the app will drive. Not yet verified against a .riv (the follow-up import adds that check); LambView renders static art until then. */
+  /**
+   * assets/rive/biblemates-sheep.riv. Read from the file itself: state-machine inputs (no ViewModel),
+   * the single artboard and machine are both named Sheep. rive-contract.test.ts checks the names are in the binary.
+   */
   lamb: {
-    artboard: 'Lamb',
-    booleans: ['reduceMotion'],
-    triggers: [
-      'pet',
-      'mood_anxious',
-      'mood_afraid',
-      'mood_sad',
-      'mood_lonely',
-      'mood_overwhelmed',
-      'mood_angry',
-      'mood_guilty',
-      'mood_doubting',
-      'mood_hopeful',
-      'mood_grateful',
-      'mood_joyful',
-    ],
+    artboard: 'Sheep',
+    stateMachine: 'Sheep',
+    booleans: [],
+    numbers: ['mood'],
+    /** The file's own click listener on the sheep fires `hop`. */
+    triggers: ['hop'],
   },
 } as const
 
 export type Character = keyof typeof RIVE_CONTRACT
 
-/** The lamb trigger that plays each scripture mood. */
-export const LAMB_MOOD_INPUT = Object.fromEntries(
-  MOOD_IDS.map((id) => [id, `mood_${id}`]),
-) as Record<MoodId, string>
+/** The sheep's `mood` number input: index = value. Order is the file's. */
+export const SHEEP_MOODS = [
+  'idle',
+  'happy',
+  'excited',
+  'celebrate',
+  'sad',
+  'sleepy',
+  'surprised',
+  'determined',
+  'proud',
+  'peek',
+  'jump',
+  'thinking',
+  'curious',
+  'encouraging',
+] as const
+
+export type SheepMood = (typeof SHEEP_MOODS)[number]
+
+/** `mood` value for each sheep mood (not the scripture MoodId set). */
+export const SHEEP_MOOD = Object.fromEntries(SHEEP_MOODS.map((m, i) => [m, i])) as Record<SheepMood, number>
