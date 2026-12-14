@@ -6,6 +6,7 @@ import Chat from '../app/(main)/chat'
 import ChatHistory from '../app/(main)/chat-history'
 import { deleteConversation, sendAsk } from '../services/chat'
 import { supabase } from '../lib/supabase'
+import { ServerError } from '../lib/server'
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -20,6 +21,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }))
+const mockShowPaywall = jest.fn()
+jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn(), deleteConversation: jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: { from: jest.fn() } }))
 
@@ -48,6 +51,27 @@ const answer = {
 describe('Chat retry', () => {
   beforeEach(() => {
     ask.mockReset()
+    mockShowPaywall.mockClear()
+  })
+
+  it('opens the paywall, and keeps retry, when the server sends the paywall error', async () => {
+    ask.mockRejectedValueOnce(new ServerError('Subscribe to keep asking.', 'paywall'))
+    await render(<Chat />)
+    await fireEvent.changeText(screen.getByPlaceholderText('Message'), 'Help me rest')
+    await fireEvent.press(screen.getByLabelText('Send'))
+
+    expect(await screen.findByText('Try again')).toBeTruthy()
+    expect(mockShowPaywall).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open the paywall for other errors', async () => {
+    ask.mockRejectedValueOnce(new ServerError('Too fast.', 'rate_limited'))
+    await render(<Chat />)
+    await fireEvent.changeText(screen.getByPlaceholderText('Message'), 'Help me rest')
+    await fireEvent.press(screen.getByLabelText('Send'))
+
+    expect(await screen.findByText('Try again')).toBeTruthy()
+    expect(mockShowPaywall).not.toHaveBeenCalled()
   })
 
   it('re-sends the last user message once, without duplicating it', async () => {
