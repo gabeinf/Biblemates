@@ -5,6 +5,7 @@ import Constants from 'expo-constants'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
 import { useCircle, useLeaveCircle, useMembers, usePrefs, useUpdatePrefs } from '../../hooks/queries'
 import { unregisterPush } from '../../services/notifications'
+import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
 import { Avatar, Button, Card, Eyebrow, Muted } from '../../components/ui'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
@@ -66,6 +67,33 @@ export default function Profile() {
     Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Leave', style: 'destructive', onPress: () => leave.mutate() },
+    ])
+
+  // Two steps: explain, then a final "Delete forever". Signing out last sends the signed-out guard to onboarding.
+  const confirmDelete = () =>
+    Alert.alert('Delete account?', 'This removes your profile, reflections and progress. It cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Continue',
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert('Delete forever?', 'Your account and everything in it will be gone for good.', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Delete forever',
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  await unregisterPush() // needs the still-valid session, so before the delete
+                  await deleteAccount()
+                  await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
+                } catch (e) {
+                  Alert.alert('Could not delete account', e instanceof Error ? e.message : 'Try again.')
+                }
+              },
+            },
+          ]),
+      },
     ])
 
   return (
@@ -145,6 +173,7 @@ export default function Profile() {
 
       <Button label="Sign out" variant="outline" onPress={signOut} />
       <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
+      <Button label="Delete account" variant="ghost" onPress={confirmDelete} />
       <Muted style={{ textAlign: 'center' }}>Biblemates {Constants.expoConfig?.version}</Muted>
     </ScrollView>
   )
