@@ -3,10 +3,22 @@
  * are plain text across the page (no bubble), streaming in with a soft fade.
  */
 import { useEffect, useRef, type PropsWithChildren } from 'react'
-import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  Easing,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { Citation, MoodId } from '@biblemates/shared'
 import StreamingText from './StreamingText'
+import { LambView } from '../ui/LambView'
+import type { SheepMood } from '../../lib/rive-contract'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 
 export type UiMessage = {
@@ -21,6 +33,12 @@ export type UiMessage = {
   error?: string
   /** Set on a failed answer so it can be re-sent. */
   retry?: { message: string; mood?: MoodId; userId: string; assistantId: string }
+}
+
+/** Sheep beside a live answer: thinking until the first token, idle while it streams, encouraging once it ends. */
+export function sheepMoodFor(m: Pick<UiMessage, 'content' | 'streaming'>): SheepMood {
+  if (!m.streaming) return 'encouraging'
+  return m.content ? 'idle' : 'thinking'
 }
 
 type PassageTarget = { bookId: string; chapter: number; verseStart: number }
@@ -44,7 +62,11 @@ export function FadeIn({
     }).start()
   }, [enabled, delay, v])
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] })
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>{children}</Animated.View>
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>
+      {children}
+    </Animated.View>
+  )
 }
 
 /** "Searching Scripture" as plain text with a slow breathing pulse. */
@@ -53,14 +75,26 @@ function Thinking() {
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.35, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.35,
+          duration: 900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
       ]),
     )
     loop.start()
     return () => loop.stop()
   }, [pulse])
-  return <Animated.Text style={[styles.thinking, { opacity: pulse }]}>Searching Scripture</Animated.Text>
+  return (
+    <Animated.Text style={[styles.thinking, { opacity: pulse }]}>Searching Scripture</Animated.Text>
+  )
 }
 
 export default function ChatBubble({
@@ -85,66 +119,73 @@ export default function ChatBubble({
   const waiting = message.streaming && !message.content
 
   return (
-    <View style={styles.assistant}>
-      {waiting ? (
-        <FadeIn enabled delay={150}>
-          <Thinking />
-        </FadeIn>
-      ) : (
-        <StreamingText
-          text={message.content}
-          animate={!!message.live}
-          style={styles.assistantText}
-          onOpenPassage={onOpenPassage}
-        />
-      )}
-
-      {message.error ? (
-        <FadeIn enabled style={{ gap: spacing.xs }}>
-          <Text style={styles.errorText}>{message.error}</Text>
-          {onRetry ? (
-            <Pressable onPress={onRetry} hitSlop={8}>
-              <Text style={styles.retry}>Try again</Text>
-            </Pressable>
-          ) : null}
-        </FadeIn>
+    <View style={[styles.assistant, message.live && styles.assistantLive]}>
+      {message.live && !message.error ? (
+        <LambView view="front" size={SHEEP_SIZE} mood={sheepMoodFor(message)} />
       ) : null}
+      <View style={styles.assistantBody}>
+        {waiting ? (
+          <FadeIn enabled delay={150}>
+            <Thinking />
+          </FadeIn>
+        ) : (
+          <StreamingText
+            text={message.content}
+            animate={!!message.live}
+            style={styles.assistantText}
+            onOpenPassage={onOpenPassage}
+          />
+        )}
 
-      {!message.streaming && message.citations.length > 0 ? (
-        <FadeIn enabled={!!message.live} delay={250} style={styles.pills}>
-          {message.citations.map((c) => (
-            <Pressable
-              key={`${c.bookId}-${c.chapter}-${c.verseStart}-${c.verseEnd}`}
-              onPress={() => onOpenPassage(c)}
-              style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}
-              accessibilityRole="link"
-              accessibilityLabel={`Read ${c.reference}`}
-            >
-              <Ionicons name="book-outline" size={13} color={colors.Gold} />
-              <Text style={styles.pillText}>{c.reference}</Text>
-            </Pressable>
-          ))}
-        </FadeIn>
-      ) : null}
+        {message.error ? (
+          <FadeIn enabled style={{ gap: spacing.xs }}>
+            <Text style={styles.errorText}>{message.error}</Text>
+            {onRetry ? (
+              <Pressable onPress={onRetry} hitSlop={8}>
+                <Text style={styles.retry}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </FadeIn>
+        ) : null}
 
-      {message.crisis && !message.streaming ? (
-        <FadeIn enabled={!!message.live} delay={150} style={styles.crisis}>
-          <Text style={styles.crisisTitle}>You don&apos;t have to face this alone</Text>
-          <View style={styles.crisisButtons}>
-            <Pressable style={styles.crisisButton} onPress={() => Linking.openURL('tel:988')}>
-              <Ionicons name="call" size={14} color={colors.surface} />
-              <Text style={styles.crisisButtonText}>Call 988</Text>
-            </Pressable>
-            <Pressable style={styles.crisisButton} onPress={() => Linking.openURL('sms:988')}>
-              <Ionicons name="chatbubble" size={14} color={colors.surface} />
-              <Text style={styles.crisisButtonText}>Text 988</Text>
-            </Pressable>
-          </View>
-        </FadeIn>
-      ) : null}
+        {!message.streaming && message.citations.length > 0 ? (
+          <FadeIn enabled={!!message.live} delay={250} style={styles.pills}>
+            {message.citations.map((c) => (
+              <Pressable
+                key={`${c.bookId}-${c.chapter}-${c.verseStart}-${c.verseEnd}`}
+                onPress={() => onOpenPassage(c)}
+                style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}
+                accessibilityRole="link"
+                accessibilityLabel={`Read ${c.reference}`}
+              >
+                <Ionicons name="book-outline" size={13} color={colors.Gold} />
+                <Text style={styles.pillText}>{c.reference}</Text>
+              </Pressable>
+            ))}
+          </FadeIn>
+        ) : null}
+
+        {message.crisis && !message.streaming ? (
+          <FadeIn enabled={!!message.live} delay={150} style={styles.crisis}>
+            <Text style={styles.crisisTitle}>You don&apos;t have to face this alone</Text>
+            <View style={styles.crisisButtons}>
+              <Pressable style={styles.crisisButton} onPress={() => Linking.openURL('tel:988')}>
+                <Ionicons name="call" size={14} color={colors.surface} />
+                <Text style={styles.crisisButtonText}>Call 988</Text>
+              </Pressable>
+              <Pressable style={styles.crisisButton} onPress={() => Linking.openURL('sms:988')}>
+                <Ionicons name="chatbubble" size={14} color={colors.surface} />
+                <Text style={styles.crisisButtonText}>Text 988</Text>
+              </Pressable>
+            </View>
+          </FadeIn>
+        ) : null}
+      </View>
     </View>
   )
 }
+
+const SHEEP_SIZE = 44
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: spacing.md },
@@ -157,12 +198,29 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
   },
-  userText: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.bodySmall, color: colors.surface, lineHeight: 23 },
+  userText: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.bodySmall,
+    color: colors.surface,
+    lineHeight: 23,
+  },
   assistant: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, gap: spacing.md },
-  assistantText: { fontFamily: typography.fontFamily.body, fontSize: 17, color: colors.Ink, lineHeight: 28 },
+  assistantLive: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  assistantBody: { flex: 1, gap: spacing.md },
+  assistantText: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 17,
+    color: colors.Ink,
+    lineHeight: 28,
+  },
   thinking: { fontFamily: typography.fontFamily.bodyItalic, fontSize: 16, color: colors.muted },
   errorText: { fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.danger },
-  retry: { fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.Gold, textDecorationLine: 'underline' },
+  retry: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 14,
+    color: colors.Gold,
+    textDecorationLine: 'underline',
+  },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   pill: {
     flexDirection: 'row',
@@ -174,7 +232,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldSoft,
   },
   pillText: { fontFamily: typography.fontFamily.body, fontSize: 13, color: colors.Ink },
-  crisis: { gap: spacing.xs, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.dangerSoft },
+  crisis: {
+    gap: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.dangerSoft,
+  },
   crisisTitle: { fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.danger },
   crisisButtons: { flexDirection: 'row', gap: spacing.xs },
   crisisButton: {

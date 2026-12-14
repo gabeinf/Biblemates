@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { border, motion, radius, space, useTheme } from '../../theme'
 import { AppText } from './AppText'
@@ -41,6 +41,7 @@ export function StatTile({
   icon,
   index = 0,
   countUp = false,
+  onPress,
 }: {
   kind: PillKind
   label: string
@@ -49,6 +50,8 @@ export function StatTile({
   index?: number
   /** Numeric `value` only: animate 0 → value (the a11y label always reads the final value). */
   countUp?: boolean
+  /** Makes the tile a link to its detail screen. */
+  onPress?: () => void
 }) {
   const theme = useTheme()
   const delay = index * motion.celebrate.tileStagger
@@ -59,7 +62,7 @@ export function StatTile({
   const valueInk = { seed: 'rewardInk', streak: 'streakInk', friends: 'primary' }[kind] as 'rewardInk' | 'streakInk' | 'primary'
   return (
     <Reveal delay={delay} scaleFrom={0.95} style={styles.flex}>
-      <View accessible accessibilityRole="text" accessibilityLabel={`${label} ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
+      <Pressable disabled={!onPress} onPress={onPress} accessible accessibilityRole={onPress ? 'link' : 'text'} accessibilityLabel={`${label} ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
         <View style={[styles.strip, { backgroundColor: strip }]}>
           <AppText variant="label" color={stripInk}>
             {label}
@@ -71,7 +74,7 @@ export function StatTile({
             {shown}
           </AppText>
         </View>
-      </View>
+      </Pressable>
     </Reveal>
   )
 }
