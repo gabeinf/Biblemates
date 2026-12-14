@@ -62,7 +62,7 @@ one table over Supabase Realtime, and the `push` function turns the same rows in
 **Bible text:** `bible-api.com` (public-domain WEB/KJV/ASV/BBE/YLT, no key), cached on-device. To move to
 ESV/NIV once licensed, replace `fetchFromProvider` in `services/bibleAPI.ts`.
 
-**Scripture chat (`apps/server`):** Fastify + Socket.IO on your laptop for now (hosted before TestFlight).
+**Scripture chat (`apps/server`):** Fastify + Socket.IO (runs on your laptop in dev; any container host in production, see below).
 The whole ASV is chunked (3–5 verses), embedded with OpenAI `text-embedding-3-small` and stored in
 `scripture_chunks` (pgvector). `POST /search` runs the hybrid `search_scripture` function (semantic +
 full-text, Reciprocal Rank Fusion) and falls back to keyword-only search if embedding takes over 10s.
@@ -75,6 +75,28 @@ pnpm --filter @biblemates/server run search "anxiety"
 pnpm --filter @biblemates/server dev            # API on :3000, prints EXPO_PUBLIC_SERVER_URL for your phone
 pnpm --filter @biblemates/server db:pull        # regenerate Drizzle types after a migration
 ```
+
+**Deploying the chat server.** Host-agnostic: any container host (Fly, Railway, Render…) can run
+`apps/server/Dockerfile`. Build from the repo root and set the env vars as host secrets (never bake `.env` into the image):
+
+```sh
+docker build -f apps/server/Dockerfile -t biblemates-server .
+docker run --env-file apps/server/.env -p 3000:3000 biblemates-server
+curl localhost:3000/health   # → {"ok":true,"translation":"asv"}
+```
+
+| Env var | Required | Notes |
+| --- | --- | --- |
+| `SUPABASE_URL` | yes | Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | Server-only; never ship to the app |
+| `OPENAI_API_KEY` | yes | Embeddings for search |
+| `ANTHROPIC_API_KEY` | for chat | Needed for `/ask` and the socket |
+| `DATABASE_URL` | for chat history | Supabase session pooler (IPv4) |
+| `PORT` | no | Hosts inject it; default 3000 |
+
+Point the host's health check at `GET /health`. For production builds, set the app's
+`EXPO_PUBLIC_SERVER_URL` to the deployed HTTPS origin (e.g. `https://biblemates-server.example.com`, no trailing
+slash; Socket.IO uses the same URL) in the EAS build env, since the `http://<LAN IP>:3000` value is for local dev only.
 
 ## Setup
 
