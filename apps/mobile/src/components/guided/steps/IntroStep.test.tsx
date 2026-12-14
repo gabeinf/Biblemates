@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { render, screen } from '@testing-library/react-native'
-import { IntroStep } from './IntroStep'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { act, render, screen } from '@testing-library/react-native'
+import { IntroStep, PEEK_MS } from './IntroStep'
 import type { CircleMember, CircleStudy, StudyDay } from '../../../types/db'
 
 let mockDone: { user_id: string; day_number: number }[] = []
@@ -11,9 +11,14 @@ jest.mock('../../../hooks/queries', () => ({
 }))
 jest.mock('../../../hooks/use-auth-context', () => ({ useUserId: () => 'me' }))
 jest.mock('../../ui/Chibi', () => ({
-  Chibi: ({ message }: { message?: string }) => {
+  Chibi: ({ message, sheep }: { message?: string; sheep?: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>{`chibi:${message}`}</Text>
+    return (
+      <>
+        <Text>{`chibi:${message}`}</Text>
+        <Text>{`sheep:${sheep}`}</Text>
+      </>
+    )
   },
 }))
 
@@ -34,7 +39,11 @@ const show = (onReady = jest.fn()) =>
   render(<IntroStep day={day} circleStudy={cs} members={members} onReady={onReady} />)
 
 describe('IntroStep', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
   beforeEach(() => {
+    jest.useFakeTimers()
     mockDone = [{ user_id: 'me', day_number: 2 }]
     mockStakes = null
   })
@@ -61,6 +70,13 @@ describe('IntroStep', () => {
     await show()
     expect(screen.getByText('Sam already finished today')).toBeTruthy()
     expect(screen.getByText("This week's stakes: Coffee for the group")).toBeTruthy()
+  })
+
+  it('the sheep peeks in, then turns curious', async () => {
+    await show()
+    expect(screen.getByText('sheep:peek')).toBeTruthy()
+    await act(() => jest.advanceTimersByTime(PEEK_MS))
+    expect(screen.getByText('sheep:curious')).toBeTruthy()
   })
 
   it('uses the welcome-back copy after a slipped day', async () => {

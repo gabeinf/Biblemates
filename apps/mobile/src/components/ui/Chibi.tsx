@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-import { CHIBI_SHEEP_MOOD } from '../../lib/rive-contract'
+import { CHIBI_SHEEP_MOOD, type SheepMood } from '../../lib/rive-contract'
 import { space } from '../../theme'
 import { LambView, type LambHandle } from './LambView'
 import { SpeechBubble } from './SpeechBubble'
@@ -26,12 +26,14 @@ type Props = {
   /** Fires once when a `cheer` has settled into `waiting`. */
   onSettled?: () => void
   size?: number
+  /** Plays this sheep mood instead of the one `mood` maps to (the hop and nudge still follow `mood`). */
+  sheep?: SheepMood
 }
 
 /**
  * The guided-Today lamb. LambView plays the Rive sheep on native (mood via CHIBI_SHEEP_MOOD); props stay stable.
  */
-export function Chibi({ mood, message, onSettled, size = 140 }: Props) {
+export function Chibi({ mood, message, onSettled, size = 140, sheep }: Props) {
   const reduce = useReducedMotion()
   const lamb = useRef<LambHandle>(null)
   const [settled, setSettled] = useState(false)
@@ -86,7 +88,7 @@ export function Chibi({ mood, message, onSettled, size = 140 }: Props) {
           view="front"
           size={size}
           petRef={lamb}
-          mood={CHIBI_SHEEP_MOOD[waiting ? 'waiting' : mood]}
+          mood={sheep ?? CHIBI_SHEEP_MOOD[waiting ? 'waiting' : mood]}
         />
       </Animated.View>
     </View>

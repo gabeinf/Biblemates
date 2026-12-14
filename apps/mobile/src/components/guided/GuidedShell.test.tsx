@@ -27,7 +27,12 @@ jest.mock('../../lib/celebrations', () => ({
   showCelebration: (...a: unknown[]) => mockCelebrate(...a),
 }))
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }))
-jest.mock('../ui/LambView', () => ({ LambView: () => null }))
+jest.mock('../ui/Chibi', () => ({
+  Chibi: ({ sheep }: { sheep?: string }) => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Text>{`sheep:${sheep}`}</Text>
+  },
+}))
 // The real step has its own test; here only the shell's flow matters.
 jest.mock('./steps/IntroStep', () => ({
   IntroStep: ({ onReady }: { onReady: (r: boolean) => void }) => {
@@ -81,6 +86,16 @@ describe('GuidedShell', () => {
     expect(mockMark).toHaveBeenCalledWith(2)
     expect(mockCelebrate).toHaveBeenCalledWith(expect.anything(), 'checkin')
     expect(loadGuidedStep('cs1', 2)).toBe(0)
+  })
+
+  it('the sheep thinks on Reflect and is proud on the last step', async () => {
+    await render(<GuidedShell day={day} circleStudy={cs} members={[]} />)
+    expect(screen.getByText('sheep:undefined')).toBeTruthy()
+    await fireEvent.press(continueBtn())
+    await fireEvent.press(continueBtn())
+    expect(screen.getByText('sheep:thinking')).toBeTruthy()
+    await fireEvent.press(continueBtn())
+    expect(screen.getByText('sheep:proud')).toBeTruthy()
   })
 
   it('saves the step and resumes from it', async () => {
