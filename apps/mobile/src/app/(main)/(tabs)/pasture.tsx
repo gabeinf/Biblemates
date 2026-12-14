@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { RefreshControl, ScrollView } from 'react-native'
+import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { AppText, PastureView } from '../../../components/ui'
 import { useCircle, useMembers, useMyCircle } from '../../../hooks/queries'
 import { space, useTheme } from '../../../theme'
+
+export { TabErrorBoundary as ErrorBoundary }
 
 export default function Pasture() {
   const theme = useTheme()
@@ -19,6 +22,8 @@ export default function Pasture() {
       setRefreshing(false)
     }
   }
+
+  if (members.isError && !members.data) return <TabError onRetry={onRefresh} />
 
   return (
     <ScrollView

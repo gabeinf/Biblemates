@@ -10,10 +10,12 @@ jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 
 const mockQuery = <T,>(data: T) => ({ data, isPending: false, isError: false, isRefetching: false, refetch: jest.fn() })
 let mockCircleStudy: unknown = null
+let mockStudyError = false
+const mockStudyRefetch = jest.fn()
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1' }),
   useMembers: () => mockQuery([{ user_id: 'u1', role: 'owner' }]),
-  useCircleStudy: () => mockQuery(mockCircleStudy),
+  useCircleStudy: () => ({ ...mockQuery(mockCircleStudy), isError: mockStudyError, refetch: mockStudyRefetch }),
   useCompletions: () => mockQuery([]),
   useDayReflections: () => mockQuery([]),
   useStudies: () => mockQuery([{ id: 's1', title: 'Gospel of John', description: 'Seven days' }]),
@@ -55,6 +57,16 @@ describe('Study empty states', () => {
     await render(<Study />)
     expect(screen.queryByLabelText('A lamb')).toBeNull()
     expect(screen.getByText('Continue study')).toBeTruthy()
+  })
+})
+
+describe('Study load failure', () => {
+  it('shows a retry state, and retry refetches', async () => {
+    mockStudyError = true
+    await render(<Study />)
+    await fireEvent.press(screen.getByText('Try again'))
+    expect(mockStudyRefetch).toHaveBeenCalledTimes(1)
+    mockStudyError = false
   })
 })
 

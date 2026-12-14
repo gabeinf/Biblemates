@@ -28,6 +28,8 @@ let mockNoStudy = false
 let mockCompletionsLoading = false
 let mockCircle: Record<string, unknown> = {}
 let mockSeeds: number | undefined
+let mockStudyError = false
+const mockStudyRefetch = jest.fn()
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC123', ...mockCircle }),
   useSeedBalance: () => mockQuery(mockSeeds),
@@ -39,7 +41,9 @@ jest.mock('../hooks/queries', () => ({
     ]),
   useActivity: () => mockQuery([]),
   useCircleStudy: () =>
-    mockQuery(mockNoStudy ? null : {
+    mockStudyError
+      ? { ...mockQuery(undefined), isPending: false, isError: true, refetch: mockStudyRefetch }
+      : mockQuery(mockNoStudy ? null : {
       id: 'cs1',
       started_on: require('../lib/study-day').todayIso(new Date(Date.now() - mockStartedDaysAgo * 86_400_000)),
       study: {
@@ -74,6 +78,8 @@ describe('Today', () => {
     mockStartedDaysAgo = 0
     mockPrayers = []
     mockNoStudy = false
+    mockStudyError = false
+    mockStudyRefetch.mockClear()
     mockCircle = {}
     mockCompletionsLoading = false
     mockSeeds = undefined
@@ -91,6 +97,13 @@ describe('Today', () => {
     expect(screen.queryByLabelText(/friends/)).toBeNull()
     expect(screen.queryByLabelText(/day streak/)).toBeNull()
     expect(screen.queryByLabelText(/Your flock/)).toBeNull()
+  })
+
+  it('shows a retry state when the study fails to load, and retry refetches', async () => {
+    mockStudyError = true
+    await render(<Today />)
+    await fireEvent.press(screen.getByText('Try again'))
+    expect(mockStudyRefetch).toHaveBeenCalledTimes(1)
   })
 
   it('exposes the top bar controls as buttons and the stats as text', async () => {
