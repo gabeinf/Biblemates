@@ -1,5 +1,5 @@
 /**
- * Biblemates API (runs on your laptop for now; hosted before TestFlight).
+ * Biblemates API (laptop in dev; see apps/server/Dockerfile and README for hosting).
  *
  *   GET  /health   liveness + which translation is searched
  *   POST /search   Scripture search by free text and/or mood (auth required)
