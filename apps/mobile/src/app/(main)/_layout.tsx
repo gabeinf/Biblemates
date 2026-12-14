@@ -38,7 +38,7 @@ export default function MainLayout() {
   useCircleRealtime(circle.data?.id, onMilestone)
   useNotificationRouting()
 
-  // Ask for push permission once the user is in a circle (so the prompt has context).
+  // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {
     if (userId && hasCircle) registerForPush(userId).catch((e) => console.warn('push registration', e))
   }, [userId, hasCircle])

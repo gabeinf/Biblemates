@@ -27,6 +27,12 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
     default: ({ children }: { children: unknown }) => <View>{children as never}</View>,
   }
 })
+let mockPrime = false
+const mockAnswer = jest.fn(async (_userId: string, _yes: boolean) => {})
+jest.mock('../services/notifications', () => ({
+  shouldPrimePush: async () => mockPrime,
+  answerPushPriming: (userId: string, yes: boolean) => mockAnswer(userId, yes),
+}))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 
 let mockSeeds = 10
@@ -63,6 +69,7 @@ jest.mock('../hooks/queries', () => ({
 describe('Celebrate', () => {
   beforeEach(() => {
     mockDismissTo.mockClear()
+    mockAnswer.mockClear()
     mockHaptic.tap.mockClear()
     mockHaptic.success.mockClear()
   })
@@ -122,6 +129,43 @@ describe('Celebrate', () => {
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+    mockSeeds = 10
+  })
+
+  it('first completed day: Continue asks before leaving; Yes records it, then Pasture', async () => {
+    mockKind = 'checkin'
+    mockSeeds = 0
+    mockPrime = true
+    await render(<Celebrate />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
+    expect(mockDismissTo).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Yes, remind me' }))
+    expect(mockAnswer).toHaveBeenCalledWith('u1', true)
+    expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+    mockPrime = false
+    mockSeeds = 10
+  })
+
+  it('first completed day: Not now records no, then Pasture', async () => {
+    mockKind = 'checkin'
+    mockSeeds = 0
+    mockPrime = true
+    await render(<Celebrate />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }))
+    expect(mockAnswer).toHaveBeenCalledWith('u1', false)
+    expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+    mockPrime = false
+    mockSeeds = 10
+  })
+
+  it('already answered: no sheet, Continue goes straight to Pasture', async () => {
+    mockKind = 'checkin'
+    mockSeeds = 0
+    await render(<Celebrate />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
+    expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+    expect(mockAnswer).not.toHaveBeenCalled()
     mockSeeds = 10
   })
 

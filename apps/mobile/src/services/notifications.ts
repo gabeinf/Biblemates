@@ -1,6 +1,7 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
+import { getItemAsync, setItemAsync } from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import type { NotificationPrefs } from '../types/db';
@@ -16,11 +17,27 @@ Notifications.setNotificationHandler({
 
 export const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'America/New_York';
 
+const PRIMED_KEY = 'push-priming-answered';
+
+/** True until the user answers our explainer sheet, and only while the OS would still show its prompt. */
+export async function shouldPrimePush(): Promise<boolean> {
+  if ((await getItemAsync(PRIMED_KEY)) !== null) return false;
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  return status === 'undetermined' && canAskAgain;
+}
+
+/** Remember the answer (so the sheet never returns); the OS prompt only follows a Yes. */
+export async function answerPushPriming(userId: string, yes: boolean) {
+  await setItemAsync(PRIMED_KEY, yes ? 'yes' : 'no');
+  if (yes) await registerForPush(userId, true);
+}
+
 /**
- * Asks for permission (once), fetches the Expo push token and stores it for the
- * signed-in user. Safe to call on every launch. No-ops on simulators.
+ * Fetches the Expo push token and stores it for the signed-in user. Safe to call on every
+ * launch: it only asks the OS for permission when `ask` is set (after our explainer sheet).
+ * No-ops on simulators.
  */
-export async function registerForPush(userId: string): Promise<string | null> {
+export async function registerForPush(userId: string, ask = false): Promise<string | null> {
   if (!Device.isDevice) return null;
 
   if (Platform.OS === 'android') {
@@ -31,7 +48,7 @@ export async function registerForPush(userId: string): Promise<string | null> {
   }
 
   let { status } = await Notifications.getPermissionsAsync();
-  if (status !== 'granted') {
+  if (status !== 'granted' && ask) {
     ({ status } = await Notifications.requestPermissionsAsync());
   }
   if (status !== 'granted') return null;
