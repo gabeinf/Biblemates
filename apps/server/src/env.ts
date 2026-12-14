@@ -24,6 +24,9 @@ const schema = z.object({
   // Postgres connection for Drizzle (session pooler, IPv4). Needed by `db:pull`
   // and the chat history queries; search works without it.
   DATABASE_URL: z.string().optional(),
+  // Chat gate: free messages per user (lifetime) before a subscription is required, and messages/minute for everyone.
+  FREE_MESSAGES: z.coerce.number().int().min(0).default(5),
+  CHAT_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(10),
   PORT: z.coerce.number().default(3000),
   // 0.0.0.0 so a phone on the same Wi-Fi can reach the laptop.
   HOST: z.string().default("0.0.0.0"),

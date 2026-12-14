@@ -5,6 +5,16 @@
  */
 import { supabase } from './supabase';
 
+/** An error the server sent with a machine-readable `code` (e.g. "paywall"), so screens can route on it. */
+export class ServerError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
 export const SERVER_URL = (process.env.EXPO_PUBLIC_SERVER_URL ?? '').replace(/\/+$/, '');
 
 export async function accessToken(): Promise<string> {
@@ -34,6 +44,6 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = 15_00
     clearTimeout(timer);
   }
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(json?.error ?? `Server error (${res.status})`);
+  if (!res.ok) throw new ServerError(json?.error ?? `Server error (${res.status})`, json?.code);
   return json as T;
 }

@@ -6,7 +6,7 @@
  */
 import { ASK_EVENTS, AskResponse, type AskChunk, type AskError, type AskRequest, type AskStart, type Citation } from '@biblemates/shared';
 import { socket } from '../lib/socket';
-import { postJson } from '../lib/server';
+import { ServerError, postJson } from '../lib/server';
 import { supabase } from '../lib/supabase';
 
 const ANSWER_TIMEOUT_MS = 90_000;
@@ -33,7 +33,7 @@ export function sendAsk(req: AskRequest, h: AskHandlers): Promise<AskResponse> {
     };
     const onError = (e: AskError) => {
       if (e.requestId && e.requestId !== req.requestId) return;
-      finish(() => reject(new Error(e.message)));
+      finish(() => reject(new ServerError(e.message, e.code)));
     };
     const onDisconnect = () => finish(() => reject(new Error('Connection lost. Please try again.')));
 
