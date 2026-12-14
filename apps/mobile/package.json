@@ -63,6 +63,10 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "roots": [
+      "<rootDir>",
+      "<rootDir>/../server/src"
+    ],
     "setupFiles": [
       "./jest.setup.ts"
     ],

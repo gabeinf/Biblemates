@@ -219,7 +219,9 @@ export const ASK_EVENTS = {
 
 export type AskStart = { requestId: string; conversationId: string; userMessageId: string };
 export type AskChunk = { requestId: string; delta: string };
-export type AskError = { requestId?: string; code: "unauthorized" | "invalid" | "busy" | "failed"; message: string };
+/** "paywall" = free allowance used up, subscribe to continue; "rate_limited" = too many messages this minute. */
+export type AskErrorCode = "unauthorized" | "invalid" | "busy" | "failed" | "paywall" | "rate_limited";
+export type AskError = { requestId?: string; code: AskErrorCode; message: string };
 
 // ---------------------------------------------------------------- citation markers
 

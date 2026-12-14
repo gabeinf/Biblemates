@@ -5,6 +5,10 @@
  *   POST /search   Scripture search by free text and/or mood (auth required)
  *   POST /ask      Scripture chat, whole answer at once (fallback for the socket)
  *
+ * Chat (/ask and the socket) is gated: subscribers and users inside the free
+ * allowance only, plus a per-user rate limit. Errors carry code "paywall" or
+ * "rate_limited" (HTTP 402 / 429).
+ *
  * Socket.IO on the same port streams chat answers:
  *   client → "ask" AskRequest
  *   server → "ask:start" → "ask:chunk"* → "ask:done" AskResponse | "ask:error"
@@ -14,7 +18,7 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { Server } from "socket.io";
 import { ASK_EVENTS, AskRequest, SearchRequest, type AskError } from "@biblemates/shared";
-import { bearer, userIdFromToken } from "./auth";
+import { bearer, gateChat, userIdFromToken } from "./auth";
 import { ask, AskInputError } from "./chat";
 import { env } from "./env";
 import { searchScripture, warmUp } from "./scripture";
@@ -49,6 +53,8 @@ app.post("/ask", async (req, reply) => {
   if (!parsed.success) return reply.code(400).send({ error: "Invalid request", issues: parsed.error.issues });
 
   try {
+    const gate = await gateChat(userId);
+    if (!gate.ok) return reply.code(gate.code === "paywall" ? 402 : 429).send({ error: gate.message, code: gate.code });
     return await ask(userId, parsed.data, { start: () => {}, delta: () => {} });
   } catch (err) {
     if (err instanceof AskInputError) return reply.code(400).send({ error: err.message });
@@ -81,6 +87,8 @@ io.on("connection", (socket) => {
 
     busy = true;
     try {
+      const gate = await gateChat(userId);
+      if (!gate.ok) return fail({ requestId, code: gate.code, message: gate.message });
       const res = await ask(userId, parsed.data, {
         start: (s) => socket.emit(ASK_EVENTS.start, s),
         delta: (delta) => socket.emit(ASK_EVENTS.chunk, { requestId, delta }),
