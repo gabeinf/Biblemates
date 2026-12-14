@@ -8,6 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
+import { CHIBI_SHEEP_MOOD } from '../../lib/rive-contract'
 import { space } from '../../theme'
 import { LambView, type LambHandle } from './LambView'
 import { SpeechBubble } from './SpeechBubble'
@@ -28,8 +29,7 @@ type Props = {
 }
 
 /**
- * The guided-Today lamb. Placeholder art via LambView; props stay stable so Rive can swap the
- * internals later (reading/think share the idle art until then).
+ * The guided-Today lamb. LambView plays the Rive sheep on native (mood via CHIBI_SHEEP_MOOD); props stay stable.
  */
 export function Chibi({ mood, message, onSettled, size = 140 }: Props) {
   const reduce = useReducedMotion()
@@ -82,7 +82,12 @@ export function Chibi({ mood, message, onSettled, size = 140 }: Props) {
     <View style={{ alignItems: 'center', gap: space.md }}>
       {text ? <SpeechBubble>{text}</SpeechBubble> : null}
       <Animated.View style={bobStyle}>
-        <LambView view="front" size={size} petRef={lamb} />
+        <LambView
+          view="front"
+          size={size}
+          petRef={lamb}
+          mood={CHIBI_SHEEP_MOOD[waiting ? 'waiting' : mood]}
+        />
       </Animated.View>
     </View>
   )
