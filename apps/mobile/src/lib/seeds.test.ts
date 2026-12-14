@@ -3,6 +3,7 @@ import {
   FREEZE_COST,
   MAX_BANKED_FREEZES,
   SEEDS_PER_DAY,
+  groupSeedsByDay,
   SEEDS_PER_REFLECTION,
   startOfTodayIso,
   sumSeeds,
@@ -43,3 +44,26 @@ describe('seeds', () => {
     expect(sql).toContain(`banked < ${MAX_BANKED_FREEZES}`)
   })
 })
+
+describe('groupSeedsByDay', () => {
+  const row = (amount: number, d: number, h: number) => ({
+    amount,
+    reason: amount < 0 ? ('spend' as const) : ('day' as const),
+    ref: `${d}-${h}`,
+    created_at: new Date(2026, 11, d, h).toISOString(),
+  })
+
+  it('groups by local day, newest first, with a net total', () => {
+    const days = groupSeedsByDay([row(10, 9, 8), row(5, 10, 8), row(-50, 10, 20), row(10, 10, 12)])
+    expect(days.map((d) => [d.day, d.total])).toEqual([
+      ['2026-12-10', -35],
+      ['2026-12-09', 10],
+    ])
+    expect(days[0].entries.map((e) => e.amount)).toEqual([-50, 10, 5])
+  })
+
+  it('returns nothing for an empty ledger', () => {
+    expect(groupSeedsByDay([])).toEqual([])
+  })
+})
+

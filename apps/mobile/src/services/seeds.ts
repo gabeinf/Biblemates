@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { sumSeeds, startOfTodayIso } from '../lib/seeds'
+import { sumSeeds, startOfTodayIso, type SeedEntry } from '../lib/seeds'
 
 /** RLS limits the ledger to the signed-in user's own rows. */
 async function seedRows(since?: string) {
@@ -26,4 +26,15 @@ export async function getBankedFreezes(): Promise<number> {
   const { data, error } = await supabase.from('streak_freeze_bank').select('banked').maybeSingle()
   if (error) throw new Error(error.message)
   return data?.banked ?? 0
+}
+
+/** Newest 200 ledger rows; RLS limits them to the signed-in user. */
+export async function getSeedHistory(): Promise<SeedEntry[]> {
+  const { data, error } = await supabase
+    .from('seed_ledger')
+    .select('amount, reason, ref, created_at')
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as SeedEntry[]
 }

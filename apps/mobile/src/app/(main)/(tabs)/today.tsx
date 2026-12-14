@@ -105,7 +105,11 @@ export default function Today() {
             <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={control.minTouch} />
           </Pressable>
           <View style={{ flex: 1 }} />
-          {seeds.data !== undefined && <Pill kind="seed" value={seeds.data} />}
+          {seeds.data !== undefined && (
+            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/seeds')} accessibilityRole="link" accessibilityLabel="View seed history">
+              <Pill kind="seed" value={seeds.data} />
+            </Pressable>
+          )}
           {streak > 0 && (
             <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/streak')} accessibilityRole="link" accessibilityLabel="View streak calendar">
               <Pill kind="streak" value={streak} />
