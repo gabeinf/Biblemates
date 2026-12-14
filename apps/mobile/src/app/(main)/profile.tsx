@@ -19,14 +19,19 @@ import {
   useLeaveCircle,
   useMembers,
   usePrefs,
+  useSeedBalance,
+  useStreak,
+  useStreakHistory,
   useUpdatePrefs,
 } from '../../hooks/queries'
 import { unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
-import { Avatar, Button, Card, Eyebrow, Muted } from '../../components/ui'
+import { Avatar, Button, Card, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
+import { icon, useTheme } from '../../theme'
 
 const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'AM' : 'PM'}`
 
@@ -75,6 +80,11 @@ export default function Profile() {
   const prefs = usePrefs()
   const updatePrefs = useUpdatePrefs()
   const leave = useLeaveCircle()
+  const theme = useTheme()
+  const history = useStreakHistory()
+  const completedAt = history.data?.completedAt ?? []
+  const streak = useStreak(completedAt)
+  const seeds = useSeedBalance()
 
   const p = prefs.data
   const quietOn = p?.quiet_start != null && p?.quiet_end != null
@@ -158,6 +168,31 @@ export default function Profile() {
           variant="outline"
           onPress={() => router.push('/edit-profile')}
           style={styles.editButton}
+        />
+      </View>
+
+      <View style={styles.stats}>
+        <StatTile
+          kind="streak"
+          label="Streak"
+          value={streak}
+          icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
+          onPress={() => router.push('/streak')}
+        />
+        <StatTile
+          kind="seed"
+          label="Seeds"
+          value={seeds.data ?? 0}
+          icon={<SeedIcon />}
+          index={1}
+          onPress={() => router.push('/seeds')}
+        />
+        <StatTile
+          kind="friends"
+          label="Days read"
+          value={completedAt.length}
+          index={2}
+          onPress={() => router.push('/streak')}
         />
       </View>
 
@@ -279,6 +314,7 @@ const styles = StyleSheet.create({
     color: colors.Ink,
     marginTop: spacing.xs,
   },
+  stats: { flexDirection: 'row', gap: spacing.sm },
   editButton: { alignSelf: 'stretch', marginTop: spacing.sm },
   codeBox: {
     alignItems: 'center',

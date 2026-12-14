@@ -23,6 +23,9 @@ jest.mock('../hooks/queries', () => ({
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
+  useStreakHistory: () => ({ data: undefined }),
+  useStreak: () => 0,
+  useSeedBalance: () => ({ data: 0 }),
 }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 
