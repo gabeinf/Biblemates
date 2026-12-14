@@ -69,6 +69,11 @@ describe('Chibi', () => {
     expect(mockMood).toBe(sheep)
   })
 
+  it('an explicit sheep overrides the mood mapping, even while waiting', async () => {
+    await render(<Chibi mood="waiting" sheep="proud" />)
+    expect(mockMood).toBe('proud')
+  })
+
   it('cheer settles into the encouraging sheep after CHEER_MS', async () => {
     await render(<Chibi mood="cheer" />)
     expect(mockMood).toBe('celebrate')

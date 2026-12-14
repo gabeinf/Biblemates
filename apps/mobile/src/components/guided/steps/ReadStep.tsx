@@ -41,7 +41,7 @@ export function ReadStep({ day, onReady }: StepProps) {
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Chibi mood="reading" size={64} />
+        <Chibi mood="reading" sheep="curious" size={64} />
         <View style={styles.flex}>
           <AppText variant="headline">
             {formatRef({

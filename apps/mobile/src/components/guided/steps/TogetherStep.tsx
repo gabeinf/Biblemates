@@ -39,6 +39,7 @@ export function TogetherStep({ day, circleStudy, members, onReady }: StepProps) 
     <View style={styles.root}>
       <Chibi
         mood={mood}
+        sheep="encouraging"
         size={96}
         message={
           mood === 'think'

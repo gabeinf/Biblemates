@@ -16,9 +16,9 @@ jest.mock('../../../hooks/queries', () => ({
 }))
 jest.mock('../../../hooks/use-auth-context', () => ({ useUserId: () => 'me' }))
 jest.mock('../../ui/Chibi', () => ({
-  Chibi: ({ mood, message }: { mood: string; message?: string }) => {
+  Chibi: ({ mood, message, sheep }: { mood: string; message?: string; sheep?: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>{`chibi:${mood}${message ? `:${message}` : ''}`}</Text>
+    return <Text>{`chibi:${mood}:${sheep}${message ? `:${message}` : ''}`}</Text>
   },
 }))
 jest.mock('../../NudgeSheet', () => ({
@@ -55,7 +55,7 @@ describe('TogetherStep', () => {
   it('solo circle shows the invite code and no nudges', async () => {
     await show([ME])
     expect(screen.getByText('ABC123')).toBeTruthy()
-    expect(screen.getByText('chibi:idle')).toBeTruthy()
+    expect(screen.getByText('chibi:idle:encouraging')).toBeTruthy()
     expect(screen.queryByText(/Pray for/)).toBeNull()
   })
 
@@ -73,7 +73,7 @@ describe('TogetherStep', () => {
     // Avatar row lists finished members only.
     expect(screen.getAllByText('Sam')).toHaveLength(2) // avatar caption + answer label
     expect(screen.queryByText('Amy')).toBeNull()
-    expect(screen.getByText('chibi:think:Waiting on Amy')).toBeTruthy()
+    expect(screen.getByText('chibi:think:encouraging:Waiting on Amy')).toBeTruthy()
     expect(screen.queryByText('Pray for Sam')).toBeNull()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pray for Amy' }))
@@ -90,7 +90,7 @@ describe('TogetherStep', () => {
       { user_id: 'amy', day_number: 3 },
     ]
     await show([ME, SAM, AMY])
-    expect(screen.getByText('chibi:cheer')).toBeTruthy()
+    expect(screen.getByText('chibi:cheer:encouraging')).toBeTruthy()
     expect(screen.queryByText(/Pray for/)).toBeNull()
   })
 })

@@ -8,9 +8,9 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) 
 let mockChapter: { data?: unknown; isError?: boolean; isSuccess?: boolean } = {}
 jest.mock('../../../hooks/queries', () => ({ useChapter: () => mockChapter }))
 jest.mock('../../ui/Chibi', () => ({
-  Chibi: ({ mood }: { mood: string }) => {
+  Chibi: ({ mood, sheep }: { mood: string; sheep?: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>{`chibi:${mood}`}</Text>
+    return <Text>{`chibi:${mood}:${sheep}`}</Text>
   },
 }))
 
@@ -45,7 +45,7 @@ describe('ReadStep', () => {
     expect(screen.queryByText(/Verse 1 text\./)).toBeNull()
     expect(screen.queryByText(/Verse 4 text\./)).toBeNull()
     expect(screen.getByText('John 3:2–3')).toBeTruthy()
-    expect(screen.getByText('chibi:reading')).toBeTruthy()
+    expect(screen.getByText('chibi:reading:curious')).toBeTruthy()
   })
 
   it('is ready immediately when the passage fits', async () => {
