@@ -7,7 +7,10 @@ export const MAX_BANKED_FREEZES = 2
 /** Why the freeze can't be bought right now, or null when it can. */
 export function freezeBlockedReason(balance: number, banked: number): string | null {
   if (banked >= MAX_BANKED_FREEZES) return `You already hold ${MAX_BANKED_FREEZES} freezes, the most you can bank.`
-  if (balance < FREEZE_COST) return `You need ${FREEZE_COST - balance} more seeds.`
+  if (balance < FREEZE_COST) {
+    const n = FREEZE_COST - balance
+    return `You need ${n} more seed${n === 1 ? '' : 's'}.`
+  }
   return null
 }
 

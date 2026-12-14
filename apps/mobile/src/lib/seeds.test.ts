@@ -18,7 +18,8 @@ describe('seeds', () => {
   it('explains why a freeze cannot be bought, cap first', () => {
     expect(freezeBlockedReason(FREEZE_COST, 0)).toBeNull()
     expect(freezeBlockedReason(FREEZE_COST + 100, 1)).toBeNull()
-    expect(freezeBlockedReason(FREEZE_COST - 1, 0)).toBe('You need 1 more seeds.')
+    expect(freezeBlockedReason(FREEZE_COST - 1, 0)).toBe('You need 1 more seed.')
+    expect(freezeBlockedReason(0, MAX_BANKED_FREEZES - 2)).toBe('You need 50 more seeds.')
     expect(freezeBlockedReason(1000, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
     expect(freezeBlockedReason(0, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
   })
