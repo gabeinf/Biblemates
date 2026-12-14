@@ -10,15 +10,22 @@ function shift(isoDay: string, delta: number) {
 
 /**
  * Consecutive days (ending today, or yesterday if today isn't read yet) with at least one completion.
- * Derived from `day_completions.completed_at`: nothing is stored.
+ * A `frozen` day keeps the run unbroken without counting. Mirrors SQL `current_streak`.
  */
-export function currentStreak(completedAt: readonly string[], today = todayIso()) {
-  const days = new Set(completedAt.map(dayOf))
+export function currentStreak(completedAt: readonly string[], today = todayIso(), frozen: readonly string[] = []) {
+  const done = new Set(completedAt.map(dayOf))
+  const days = new Set([...done, ...frozen])
   let cursor = days.has(today) ? today : shift(today, -1)
   let n = 0
   while (days.has(cursor)) {
-    n++
+    if (done.has(cursor)) n++
     cursor = shift(cursor, -1)
   }
   return n
+}
+
+/** One freeze per rolling 7 days: free again once the last one is 7+ days old. Mirrors SQL `use_streak_freeze`. */
+export function freezeAvailable(frozen: readonly string[], today = todayIso()) {
+  const weekAgo = shift(today, -7)
+  return !frozen.some((d) => d > weekAgo)
 }
