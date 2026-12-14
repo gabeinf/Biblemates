@@ -12,7 +12,7 @@ A monorepo that holds both the app and the server to communicate live sessions a
 Technologies:
 React Native, TypeScript, Zod, Socket.io, Reanimated, Azure
 
----------------------------------------------------------------------------------
+---
 
 Currently Working on:
 
@@ -22,7 +22,7 @@ Why - Foundational piece to get users started
 
 How - see "v1 architecture" below.
 
----------------------------------------------------------------------------------
+---
 
 ## v1 architecture
 
@@ -85,14 +85,14 @@ docker run --env-file apps/server/.env -p 3000:3000 biblemates-server
 curl localhost:3000/health   # → {"ok":true,"translation":"asv"}
 ```
 
-| Env var | Required | Notes |
-| --- | --- | --- |
-| `SUPABASE_URL` | yes | Project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | Server-only; never ship to the app |
-| `OPENAI_API_KEY` | yes | Embeddings for search |
-| `ANTHROPIC_API_KEY` | for chat | Needed for `/ask` and the socket; boots without it |
-| `DATABASE_URL` | yes | Supabase session pooler (IPv4); the server exits at boot without it |
-| `PORT` | no | Hosts inject it; default 3000 |
+| Env var                     | Required | Notes                                                               |
+| --------------------------- | -------- | ------------------------------------------------------------------- |
+| `SUPABASE_URL`              | yes      | Project URL                                                         |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes      | Server-only; never ship to the app                                  |
+| `OPENAI_API_KEY`            | yes      | Embeddings for search                                               |
+| `ANTHROPIC_API_KEY`         | for chat | Needed for `/ask` and the socket; boots without it                  |
+| `DATABASE_URL`              | yes      | Supabase session pooler (IPv4); the server exits at boot without it |
+| `PORT`                      | no       | Hosts inject it; default 3000                                       |
 
 Point the host's health check at `GET /health`. For production builds, set the app's
 `EXPO_PUBLIC_SERVER_URL` to the deployed HTTPS origin (e.g. `https://biblemates-server.example.com`, no trailing
@@ -131,6 +131,8 @@ pnpm ship        # superwall publish: push and promote to production
 Needs `superwall login` first. `superwall.lock` binds the paywall to its dashboard entry; commit it.
 
 ## Shipping to TestFlight
+
+Full runbook (env vars, RevenueCat/Superwall/App Store Connect order, server deploy, sandbox test): [docs/release.md](docs/release.md).
 
 ```sh
 cd apps/mobile

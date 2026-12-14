@@ -1,0 +1,112 @@
+# Release runbook: TestFlight and production
+
+Run the sections in order the first time. After that, a release is only section 7 (plus 3 when the server changed).
+
+## 1. Environment variables
+
+Every variable the code reads, and where each one is set. `EXPO_PUBLIC_*` values are inlined into the app bundle at build time, so they must be set in the EAS `production` environment (a local `.env.local` is never uploaded) and are visible to anyone with the app. Never put a secret in one.
+
+| Variable                                                | Used by                              | Set in                                                   | Notes                                                                                        |
+| ------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`                              | app                                  | EAS env (`production`), `apps/mobile/.env.local` for dev | Project URL                                                                                  |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                  | app                                  | EAS env, `.env.local`                                    | Publishable (anon) key, never the service-role key                                           |
+| `EXPO_PUBLIC_SERVER_URL`                                | app                                  | EAS env, `.env.local`                                    | Deployed HTTPS origin of the chat server, no trailing slash. Dev uses `http://<LAN IP>:3000` |
+| `EXPO_PUBLIC_REVENUECAT_API_KEY`                        | app                                  | EAS env, `.env.local`                                    | RevenueCat **iOS public** SDK key (`appl_…`). Without it purchases stay off                  |
+| `EXPO_PUBLIC_PRIVACY_URL`                               | app                                  | EAS env, `.env.local`                                    | Required: the paywall stays off until this is set (the store demands our own policy)         |
+| `EXPO_PUBLIC_TERMS_URL`                                 | app                                  | EAS env, `.env.local`                                    | Optional; defaults to Apple's standard EULA                                                  |
+| `SUPABASE_URL`                                          | chat server                          | Host secrets, `apps/server/.env`                         |                                                                                              |
+| `SUPABASE_SERVICE_ROLE_KEY`                             | chat server                          | Host secrets, `apps/server/.env`                         | Server-only secret                                                                           |
+| `OPENAI_API_KEY`                                        | chat server, `ingest`                | Host secrets, `apps/server/.env`                         | Embeddings for scripture search                                                              |
+| `ANTHROPIC_API_KEY`                                     | chat server                          | Host secrets, `apps/server/.env`                         | Needed for `/ask` and the socket; the server boots without it                                |
+| `DATABASE_URL`                                          | chat server, `db:pull`               | Host secrets, `apps/server/.env`                         | Supabase session pooler (IPv4). The server exits at boot without it                          |
+| `PORT`                                                  | chat server                          | Injected by the host                                     | Defaults to 3000                                                                             |
+| `FUNCTION_SECRET`                                       | `push`, `daily-reminder` functions   | `supabase secrets set`                                   | Same value goes into `supabase/setup-notifications.sql` (section 5)                          |
+| `REVENUECAT_WEBHOOK_AUTH`                               | `revenuecat` function                | `supabase secrets set`                                   | Same value goes into RevenueCat's webhook "Authorization header" (section 2)                 |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (functions) | all edge functions                   | Supplied by Supabase                                     | Nothing to set                                                                               |
+| `MERGE_BOT_TOKEN`                                       | CI (`steward.yml`, `guidelines.yml`) | GitHub repo secret                                       | Not part of a release; auto-merge only                                                       |
+
+The Superwall SDK keys (iOS and Android) are public and live in `apps/mobile/src/lib/superwall.tsx`, not in env.
+
+Set the EAS values once (repeat `eas env:update` when a value changes):
+
+```sh
+cd apps/mobile
+for v in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SERVER_URL REVENUECAT_API_KEY PRIVACY_URL; do
+  eas env:create --environment production --name EXPO_PUBLIC_$v --value <value> --visibility plaintext
+done
+eas env:list --environment production   # confirm all five are there
+```
+
+## 2. Store and purchase setup (order matters)
+
+Each step needs an id from the one before it.
+
+1. **App Store Connect:** create the app (bundle id `com.gabeinf.Biblemates`), then a subscription group with two auto-renewing products: `com.gabeinf.biblemates.pro.annual` and `com.gabeinf.biblemates.pro.monthly` (these ids are in `superwall/paywalls/pro/config.ts`). Add the intro offer (trial) to the product that should carry it. Fill in the privacy policy URL, which must match `EXPO_PUBLIC_PRIVACY_URL`.
+2. **App Store Connect → Users and Access → Integrations:** create an In-App Purchase key (for RevenueCat) and an App Store Connect API key (for RevenueCat's product import).
+3. **RevenueCat:** add an iOS app with the same bundle id and upload the keys. Import both products. Create the entitlement `pro` and attach both products. Create an offering, make it **Current**, and add both products as packages. Copy the **public iOS SDK key** into `EXPO_PUBLIC_REVENUECAT_API_KEY`.
+4. **RevenueCat webhook:** generate a long random string, then `supabase secrets set REVENUECAT_WEBHOOK_AUTH=<string>` and `supabase functions deploy revenuecat --no-verify-jwt`. In RevenueCat → Integrations → Webhooks add `https://<project-ref>.supabase.co/functions/v1/revenuecat` with the same string as the Authorization header. Send a test event; the function must answer `200`.
+5. **Superwall:** add the iOS app and connect it to RevenueCat as the purchase controller (the app already forwards purchases to RevenueCat). Push and publish the paywall from a developer machine (`cd superwall && pnpm ship`, after `superwall login`), then in the dashboard attach it to the `onboarding_completed` placement through a campaign.
+
+## 3. Deploy the chat server
+
+Any container host works. Build from the repo root; set the server variables from section 1 as host secrets (never bake `.env` into the image):
+
+```sh
+docker build -f apps/server/Dockerfile -t biblemates-server .
+docker run --env-file apps/server/.env -p 3000:3000 biblemates-server   # local smoke test
+curl https://<server-origin>/health                                      # → {"ok":true,"translation":"asv"}
+```
+
+Point the host's health check at `GET /health`. Put the HTTPS origin into `EXPO_PUBLIC_SERVER_URL` **before** building the app.
+
+First deploy only: embed the Bible once with `pnpm --filter @biblemates/server ingest` (resumable, about 45 minutes) and confirm `pnpm --filter @biblemates/server run search "anxiety"` returns verses.
+
+## 4. Database
+
+```sh
+supabase login && supabase link --project-ref <project-ref>
+supabase db push --include-seed
+```
+
+Run this again whenever `supabase/migrations/` changes, before shipping the app build that needs it.
+
+## 5. Push notifications
+
+```sh
+supabase secrets set FUNCTION_SECRET=$(openssl rand -hex 32)   # note the value, you need it below
+supabase functions deploy push --no-verify-jwt
+supabase functions deploy daily-reminder --no-verify-jwt
+```
+
+Then open `supabase/setup-notifications.sql` in the Supabase SQL editor, replace `<PROJECT_REF>` and `<FUNCTION_SECRET>`, and run it once (it is safe to re-run). Do not commit the filled-in copy.
+
+## 6. Pre-flight
+
+- All five EAS variables exist (`eas env:list --environment production`).
+- `GET /health` on the deployed server returns `ok`.
+- `pnpm verify` is green on the commit you are shipping.
+- `app.json` `version` is right; the build number is incremented by EAS (`appVersionSource: remote`).
+
+## 7. Build and submit
+
+```sh
+cd apps/mobile
+eas build -p ios --profile production      # first run creates certs and the push key
+eas submit -p ios --latest                 # uploads to App Store Connect → TestFlight
+```
+
+When processing finishes, add the build to an internal TestFlight group. Production release is then "Submit for review" on that same build in App Store Connect (no new binary).
+
+## 8. Sandbox purchase test
+
+Push notifications and purchases only work on a physical device in a real build (not Expo Go or the simulator).
+
+1. App Store Connect → Users and Access → Sandbox → create a sandbox tester.
+2. On the device: Settings → Developer → Sandbox Apple Account, sign in with the tester. (The Developer menu appears after the device has run an Xcode or TestFlight build.)
+3. Install the TestFlight build, sign up, finish onboarding. The paywall should appear at `onboarding_completed`.
+4. Buy the annual product. Check: the app unlocks Pro, the RevenueCat customer shows the `pro` entitlement, and a row for that user exists in `public.subscriptions`.
+5. Open the profile screen and tap **Restore purchases** on a fresh install of the same account; Pro should come back.
+6. Sandbox renewals run on an accelerated clock (a month is about 5 minutes), so wait for a `RENEWAL`, then for `EXPIRATION` after cancelling, and confirm the row flips to inactive.
+7. Trigger a push (a circle activity from a second account) and confirm it arrives.
+
+If a step fails, the usual causes are: paywall missing (`EXPO_PUBLIC_PRIVACY_URL` or the RevenueCat key not set in the EAS build, or no Current offering); entitlement not applied (webhook secret mismatch, check the `revenuecat` function logs for 401); no push (`setup-notifications.sql` not run, or `FUNCTION_SECRET` differs between the secret and the SQL).
