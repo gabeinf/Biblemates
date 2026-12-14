@@ -13,12 +13,11 @@ export function usePaywallOffer() {
 }
 
 /**
- * Returns a function to call when the user completes a reading. The first time, it registers
- * the Superwall placement: a campaign on the dashboard decides which paywall shows. Until a
+ * Registers a Superwall placement: a campaign on the dashboard decides which paywall shows. Until a
  * campaign exists (or if Superwall can't show one), it falls back to our own paywall sheet,
- * and only if a store offering loads. Anything else is a silent no-op.
+ * and only if a store offering loads. Anything else is a silent no-op, never an error for the caller.
  */
-export function useShowPaywallAfterFirstReading() {
+function useShowPlacement(placement: string) {
   const router = useRouter()
   const qc = useQueryClient()
 
@@ -33,7 +32,7 @@ export function useShowPaywallAfterFirstReading() {
       markPaywallSeen()
       router.push('/paywall')
     } catch {
-      // Never block reading on the paywall.
+      // Never block the caller on the paywall.
     }
   }, [qc, router])
 
@@ -45,11 +44,23 @@ export function useShowPaywallAfterFirstReading() {
   })
 
   return useCallback(async () => {
-    if (hasSeenPaywall()) return
     try {
-      await registerPlacement({ placement: 'first_reading_completed' })
+      await registerPlacement({ placement })
     } catch {
-      // Never block reading on the paywall.
+      // Never block the caller on the paywall.
     }
-  }, [registerPlacement])
+  }, [registerPlacement, placement])
+}
+
+/** Call when the user completes a reading: shows the paywall the first time only. */
+export function useShowPaywallAfterFirstReading() {
+  const show = useShowPlacement('first_reading_completed')
+  return useCallback(async () => {
+    if (!hasSeenPaywall()) await show()
+  }, [show])
+}
+
+/** Call when the server says the free chat allowance is used up: shows the paywall every time. */
+export function useShowPaywallOnChatLimit() {
+  return useShowPlacement('chat_limit')
 }

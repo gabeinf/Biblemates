@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
-import { useShowPaywallAfterFirstReading } from './use-paywall'
+import { useShowPaywallAfterFirstReading, useShowPaywallOnChatLimit } from './use-paywall'
 
 const mockPush = jest.fn()
 const mockLoad = jest.fn<() => Promise<unknown>>()
@@ -100,5 +100,18 @@ describe('useShowPaywallAfterFirstReading', () => {
     await trigger()
     expect(mockPush).not.toHaveBeenCalled()
     expect(mockMark).not.toHaveBeenCalled()
+  })
+})
+
+describe('useShowPaywallOnChatLimit', () => {
+  it('registers chat_limit even if the paywall was already seen', async () => {
+    mockSeen.mockReturnValue(true)
+    const qc = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    )
+    const { result } = await renderHook(() => useShowPaywallOnChatLimit(), { wrapper })
+    await result.current()
+    expect(mockRegister).toHaveBeenCalledWith({ placement: 'chat_limit' })
   })
 })

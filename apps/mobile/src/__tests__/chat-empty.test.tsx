@@ -7,18 +7,31 @@ import ChatHistory from '../app/(main)/chat-history'
 
 let mockParams: { id?: string } = {}
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), dismissTo: jest.fn() }),
+  useRouter: () => ({
+    push: jest.fn(),
+    navigate: jest.fn(),
+    setParams: jest.fn(),
+    dismissTo: jest.fn(),
+  }),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: () => null },
 }))
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }))
+jest.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
+}))
+const mockShowPaywall = jest.fn()
+jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn() }))
+jest.mock('../lib/supabase', () => ({ supabase: {} }))
 
 const mockQuery = <T,>(data: T) => ({ data, isPending: false, isError: false, refetch: jest.fn() })
 let mockConversations: unknown[] = []
 jest.mock('../hooks/queries', () => ({
   qk: { conversations: ['c'], messages: (id: string) => ['m', id] },
-  useConversationMessages: () => ({ data: [{ id: 'm1', role: 'user', content: 'Hello', citations: [], crisis: false }], isPending: false }),
+  useConversationMessages: () => ({
+    data: [{ id: 'm1', role: 'user', content: 'Hello', citations: [], crisis: false }],
+    isPending: false,
+  }),
   useConversations: () => mockQuery(mockConversations),
   useDeleteConversation: () => ({ mutate: jest.fn() }),
 }))
@@ -52,7 +65,9 @@ describe('Chat history empty state', () => {
   })
 
   it('has no lamb when chats exist', async () => {
-    mockConversations = [{ id: 'c1', title: 'Peace', mood: null, updated_at: new Date().toISOString() }]
+    mockConversations = [
+      { id: 'c1', title: 'Peace', mood: null, updated_at: new Date().toISOString() },
+    ]
     await render(<ChatHistory />)
     expect(screen.getByText('Peace')).toBeTruthy()
     expect(screen.queryByLabelText('A lamb')).toBeNull()
