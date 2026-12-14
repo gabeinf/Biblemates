@@ -7,6 +7,8 @@ import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
 import { celebrationClosed } from '../../lib/celebrations'
+import { answerPushPriming, shouldPrimePush } from '../../services/notifications'
+import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 
 const COUNT_MS = 700
 const MAX_STEPS = 14
@@ -72,9 +74,30 @@ export default function Celebrate() {
   const shown = kind === 'study' ? 'study' : 'checkin'
   useEffect(() => () => celebrationClosed(shown), [shown])
   const [phase, setPhase] = useState<'congrats' | 'seeds'>('congrats')
-  const toPasture = () => router.dismissTo('/pasture')
+  const [primeable, setPrimeable] = useState(false)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (shown === 'checkin') shouldPrimePush().then(setPrimeable, () => {})
+  }, [shown])
+  const leave = () => router.dismissTo('/pasture')
+  // First completed day: ask (our sheet first) before leaving, once.
+  const toPasture = () => (primeable ? setAsking(true) : leave())
+  const onAnswer = (yes: boolean) => {
+    setAsking(false)
+    setPrimeable(false)
+    if (userId) answerPushPriming(userId, yes).catch((e) => console.warn('push priming', e))
+    leave()
+  }
   const onContinue = shown === 'checkin' && seeds > 0 && phase === 'congrats' ? () => setPhase('seeds') : toPasture
-  if (phase === 'seeds') return <SeedsPhase seeds={seeds} onContinue={toPasture} />
+  const sheet = <PushPrimingSheet visible={asking} onAnswer={onAnswer} />
+  if (phase === 'seeds') {
+    return (
+      <>
+        <SeedsPhase seeds={seeds} onContinue={toPasture} />
+        {sheet}
+      </>
+    )
+  }
 
   const tiles: Tile[] = []
   if (kind !== 'study' && streak > 0) tiles.push({ kind: 'streak', label: 'Streak', value: streak })
@@ -96,17 +119,20 @@ export default function Celebrate() {
     )
   }
   return (
-    <CelebrationScaffold
-      lamb={<Chibi mood="cheer" />}
-      eyebrow={cs.data && day ? `Day ${day.day_number} of ${cs.data.study.total_days}` : undefined}
-      headline="Faithful today!"
-      body={
-        day
-          ? formatRef({ bookId: day.book_id, chapter: day.chapter, verseStart: day.verse_start, verseEnd: day.verse_end })
-          : undefined
-      }
-      tiles={tiles}
-      primary={{ label: 'Continue', onPress: onContinue }}
-    />
+    <>
+      <CelebrationScaffold
+        lamb={<Chibi mood="cheer" />}
+        eyebrow={cs.data && day ? `Day ${day.day_number} of ${cs.data.study.total_days}` : undefined}
+        headline="Faithful today!"
+        body={
+          day
+            ? formatRef({ bookId: day.book_id, chapter: day.chapter, verseStart: day.verse_start, verseEnd: day.verse_end })
+            : undefined
+        }
+        tiles={tiles}
+        primary={{ label: 'Continue', onPress: onContinue }}
+      />
+      {sheet}
+    </>
   )
 }
