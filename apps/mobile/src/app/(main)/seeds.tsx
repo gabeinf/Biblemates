@@ -1,8 +1,16 @@
 import { StyleSheet, View } from 'react-native'
 import { Stack } from 'expo-router'
-import { useSeedBalance, useSeedHistory } from '../../hooks/queries'
-import { SEED_REASON_LABEL, SEEDS_PER_DAY, SEEDS_PER_REFLECTION, groupSeedsByDay } from '../../lib/seeds'
-import { AppText, Card, ErrorState, Loading, ScreenScaffold, SeedIcon } from '../../components/ui'
+import { useBankedFreezes, useBuyStreakFreeze, useSeedBalance, useSeedHistory } from '../../hooks/queries'
+import {
+  FREEZE_COST,
+  MAX_BANKED_FREEZES,
+  SEED_REASON_LABEL,
+  SEEDS_PER_DAY,
+  SEEDS_PER_REFLECTION,
+  freezeBlockedReason,
+  groupSeedsByDay,
+} from '../../lib/seeds'
+import { AppText, Card, ChunkyButton, ErrorState, Loading, ScreenScaffold, SeedIcon } from '../../components/ui'
 import { space } from '../../theme'
 
 const dayTitle = (day: string) =>
@@ -12,11 +20,16 @@ const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
 export default function Seeds() {
   const balance = useSeedBalance()
   const history = useSeedHistory()
+  const banked = useBankedFreezes()
+  const buy = useBuyStreakFreeze()
 
   if (history.isError) return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
   if (history.isPending) return <Loading />
 
   const days = groupSeedsByDay(history.data)
+  const bankedCount = banked.data ?? 0
+  // Unknown bank count (still loading or failed) blocks the buy; the server re-checks anyway.
+  const blocked = banked.data === undefined ? 'Checking your freezes…' : freezeBlockedReason(balance.data ?? 0, bankedCount)
 
   return (
     <ScreenScaffold>
@@ -25,6 +38,28 @@ export default function Seeds() {
         <SeedIcon size={56} />
         <AppText variant="display">{balance.data ?? 0}</AppText>
       </View>
+
+      <Card>
+        <AppText variant="headline">Streak freeze</AppText>
+        <AppText variant="body">
+          Covers one missed day so your streak survives. {FREEZE_COST} seeds each, up to {MAX_BANKED_FREEZES} banked.
+        </AppText>
+        <AppText variant="callout" color="textSecondary">
+          Banked: {bankedCount} of {MAX_BANKED_FREEZES}
+        </AppText>
+        <ChunkyButton
+          variant="reward"
+          label={`Buy for ${FREEZE_COST} seeds`}
+          disabled={!!blocked}
+          loading={buy.isPending}
+          onPress={() => buy.mutate()}
+        />
+        {(blocked ?? buy.error) && (
+          <AppText variant="callout" color="textSecondary" accessibilityLiveRegion="polite">
+            {blocked ?? 'Couldn’t buy a freeze. Try again.'}
+          </AppText>
+        )}
+      </Card>
 
       <Card>
         <AppText variant="headline">How to earn</AppText>
