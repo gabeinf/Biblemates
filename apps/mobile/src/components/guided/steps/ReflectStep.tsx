@@ -4,7 +4,7 @@ import { useCircle, useCreateReflection } from '../../../hooks/queries'
 import { SEEDS_PER_REFLECTION } from '../../../lib/seeds'
 import { radius, space, type, useTheme } from '../../../theme'
 import type { Visibility } from '../../../types/db'
-import { AppText, Chibi, ChunkyButton, SeedIcon } from '../../ui'
+import { AppText, ChunkyButton, SeedIcon } from '../../ui'
 import type { StepProps } from './types'
 
 /** Today's question: answer it (shared or private) or skip. Saving or skipping unlocks Continue. */
@@ -72,13 +72,9 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
         </AppText>
       )}
       {saved ? (
-        <>
-          {/* Sharing earned seeds: celebrate; a private note is a quieter win. */}
-          <Chibi mood="idle" sheep={visibility === 'circle' ? 'celebrate' : 'proud'} size={96} />
-          <AppText variant="callout" color="success" style={styles.saved}>
-            Saved
-          </AppText>
-        </>
+        <AppText variant="callout" color="success">
+          Saved
+        </AppText>
       ) : (
         <>
           <ChunkyButton
@@ -111,6 +107,5 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
   toggleItem: { flex: 1, paddingVertical: space.xs, borderRadius: radius.pill, alignItems: 'center' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  saved: { textAlign: 'center' },
   skip: { alignSelf: 'center', paddingVertical: space.xs },
 })

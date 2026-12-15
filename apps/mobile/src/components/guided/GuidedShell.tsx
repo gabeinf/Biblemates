@@ -96,7 +96,9 @@ export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onRe
         <Chibi
           key={step}
           mood={state.advanced ? 'cheer' : 'idle'}
-          sheep={step === 'reflect' ? 'thinking' : isLastStep(state) ? 'proud' : undefined}
+          sheep={
+            step === 'reflect' ? (state.ready ? 'proud' : 'thinking') : isLastStep(state) ? 'proud' : undefined
+          }
           size={96}
         />
         <StepView day={day} circleStudy={circleStudy} members={members} onReady={onReady} />
