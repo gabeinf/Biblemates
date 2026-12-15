@@ -49,10 +49,14 @@ jest.mock('./steps/ReadStep', () => ({
   },
 }))
 jest.mock('./steps/ReflectStep', () => ({
+  // Locked until "Done reflecting" is pressed, like the real step before save/skip.
   ReflectStep: ({ onReady }: { onReady: (r: boolean) => void }) => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    onReady(true)
-    return <Text>Reflect</Text>
+    const { Text, Pressable } = jest.requireActual<typeof import('react-native')>('react-native')
+    return (
+      <Pressable accessibilityRole="button" onPress={() => onReady(true)}>
+        <Text>Reflect</Text>
+      </Pressable>
+    )
   },
 }))
 jest.mock('./steps/TogetherStep', () => ({
@@ -78,6 +82,7 @@ describe('GuidedShell', () => {
     await render(<GuidedShell day={day} circleStudy={cs} members={[]} />)
     for (const name of ['Intro', 'Read', 'Reflect']) {
       expect(screen.getByText(name)).toBeTruthy()
+      if (name === 'Reflect') await fireEvent.press(screen.getByText('Reflect'))
       await fireEvent.press(continueBtn())
     }
     expect(screen.getByText('Together')).toBeTruthy()
@@ -88,12 +93,14 @@ describe('GuidedShell', () => {
     expect(loadGuidedStep('cs1', 2)).toBe(0)
   })
 
-  it('the sheep thinks on Reflect and is proud on the last step', async () => {
+  it('the sheep thinks on Reflect until it is done, then is proud', async () => {
     await render(<GuidedShell day={day} circleStudy={cs} members={[]} />)
     expect(screen.getByText('sheep:undefined')).toBeTruthy()
     await fireEvent.press(continueBtn())
     await fireEvent.press(continueBtn())
     expect(screen.getByText('sheep:thinking')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Reflect'))
+    expect(screen.getByText('sheep:proud')).toBeTruthy()
     await fireEvent.press(continueBtn())
     expect(screen.getByText('sheep:proud')).toBeTruthy()
   })
