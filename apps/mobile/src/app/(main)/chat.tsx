@@ -30,6 +30,8 @@ import { useShowPaywallOnChatLimit } from '../../hooks/use-paywall'
 import { ServerError } from '../../lib/server'
 import { sendAsk } from '../../services/chat'
 import { Lines } from '../../components/Skeleton'
+import { OfflineNotice } from '../../components/OfflineNotice'
+import { checkOnline, useIsOnline } from '../../lib/online'
 import { Eyebrow, LambView, Muted } from '../../components/ui'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 
@@ -54,6 +56,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<UiMessage[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const online = useIsOnline()
   // Which conversation `messages` was loaded for, so a fetch never clobbers a live chat.
   const loadedFor = useRef<string | undefined>(undefined)
 
@@ -86,7 +89,7 @@ export default function Chat() {
   const send = useCallback(
     async (raw: string, mood?: MoodId, retryOf?: { userId: string; assistantId: string }) => {
       const message = raw.trim()
-      if (!message || busy) return
+      if (!message || busy || !online) return
       setBusy(true)
       const requestId = newId()
       const userId = retryOf?.userId ?? `u-${requestId}`
@@ -154,7 +157,7 @@ export default function Chat() {
         setBusy(false)
       }
     },
-    [busy, conversationId, qc, showPaywall],
+    [busy, online, conversationId, qc, showPaywall],
   )
 
   const submit = () => {
@@ -221,7 +224,8 @@ export default function Chat() {
     setShowJump(false)
   }, [params.id])
 
-  const loadingHistory = !!conversationId && history.isPending && messages.length === 0
+  // Offline, the history fetch is paused (pending forever): show the notice instead of endless skeletons.
+  const loadingHistory = !!conversationId && history.isPending && messages.length === 0 && online
   const empty = !conversationId && messages.length === 0
 
   return (
@@ -308,6 +312,7 @@ export default function Chat() {
           </View>
         ) : null}
 
+        <OfflineNotice message="You're offline. Chat needs a connection." onRetry={() => void checkOnline()} />
         <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           <TextInput
             value={text}
@@ -320,8 +325,8 @@ export default function Chat() {
           />
           <Pressable
             onPress={submit}
-            disabled={busy || !text.trim()}
-            style={({ pressed }) => [styles.send, (busy || !text.trim()) && styles.sendDisabled, pressed && { opacity: 0.6 }]}
+            disabled={busy || !online || !text.trim()}
+            style={({ pressed }) => [styles.send, (busy || !online || !text.trim()) && styles.sendDisabled, pressed && { opacity: 0.6 }]}
             accessibilityLabel="Send"
           >
             <Ionicons name="arrow-up" size={20} color={colors.surface} />
