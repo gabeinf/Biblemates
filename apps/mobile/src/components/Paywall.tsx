@@ -1,7 +1,7 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Button, Card, Muted } from './ui'
+import { Button, Card, Chibi, Muted } from './ui'
 import { shortDate, type PlanView } from '../lib/paywall'
 import { colors, radii, spacing, typography } from '../theme/tokens'
 
@@ -75,6 +75,9 @@ export default function Paywall({
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.sheep}>
+          <Chibi mood="idle" sheep="encouraging" size={96} />
+        </View>
         <Text style={styles.headline}>Keep reading together</Text>
 
         {trial && (
@@ -174,6 +177,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   content: { padding: spacing.lg, gap: spacing.lg },
+  sheep: { alignItems: 'center' },
   headline: {
     fontFamily: typography.fontFamily.display,
     fontSize: typography.fontSize.title,

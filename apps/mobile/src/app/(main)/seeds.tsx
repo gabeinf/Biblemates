@@ -10,7 +10,7 @@ import {
   freezeBlockedReason,
   groupSeedsByDay,
 } from '../../lib/seeds'
-import { AppText, Card, ChunkyButton, ErrorState, Loading, ScreenScaffold, SeedIcon } from '../../components/ui'
+import { AppText, Card, ChunkyButton, Chibi, ErrorState, Loading, ScreenScaffold, SeedIcon } from '../../components/ui'
 import { space } from '../../theme'
 
 const dayTitle = (day: string) =>
@@ -34,6 +34,9 @@ export default function Seeds() {
   return (
     <ScreenScaffold>
       <Stack.Screen options={{ headerShown: true, title: 'Seeds', headerBackTitle: 'Today' }} />
+      <View style={styles.sheep}>
+        <Chibi mood="idle" sheep="happy" size={96} />
+      </View>
       <View style={styles.balance} accessible accessibilityLabel={`${balance.data ?? 0} seeds`}>
         <SeedIcon size={56} />
         <AppText variant="display">{balance.data ?? 0}</AppText>
@@ -103,6 +106,7 @@ export default function Seeds() {
 }
 
 const styles = StyleSheet.create({
+  sheep: { alignItems: 'center' },
   balance: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
 })
