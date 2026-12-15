@@ -47,7 +47,19 @@ function texts(node: unknown): string[] {
   return children ? texts(children) : []
 }
 
+jest.mock('./ui/Chibi', () => ({
+  Chibi: ({ sheep }: { sheep?: string }) => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Text>{`sheep:${sheep}`}</Text>
+  },
+}))
+
 describe('Paywall', () => {
+  it('shows the encouraging sheep', async () => {
+    await setup([plan()])
+    expect(screen.getByText('sheep:encouraging')).toBeTruthy()
+  })
+
   it('has no price, digit or currency of its own: every figure comes from the plan', async () => {
     await setup([plan({ price: 'P', perMonth: 'M' })])
     expect(texts(screen.toJSON()).join(' ')).not.toMatch(/\d|[$€£]/)
