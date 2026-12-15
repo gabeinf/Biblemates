@@ -25,6 +25,7 @@ const mockShowPaywall = jest.fn()
 jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn(), deleteConversation: jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: { from: jest.fn() } }))
+jest.mock('../lib/online', () => ({ useIsOnline: () => true, checkOnline: jest.fn() }))
 
 const mockMutate = jest.fn()
 jest.mock('../hooks/queries', () => ({

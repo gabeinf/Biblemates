@@ -2,13 +2,15 @@ import { Stack, useRouter } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
 import { showCelebration } from '../../lib/celebrations'
 import { useCallback, useEffect, useState } from 'react'
-import { Platform } from 'react-native'
+import { Platform, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import * as Notifications from 'expo-notifications'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { prefetchLaunchData, useCircleRealtime, useMyCircle } from '../../hooks/queries'
 import { registerForPush } from '../../services/notifications'
 import { ErrorState } from '../../components/ui'
+import { OfflineNotice } from '../../components/OfflineNotice'
+import { useOnlineProbe } from '../../lib/online'
 import { colors, typography } from '../../theme/tokens'
 
 /** Opens the screen a push notification points at (data.url). */
@@ -37,6 +39,7 @@ export default function MainLayout() {
   const onMilestone = useCallback(() => showCelebration(router, 'study'), [router])
   useCircleRealtime(circle.data?.id, onMilestone)
   useNotificationRouting()
+  useOnlineProbe()
 
   // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {
@@ -72,6 +75,8 @@ export default function MainLayout() {
   if (circle.isError) return <ErrorState message={circle.error.message} onRetry={() => circle.refetch()} />
 
   return (
+    <View style={{ flex: 1 }}>
+    <OfflineNotice topInset />
     <Stack
       screenOptions={{
         headerShown: false,
@@ -100,5 +105,6 @@ export default function MainLayout() {
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }} />
       </Stack.Protected>
     </Stack>
+    </View>
   )
 }

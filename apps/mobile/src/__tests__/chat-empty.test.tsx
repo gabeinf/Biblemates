@@ -1,6 +1,6 @@
 // Empty-state tests for Chat and Chat history. Lives outside app/ so expo-router doesn't treat it as a route.
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Chat from '../app/(main)/chat'
 import ChatHistory from '../app/(main)/chat-history'
@@ -36,6 +36,9 @@ const mockShowPaywall = jest.fn()
 jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
+let mockOnline = true
+const mockCheckOnline = jest.fn()
+jest.mock('../lib/online', () => ({ useIsOnline: () => mockOnline, checkOnline: () => mockCheckOnline() }))
 
 const mockQuery = <T,>(data: T) => ({ data, isPending: false, isError: false, refetch: jest.fn() })
 let mockConversations: unknown[] = []
@@ -52,6 +55,7 @@ jest.mock('../hooks/queries', () => ({
 describe('Chat empty state', () => {
   beforeEach(() => {
     mockParams = {}
+    mockOnline = true
   })
 
   it('shows one lamb above the welcome, and it follows the keyboard animation', async () => {
@@ -67,6 +71,17 @@ describe('Chat empty state', () => {
     await render(<Chat />)
     expect(screen.getByText('Hello')).toBeTruthy()
     expect(screen.queryByLabelText('A lamb')).toBeNull()
+  })
+})
+
+describe('Chat offline', () => {
+  it('shows an offline message with retry, and blocks sending', async () => {
+    mockOnline = false
+    await render(<Chat />)
+    expect(screen.getByText("You're offline. Chat needs a connection.")).toBeTruthy()
+    await fireEvent.press(screen.getByText('Try again'))
+    expect(mockCheckOnline).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Send').props.accessibilityState?.disabled).toBe(true)
   })
 })
 
