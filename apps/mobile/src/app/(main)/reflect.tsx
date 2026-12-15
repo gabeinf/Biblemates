@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCircle, useCircleStudy, useCreateReflection } from '../../hooks/queries'
 import { currentDayNumber } from '../../lib/study-day'
 import { formatRef } from '../../constants/books'
-import { Button, Eyebrow, Muted } from '../../components/ui'
+import { Button, Chibi, Eyebrow, Muted } from '../../components/ui'
 import { TabError } from '../../components/TabError'
 import { Bone } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
@@ -54,6 +54,9 @@ export default function Reflect() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.sheep}>
+          <Chibi mood="idle" sheep="thinking" size={72} />
+        </View>
         <Eyebrow>{isDay ? `Day ${dayNumber ?? ''} · ${day?.title ?? ''}` : 'Reflect on this verse'}</Eyebrow>
         {heading ? <Text style={styles.heading}>{heading}</Text> : <Bone width="85%" height={26} />}
 
@@ -92,6 +95,7 @@ export default function Reflect() {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
+  sheep: { alignItems: 'center' },
   heading: { fontFamily: typography.fontFamily.display, fontSize: 24, lineHeight: 30, color: colors.Ink },
   input: {
     minHeight: 160,

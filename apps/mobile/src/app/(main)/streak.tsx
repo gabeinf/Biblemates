@@ -4,8 +4,9 @@ import { Stack } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useStreak, useStreakHistory } from '../../hooks/queries'
 import { bestStreak, freezeAvailable, monthGrid, nextMilestone } from '../../lib/streak'
+import { STREAK_MILESTONES } from '../../lib/celebrations'
 import { todayIso } from '../../lib/study-day'
-import { AppText, Card, ErrorState, Loading, ScreenScaffold, StatTile } from '../../components/ui'
+import { AppText, Card, Chibi, ErrorState, Loading, ScreenScaffold, StatTile } from '../../components/ui'
 import { control, icon, radius, space, useTheme } from '../../theme'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -32,6 +33,9 @@ export default function Streak() {
   return (
     <ScreenScaffold>
       <Stack.Screen options={{ headerShown: true, title: 'Streak', headerBackTitle: 'Today' }} />
+      <View style={styles.sheep}>
+        <Chibi mood="idle" sheep={STREAK_MILESTONES.includes(streak) ? 'celebrate' : streak > 0 ? 'proud' : 'idle'} size={96} />
+      </View>
       <View style={styles.row}>
         <StatTile kind="streak" label="Current" value={streak} icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />} />
         <StatTile kind="streak" label="Best" value={Math.max(streak, bestStreak(completedAt, frozen))} index={1} />
@@ -109,6 +113,7 @@ export default function Streak() {
 }
 
 const styles = StyleSheet.create({
+  sheep: { alignItems: 'center' },
   row: { flexDirection: 'row', gap: space.sm },
   month: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   nav: { width: control.minTouch, height: control.minTouch, alignItems: 'center', justifyContent: 'center' },
