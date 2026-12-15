@@ -16,7 +16,6 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "associatedDomains": ["applinks:biblemates.app"],
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
           {
