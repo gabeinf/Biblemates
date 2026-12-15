@@ -10,6 +10,12 @@ jest.mock('../../../hooks/queries', () => ({
   useCreateReflection: () => ({ mutate: mockMutate, isPending: false, error: null }),
 }))
 jest.mock('../../ui/SeedIcon', () => ({ SeedIcon: () => null }))
+jest.mock('../../ui/Chibi', () => ({
+  Chibi: ({ sheep }: { sheep?: string }) => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Text>{`sheep:${sheep}`}</Text>
+  },
+}))
 
 const day = { day_number: 3, question: 'What stood out?' } as StudyDay
 const cs = { id: 'cs1' } as CircleStudy
@@ -53,5 +59,20 @@ describe('ReflectStep', () => {
     await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Mine.')
     await fireEvent.press(screen.getByRole('button', { name: 'Save note' }))
     expect(mockMutate.mock.calls[0][0]).toMatchObject({ visibility: 'private' })
+  })
+
+  it('celebrates a shared reflection', async () => {
+    await setup()
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Trust.')
+    await fireEvent.press(screen.getByRole('button', { name: 'Share' }))
+    expect(screen.getByText('sheep:celebrate')).toBeTruthy()
+  })
+
+  it('shows the proud sheep after a private note', async () => {
+    await setup()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Keep private' }))
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Mine.')
+    await fireEvent.press(screen.getByRole('button', { name: 'Save note' }))
+    expect(screen.getByText('sheep:proud')).toBeTruthy()
   })
 })

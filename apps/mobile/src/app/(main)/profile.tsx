@@ -27,7 +27,7 @@ import {
 import { unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
-import { Avatar, Button, Card, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
+import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
@@ -160,6 +160,7 @@ export default function Profile() {
     <ScrollView contentContainerStyle={styles.content}>
       {/* Identity + edit */}
       <View style={styles.identity}>
+        <Chibi mood="idle" sheep={streak > 0 ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
         <Text style={styles.name}>{profile?.display_name ?? 'You'}</Text>
         <Muted>{circle.name}</Muted>
