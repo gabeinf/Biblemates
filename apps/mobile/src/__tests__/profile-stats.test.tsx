@@ -5,7 +5,11 @@ import Profile from '../app/(main)/profile'
 const mockPush = jest.fn()
 
 jest.mock('../lib/supabase', () => ({ supabase: { auth: {} } }))
-jest.mock('../services/notifications', () => ({ unregisterPush: jest.fn() }))
+jest.mock('../services/notifications', () => ({
+  unregisterPush: jest.fn(),
+  getPushPermission: async () => 'granted',
+  registerForPush: jest.fn(),
+}))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ profile: { display_name: 'Me Self', avatar_url: null } }),
   useUserId: () => 'u1',
