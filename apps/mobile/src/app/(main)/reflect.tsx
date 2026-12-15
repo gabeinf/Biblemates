@@ -5,6 +5,7 @@ import { useCircle, useCircleStudy, useCreateReflection } from '../../hooks/quer
 import { currentDayNumber } from '../../lib/study-day'
 import { formatRef } from '../../constants/books'
 import { Button, Eyebrow, Muted } from '../../components/ui'
+import { TabError } from '../../components/TabError'
 import { Bone } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import type { Visibility } from '../../types/db'
@@ -47,6 +48,8 @@ export default function Reflect() {
       { onSuccess: () => router.back() },
     )
   }
+
+  if (isDay && cs.isError && !cs.data) return <TabError onRetry={() => void cs.refetch()} />
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
