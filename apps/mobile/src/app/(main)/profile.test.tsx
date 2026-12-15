@@ -1,15 +1,34 @@
-import { describe, expect, it, jest } from '@jest/globals'
-import { render, screen } from '@testing-library/react-native'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Linking } from 'react-native'
 import Profile from './profile'
+import { registerForPush } from '../../services/notifications'
 
 let mockStreak = 0
+let mockPerm = 'granted'
+const mockPrefs = {
+  daily_reminder: false,
+  reminder_hour: 20,
+  circle_activity: true,
+  encouragements: true,
+  quiet_start: null,
+  quiet_end: null,
+}
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('expo-clipboard', () => ({}))
 jest.mock('expo-constants', () => ({ expoConfig: { version: '1.0.0' } }))
 jest.mock('@expo/vector-icons/Ionicons', () => () => null)
-jest.mock('../../lib/purchases', () => ({ privacyUrl: () => null, restore: jest.fn(), termsUrl: () => '' }))
+jest.mock('../../lib/purchases', () => ({
+  privacyUrl: () => null,
+  restore: jest.fn(),
+  termsUrl: () => '',
+}))
 jest.mock('../../lib/supabase', () => ({ supabase: {} }))
-jest.mock('../../services/notifications', () => ({ unregisterPush: jest.fn() }))
+jest.mock('../../services/notifications', () => ({
+  unregisterPush: jest.fn(),
+  getPushPermission: async () => mockPerm,
+  registerForPush: jest.fn(async () => null),
+}))
 jest.mock('../../services/profile', () => ({ deleteAccount: jest.fn() }))
 jest.mock('../../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ profile: { display_name: 'Gabe', avatar_url: null } }),
@@ -19,7 +38,7 @@ jest.mock('../../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC' }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
   useMembers: () => ({ isPending: false, data: [] }),
-  usePrefs: () => ({ data: undefined }),
+  usePrefs: () => ({ data: mockPerm === 'granted' ? undefined : mockPrefs }),
   useSeedBalance: () => ({ data: 0 }),
   useStreak: () => mockStreak,
   useStreakHistory: () => ({ data: { completedAt: [] } }),
@@ -43,5 +62,28 @@ describe('Profile header sheep', () => {
     mockStreak = 0
     await render(<Profile />)
     expect(screen.getByText('sheep:idle')).toBeTruthy()
+  })
+})
+
+describe('Profile notification permission', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('shows a Settings banner when the OS denied notifications', async () => {
+    mockPerm = 'denied'
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
+    await render(<Profile />)
+    fireEvent.press(await screen.findByText('Turn on in Settings'))
+    expect(open).toHaveBeenCalled()
+  })
+
+  it('asks the OS when a reminder is switched on while undetermined', async () => {
+    mockPerm = 'undetermined'
+    await render(<Profile />)
+    await screen.findByText('Daily reading reminder')
+    expect(screen.queryByText('Turn on in Settings')).toBeNull()
+    fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true)
+    await waitFor(() => expect(registerForPush).toHaveBeenCalledWith('me', true))
   })
 })

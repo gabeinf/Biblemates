@@ -1,6 +1,8 @@
 import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Alert,
+  AppState,
   Linking,
   Pressable,
   ScrollView,
@@ -24,7 +26,7 @@ import {
   useStreakHistory,
   useUpdatePrefs,
 } from '../../hooks/queries'
-import { unregisterPush } from '../../services/notifications'
+import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
 import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
@@ -85,6 +87,22 @@ export default function Profile() {
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
   const seeds = useSeedBalance()
+
+  const [perm, setPerm] = useState<Awaited<ReturnType<typeof getPushPermission>>>('granted')
+  const refreshPerm = useCallback(() => {
+    getPushPermission().then(setPerm, () => {})
+  }, [])
+  useEffect(() => {
+    refreshPerm()
+    // Coming back from system Settings should clear the banner.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshPerm())
+    return () => sub.remove()
+  }, [refreshPerm])
+  // Turning a reminder on while the OS hasn't been asked yet is the moment to ask.
+  const setReminder = (patch: Partial<NonNullable<typeof prefs.data>>, on: boolean) => {
+    updatePrefs.mutate(patch)
+    if (on && perm === 'undetermined') registerForPush(userId, true).then(refreshPerm, () => {})
+  }
 
   const p = prefs.data
   const quietOn = p?.quiet_start != null && p?.quiet_end != null
@@ -227,11 +245,17 @@ export default function Profile() {
       {!p && <NotificationPrefsSkeleton />}
       {p && (
         <Card style={{ gap: spacing.md }}>
+          {perm === 'denied' && (
+            <View style={{ gap: spacing.sm }}>
+              <Muted>Notifications are turned off for Biblemates, so reminders can&apos;t reach you.</Muted>
+              <Button label="Turn on in Settings" onPress={() => Linking.openSettings().catch(() => {})} />
+            </View>
+          )}
           <ToggleRow
             label="Daily reading reminder"
             sub="One gentle nudge per day, only if you haven't read yet."
             value={p.daily_reminder}
-            onChange={(v) => updatePrefs.mutate({ daily_reminder: v })}
+            onChange={(v) => setReminder({ daily_reminder: v }, v)}
           />
           {p.daily_reminder && (
             <Stepper
@@ -243,13 +267,13 @@ export default function Profile() {
             label="Circle activity"
             sub="When someone finishes the reading, shares a reflection or asks for prayer."
             value={p.circle_activity}
-            onChange={(v) => updatePrefs.mutate({ circle_activity: v })}
+            onChange={(v) => setReminder({ circle_activity: v }, v)}
           />
           <ToggleRow
             label="Encouragement"
             sub="When someone prays for you or hearts your reflection."
             value={p.encouragements}
-            onChange={(v) => updatePrefs.mutate({ encouragements: v })}
+            onChange={(v) => setReminder({ encouragements: v }, v)}
           />
           <ToggleRow
             label="Quiet hours"

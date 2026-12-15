@@ -17,6 +17,11 @@ Notifications.setNotificationHandler({
 
 export const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'America/New_York';
 
+/** OS notification permission, for the prefs card. */
+export async function getPushPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
+  return (await Notifications.getPermissionsAsync()).status
+}
+
 const PRIMED_KEY = 'push-priming-answered';
 
 /** True until the user answers our explainer sheet, and only while the OS would still show its prompt. */

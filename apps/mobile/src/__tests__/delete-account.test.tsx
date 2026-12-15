@@ -12,7 +12,11 @@ const mockUnregister = jest.fn<() => Promise<void>>()
 jest.mock('../lib/supabase', () => ({
   supabase: { rpc: (fn: string) => mockRpc(fn), auth: { signOut: (o: unknown) => mockSignOut(o) } },
 }))
-jest.mock('../services/notifications', () => ({ unregisterPush: () => mockUnregister() }))
+jest.mock('../services/notifications', () => ({
+  unregisterPush: () => mockUnregister(),
+  getPushPermission: async () => 'granted',
+  registerForPush: jest.fn(),
+}))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ profile: { display_name: 'Me Self', avatar_url: null } }),
   useUserId: () => 'u1',
@@ -49,7 +53,8 @@ describe('deleteAccount service', () => {
 })
 
 describe('Delete account flow', () => {
-  const pressButton = (buttons: AlertButton[] | undefined, text: string) => buttons?.find((b) => b.text === text)?.onPress?.()
+  const pressButton = (buttons: AlertButton[] | undefined, text: string) =>
+    buttons?.find((b) => b.text === text)?.onPress?.()
 
   it('deletes only after two confirmations, then signs out', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
