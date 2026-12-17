@@ -114,3 +114,13 @@ test('overlap failure tells how to proceed', () => {
   )
   assert.match(fails[0], / \| fix: .*gh pr update-branch/)
 })
+
+test('MERGE_BOT_TOKEN lives only in a job that never checks out or runs PR code', () => {
+  const wf = readFileSync(new URL('../.github/workflows/guidelines.yml', import.meta.url), 'utf8')
+  assert.match(wf, /^on:\n {2}pull_request_target:/m) // workflow + scripts come from the base branch
+  const [head, ...jobs] = wf.split(/^jobs:\n/m)[1].split(/^ {2}(?=\w+:\n)/m)
+  assert.equal(head, '')
+  const withToken = jobs.filter((j) => j.includes('MERGE_BOT_TOKEN'))
+  assert.equal(withToken.length, 1)
+  assert.doesNotMatch(withToken[0], /actions\/checkout|actions\/setup-node|node scripts\/|pnpm/)
+})
