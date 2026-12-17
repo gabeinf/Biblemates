@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { render } from '@testing-library/react-native'
+import { track } from './analytics'
 import { SuperwallRoot } from './superwall'
 
 const mockIdentify = jest.fn<(id: string) => Promise<void>>()
 const mockSignOut = jest.fn<() => Promise<void>>()
 const mockUpdate = jest.fn<(a: object) => Promise<void>>()
 const mockSetStatus = jest.fn<(s: object) => Promise<void>>()
+const mockRegister = jest.fn<(name: string, props?: object) => Promise<void>>()
 const mockSync = jest.fn<(id: string | null) => Promise<void>>()
 let mockAuth: {
   userId: string | null
@@ -20,6 +22,9 @@ jest.mock(
   () => ({
     CustomPurchaseControllerProvider: ({ children }: any) => children,
     SuperwallProvider: ({ children }: any) => children,
+    SuperwallExpoModule: {
+      registerPlacement: (name: string, props?: object) => mockRegister(name, props),
+    },
     usePlacement: jest.fn(),
     // New function identities on every call, like the real hook.
     useUser: () => ({
@@ -44,7 +49,7 @@ jest.mock('./purchases', () => ({
 
 beforeEach(() => {
   jest.clearAllMocks()
-  for (const m of [mockIdentify, mockSignOut, mockUpdate, mockSetStatus, mockSync])
+  for (const m of [mockIdentify, mockSignOut, mockUpdate, mockSetStatus, mockSync, mockRegister])
     m.mockResolvedValue()
   mockAuth = { userId: 'u1', isLoading: false, profile: { display_name: 'Ruth' } }
 })
@@ -76,5 +81,14 @@ describe('SuperwallRoot sync', () => {
     await render(<SuperwallRoot>{null}</SuperwallRoot>)
     listener?.({})
     expect(mockSetStatus).toHaveBeenCalledWith({ status: 'ACTIVE' })
+  })
+
+  it('sends funnel events to Superwall as funnel_* placements, and stops after unmount', async () => {
+    const view = await render(<SuperwallRoot>{null}</SuperwallRoot>)
+    track('paywall_shown', { placement: 'chat_limit' })
+    expect(mockRegister).toHaveBeenCalledWith('funnel_paywall_shown', { placement: 'chat_limit' })
+    await view.unmount()
+    track('day_7_completed')
+    expect(mockRegister).toHaveBeenCalledTimes(1)
   })
 })

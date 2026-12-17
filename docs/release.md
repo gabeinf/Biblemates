@@ -38,6 +38,8 @@ done
 eas env:list --environment production   # confirm all five are there
 ```
 
+Funnel events reach Superwall as `funnel_*` placements (`funnel_onboarding_completed`, `funnel_first_lesson_completed`, `funnel_paywall_shown`, `funnel_day_7_completed`). Read them in Superwall analytics; never attach a campaign to one, or it would present a paywall.
+
 ## 2. Store and purchase setup (order matters)
 
 Each step needs an id from the one before it.

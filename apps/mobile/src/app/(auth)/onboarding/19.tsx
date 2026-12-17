@@ -114,7 +114,7 @@ export default function SaveProgress() {
       if (message) return setErrors({ form: message })
       clearDraft()
       registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
-    track('onboarding_completed')
+      track('onboarding_completed')
     } catch (e) {
       // The user closing Apple's sheet is not an error.
       if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED')
