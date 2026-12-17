@@ -1,5 +1,5 @@
 import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   AppState,
@@ -140,6 +140,14 @@ export default function Profile() {
   // Null when you haven't joined a circle yet: this screen is where you can then join or create one.
   const circle = useMyCircle().data ?? null
   const [circleMode, setCircleMode] = useState<CircleMode>('choose')
+  // Profile is reachable with or without a circle, so the guards can't move you when that changes
+  // (joining, creating or leaving here). Do it from the committed state, after the layout has updated.
+  const hadCircle = useRef(!!circle)
+  useEffect(() => {
+    if (!!circle === hadCircle.current) return
+    hadCircle.current = !!circle
+    router.replace(circle ? '/today' : '/circle-setup')
+  }, [circle, router])
   const prefs = usePrefs()
   const updatePrefs = useUpdatePrefs()
   // A failed save is rolled back by the hook; tell the user so the toggle doesn't look saved.

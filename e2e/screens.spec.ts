@@ -222,6 +222,7 @@ async function signIn(
   { done = false, step = 0, noCircle = false }: { done?: boolean; step?: number; noCircle?: boolean } = {},
 ) {
   const today = DAYS[2]
+  let joined = false // flips once the user joins a circle through the fake backend
   const errors: string[] = []
   pageErrors.set(page, errors)
   page.on('pageerror', (e) => errors.push(e.message))
@@ -241,7 +242,7 @@ async function signIn(
   })
   const tables: Record<string, (select: string) => unknown> = {
     circle_members: (select) =>
-      noCircle
+      noCircle && !joined
         ? []
         : select.startsWith('circle:')
         ? [{ circle: CIRCLE_ROW }]
@@ -303,6 +304,10 @@ async function signIn(
         },
       })
     if (url.pathname === '/auth/v1/user') return json(SESSION.user)
+    if (url.pathname === '/rest/v1/rpc/join_circle') {
+      joined = true
+      return json(CIRCLE_ROW)
+    }
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
     if (!table || route.request().method() !== 'GET') return json([])
     const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
@@ -409,6 +414,16 @@ test('a signed-in user with no circle lands on circle-setup and can reach the jo
   await shoot(page, 'profile-no-circle', () =>
     expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
   )
+  // Joining here must carry you into the app, not leave you on settings with no way back.
+  await page.getByRole('button', { name: 'I have an invite code' }).click()
+  await page.getByPlaceholder('ABC123').fill('F3A9C1')
+  await page.getByRole('button', { name: 'Join circle' }).click()
+  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
+  await expect(page.getByText('Pasture', { exact: true }).first()).toBeVisible({ timeout: 15_000 }) // the tab bar
+})
+
+test('a user with no circle who opens /seeds is sent to circle-setup', async ({ page }) => {
+  await signIn(page, { noCircle: true })
   await page.goto('/seeds', { waitUntil: 'networkidle' })
   await expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 })
 })

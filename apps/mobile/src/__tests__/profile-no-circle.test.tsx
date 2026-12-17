@@ -1,5 +1,5 @@
 // Account settings for someone with no circle: this is where they join or create one.
-import { describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import Profile from '../app/(main)/profile'
 
@@ -27,10 +27,15 @@ jest.mock('../hooks/queries', () => ({
   useStreak: () => 0,
   useSeedBalance: () => ({ data: 0 }),
 }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
+const mockReplace = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: mockReplace }) }))
 jest.mock('expo-clipboard', () => ({}))
 
 describe('Profile without a circle', () => {
+  beforeEach(() => {
+    mockReplace.mockClear()
+  })
+
   it('offers join or create, and hides the circle-only parts', async () => {
     mockCircle = null
     await render(<Profile />)
@@ -50,5 +55,24 @@ describe('Profile without a circle', () => {
     expect(screen.getByText('ABC123')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Leave circle' })).toBeTruthy()
     expect(screen.queryByText('Join or create a circle')).toBeNull()
+  })
+
+  it('moves you on when the circle changes while you are here', async () => {
+    mockCircle = null
+    const view = await render(<Profile />)
+    expect(mockReplace).not.toHaveBeenCalled()
+    mockCircle = { id: 'c1', name: 'Grace Group', invite_code: 'ABC123' }
+    await view.rerender(<Profile />)
+    expect(mockReplace).toHaveBeenLastCalledWith('/today')
+    mockCircle = null
+    await view.rerender(<Profile />)
+    expect(mockReplace).toHaveBeenLastCalledWith('/circle-setup')
+    expect(mockReplace).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not redirect a member who just opens the screen', async () => {
+    mockCircle = { id: 'c1', name: 'Grace Group', invite_code: 'ABC123' }
+    await render(<Profile />)
+    expect(mockReplace).not.toHaveBeenCalled()
   })
 })
