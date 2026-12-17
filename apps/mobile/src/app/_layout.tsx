@@ -12,7 +12,9 @@ import AuthProvider from "../providers/auth-provider";
 import AnimatedSplash from "../components/AnimatedSplash";
 import { markAppReady } from "../lib/splash";
 import { SuperwallRoot } from "../lib/superwall";
+import { initAnalytics } from "../lib/analytics";
 
+initAnalytics();
 SplashScreen.preventAutoHideAsync();
 // <AnimatedSplash /> is an identical copy of the native splash, so swap instantly.
 SplashScreen.setOptions({ duration: 0, fade: false });

@@ -27,9 +27,10 @@ import {
 } from '../../../components/onboarding'
 import { StepHeading } from '../../../components/onboarding-step'
 import { KeyboardScreen } from '../../../components/KeyboardScreen'
+import { track } from '../../../lib/analytics'
 import { colors, radii, spacing, typography } from '../../../theme/tokens'
 
-const CODE = /^[A-Z0-9]{6}$/
+const CODE = /^[A-Z0-9]{6,12}$/
 
 type Errors = { email?: string; password?: string; code?: string; form?: string }
 
@@ -37,7 +38,7 @@ function validate(email: string, password: string, code: string | null): Errors 
   const e: Errors = {}
   if (!isEmail(email)) e.email = 'Enter a valid email address.'
   if (password.length < MIN_PASSWORD) e.password = `Use at least ${MIN_PASSWORD} characters.`
-  if (code !== null && !CODE.test(code)) e.code = 'Invite codes are 6 letters or numbers.'
+  if (code !== null && !CODE.test(code)) e.code = 'Invite codes are 6 to 12 letters or numbers.'
   return e
 }
 
@@ -91,6 +92,7 @@ export default function SaveProgress() {
       return setErrors({ form: signUpErrorMessage(error.message, answers.path === 'join') })
     clearDraft()
     registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
+    track('onboarding_completed')
     // With email confirmation on there's no session yet. Otherwise the auth guard
     // takes over and opens the app on the user's new circle.
     if (!data.session) setConfirmSent(true)
@@ -112,6 +114,7 @@ export default function SaveProgress() {
       if (message) return setErrors({ form: message })
       clearDraft()
       registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
+      track('onboarding_completed')
     } catch (e) {
       // The user closing Apple's sheet is not an error.
       if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED')
@@ -178,7 +181,7 @@ export default function SaveProgress() {
           error={errors.code}
           autoCapitalize="characters"
           autoCorrect={false}
-          maxLength={6}
+          maxLength={12}
         />
       ) : null}
 

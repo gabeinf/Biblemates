@@ -9,6 +9,7 @@ import { Image } from 'react-native'
 import { currentDayNumber } from '../lib/study-day'
 import { supabase } from '../lib/supabase'
 import { useAuthContext, useUserId } from './use-auth-context'
+import { track } from '../lib/analytics'
 import { useShowPaywallAfterFirstReading } from './use-paywall'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
@@ -172,7 +173,9 @@ export function useMarkDayComplete(csId: string) {
   const showPaywall = useShowPaywallAfterFirstReading()
   return useMutation({
     mutationFn: (day: number) => study.markDayComplete(csId, day),
-    onSuccess: () => {
+    onSuccess: (_data, day) => {
+      if (day === 1) track('first_lesson_completed')
+      if (day === 7) track('day_7_completed')
       void showPaywall()
     },
     onMutate: async (day) => {
@@ -469,10 +472,14 @@ export function useUpdatePrefs() {
   return useMutation({
     mutationFn: (patch: Partial<NotificationPrefs>) => notif.updatePrefs(userId, patch),
     onMutate: (patch) => {
+      const previous = qc.getQueryData<NotificationPrefs>(qk.prefs(userId))
       qc.setQueryData(qk.prefs(userId), (old: NotificationPrefs | undefined) =>
         old ? { ...old, ...patch } : old,
       )
+      return { previous }
     },
+    // Put the old value back right away; the refetch below only confirms it.
+    onError: (_e, _patch, ctx) => qc.setQueryData(qk.prefs(userId), ctx?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.prefs(userId) }),
   })
 }

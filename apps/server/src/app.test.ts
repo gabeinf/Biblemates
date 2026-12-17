@@ -35,7 +35,13 @@ jest.mock('./clients', () => ({
   },
 }))
 jest.mock('./db', () => ({
-  pg: async (_s: TemplateStringsArray, userId: string) => [{ n: mocks.used.get(userId) ?? 0 }],
+  pg: async (s: TemplateStringsArray, userId: string) => {
+    if (s.join('').includes('insert into chat_usage')) {
+      mocks.used.set(userId, (mocks.used.get(userId) ?? 0) + 1)
+      return []
+    }
+    return [{ n: mocks.used.get(userId) ?? 0 }]
+  },
 }))
 jest.mock('./chat', () => ({
   ask: (...a: unknown[]) => mocks.ask(...a),
@@ -155,7 +161,16 @@ describe('POST /ask', () => {
     mocks.subscribed.add('free')
     expect((await post(askBody, 'free')).statusCode).toBe(200)
   })
+  it('keeps counting asks in the usage counter, so deleting conversations never refunds them', async () => {
+    // chat is mocked, so no message rows exist at all: the counter alone must block the third ask
+    for (let i = 0; i < 2; i++) expect((await post(askBody, 'resetter')).statusCode).toBe(200)
+    expect(mocks.used.get('resetter')).toBe(2)
+    const res = await post(askBody, 'resetter')
+    expect(res.statusCode).toBe(402)
+    expect(mocks.used.get('resetter')).toBe(2)
+  })
   it('429 after too many messages in a minute', async () => {
+    mocks.subscribed.add('fast')
     for (let i = 0; i < 3; i++) expect((await post(askBody, 'fast')).statusCode).toBe(200)
     const res = await post(askBody, 'fast')
     expect(res.statusCode).toBe(429)

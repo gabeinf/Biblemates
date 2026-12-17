@@ -59,7 +59,7 @@ export default function CircleSetup() {
               onChangeText={(t) => setCode(t.toUpperCase())}
               autoCapitalize="characters"
               autoCorrect={false}
-              maxLength={6}
+              maxLength={12}
               autoFocus
             />
             <Button label="Join circle" loading={join.isPending} disabled={code.trim().length < 6} onPress={() => join.mutate(code)} />

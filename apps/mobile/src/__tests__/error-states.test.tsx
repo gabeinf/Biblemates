@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import Guided from './guided'
-import Reflect from './reflect'
+import Guided from '../app/(main)/guided'
+import Reflect from '../app/(main)/reflect'
 
 const refetchCs = jest.fn()
 const refetchMembers = jest.fn()
@@ -9,14 +9,14 @@ let mockCs: Record<string, unknown>
 let mockMembers: Record<string, unknown>
 
 jest.mock('expo-router', () => ({ useRouter: () => ({}), useLocalSearchParams: () => ({ mode: 'day' }) }))
-jest.mock('../../hooks/queries', () => ({
+jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Circle' }),
   useCircleStudy: () => mockCs,
   useMembers: () => mockMembers,
   useCreateReflection: () => ({ mutate: jest.fn(), isPending: false }),
 }))
-jest.mock('../../components/guided/GuidedShell', () => ({ GuidedShell: () => null }))
-jest.mock('../../components/ui/LambView', () => ({ LambView: () => null }))
+jest.mock('../components/guided/GuidedShell', () => ({ GuidedShell: () => null }))
+jest.mock('../components/ui/LambView', () => ({ LambView: () => null }))
 
 const failed = (refetch: unknown) => ({ isError: true, isPending: false, data: undefined, refetch })
 

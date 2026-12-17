@@ -3,7 +3,13 @@
  * can't load there. RevenueCat makes the purchases; Superwall decides when to show a paywall.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CustomPurchaseControllerProvider, SuperwallProvider, useUser } from 'expo-superwall'
+import { setFunnelSink } from './analytics'
+import {
+  CustomPurchaseControllerProvider,
+  SuperwallExpoModule,
+  SuperwallProvider,
+  useUser,
+} from 'expo-superwall'
 import { useAuthContext } from '../hooks/use-auth-context'
 import {
   superwallPurchaseController,
@@ -50,6 +56,14 @@ function SuperwallSync() {
       ),
     [],
   )
+
+  // Funnel events become `funnel_*` placements. No campaign listens to them, so nothing is ever shown.
+  useEffect(() => {
+    setFunnelSink((event, props) => {
+      SuperwallExpoModule.registerPlacement(`funnel_${event}`, props).catch(() => {})
+    })
+    return () => setFunnelSink(null)
+  }, [])
 
   const name = profile?.display_name
   useEffect(() => {

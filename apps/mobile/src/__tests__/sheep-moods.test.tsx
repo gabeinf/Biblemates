@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import Streak from './streak'
-import Seeds from './seeds'
-import Reflect from './reflect'
+import Streak from '../app/(main)/streak'
+import Seeds from '../app/(main)/seeds'
+import Reflect from '../app/(main)/reflect'
 
 let mockStreak = 0
 const ok = (data: unknown) => ({ isError: false, isPending: false, data })
@@ -13,14 +13,14 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ mode: 'verse', book: 'JHN', chapter: '15', verse: '4' }),
 }))
 jest.mock('@expo/vector-icons/Ionicons', () => () => null)
-jest.mock('../../components/ui/LambView', () => ({ LambView: () => null }))
-jest.mock('../../components/ui/Chibi', () => ({
+jest.mock('../components/ui/LambView', () => ({ LambView: () => null }))
+jest.mock('../components/ui/Chibi', () => ({
   Chibi: ({ sheep }: { sheep?: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
     return <Text>{`sheep:${sheep}`}</Text>
   },
 }))
-jest.mock('../../hooks/queries', () => ({
+jest.mock('../hooks/queries', () => ({
   useStreakHistory: () => ok({ completedAt: [], frozen: [] }),
   useStreak: () => mockStreak,
   useSeedBalance: () => ok(10),

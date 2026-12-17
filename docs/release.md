@@ -14,6 +14,7 @@ Every variable the code reads, and where each one is set. `EXPO_PUBLIC_*` values
 | `EXPO_PUBLIC_REVENUECAT_API_KEY`                        | app                                  | EAS env, `.env.local`                                    | RevenueCat **iOS public** SDK key (`appl_…`). Without it purchases stay off                  |
 | `EXPO_PUBLIC_PRIVACY_URL`                               | app                                  | EAS env, `.env.local`                                    | Required: the paywall stays off until this is set (the store demands our own policy)         |
 | `EXPO_PUBLIC_TERMS_URL`                                 | app                                  | EAS env, `.env.local`                                    | Optional; defaults to Apple's standard EULA                                                  |
+| `EXPO_PUBLIC_SENTRY_DSN`                                | app                                  | EAS env, `.env.local`                                    | Optional Sentry DSN (it is public). Crash reporting stays off without it                     |
 | `SUPABASE_URL`                                          | chat server                          | Host secrets, `apps/server/.env`                         |                                                                                              |
 | `SUPABASE_SERVICE_ROLE_KEY`                             | chat server                          | Host secrets, `apps/server/.env`                         | Server-only secret                                                                           |
 | `OPENAI_API_KEY`                                        | chat server, `ingest`                | Host secrets, `apps/server/.env`                         | Embeddings for scripture search                                                              |
@@ -36,6 +37,8 @@ for v in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SERVER_URL REVENUECAT_API_KEY PRI
 done
 eas env:list --environment production   # confirm all five are there
 ```
+
+Funnel events reach Superwall as `funnel_*` placements (`funnel_onboarding_completed`, `funnel_first_lesson_completed`, `funnel_paywall_shown`, `funnel_day_7_completed`). Read them in Superwall analytics; never attach a campaign to one, or it would present a paywall.
 
 ## 2. Store and purchase setup (order matters)
 
@@ -82,18 +85,46 @@ Then open `supabase/setup-notifications.sql` in the Supabase SQL editor, replace
 
 ## 6. Pre-flight
 
-- All five EAS variables exist (`eas env:list --environment production`).
+- All five EAS variables exist (`eas env:list --environment production`). The build guard (section 7) fails the build if one is missing or a dev value.
 - `GET /health` on the deployed server returns `ok`.
 - `pnpm verify` is green on the commit you are shipping.
-- `app.json` `version` is right; the build number is incremented by EAS (`appVersionSource: remote`).
+- The version is right (see "Versions" in section 7); the build number is incremented by EAS.
 
 ## 7. Build and submit
 
+**Native config lives in `apps/mobile/ios/`, not `app.json`.** `ios/` is committed, so EAS treats the project as bare: the `ios` fields and plugins in `app.json` are **not** applied at build time. The Xcode project, `Info.plist` and `Biblemates.entitlements` are the source of truth. Keep them in step by hand (bundle id `com.gabeinf.Biblemates`, team `YTL4NC2WW9`, version, build number, scheme `biblemates`, Sign in with Apple, push). Do not delete `ios/`.
+
+`aps-environment` is `development` in the entitlements file on purpose: Xcode re-signs an App Store or TestFlight archive with the distribution provisioning profile, which sets it to `production`. Do not change it by hand.
+
+### Versions
+
+- The marketing version is `1.0.0`. To bump it, change **all three**: `version` in `apps/mobile/app.json`, `CFBundleShortVersionString` in `apps/mobile/ios/Biblemates/Info.plist`, and both `MARKETING_VERSION` lines in `apps/mobile/ios/Biblemates.xcodeproj/project.pbxproj`.
+- The build number is owned by EAS (`appVersionSource: remote` plus `autoIncrement` on the `production` profile): every production build gets the next number automatically. Never edit `buildNumber`, `CFBundleVersion` or `CURRENT_PROJECT_VERSION` for a release.
+- App Store Connect rejects a build whose version/build pair it has already seen, so a new submission of the same version only needs a new build.
+
+### Build guard
+
+`scripts/check-release-env.mjs` runs as the `eas-build-post-install` script on the EAS build server. With `EAS_BUILD_PROFILE=production` it fails the build, before anything compiles, unless:
+
+- `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SERVER_URL` are `https://` and not localhost, `127.*`, `10.*`, `192.168.*`, `172.16-31.*` or `*.local`;
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is set;
+- `EXPO_PUBLIC_REVENUECAT_API_KEY` starts with `appl_`;
+- `EXPO_PUBLIC_PRIVACY_URL` is `https://`.
+
+It prints variable names only, never values. Other profiles are not checked. To dry-run it locally: `EAS_BUILD_PROFILE=production node scripts/check-release-env.mjs` from the repo root (it will list whatever your shell is missing).
+
+### Commands
+
 ```sh
 cd apps/mobile
+eas whoami || eas login                    # must be the account that owns the project (owner: gabeinf)
+eas env:list --environment production      # all five variables from section 1 must be listed
 eas build -p ios --profile production      # first run creates certs and the push key
-eas submit -p ios --latest                 # uploads to App Store Connect → TestFlight
+eas submit -p ios --latest                 # uploads the newest build to App Store Connect → TestFlight
+# or a specific build: eas submit -p ios --id <build-id>
 ```
+
+`submit.production.ios` in `eas.json` deliberately has no `ascAppId`: it is the numeric Apple ID of the app record, which only exists after the app is created in App Store Connect (section 2, step 1), and we do not guess it. Without it, `eas submit` asks once (and can look it up via your App Store Connect login). To make it non-interactive, copy it from App Store Connect → My Apps → Biblemates → App Information → **Apple ID**, then add `"ascAppId": "<that number>"` next to `appleTeamId` in `eas.json`.
 
 When processing finishes, add the build to an internal TestFlight group. Production release is then "Submit for review" on that same build in App Store Connect (no new binary).
 
