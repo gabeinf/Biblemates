@@ -22,15 +22,24 @@ describe('J · Join with code', () => {
     mockParams = {}
   })
 
-  it('uppercases, caps at 6 and enables Join only for a full code', async () => {
+  it('uppercases, caps at 12 and enables Join from 6 characters', async () => {
     await render(<JoinWithCode />)
     expect(joinButton()).toBeDisabled()
     await fireEvent.changeText(field(), 'ab12c')
     expect(field()).toHaveDisplayValue('AB12C')
     expect(joinButton()).toBeDisabled()
-    await fireEvent.changeText(field(), 'ab12cd9')
-    expect(field()).toHaveDisplayValue('AB12CD')
+    await fireEvent.changeText(field(), 'ab12cd')
     expect(joinButton()).toBeEnabled()
+    await fireEvent.changeText(field(), 'ab12cd34ef567')
+    expect(field()).toHaveDisplayValue('AB12CD34EF56')
+    expect(joinButton()).toBeEnabled()
+  })
+
+  it('saves a new 10-character code', async () => {
+    await render(<JoinWithCode />)
+    await fireEvent.changeText(field(), 'f3a9c1b2d4')
+    await fireEvent.press(joinButton())
+    expect(mockGoNext).toHaveBeenCalledWith({ inviteCode: 'F3A9C1B2D4', path: 'join' })
   })
 
   it('fills in just the code when an invite link is pasted', async () => {

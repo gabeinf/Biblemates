@@ -12,15 +12,16 @@ import { KeyboardScreen } from '../../../components/KeyboardScreen'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { getDraft } from '../../../lib/onboarding-draft'
 import {
-  INVITE_CODE_LENGTH,
+  INVITE_CODE_MAX,
+  INVITE_CODE_MIN,
   extractInviteCode,
   hasNonHex,
   isInviteCode,
 } from '../../../lib/invite-code'
 import { colors, spacing, typography } from '../../../theme/tokens'
 
-const NO_CODE = 'We couldn’t find a code in that. Try just the 6 characters.'
-const BAD_FORMAT = `Codes are ${INVITE_CODE_LENGTH} characters: numbers 0–9 and letters A–F.`
+const NO_CODE = 'We couldn’t find a code in that. Try just the code.'
+const BAD_FORMAT = `Codes are ${INVITE_CODE_MIN} to ${INVITE_CODE_MAX} characters: numbers 0–9 and letters A–F.`
 
 export default function JoinWithCode() {
   const { goNext } = useOnboardingNav()
@@ -84,7 +85,7 @@ export default function JoinWithCode() {
             returnKeyType="go"
             style={styles.input}
             error={error}
-            hint={`${code.length}/${INVITE_CODE_LENGTH} · numbers 0–9 and letters A–F`}
+            hint={`${code.length} characters · numbers 0–9 and letters A–F`}
           />
         </View>
       </FadeIn>
