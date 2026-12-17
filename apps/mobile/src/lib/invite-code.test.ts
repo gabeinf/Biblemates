@@ -43,6 +43,10 @@ describe('extractInviteCode', () => {
     expect(sanitizeCode('ab12co')).toBe('AB12CO')
   })
 
+  it('does not take an ordinary word after "code" for a code', () => {
+    expect(extractInviteCode('invite code expires soon')).toBeNull()
+  })
+
   it('finds nothing in a link or sentence without a valid code', () => {
     expect(extractInviteCode('x://join?code=ABCDEF0123456')).toBeNull()
     expect(extractInviteCode('hello there friends')).toBeNull()

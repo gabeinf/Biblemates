@@ -36,7 +36,7 @@ export function extractInviteCode(raw: string): string | null {
   const text = raw.trim()
   const fromParam = text.match(/[?&]code=([A-Za-z0-9]{6,12})(?![A-Za-z0-9])/)
   if (fromParam) return fromParam[1].toUpperCase()
-  const fromMessage = text.match(/\bcode\W{0,3}([A-Za-z0-9]{6,12})\b/i)
+  const fromMessage = text.match(/\bcode\W{0,3}([0-9A-Fa-f]{6,12}|[A-Za-z0-9]{6})\b/i)
   if (fromMessage) return fromMessage[1].toUpperCase()
   // "My code is 7BC2E0": a standalone, already-uppercase hex token. Case-sensitive so
   // ordinary words don't match.

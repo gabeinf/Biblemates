@@ -12,6 +12,7 @@ create table if not exists public.join_failures (
 );
 alter table public.join_failures enable row level security;
 create index if not exists join_failures_user_at_idx on public.join_failures (user_id, at);
+create index if not exists join_failures_at_idx on public.join_failures (at); -- the daily cleanup
 
 -- A wrong code must NOT raise: a raise rolls the transaction back, and the failure row with it.
 -- Instead set the HTTP status for PostgREST (it commits) and return the error body supabase-js
