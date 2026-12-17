@@ -1,23 +1,44 @@
-// A user with no circle must only be offered circle-setup, never seeds/streak (the router falls back to unguarded routes).
-import { describe, expect, it, jest } from '@jest/globals'
+// Routing guards for (main): what a circle-less user may reach, and where blocked routes redirect.
+import type { ReactElement, ReactNode } from 'react'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { render } from '@testing-library/react-native'
-import type { ReactNode } from 'react'
 import MainLayout from '../app/(main)/_layout'
 
+type Group = { guard: boolean; redirectTo?: string; names: string[] }
 let mockHasCircle = false
-const mockScreens: string[] = []
+let mockGroups: Group[] = []
+let mockLoose: string[] = []
+
+type ScreenProps = { name: string }
+type ProtectedProps = { guard: boolean; redirectTo?: string; children: ReactNode }
 
 jest.mock('expo-router', () => {
-  function Stack({ children }: { children: ReactNode }) {
-    return children
-  }
-  Stack.Screen = function Screen({ name }: { name: string }) {
-    mockScreens.push(name)
+  const { Children, isValidElement } = jest.requireActual<typeof import('react')>('react')
+  function Protected(_: ProtectedProps) {
     return null
   }
-  Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: ReactNode }) {
-    return guard ? children : null
+  function Screen(_: ScreenProps) {
+    return null
   }
+  // Read the declared tree instead of rendering it, so the test sees each guard and redirect.
+  function Stack({ children }: { children: ReactNode }) {
+    Children.forEach(children, (child) => {
+      if (!isValidElement(child)) return
+      if (child.type === Protected) {
+        const p = (child as ReactElement<ProtectedProps>).props
+        mockGroups.push({
+          guard: p.guard,
+          redirectTo: p.redirectTo,
+          names: Children.toArray(p.children).map((c) => (c as ReactElement<ScreenProps>).props.name),
+        })
+      } else {
+        mockLoose.push((child as ReactElement<ScreenProps>).props.name)
+      }
+    })
+    return null
+  }
+  Stack.Screen = Screen
+  Stack.Protected = Protected
   return { Stack, useRouter: () => ({}) }
 })
 jest.mock('../lib/splash', () => ({ markAppReady: jest.fn() }))
@@ -34,19 +55,34 @@ jest.mock('../hooks/queries', () => ({
 }))
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
-describe('(main) layout guard', () => {
-  it('offers only circle-setup without a circle', async () => {
-    mockHasCircle = false
-    mockScreens.length = 0
-    await render(<MainLayout />)
-    expect(mockScreens).toEqual(['circle-setup'])
+const withCircle = (g: Group[]) => g.find((x) => x.names.includes('(tabs)'))!
+const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
+
+describe('(main) layout guards', () => {
+  beforeEach(() => {
+    mockGroups = []
+    mockLoose = []
   })
 
-  it('guards seeds and streak behind a circle', async () => {
-    mockHasCircle = true
-    mockScreens.length = 0
+  it.each([true, false])('keeps circle-only screens behind the circle guard (circle: %s)', async (has) => {
+    mockHasCircle = has
     await render(<MainLayout />)
-    expect(mockScreens).toEqual(expect.arrayContaining(['(tabs)', 'seeds', 'streak']))
-    expect(mockScreens).not.toContain('circle-setup')
+    const g = withCircle(mockGroups)
+    expect(g.guard).toBe(has)
+    expect(g.names).toEqual(expect.arrayContaining(['(tabs)', 'seeds', 'streak', 'bible']))
+    expect(g.names).not.toContain('profile')
+  })
+
+  it('sends a circle-less user to circle-setup, and a circle member to Today', async () => {
+    mockHasCircle = false
+    await render(<MainLayout />)
+    expect(withCircle(mockGroups).redirectTo).toBe('/circle-setup')
+    expect(setup(mockGroups)).toMatchObject({ guard: true, redirectTo: '/today' })
+  })
+
+  it('lets everyone reach account settings', async () => {
+    mockHasCircle = false
+    await render(<MainLayout />)
+    expect(mockLoose).toEqual(['profile', 'edit-profile'])
   })
 })

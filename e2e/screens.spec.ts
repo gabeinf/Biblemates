@@ -219,7 +219,7 @@ const pageErrors = new WeakMap<Page, string[]>()
 /** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
 async function signIn(
   page: Page,
-  { done = false, step = 0 }: { done?: boolean; step?: number } = {},
+  { done = false, step = 0, noCircle = false }: { done?: boolean; step?: number; noCircle?: boolean } = {},
 ) {
   const today = DAYS[2]
   const errors: string[] = []
@@ -241,7 +241,9 @@ async function signIn(
   })
   const tables: Record<string, (select: string) => unknown> = {
     circle_members: (select) =>
-      select.startsWith('circle:')
+      noCircle
+        ? []
+        : select.startsWith('circle:')
         ? [{ circle: CIRCLE_ROW }]
         : [USER, PARTNER].map((u) => ({
             circle_id: CIRCLE,
@@ -397,3 +399,16 @@ for (const { path, name, ready } of SCREENS) {
     await shoot(page, name, () => expect(ready(page)).toBeVisible({ timeout: 15_000 }))
   })
 }
+
+// Signed in but no circle yet: land on circle-setup (never on Seeds), and reach account settings from there.
+test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({ page }) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
+  await page.getByRole('button', { name: 'Account & settings' }).click()
+  await shoot(page, 'profile-no-circle', () =>
+    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
+  )
+  await page.goto('/seeds', { waitUntil: 'networkidle' })
+  await expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 })
+})

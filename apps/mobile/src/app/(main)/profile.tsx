@@ -5,7 +5,6 @@ import {
   AppState,
   Linking,
   Pressable,
-  ScrollView,
   Share,
   StyleSheet,
   Switch,
@@ -15,11 +14,12 @@ import {
 import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
 import {
-  useCircle,
   useLeaveCircle,
   useMembers,
+  useMyCircle,
   usePrefs,
   useSeedBalance,
   useStreak,
@@ -32,7 +32,9 @@ import { supabase } from '../../lib/supabase'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
+import type { Circle } from '../../types/db'
 import { WheelPicker } from '../../components/WheelPicker'
+import { CircleChooser, type CircleMode } from '../../components/CircleChooser'
 import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
@@ -86,12 +88,58 @@ function ToggleRow({
   )
 }
 
+/** Invite code, share button and members, for someone who is in a circle. */
+function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
+  const members = useMembers(circle.id)
+  const shareInvite = () =>
+    Share.share({
+      message: `Join my Bible reading circle "${circle.name}" on Biblemates! Use invite code ${circle.invite_code}.`,
+    })
+  return (
+    <Card>
+      <Pressable
+        style={styles.codeBox}
+        onPress={async () => {
+          await Clipboard.setStringAsync(circle.invite_code)
+          Alert.alert('Copied', 'Invite code copied to clipboard.')
+        }}
+      >
+        <Text style={styles.code}>{circle.invite_code}</Text>
+        <Muted>Tap to copy</Muted>
+      </Pressable>
+      <Button label="Invite someone" onPress={shareInvite} />
+      {members.isPending && <RowSkeleton count={3} avatar={30} />}
+      {(members.data ?? []).map((m) => (
+        <View key={m.user_id} style={styles.member}>
+          <Avatar name={m.profile?.display_name} uri={m.profile?.avatar_url} size={30} />
+          <Text style={styles.rowLabel}>
+            {m.profile?.display_name ?? 'Member'}
+            {m.user_id === userId ? ' (you)' : ''}
+          </Text>
+          {m.role === 'owner' && <Muted>owner</Muted>}
+        </View>
+      ))}
+    </Card>
+  )
+}
+
+function LeaveCircleButton({ circle }: { circle: Circle }) {
+  const leave = useLeaveCircle()
+  const confirmLeave = () =>
+    Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate() },
+    ])
+  return <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
+}
+
 export default function Profile() {
   const router = useRouter()
   const userId = useUserId()
   const { profile } = useAuthContext()
-  const circle = useCircle()
-  const members = useMembers(circle.id)
+  // Null when you haven't joined a circle yet: this screen is where you can then join or create one.
+  const circle = useMyCircle().data ?? null
+  const [circleMode, setCircleMode] = useState<CircleMode>('choose')
   const prefs = usePrefs()
   const updatePrefs = useUpdatePrefs()
   // A failed save is rolled back by the hook; tell the user so the toggle doesn't look saved.
@@ -99,7 +147,6 @@ export default function Profile() {
     updatePrefs.mutate(patch, {
       onError: () => Alert.alert('Could not save', 'Your change was not saved. Check your connection and try again.'),
     })
-  const leave = useLeaveCircle()
   const theme = useTheme()
   const history = useStreakHistory()
   const completedAt = history.data?.completedAt ?? []
@@ -132,11 +179,6 @@ export default function Profile() {
   const p = prefs.data
   const quietOn = p?.quiet_start != null && p?.quiet_end != null
 
-  const shareInvite = () =>
-    Share.share({
-      message: `Join my Bible reading circle "${circle.name}" on Biblemates! Use invite code ${circle.invite_code}.`,
-    })
-
   const restorePurchases = async () => {
     try {
       const found = await restore()
@@ -158,12 +200,6 @@ export default function Profile() {
       Alert.alert('Error signing out', e instanceof Error ? e.message : 'Try again.')
     }
   }
-
-  const confirmLeave = () =>
-    Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate() },
-    ])
 
   // Two steps: explain, then a final "Delete forever". Signing out last sends the signed-out guard to onboarding.
   const confirmDelete = () =>
@@ -204,13 +240,13 @@ export default function Profile() {
     )
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <KeyboardAwareScrollView contentContainerStyle={styles.content} bottomOffset={spacing.lg} keyboardShouldPersistTaps="handled">
       {/* Identity + edit */}
       <View style={styles.identity}>
         <Chibi mood="idle" sheep={streak > 0 ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
         <Text style={styles.name}>{profile?.display_name ?? 'You'}</Text>
-        <Muted>{circle.name}</Muted>
+        {circle && <Muted>{circle.name}</Muted>}
         <Button
           label="Edit profile"
           variant="outline"
@@ -219,56 +255,42 @@ export default function Profile() {
         />
       </View>
 
-      <View style={styles.stats}>
-        <StatTile
-          kind="streak"
-          label="Streak"
-          value={streak}
-          icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
-          onPress={() => router.push('/streak')}
-        />
-        <StatTile
-          kind="seed"
-          label="Seeds"
-          value={seeds.data ?? 0}
-          icon={<SeedIcon />}
-          index={1}
-          onPress={() => router.push('/seeds')}
-        />
-        <StatTile
-          kind="friends"
-          label="Days read"
-          value={completedAt.length}
-          index={2}
-          onPress={() => router.push('/streak')}
-        />
-      </View>
+      {circle && (
+        <View style={styles.stats}>
+          <StatTile
+            kind="streak"
+            label="Streak"
+            value={streak}
+            icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
+            onPress={() => router.push('/streak')}
+          />
+          <StatTile
+            kind="seed"
+            label="Seeds"
+            value={seeds.data ?? 0}
+            icon={<SeedIcon />}
+            index={1}
+            onPress={() => router.push('/seeds')}
+          />
+          <StatTile
+            kind="friends"
+            label="Days read"
+            value={completedAt.length}
+            index={2}
+            onPress={() => router.push('/streak')}
+          />
+        </View>
+      )}
 
-      <Eyebrow>Your circle</Eyebrow>
-      <Card>
-        <Pressable
-          style={styles.codeBox}
-          onPress={async () => {
-            await Clipboard.setStringAsync(circle.invite_code)
-            Alert.alert('Copied', 'Invite code copied to clipboard.')
-          }}
-        >
-          <Text style={styles.code}>{circle.invite_code}</Text>
-          <Muted>Tap to copy</Muted>
-        </Pressable>
-        <Button label="Invite someone" onPress={shareInvite} />
-        {members.isPending && <RowSkeleton count={3} avatar={30} />}
-        {(members.data ?? []).map((m) => (
-          <View key={m.user_id} style={styles.member}>
-            <Avatar name={m.profile?.display_name} uri={m.profile?.avatar_url} size={30} />
-            <Text style={styles.rowLabel}>
-              {m.profile?.display_name ?? 'Member'}
-              {m.user_id === userId ? ' (you)' : ''}
-            </Text>
-            {m.role === 'owner' && <Muted>owner</Muted>}
-          </View>
-        ))}
-      </Card>
+      <Eyebrow>{circle ? 'Your circle' : 'Join or create a circle'}</Eyebrow>
+      {circle ? (
+        <CircleCard circle={circle} userId={userId} />
+      ) : (
+        <>
+          <Muted>Biblemates works best with a small circle: a partner, your family, or a few friends reading the same passage each day.</Muted>
+          <CircleChooser mode={circleMode} onModeChange={setCircleMode} />
+        </>
+      )}
 
       <Eyebrow>Notifications</Eyebrow>
       {!p && prefs.isError && (
@@ -382,10 +404,10 @@ export default function Profile() {
       </Card>
 
       <Button label="Sign out" variant="outline" onPress={signOut} />
-      <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
+      {circle && <LeaveCircleButton circle={circle} />}
       <Button label="Delete account" variant="ghost" onPress={confirmDelete} />
       <Muted style={{ textAlign: 'center' }}>Biblemates {Constants.expoConfig?.version}</Muted>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   )
 }
 
