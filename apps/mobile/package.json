@@ -59,7 +59,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "jest"
+    "test": "jest",
+    "eas-build-post-install": "node ../../scripts/check-release-env.mjs"
   },
   "private": true,
   "jest": {
