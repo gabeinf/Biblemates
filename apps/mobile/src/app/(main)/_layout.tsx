@@ -86,6 +86,9 @@ export default function MainLayout() {
         <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat" options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat-history" options={{ presentation: 'modal', headerShown: true, title: 'Chats' }} />
+        {/* Guarded too: unlisted routes stay reachable, so a circle-less user's blocked /today would fall back to them. */}
+        <Stack.Screen name="seeds" />
+        <Stack.Screen name="streak" />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }} />
       </Stack.Protected>
     </Stack>
