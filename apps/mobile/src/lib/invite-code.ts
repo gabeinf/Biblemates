@@ -1,9 +1,11 @@
 /**
  * Circle invite codes, shared as a code, a link or a message. The database makes them
- * from an md5 hash (circles.invite_code), so a real code is 6 uppercase hex characters.
+ * from an md5 hash (circles.invite_code): 6 uppercase hex characters for older circles, 10 for
+ * new ones. Accept anything from 6 to 12 so both work.
  */
-export const INVITE_CODE_LENGTH = 6
-const CODE = /^[0-9A-F]{6}$/
+export const INVITE_CODE_MIN = 6
+export const INVITE_CODE_MAX = 12
+const CODE = /^[0-9A-F]{6,12}$/
 
 export function isInviteCode(code: string): boolean {
   return CODE.test(code)
@@ -15,14 +17,14 @@ export function hasNonHex(code: string): boolean {
 }
 
 /**
- * Uppercase letters and digits only, capped at 6: what the field shows while typing.
+ * Uppercase letters and digits only, capped at 12: what the field shows while typing.
  * Non-hex letters are kept (not dropped) so the field can point them out.
  */
 export function sanitizeCode(raw: string): string {
   return raw
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
-    .slice(0, INVITE_CODE_LENGTH)
+    .slice(0, INVITE_CODE_MAX)
 }
 
 /**
@@ -32,16 +34,16 @@ export function sanitizeCode(raw: string): string {
  */
 export function extractInviteCode(raw: string): string | null {
   const text = raw.trim()
-  const fromParam = text.match(/[?&]code=([A-Za-z0-9]{6})(?![A-Za-z0-9])/)
+  const fromParam = text.match(/[?&]code=([A-Za-z0-9]{6,12})(?![A-Za-z0-9])/)
   if (fromParam) return fromParam[1].toUpperCase()
-  const fromMessage = text.match(/\bcode\W{0,3}([A-Za-z0-9]{6})\b/i)
+  const fromMessage = text.match(/\bcode\W{0,3}([0-9A-Fa-f]{6,12}|[A-Za-z0-9]{6})\b/i)
   if (fromMessage) return fromMessage[1].toUpperCase()
   // "My code is 7BC2E0": a standalone, already-uppercase hex token. Case-sensitive so
   // ordinary words don't match.
-  const standalone = text.length > INVITE_CODE_LENGTH ? text.match(/\b[0-9A-F]{6}\b/) : null
+  const standalone = text.length > INVITE_CODE_MIN ? text.match(/\b[0-9A-F]{6,12}\b/) : null
   if (standalone) return standalone[0]
-  // Typing past 6 characters just stops at 6; a longer link or sentence without a code is junk.
+  // Typing past 12 characters just stops at 12; a longer link or sentence without a code is junk.
   const looksPasted = /[\s/:?&=]/.test(text)
-  if (looksPasted && text.replace(/[^A-Za-z0-9]/g, '').length > INVITE_CODE_LENGTH) return null
+  if (looksPasted && text.replace(/[^A-Za-z0-9]/g, '').length > INVITE_CODE_MAX) return null
   return sanitizeCode(text)
 }

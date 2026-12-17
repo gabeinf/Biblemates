@@ -20,10 +20,10 @@ export const OnboardingDraftSchema = z.object({
     .object({ kind: z.enum(['preset', 'custom']), label: z.string().min(1).max(40) })
     .optional(),
   displayName: z.string().trim().min(1).max(30).optional(),
-  /** A circle's invite code: 6 uppercase hex characters (circles.invite_code). */
+  /** A circle's invite code: 6 to 12 uppercase hex characters (circles.invite_code; 6 for older circles, 10 for new). */
   inviteCode: z
     .string()
-    .regex(/^[0-9A-F]{6}$/)
+    .regex(/^[0-9A-F]{6,12}$/)
     .optional(),
   committedAt: z.iso.datetime().optional(),
   invitedAt: z.iso.datetime().optional(),
