@@ -9,6 +9,7 @@ import { Image } from 'react-native'
 import { currentDayNumber } from '../lib/study-day'
 import { supabase } from '../lib/supabase'
 import { useAuthContext, useUserId } from './use-auth-context'
+import { track } from '../lib/analytics'
 import { useShowPaywallAfterFirstReading } from './use-paywall'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
@@ -172,7 +173,9 @@ export function useMarkDayComplete(csId: string) {
   const showPaywall = useShowPaywallAfterFirstReading()
   return useMutation({
     mutationFn: (day: number) => study.markDayComplete(csId, day),
-    onSuccess: () => {
+    onSuccess: (_data, day) => {
+      if (day === 1) track('first_lesson_completed')
+      if (day === 7) track('day_7_completed')
       void showPaywall()
     },
     onMutate: async (day) => {

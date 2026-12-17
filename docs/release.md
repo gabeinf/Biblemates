@@ -14,6 +14,7 @@ Every variable the code reads, and where each one is set. `EXPO_PUBLIC_*` values
 | `EXPO_PUBLIC_REVENUECAT_API_KEY`                        | app                                  | EAS env, `.env.local`                                    | RevenueCat **iOS public** SDK key (`appl_…`). Without it purchases stay off                  |
 | `EXPO_PUBLIC_PRIVACY_URL`                               | app                                  | EAS env, `.env.local`                                    | Required: the paywall stays off until this is set (the store demands our own policy)         |
 | `EXPO_PUBLIC_TERMS_URL`                                 | app                                  | EAS env, `.env.local`                                    | Optional; defaults to Apple's standard EULA                                                  |
+| `EXPO_PUBLIC_SENTRY_DSN`                                | app                                  | EAS env, `.env.local`                                    | Optional Sentry DSN (it is public). Crash reporting stays off without it                     |
 | `SUPABASE_URL`                                          | chat server                          | Host secrets, `apps/server/.env`                         |                                                                                              |
 | `SUPABASE_SERVICE_ROLE_KEY`                             | chat server                          | Host secrets, `apps/server/.env`                         | Server-only secret                                                                           |
 | `OPENAI_API_KEY`                                        | chat server, `ingest`                | Host secrets, `apps/server/.env`                         | Embeddings for scripture search                                                              |
@@ -36,6 +37,8 @@ for v in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SERVER_URL REVENUECAT_API_KEY PRI
 done
 eas env:list --environment production   # confirm all five are there
 ```
+
+Funnel events reach Superwall as `funnel_*` placements (`funnel_onboarding_completed`, `funnel_first_lesson_completed`, `funnel_paywall_shown`, `funnel_day_7_completed`). Read them in Superwall analytics; never attach a campaign to one, or it would present a paywall.
 
 ## 2. Store and purchase setup (order matters)
 
