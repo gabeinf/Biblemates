@@ -29,11 +29,13 @@ type Props = {
   onChange: (value: number) => void
   /** Text shown after the selected value, e.g. "days". */
   suffix?: (value: number) => string
+  /** How a value is written on its row and read aloud; defaults to the number itself. */
+  format?: (value: number) => string
   /** What the picker sets, for screen readers ("Days per week"). */
   label: string
 }
 
-export function WheelPicker({ values, value, onChange, suffix, label }: Props) {
+export function WheelPicker({ values, value, onChange, suffix, format = String, label }: Props) {
   const scroll = useRef<ScrollViewInstance>(null)
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [index, setIndexState] = useState(() => Math.max(0, values.indexOf(value)))
@@ -101,7 +103,7 @@ export function WheelPicker({ values, value, onChange, suffix, label }: Props) {
   }
 
   const current = values[index]
-  const spoken = suffix ? `${current} ${suffix(current)}` : String(current)
+  const spoken = suffix ? `${format(current)} ${suffix(current)}` : format(current)
 
   return (
     <View
@@ -144,7 +146,7 @@ export function WheelPicker({ values, value, onChange, suffix, label }: Props) {
                   distance === 0 ? styles.selected : { opacity: distance === 1 ? 0.55 : 0.3 },
                 ]}
               >
-                {v}
+                {format(v)}
               </Text>
               {distance === 0 && suffix ? <Text style={styles.suffix}>{suffix(v)}</Text> : null}
             </Pressable>
