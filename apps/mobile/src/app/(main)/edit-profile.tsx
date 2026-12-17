@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
-import { qk, useCircle } from '../../hooks/queries'
+import { qk, useMyCircle } from '../../hooks/queries'
 import { removeAvatar, updateProfile, uploadAvatar } from '../../services/profile'
 import { Avatar, Button, Muted } from '../../components/ui'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
@@ -13,7 +13,7 @@ export default function EditProfile() {
   const router = useRouter()
   const qc = useQueryClient()
   const userId = useUserId()
-  const circle = useCircle()
+  const circle = useMyCircle().data
   const { profile, refreshProfile } = useAuthContext()
 
   const [name, setName] = useState(profile?.display_name ?? '')
@@ -56,7 +56,7 @@ export default function EditProfile() {
       }
       await updateProfile(userId, patch)
       await refreshProfile()
-      qc.invalidateQueries({ queryKey: qk.members(circle.id) })
+      if (circle) qc.invalidateQueries({ queryKey: qk.members(circle.id) })
       router.back()
     } catch (e) {
       Alert.alert('Could not save', e instanceof Error ? e.message : String(e))
