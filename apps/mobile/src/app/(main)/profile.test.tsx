@@ -134,6 +134,7 @@ describe('Profile time pickers', () => {
 describe('Profile failures', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockMutate.mockReset()
     mockPerm = 'undetermined'
     mockPrefsError = false
     Object.assign(mockPrefs, { daily_reminder: true, reminder_hour: 20, quiet_start: null, quiet_end: null })
