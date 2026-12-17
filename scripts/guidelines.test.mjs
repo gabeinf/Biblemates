@@ -122,5 +122,6 @@ test('MERGE_BOT_TOKEN lives only in a job that never checks out or runs PR code'
   assert.equal(head, '')
   const withToken = jobs.filter((j) => j.includes('MERGE_BOT_TOKEN'))
   assert.equal(withToken.length, 1)
+  assert.match(withToken[0], /if: \$\{\{ always\(\)/) // else the failure cleanup is skipped when the gate fails
   assert.doesNotMatch(withToken[0], /actions\/checkout|actions\/setup-node|node scripts\/|pnpm/)
 })

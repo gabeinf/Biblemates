@@ -45,7 +45,8 @@ jobs:
 
   merge:
     needs: guidelines
-    if: needs.guidelines.result == 'success' || needs.guidelines.result == 'failure'
+    # always(): without a status function GitHub adds success(), which would skip the failure cleanup.
+    if: ${{ always() && (needs.guidelines.result == 'success' || needs.guidelines.result == 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
