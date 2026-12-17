@@ -27,6 +27,7 @@ import {
 } from '../../../components/onboarding'
 import { StepHeading } from '../../../components/onboarding-step'
 import { KeyboardScreen } from '../../../components/KeyboardScreen'
+import { track } from '../../../lib/analytics'
 import { colors, radii, spacing, typography } from '../../../theme/tokens'
 
 const CODE = /^[A-Z0-9]{6}$/
@@ -91,6 +92,7 @@ export default function SaveProgress() {
       return setErrors({ form: signUpErrorMessage(error.message, answers.path === 'join') })
     clearDraft()
     registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
+    track('onboarding_completed')
     // With email confirmation on there's no session yet. Otherwise the auth guard
     // takes over and opens the app on the user's new circle.
     if (!data.session) setConfirmSent(true)
@@ -112,6 +114,7 @@ export default function SaveProgress() {
       if (message) return setErrors({ form: message })
       clearDraft()
       registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
+    track('onboarding_completed')
     } catch (e) {
       // The user closing Apple's sheet is not an error.
       if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED')
