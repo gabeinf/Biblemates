@@ -41,8 +41,7 @@ export async function gateChat(userId: string): Promise<GateDecision> {
   const [{ n }] = subscribed
     ? [{ n: 0 }]
     : await pg<{ n: number }[]>`
-        select count(*)::int as n from messages m join conversations c on c.id = m.conversation_id
-        where c.user_id = ${userId} and m.role = 'user'`;
+        select coalesce(sum(used), 0)::int as n from chat_usage where user_id = ${userId}`;
   const decision = decideGate({
     subscribed,
     freeUsed: n,
@@ -50,6 +49,13 @@ export async function gateChat(userId: string): Promise<GateDecision> {
     recentCount: limiter.count(userId),
     perMinute: env.CHAT_RATE_PER_MINUTE,
   });
-  if (decision.ok) limiter.hit(userId);
+  if (decision.ok) {
+    limiter.hit(userId);
+    // Counted here, in a table clients can't touch, so deleting conversations never refunds a message.
+    // shortcut: read-then-increment, so parallel asks can overshoot the limit by a few; the rate limiter bounds it.
+    await pg`
+      insert into chat_usage (user_id, used) values (${userId}, 1)
+      on conflict (user_id) do update set used = chat_usage.used + 1`;
+  }
   return decision;
 }
