@@ -1,5 +1,5 @@
 // `pnpm verify`: the machine-checkable definition of "done".
-// Runs typecheck → lint → test → screenshots, stops at the first failure, exits non-zero.
+// Runs typecheck → server-typecheck → lint → test → screenshots, stops at the first failure, exits non-zero.
 // On success it writes artifacts/.verify-stamp.json, which the Stop hook (verify-gate) checks.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
@@ -11,6 +11,7 @@ const mobile = ['--dir', 'apps/mobile', 'exec']
 
 const steps = [
   { name: 'typecheck', cmd: 'pnpm', args: [...mobile, 'tsc', '--noEmit'] },
+  { name: 'server-typecheck', cmd: 'pnpm', args: ['--dir', 'apps/server', 'typecheck'] },
   { name: 'lint', cmd: 'pnpm', args: [...mobile, 'eslint', '.'] },
   { name: 'style', cmd: 'node', args: ['scripts/check-style.mjs'] },
   { name: 'contrast', cmd: 'pnpm', args: ['exec', 'tsx', 'scripts/check-contrast.ts'] },
