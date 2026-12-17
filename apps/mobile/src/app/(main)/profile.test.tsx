@@ -27,6 +27,12 @@ jest.mock('../../lib/purchases', () => ({
   restore: jest.fn(),
   termsUrl: () => '',
 }))
+const mockGetTranslation = jest.fn(() => 'web')
+const mockSetTranslation = jest.fn()
+jest.mock('../../lib/reader-prefs', () => ({
+  getLastTranslation: () => mockGetTranslation(),
+  setLastTranslation: (t: string) => mockSetTranslation(t),
+}))
 jest.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut: () => mockSignOut() } } }))
 jest.mock('../../services/notifications', () => ({
   unregisterPush: jest.fn(),
@@ -163,5 +169,27 @@ describe('Profile failures', () => {
     await render(<Profile />)
     fireEvent.press(await screen.findByText('Sign out'))
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Error signing out', 'offline'))
+  })
+})
+
+describe('Profile reading section', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockGetTranslation.mockReturnValue('web')
+  })
+
+  it('lists the current translation and saves a new one for the Bible screen', async () => {
+    await render(<Profile />)
+    expect(screen.getByLabelText('World English Bible').props.accessibilityState).toMatchObject({ selected: true })
+    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({ selected: false })
+    await fireEvent.press(screen.getByLabelText('King James Version'))
+    expect(mockSetTranslation).toHaveBeenCalledWith('kjv')
+    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({ selected: true })
+  })
+
+  it('starts on the saved translation', async () => {
+    mockGetTranslation.mockReturnValue('ylt')
+    await render(<Profile />)
+    expect(screen.getByLabelText("Young's Literal Translation").props.accessibilityState).toMatchObject({ selected: true })
   })
 })

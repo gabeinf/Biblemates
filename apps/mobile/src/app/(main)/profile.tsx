@@ -29,6 +29,9 @@ import {
 import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
+import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
+import { TRANSLATIONS } from '../../constants/books'
+import type { TranslationId } from '../../types/bible'
 import { WheelPicker } from '../../components/WheelPicker'
 import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -102,6 +105,13 @@ export default function Profile() {
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
   const seeds = useSeedBalance()
+
+  // Same on-device preference the Bible screen reads when it opens.
+  const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)
+  const pickTranslation = (t: TranslationId) => {
+    setTranslation(t)
+    setLastTranslation(t)
+  }
 
   const [perm, setPerm] = useState<Awaited<ReturnType<typeof getPushPermission>>>('granted')
   const refreshPerm = useCallback(() => {
@@ -327,6 +337,29 @@ export default function Profile() {
         </Card>
       )}
 
+      <Eyebrow>Reading</Eyebrow>
+      <Card style={{ gap: spacing.sm }}>
+        <Text style={styles.rowLabel}>Bible translation</Text>
+        <View style={styles.pills}>
+          {TRANSLATIONS.map((t) => {
+            const active = t.id === translation
+            return (
+              <Pressable
+                key={t.id}
+                accessibilityRole="radio"
+                accessibilityLabel={t.name}
+                accessibilityState={{ selected: active }}
+                onPress={() => pickTranslation(t.id)}
+                style={[styles.pill, active && styles.pillActive]}
+              >
+                <Text style={[styles.pillText, active && { color: colors.surface }]}>{t.id.toUpperCase()}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+        <Muted>{TRANSLATIONS.find((t) => t.id === translation)?.name}</Muted>
+      </Card>
+
       <Eyebrow>Subscription & legal</Eyebrow>
       <Card style={{ gap: spacing.md }}>
         <Pressable accessibilityRole="button" onPress={restorePurchases}>
@@ -387,5 +420,18 @@ const styles = StyleSheet.create({
     color: colors.Ink,
     flexShrink: 1,
   },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  pill: {
+    minHeight: 44,
+    minWidth: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.Gold,
+  },
+  pillActive: { backgroundColor: colors.Gold },
+  pillText: { fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.Gold },
   timeValue: { fontFamily: typography.fontFamily.body, fontSize: 16, color: colors.Gold },
 })
