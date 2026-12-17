@@ -469,10 +469,14 @@ export function useUpdatePrefs() {
   return useMutation({
     mutationFn: (patch: Partial<NotificationPrefs>) => notif.updatePrefs(userId, patch),
     onMutate: (patch) => {
+      const previous = qc.getQueryData<NotificationPrefs>(qk.prefs(userId))
       qc.setQueryData(qk.prefs(userId), (old: NotificationPrefs | undefined) =>
         old ? { ...old, ...patch } : old,
       )
+      return { previous }
     },
+    // Put the old value back right away; the refetch below only confirms it.
+    onError: (_e, _patch, ctx) => qc.setQueryData(qk.prefs(userId), ctx?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.prefs(userId) }),
   })
 }
