@@ -2,32 +2,16 @@ import { Stack, useRouter } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
 import { showCelebration } from '../../lib/celebrations'
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import * as Notifications from 'expo-notifications'
 import { useAuthContext } from '../../hooks/use-auth-context'
+import { useNotificationRouting } from '../../hooks/use-notification-routing'
 import { prefetchLaunchData, useCircleRealtime, useMyCircle } from '../../hooks/queries'
 import { registerForPush } from '../../services/notifications'
 import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
 import { colors, typography } from '../../theme/tokens'
-
-/** Opens the screen a push notification points at (data.url). */
-function useNotificationRouting() {
-  const router = useRouter()
-  useEffect(() => {
-    const open = (n: Notifications.Notification) => {
-      const url = n.request.content.data?.url
-      if (typeof url === 'string') router.push(url as any)
-    }
-    // Not implemented in expo-notifications' web module: it throws and blanks the whole signed-in app.
-    const last = Platform.OS === 'web' ? null : Notifications.getLastNotificationResponse()
-    if (last) open(last.notification)
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification))
-    return () => sub.remove()
-  }, [router])
-}
 
 export default function MainLayout() {
   const { userId } = useAuthContext()

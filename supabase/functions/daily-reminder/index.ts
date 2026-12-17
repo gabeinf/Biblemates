@@ -81,6 +81,7 @@ Deno.serve(async (req) => {
 
     let body = "Your circle's reading is ready. Take 5 minutes in the Word.";
     let title: string | undefined;
+    let url = "/study"; // no active study to open yet
     if (cs && study) {
       const day = Math.min(Math.max(daysBetween(cs.started_on, p.local.date) + 1, 1), study.total_days);
       const { count } = await admin
@@ -95,10 +96,11 @@ Deno.serve(async (req) => {
       }
       const dayTitle = study.study_days?.find((d: { day_number: number }) => d.day_number === day)?.title;
       if (dayTitle) title = `Day ${day} is here: ${dayTitle}`;
+      url = "/guided";
     }
 
     for (const t of tokens?.filter((t) => t.user_id === p.user_id) ?? []) {
-      messages.push({ to: t.token, title, body, sound: "default", data: { url: "/study" } });
+      messages.push({ to: t.token, title, body, sound: "default", data: { url } });
     }
     reminded.push({ user_id: p.user_id, date: p.local.date });
   }
