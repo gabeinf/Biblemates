@@ -38,4 +38,18 @@ describe('WheelPicker', () => {
     expect(onChange).not.toHaveBeenCalled()
     expect(picker.props.accessibilityValue).toMatchObject({ now: 1, text: '1 day' })
   })
+
+  it('formats rows and the spoken value with `format`', async () => {
+    await render(
+      <WheelPicker
+        values={[0, 1, 2]}
+        value={1}
+        onChange={jest.fn()}
+        format={(h) => `h${h}`}
+        suffix={() => 'AM'}
+        label="Hour"
+      />,
+    )
+    expect(screen.getByLabelText('Hour').props.accessibilityValue).toMatchObject({ now: 1, text: 'h1 AM' })
+  })
 })

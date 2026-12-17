@@ -29,24 +29,34 @@ import {
 import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
+import { WheelPicker } from '../../components/WheelPicker'
 import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import { icon, useTheme } from '../../theme'
 
-const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'AM' : 'PM'}`
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const hour12 = (h: number) => String(((h + 11) % 12) + 1)
+const meridiem = (h: number) => (h < 12 ? 'AM' : 'PM')
+const hourLabel = (h: number) => `${hour12(h)}:00 ${meridiem(h)}`
 
-function Stepper({ value, onChange }: { value: number; onChange: (h: number) => void }) {
+/** A row showing the time; tapping it opens a wheel to change it. */
+function TimeRow({ label, value, onChange }: { label: string; value: number; onChange: (h: number) => void }) {
+  const [open, setOpen] = useState(false)
   return (
-    <View style={styles.stepper}>
-      <Pressable hitSlop={8} onPress={() => onChange((value + 23) % 24)}>
-        <Text style={styles.stepperBtn}>−</Text>
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${hourLabel(value)}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        style={styles.row}
+      >
+        <Text style={[styles.rowLabel, { flex: 1 }]}>{label}</Text>
+        <Text style={styles.timeValue}>{hourLabel(value)}</Text>
       </Pressable>
-      <Text style={styles.stepperValue}>{hourLabel(value)}</Text>
-      <Pressable hitSlop={8} onPress={() => onChange((value + 1) % 24)}>
-        <Text style={styles.stepperBtn}>+</Text>
-      </Pressable>
+      {open && <WheelPicker values={HOURS} value={value} onChange={onChange} format={hour12} suffix={meridiem} label={label} />}
     </View>
   )
 }
@@ -258,7 +268,8 @@ export default function Profile() {
             onChange={(v) => setReminder({ daily_reminder: v }, v)}
           />
           {p.daily_reminder && (
-            <Stepper
+            <TimeRow
+              label="Reminder time"
               value={p.reminder_hour}
               onChange={(h) => updatePrefs.mutate({ reminder_hour: h })}
             />
@@ -286,13 +297,13 @@ export default function Profile() {
           />
           {quietOn && (
             <View style={{ gap: spacing.xs }}>
-              <Muted>From</Muted>
-              <Stepper
+              <TimeRow
+                label="Quiet hours from"
                 value={p.quiet_start!}
                 onChange={(h) => updatePrefs.mutate({ quiet_start: h })}
               />
-              <Muted>Until</Muted>
-              <Stepper
+              <TimeRow
+                label="Quiet hours until"
                 value={p.quiet_end!}
                 onChange={(h) => updatePrefs.mutate({ quiet_end: h })}
               />
@@ -361,18 +372,5 @@ const styles = StyleSheet.create({
     color: colors.Ink,
     flexShrink: 1,
   },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.lg,
-  },
-  stepperBtn: { fontSize: 24, color: colors.Gold, paddingHorizontal: spacing.sm },
-  stepperValue: {
-    fontFamily: typography.fontFamily.body,
-    fontSize: 16,
-    color: colors.Ink,
-    minWidth: 90,
-    textAlign: 'center',
-  },
+  timeValue: { fontFamily: typography.fontFamily.body, fontSize: 16, color: colors.Gold },
 })

@@ -6,6 +6,7 @@ import { registerForPush } from '../../services/notifications'
 
 let mockStreak = 0
 let mockPerm = 'granted'
+const mockMutate = jest.fn()
 const mockPrefs = {
   daily_reminder: false,
   reminder_hour: 20,
@@ -42,7 +43,7 @@ jest.mock('../../hooks/queries', () => ({
   useSeedBalance: () => ({ data: 0 }),
   useStreak: () => mockStreak,
   useStreakHistory: () => ({ data: { completedAt: [] } }),
-  useUpdatePrefs: () => ({ mutate: jest.fn() }),
+  useUpdatePrefs: () => ({ mutate: mockMutate }),
 }))
 jest.mock('../../components/ui/Chibi', () => ({
   Chibi: ({ sheep }: { sheep?: string }) => {
@@ -85,5 +86,40 @@ describe('Profile notification permission', () => {
     expect(screen.queryByText('Turn on in Settings')).toBeNull()
     fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true)
     await waitFor(() => expect(registerForPush).toHaveBeenCalledWith('me', true))
+  })
+})
+
+describe('Profile time pickers', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPerm = 'undetermined'
+    Object.assign(mockPrefs, { daily_reminder: true, reminder_hour: 20, quiet_start: 22, quiet_end: 7 })
+  })
+
+  const adjust = async (label: string, actionName: string) =>
+    await fireEvent(screen.getByLabelText(label), 'accessibilityAction', { nativeEvent: { actionName } })
+
+  it('shows reminder time and quiet hours with AM/PM', async () => {
+    await render(<Profile />)
+    expect(await screen.findByText('8:00 PM')).toBeTruthy()
+    expect(screen.getByText('10:00 PM')).toBeTruthy()
+    expect(screen.getByText('7:00 AM')).toBeTruthy()
+  })
+
+  it('changes the reminder hour from the wheel', async () => {
+    await render(<Profile />)
+    await fireEvent.press(await screen.findByLabelText('Reminder time, 8:00 PM'))
+    await adjust('Reminder time', 'increment')
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_hour: 21 })
+  })
+
+  it('changes quiet hours start and end', async () => {
+    await render(<Profile />)
+    await fireEvent.press(await screen.findByLabelText('Quiet hours from, 10:00 PM'))
+    await adjust('Quiet hours from', 'decrement')
+    expect(mockMutate).toHaveBeenCalledWith({ quiet_start: 21 })
+    await fireEvent.press(screen.getByLabelText('Quiet hours until, 7:00 AM'))
+    await adjust('Quiet hours until', 'increment')
+    expect(mockMutate).toHaveBeenCalledWith({ quiet_end: 8 })
   })
 })
