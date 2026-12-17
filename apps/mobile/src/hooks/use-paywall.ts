@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
+import { track } from '../lib/analytics'
 import { hasSeenPaywall, markPaywallSeen } from '../lib/paywall'
 import { loadOffer } from '../lib/purchases'
 import { usePlacement } from '../lib/superwall'
@@ -30,14 +31,18 @@ function useShowPlacement(placement: string) {
       })
       if (!packages.length) return
       markPaywallSeen()
+      track('paywall_shown', { placement })
       router.push('/paywall')
     } catch {
       // Never block the caller on the paywall.
     }
-  }, [qc, router])
+  }, [qc, router, placement])
 
   const { registerPlacement } = usePlacement({
-    onPresent: markPaywallSeen,
+    onPresent: () => {
+      markPaywallSeen()
+      track('paywall_shown', { placement })
+    },
     // A holdout is an experiment arm that must see no paywall, so it gets no fallback either.
     onSkip: (reason) => reason?.type !== 'Holdout' && void openSheet(),
     onError: () => void openSheet(),

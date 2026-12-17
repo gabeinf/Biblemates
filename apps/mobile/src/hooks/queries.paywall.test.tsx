@@ -10,6 +10,8 @@ jest.mock('./use-auth-context', () => ({ useAuthContext: () => ({}), useUserId: 
 jest.mock('../services/study', () => ({
   markDayComplete: (id: string, d: number) => mockMark(id, d),
 }))
+const mockTrack = jest.fn()
+jest.mock('../lib/analytics', () => ({ track: (e: string) => mockTrack(e) }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 jest.mock('../services/notifications', () => ({}))
 
@@ -45,5 +47,18 @@ describe('useMarkDayComplete (the app\'s "completed reading")', () => {
     await act(async () => result.current.mutate(3))
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(mockShow).not.toHaveBeenCalled()
+  })
+
+  it('tracks the first lesson and day 7, and nothing for other days', async () => {
+    mockMark.mockResolvedValue()
+    const { result } = await run()
+    await act(async () => result.current.mutate(1))
+    await waitFor(() => expect(mockTrack).toHaveBeenCalledWith('first_lesson_completed'))
+    await act(async () => result.current.mutate(7))
+    await waitFor(() => expect(mockTrack).toHaveBeenCalledWith('day_7_completed'))
+    mockTrack.mockClear()
+    await act(async () => result.current.mutate(3))
+    await waitFor(() => expect(mockShow).toHaveBeenCalledTimes(3))
+    expect(mockTrack).not.toHaveBeenCalled()
   })
 })

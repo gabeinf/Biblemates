@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { Alert, Linking } from 'react-native'
 import Profile from './profile'
 import { registerForPush } from '../../services/notifications'
 
 let mockStreak = 0
 let mockPerm = 'granted'
 const mockMutate = jest.fn()
+const mockRefetch = jest.fn()
+const mockSignOut = jest.fn<() => Promise<{ error: Error | null }>>()
+let mockPrefsError = false
 const mockPrefs = {
   daily_reminder: false,
   reminder_hour: 20,
@@ -30,7 +33,7 @@ jest.mock('../../lib/reader-prefs', () => ({
   getLastTranslation: () => mockGetTranslation(),
   setLastTranslation: (t: string) => mockSetTranslation(t),
 }))
-jest.mock('../../lib/supabase', () => ({ supabase: {} }))
+jest.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut: () => mockSignOut() } } }))
 jest.mock('../../services/notifications', () => ({
   unregisterPush: jest.fn(),
   getPushPermission: async () => mockPerm,
@@ -45,7 +48,11 @@ jest.mock('../../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC' }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
   useMembers: () => ({ isPending: false, data: [] }),
-  usePrefs: () => ({ data: mockPerm === 'granted' ? undefined : mockPrefs }),
+  usePrefs: () => ({
+    data: mockPerm === 'granted' || mockPrefsError ? undefined : mockPrefs,
+    isError: mockPrefsError,
+    refetch: mockRefetch,
+  }),
   useSeedBalance: () => ({ data: 0 }),
   useStreak: () => mockStreak,
   useStreakHistory: () => ({ data: { completedAt: [] } }),
@@ -116,17 +123,52 @@ describe('Profile time pickers', () => {
     await render(<Profile />)
     await fireEvent.press(await screen.findByLabelText('Reminder time, 8:00 PM'))
     await adjust('Reminder time', 'increment')
-    expect(mockMutate).toHaveBeenCalledWith({ reminder_hour: 21 })
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_hour: 21 }, expect.anything())
   })
 
   it('changes quiet hours start and end', async () => {
     await render(<Profile />)
     await fireEvent.press(await screen.findByLabelText('Quiet hours from, 10:00 PM'))
     await adjust('Quiet hours from', 'decrement')
-    expect(mockMutate).toHaveBeenCalledWith({ quiet_start: 21 })
+    expect(mockMutate).toHaveBeenCalledWith({ quiet_start: 21 }, expect.anything())
     await fireEvent.press(screen.getByLabelText('Quiet hours until, 7:00 AM'))
     await adjust('Quiet hours until', 'increment')
-    expect(mockMutate).toHaveBeenCalledWith({ quiet_end: 8 })
+    expect(mockMutate).toHaveBeenCalledWith({ quiet_end: 8 }, expect.anything())
+  })
+})
+
+describe('Profile failures', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockMutate.mockReset()
+    mockPerm = 'undetermined'
+    mockPrefsError = false
+    Object.assign(mockPrefs, { daily_reminder: true, reminder_hour: 20, quiet_start: null, quiet_end: null })
+  })
+
+  it('shows a retry instead of a skeleton when the prefs fail to load', async () => {
+    mockPrefsError = true
+    await render(<Profile />)
+    await fireEvent.press(await screen.findByText('Try again'))
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the user when a toggle could not be saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    mockMutate.mockImplementation(((_patch: unknown, opts: { onError?: () => void }) => opts.onError?.()) as never)
+    await render(<Profile />)
+    await screen.findByText('Daily reading reminder')
+    fireEvent(screen.getAllByRole('switch')[1], 'valueChange', false)
+    expect(mockMutate).toHaveBeenCalledWith({ circle_activity: false }, expect.anything())
+    expect(alert).toHaveBeenCalledWith('Could not save', expect.any(String))
+  })
+
+  it('shows the error when sign out fails', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    mockSignOut.mockResolvedValue({ error: new Error('offline') })
+    await render(<Profile />)
+    fireEvent.press(await screen.findByText('Sign out'))
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Error signing out', 'offline'))
   })
 })
 

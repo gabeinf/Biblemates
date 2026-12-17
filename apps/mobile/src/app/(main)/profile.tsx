@@ -94,6 +94,11 @@ export default function Profile() {
   const members = useMembers(circle.id)
   const prefs = usePrefs()
   const updatePrefs = useUpdatePrefs()
+  // A failed save is rolled back by the hook; tell the user so the toggle doesn't look saved.
+  const save = (patch: Partial<NonNullable<typeof prefs.data>>) =>
+    updatePrefs.mutate(patch, {
+      onError: () => Alert.alert('Could not save', 'Your change was not saved. Check your connection and try again.'),
+    })
   const leave = useLeaveCircle()
   const theme = useTheme()
   const history = useStreakHistory()
@@ -120,7 +125,7 @@ export default function Profile() {
   }, [refreshPerm])
   // Turning a reminder on while the OS hasn't been asked yet is the moment to ask.
   const setReminder = (patch: Partial<NonNullable<typeof prefs.data>>, on: boolean) => {
-    updatePrefs.mutate(patch)
+    save(patch)
     if (on && perm === 'undetermined') registerForPush(userId, true).then(refreshPerm, () => {})
   }
 
@@ -145,9 +150,13 @@ export default function Profile() {
   }
 
   const signOut = async () => {
-    await unregisterPush()
-    const { error } = await supabase.auth.signOut()
-    if (error) Alert.alert('Error signing out', error.message)
+    try {
+      await unregisterPush()
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } catch (e) {
+      Alert.alert('Error signing out', e instanceof Error ? e.message : 'Try again.')
+    }
   }
 
   const confirmLeave = () =>
@@ -262,7 +271,13 @@ export default function Profile() {
       </Card>
 
       <Eyebrow>Notifications</Eyebrow>
-      {!p && <NotificationPrefsSkeleton />}
+      {!p && prefs.isError && (
+        <Card style={{ gap: spacing.sm }}>
+          <Muted>We couldn&apos;t load your notification settings.</Muted>
+          <Button label="Try again" variant="outline" onPress={() => prefs.refetch()} />
+        </Card>
+      )}
+      {!p && !prefs.isError && <NotificationPrefsSkeleton />}
       {p && (
         <Card style={{ gap: spacing.md }}>
           {perm === 'denied' && (
@@ -281,7 +296,7 @@ export default function Profile() {
             <TimeRow
               label="Reminder time"
               value={p.reminder_hour}
-              onChange={(h) => updatePrefs.mutate({ reminder_hour: h })}
+              onChange={(h) => save({ reminder_hour: h })}
             />
           )}
           <ToggleRow
@@ -300,7 +315,7 @@ export default function Profile() {
             label="Quiet hours"
             value={quietOn}
             onChange={(v) =>
-              updatePrefs.mutate(
+              save(
                 v ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null },
               )
             }
@@ -310,12 +325,12 @@ export default function Profile() {
               <TimeRow
                 label="Quiet hours from"
                 value={p.quiet_start!}
-                onChange={(h) => updatePrefs.mutate({ quiet_start: h })}
+                onChange={(h) => save({ quiet_start: h })}
               />
               <TimeRow
                 label="Quiet hours until"
                 value={p.quiet_end!}
-                onChange={(h) => updatePrefs.mutate({ quiet_end: h })}
+                onChange={(h) => save({ quiet_end: h })}
               />
             </View>
           )}
