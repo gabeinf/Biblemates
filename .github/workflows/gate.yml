@@ -1,0 +1,76 @@
+# Trusted gate: risk tier + auto-merge arming (scripts/gate.mjs, scripts/lib/risk.mjs).
+# pull_request_target runs THIS file from the default branch with a write token, so it must never
+# check out, build or execute anything from the PR. The PR is read as data through the API only
+# (changed files, labels, events). A PR cannot edit this workflow or the scripts it runs.
+#   safe        → label gate:pass, enable auto-merge (it still waits for verify + guidelines)
+#   needs-human → label needs-human, remove gate:pass, disable auto-merge, one comment
+# It also reports the check run `gate` on the PR head SHA (pull_request_target's own job is not
+# attached to the head). Add `gate` to the required checks after this merges.
+# Only the `arm` job has `environment: merge-bot`, the only place MERGE_BOT_TOKEN exists besides
+# the steward. See the PR that added this file for the one-time Settings steps.
+name: gate
+
+on:
+  pull_request_target:
+    types:
+      [
+        opened,
+        synchronize,
+        reopened,
+        edited,
+        labeled,
+        unlabeled,
+        ready_for_review,
+        converted_to_draft,
+      ]
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # labels (GITHUB_TOKEN writes don't re-trigger workflows), disable auto-merge
+      issues: write # the one comment
+      checks: write # the `gate` check run
+    outputs:
+      arm: ${{ steps.gate.outputs.arm }}
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4 # default branch only; NEVER a PR ref
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: gate
+        run: node scripts/gate.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+
+  arm:
+    needs: classify
+    if: needs.classify.outputs.arm == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: merge-bot # deployment branches: master only, so the secret never reaches PR or other refs
+    permissions: {}
+    steps:
+      - name: Enable auto-merge
+        # The bot token makes the eventual merge fire the push verify run (see steward.yml).
+        # --match-head-commit: only arm the SHA the classifier saw.
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_BOT_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ needs.classify.outputs.sha }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::notice::MERGE_BOT_TOKEN missing in environment merge-bot; not arming."; exit 0; fi
+          gh pr merge "$PR" --auto --squash --match-head-commit "$SHA" --repo "$GITHUB_REPOSITORY"

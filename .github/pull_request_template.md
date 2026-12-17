@@ -1,5 +1,7 @@
 ## Linked issue
 
+<!-- PRs touching .github, scripts, .claude, supabase, apps/server, package files, or auth/payments/paywall code get the `needs-human` label from the gate: auto-merge stays off and the owner merges them. -->
+
 Closes #
 
 ## What changed

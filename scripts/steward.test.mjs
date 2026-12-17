@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { flakyRuns, pick } from './steward.mjs'
+import { flakyRuns, pick, rerunIds } from './steward.mjs'
 
 const pr = (number, over = {}) => ({
   number,
@@ -28,6 +28,11 @@ test('skips drafts, PRs without gate:pass or auto-merge', () => {
   ]
   assert.equal(pick(prs, false).pr.number, 4)
   assert.equal(pick(prs.slice(0, 3), false).action, 'none')
+})
+test('never picks a needs-human PR, even with gate:pass and auto-merge set', () => {
+  const human = pr(1, { labels: [{ name: 'gate:pass' }, { name: 'needs-human' }] })
+  assert.equal(pick([human], false).action, 'none')
+  assert.equal(pick([human, pr(2)], false).pr.number, 2)
 })
 test('one at a time: waits while another PR is current and re-verifying', () => {
   const r = pick([pr(1), pr(2, { mergeStateStatus: 'BLOCKED' })], false)
@@ -86,4 +91,13 @@ test('flakyRuns ignores real failures, superseded runs and contexts without a ru
     { name: 'noUrl', conclusion: 'CANCELLED', startedAt: '1' },
   ]
   assert.deepEqual(flakyRuns(pr(1, { statusCheckRollup })), [])
+})
+
+test('flake reruns skip needs-human PRs', () => {
+  const statusCheckRollup = [
+    { name: 'verify', conclusion: 'CANCELLED', startedAt: '1', detailsUrl: url(11) },
+  ]
+  const human = pr(1, { statusCheckRollup, labels: [{ name: 'needs-human' }] })
+  assert.deepEqual(rerunIds([human, pr(2, { statusCheckRollup: [] })]), [])
+  assert.deepEqual(rerunIds([human, pr(3, { statusCheckRollup })]), ['11'])
 })

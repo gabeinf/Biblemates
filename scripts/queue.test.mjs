@@ -85,3 +85,37 @@ test('reports DONE only when nothing is left', () => {
   assert.match(render(run([]), 'green'), /DONE/)
   assert.doesNotMatch(render(run([issue(1, '`a/x.ts`')]), 'green'), /DONE/)
 })
+
+const humanPr = (n, over = {}) => ({
+  body: `Closes #${n}`,
+  isDraft: false,
+  labels: [{ name: 'needs-human' }, { name: 'gate:pass' }],
+  autoMergeRequest: {},
+  statusCheckRollup: [{ conclusion: 'SUCCESS' }],
+  ...over,
+})
+test('a needs-human PR goes to `human`: no slot, not working, not landing, even with stale gate:pass', () => {
+  const r = run(
+    [1, 2, 3, 4].map((n) => issue(n, `\`a/f${n}.ts\``)),
+    [humanPr(1)],
+  )
+  assert.deepEqual(nums(r.human), [1])
+  assert.deepEqual([r.working, r.landing], [[], []])
+  assert.deepEqual(nums(r.launch), [2, 3, 4]) // all 3 slots still free
+  assert.equal(parsePr(humanPr(1)).landing, false)
+})
+test('a needs-human PR still claims its files', () => {
+  const r = run([issue(1, '`a/x.ts`'), issue(2, '`a/x.ts`')], [humanPr(1)])
+  assert.deepEqual(r.launch, [])
+  assert.match(r.wait[0].why, /overlaps #1/)
+  assert.match(render(r, 'green'), /human:   #1 \(needs-human: waiting on you\)/)
+})
+test('does not block unrelated issues; DONE message when only human PRs remain', () => {
+  assert.deepEqual(
+    nums(run([issue(1, '`a/x.ts`'), issue(2, '`b/y.ts`')], [humanPr(1)]).launch),
+    [2],
+  )
+  const only = render(run([issue(1, '`a/x.ts`')], [humanPr(1)]), 'green')
+  assert.match(only, /DONE: only PRs waiting on you remain/)
+  assert.doesNotMatch(render(run([]), 'green'), /waiting on you/)
+})

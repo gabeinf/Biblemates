@@ -9,13 +9,14 @@ Reads only GitHub and git state, never chat memory, so a fresh session resumes b
 
 ## Roles
 
-| Role        | Who                       | Does                                                                  |
-| ----------- | ------------------------- | --------------------------------------------------------------------- |
-| Coordinator | this skill                | intake, launches builders, reports. Never edits code or merges        |
-| Builder     | `/build-issue <N>` thread | one issue, one worktree, one PR, one-line reply                       |
-| Reviewer    | `reviewer` subagent       | read-only review inside each builder's run                            |
-| CI fixer    | `/fix-ci`                 | red PR checks, or a red master                                        |
-| Steward     | CI (merge steward, #68)   | keeps PRs current and auto-merges once `verify` and `guidelines` pass |
+| Role        | Who                       | Does                                                                   |
+| ----------- | ------------------------- | ---------------------------------------------------------------------- |
+| Coordinator | this skill                | intake, launches builders, reports. Never edits code or merges         |
+| Builder     | `/build-issue <N>` thread | one issue, one worktree, one PR, one-line reply                        |
+| Reviewer    | `reviewer` subagent       | read-only review inside each builder's run                             |
+| CI fixer    | `/fix-ci`                 | red PR checks, or a red master                                         |
+| Steward     | CI (merge steward, #68)   | keeps PRs current and auto-merges once `verify` and `guidelines` pass  |
+| Gate        | CI (`gate.yml`, #264)     | tiers PRs: safe → auto-merge armed; risky → `needs-human`, Gabe merges |
 
 ## Shared surface
 
@@ -57,10 +58,11 @@ Issues touching any of these go in the serial lane (this is the one definition; 
 
 ## Loop
 
-1. `node scripts/queue.mjs` prints `master`, `launch`, `working`, `landing`, `hold` and `wait` lines. That's the whole plan; don't recompute it.
+1. `node scripts/queue.mjs` prints `master`, `launch`, `working`, `landing`, `human`, `hold` and `wait` lines. That's the whole plan; don't recompute it.
    - `master: unverified`: the script already dispatched a verify run. Treat it like `wait` (step 4).
    - `master: RED`: run `/fix-ci` on master first, then restart the loop.
-   - `DONE`: print the final table (issue, state, PR URL) and stop.
+   - `human:` lists PRs labeled `needs-human` (risky paths: gate.yml never arms auto-merge, only Gabe merges them). They are waiting on Gabe, not on a builder: don't relaunch, don't `/fix-ci` them unless a check is red, don't wait for them, and report them in the final table as "waiting on you". They use no builder slot and don't block unrelated issues, but their files stay claimed.
+   - `DONE`: print the final table (issue, state, PR URL) and stop. `DONE: only PRs waiting on you remain` means the same, with the `human` PRs listed.
 2. For each issue in `launch`, in order: `gh label create in-progress --force --color FBCA04` then `gh issue edit <N> --add-label in-progress`. Then `delegate_task` with `isolation: "worktree"`, `role: "implementation"`, no `target` (inherit), and this `task`:
 
    ```text
@@ -75,12 +77,12 @@ Issues touching any of these go in the serial lane (this is the one definition; 
    - red check or conflict: `/fix-ci` on that PR, or relaunch a builder from its branch. Don't wait for the user.
    - builder says `blocked`: `gh issue edit <N> --remove-label in-progress --add-label needs-decision`, comment the reason, move on.
    - otherwise: back to step 1.
-4. Landing PRs hold their files until they merge, and a merge wakes nobody. If step 1 shows only `wait` or `landing` lines and nothing `working`, schedule one resume instead of ending silently: `schedule_task` with `schedule: {type: "once", runAt: <now + 10 min>}`, `bindToCurrentThread: true`, prompt `Run /clear-issues Loop from step 1.` Delete it (`delete_scheduled_task`) when you reach `DONE`.
+4. Landing PRs hold their files until they merge, and a merge wakes nobody. If step 1 shows only `wait` or `landing` lines and nothing `working` (`human` lines don't count: nothing will change them but Gabe), schedule one resume instead of ending silently: `schedule_task` with `schedule: {type: "once", runAt: <now + 10 min>}`, `bindToCurrentThread: true`, prompt `Run /clear-issues Loop from step 1.` Delete it (`delete_scheduled_task`) when you reach `DONE`.
 5. After a `/clear` or crash: `working` lines with no PR may be dead builders. Check `t3_thread_list` for a live one; if none, remove the `in-progress` label and let step 1 relaunch it.
 
 ## Rules
 
-- Never merge. The steward does it.
+- Never merge. The steward does it, except `needs-human` PRs: only Gabe merges those, and the coordinator reports them instead of waiting.
 - A builder that hits the 3-attempt limit stops; report it and skip that issue, don't retry it.
 - Never read a builder's diff or logs; read its PR only if a check is red.
 - Rolling queue, not waves: at most 3 builders working at once, shared-surface issues one at a time, master verified green before each launch. `scripts/queue.mjs` enforces all three.

@@ -3,6 +3,7 @@
 // workflows, so `gh pr update-branch` would never re-run verify. No token → notice and exit 0.
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
+import { hasNeedsHuman } from './lib/risk.mjs'
 
 const FAILED = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'STARTUP_FAILURE', 'ERROR']
 // gh's rollup keeps superseded runs (a CANCELLED run then its rerun), so judge only the latest per check.
@@ -27,6 +28,11 @@ export function flakyRuns(pr) {
   return [...new Set(ids.filter(Boolean))]
 }
 
+// Run ids worth one rerun across PRs; needs-human PRs are Gabe's, the bot leaves them alone.
+export const rerunIds = (prs) => [
+  ...new Set(prs.filter((p) => !hasNeedsHuman(p)).flatMap(flakyRuns)),
+]
+
 // pr: gh `pr list --json` shape. Returns { action: 'update' | 'none', pr?, reason }.
 export function pick(prs, masterRed) {
   if (masterRed) return { action: 'none', reason: 'master verify is red' }
@@ -34,6 +40,7 @@ export function pick(prs, masterRed) {
     .filter(
       (p) =>
         !p.isDraft &&
+        !hasNeedsHuman(p) && // Gabe's PRs: never auto-merged, never updated by the bot
         p.autoMergeRequest &&
         p.labels.some((l) => l.name === 'gate:pass') &&
         p.mergeStateStatus !== 'DIRTY' && // conflicts: a human has to fix it, don't let it block the queue
@@ -115,7 +122,7 @@ function main() {
     'number,isDraft,labels,autoMergeRequest,mergeStateStatus,createdAt,statusCheckRollup',
   )
   // One rerun per run: attempt > 1 means it was already rerun, so a second failure is left for /fix-ci.
-  for (const id of new Set(prs.flatMap(flakyRuns))) {
+  for (const id of rerunIds(prs)) {
     try {
       if (json('run', 'view', id, '--json', 'attempt').attempt > 1) continue
       gh('run', 'rerun', id, '--failed')

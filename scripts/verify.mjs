@@ -14,6 +14,7 @@ const steps = [
   { name: 'lint', cmd: 'pnpm', args: [...mobile, 'eslint', '.'] },
   { name: 'style', cmd: 'node', args: ['scripts/check-style.mjs'] },
   { name: 'contrast', cmd: 'pnpm', args: ['exec', 'tsx', 'scripts/check-contrast.ts'] },
+  { name: 'scripts', cmd: 'node', args: ['--test', 'scripts/**/*.test.mjs'] }, // the gate, queue and steward unit tests
   { name: 'test', cmd: 'pnpm', args: [...mobile, 'jest', '--ci'] },
   { name: 'screenshots', cmd: 'node', args: ['scripts/screenshots.mjs'] },
 ]

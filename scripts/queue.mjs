@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { sharedMatcher } from './guidelines.mjs'
+import { hasNeedsHuman } from './lib/risk.mjs'
 
 export const MAX_BUILDERS = 3
 const DONE = ['SUCCESS', 'SKIPPED', 'NEUTRAL']
@@ -34,12 +35,15 @@ export function parseIssue(i, isShared) {
   }
 }
 
-// PR → { closes: issue number | null, landing: green and set to auto-merge }
+// PR → { closes: issue number | null, human: labeled needs-human, landing: green and set to auto-merge }
 export function parsePr(p) {
   const rolled = p.statusCheckRollup ?? []
+  const human = hasNeedsHuman(p)
   return {
     closes: Number(/closes\s+#(\d+)/i.exec(p.body ?? '')?.[1]) || null,
+    human,
     landing:
+      !human &&
       !p.isDraft &&
       Boolean(p.autoMergeRequest) &&
       p.labels.some((l) => l.name === 'gate:pass') &&
@@ -55,13 +59,16 @@ export function plan({ issues, prs, masterGreen, isShared, max = MAX_BUILDERS })
   const pr = prs.map(parsePr)
   const prIssues = new Set(pr.map((p) => p.closes))
   const landing = new Set(pr.filter((p) => p.landing).map((p) => p.closes))
+  const human = new Set(pr.filter((p) => p.human).map((p) => p.closes))
 
   const held = all.filter((i) => i.claimed || prIssues.has(i.number)) // its files are spoken for
-  const working = held.filter((i) => !landing.has(i.number))
+  // needs-human PRs wait on Gabe: no builder slot, but their files stay claimed (in `held`).
+  const working = held.filter((i) => !landing.has(i.number) && !human.has(i.number))
   const out = {
     launch: [],
     working,
-    landing: held.filter((i) => landing.has(i.number)),
+    landing: held.filter((i) => landing.has(i.number) && !human.has(i.number)),
+    human: held.filter((i) => human.has(i.number)),
     wait: [],
     hold: [],
   }
@@ -97,11 +104,14 @@ export function render(r, master) {
     `launch:  ${n(r.launch)}`,
     `working: ${n(r.working)}`,
     `landing: ${n(r.landing)}`,
+    `human:   ${n(r.human)}${r.human.length ? ' (needs-human: waiting on you)' : ''}`,
     `hold:    ${n(r.hold)}${r.hold.length ? ' (needs-decision)' : ''}`,
     ...r.wait.map((i) => `wait:    #${i.number} ${i.why}`),
     r.launch.length || r.working.length || r.landing.length || r.wait.length
       ? ''
-      : 'DONE: nothing left to run',
+      : r.human.length
+        ? 'DONE: only PRs waiting on you remain'
+        : 'DONE: nothing left to run',
   ]
     .filter(Boolean)
     .join('\n')

@@ -127,7 +127,8 @@ const countSum = (json) => {
   return n
 }
 
-// Needs the CI env (PR, GH_TOKEN); skipped locally. Labels and the job summary are best effort.
+// Needs the CI env (PR, GH_TOKEN); skipped locally. Read-only: this job runs PR code with no write
+// token, so the `overlap` label is written by the trusted gate (scripts/gate.mjs).
 function overlapCheck(paths) {
   const { PR, GITHUB_REPOSITORY: repo, GITHUB_STEP_SUMMARY: summary } = process.env
   if (!PR) return []
@@ -141,22 +142,6 @@ function overlapCheck(paths) {
     others,
     sharedMatcher(readFileSync(SKILL, 'utf8')),
   )
-  try {
-    if (overlaps.length) {
-      gh(
-        'label',
-        'create',
-        'overlap',
-        '--color',
-        'FBCA04',
-        '--description',
-        'Touches files of another open PR',
-      )
-    }
-  } catch {} // label already exists
-  try {
-    gh('pr', 'edit', PR, overlaps.length ? '--add-label' : '--remove-label', 'overlap')
-  } catch {} // removing a label that isn't there
   if (overlaps.length) {
     const text = `### Overlap with other open PRs\n${overlaps
       .map((o) => `- #${o.number}: ${o.files.map((f) => `\`${f}\``).join(', ')}`)
