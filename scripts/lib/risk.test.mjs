@@ -116,3 +116,7 @@ test('a truncated or 3000-file list is needs-human', () => {
   assert.equal(run(['docs/a.md'], { fileCount: 2 }).tier, 'needs-human')
   assert.equal(run(['docs/a.md'], { fileCount: 3000 }).tier, 'needs-human')
 })
+test('a newline in a file name cannot hide a risky path', () => {
+  assert.equal(run(['.github/workflows/x\ny.yml']).tier, 'needs-human')
+  assert.equal(run(['scripts/a\nb.mjs']).tier, 'needs-human')
+})

@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write # disabling auto-merge (GraphQL) needs it; this job never runs PR code
       pull-requests: write # labels (GITHUB_TOKEN writes don't re-trigger workflows), disable auto-merge
       issues: write # the one comment
       checks: write # the `gate` check run

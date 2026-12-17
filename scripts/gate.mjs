@@ -26,12 +26,13 @@ export function decide({ tier, labelled, byBot, draft }) {
 
 export function commentBody({ tier, reasons }) {
   if (tier === 'safe') return `${MARK}\n**gate:** no risky paths now, this PR is on the safe tier.`
-  const rows = reasons.map((r) => `- \`${r.path}\` (${r.rule})`).join('\n')
+  const rows = reasons.map((r) => `- \`${clean(r.path)}\` (${r.rule})`).join('\n')
   return `${MARK}\n**gate: needs-human.** Auto-merge is off for this PR; a human reviews and merges it.\n\n${rows}`
 }
 
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 1 << 28 })
 const ghJson = (...a) => JSON.parse(gh(...a))
+const clean = (s) => s.replace(/[`\r\n]/g, '?') // paths go into a PR comment
 const quiet = (f) => {
   try {
     f()
@@ -96,7 +97,16 @@ function main() {
   if (act.removeNeedsHuman) label('--remove-label', 'needs-human')
   if (act.disarm) {
     quiet(() => label('--remove-label', 'gate:pass'))
-    quiet(() => gh('pr', 'merge', n, '--disable-auto', '--repo', repo))
+    quiet(() => gh('pr', 'merge', n, '--disable-auto', '--repo', repo)) // errors when it was never on
+    // Fail closed: never report `gate` on a held PR that still has auto-merge or gate:pass.
+    const after = ghJson(
+      'api',
+      `${api}/pulls/${n}`,
+      '--jq',
+      '{a: .auto_merge, l: [.labels[].name]}',
+    )
+    if (after.a || after.l.includes('gate:pass'))
+      throw new Error(`could not disarm #${n} (auto_merge=${Boolean(after.a)}); not reporting gate`)
   }
   if (act.arm) {
     quiet(() =>
@@ -126,41 +136,44 @@ function main() {
   } else if (tier === 'needs-human') gh('api', `${api}/issues/${n}/comments`, '-f', `body=${body}`)
 
   // The overlap label is a write, so it lives here, not in the unprivileged guidelines job.
-  const others = ghJson(
-    'pr',
-    'list',
-    '--repo',
-    repo,
-    '--state',
-    'open',
-    '--limit',
-    '200',
-    '--json',
-    'number,files',
-  ).map((p) => ({ number: p.number, files: p.files.map((f) => f.path) }))
-  const isShared = sharedMatcher(
-    readFileSync(new URL('../.claude/skills/clear-issues/SKILL.md', import.meta.url), 'utf8'),
-  )
-  const { overlaps } = findOverlap(
-    { number: Number(n), files: files.map((f) => f.path) },
-    others,
-    isShared,
-  )
-  if (overlaps.length)
-    quiet(() =>
-      gh(
-        'label',
-        'create',
-        'overlap',
-        '--color',
-        'FBCA04',
-        '--description',
-        'Touches files of another open PR',
-        '--repo',
-        repo,
-      ),
+  // Best effort: a failure here must not stop the `gate` check from being reported.
+  quiet(() => {
+    const others = ghJson(
+      'pr',
+      'list',
+      '--repo',
+      repo,
+      '--state',
+      'open',
+      '--limit',
+      '200',
+      '--json',
+      'number,files',
+    ).map((p) => ({ number: p.number, files: p.files.map((f) => f.path) }))
+    const isShared = sharedMatcher(
+      readFileSync(new URL('../.claude/skills/clear-issues/SKILL.md', import.meta.url), 'utf8'),
     )
-  quiet(() => label(overlaps.length ? '--add-label' : '--remove-label', 'overlap'))
+    const { overlaps } = findOverlap(
+      { number: Number(n), files: files.map((f) => f.path) },
+      others,
+      isShared,
+    )
+    if (overlaps.length)
+      quiet(() =>
+        gh(
+          'label',
+          'create',
+          'overlap',
+          '--color',
+          'FBCA04',
+          '--description',
+          'Touches files of another open PR',
+          '--repo',
+          repo,
+        ),
+      )
+    quiet(() => label(overlaps.length ? '--add-label' : '--remove-label', 'overlap'))
+  })
 
   // Stale-SHA race: a push during the run means a newer run owns this PR. Report nothing for old SHAs.
   const now = ghJson('api', `${api}/pulls/${n}`).head.sha

@@ -13,6 +13,7 @@ export const globRe = (g) =>
       .replace(/\*/g, '[^/]*')
       .replace(/\0/g, '(?:.*/)?')
       .replace(/\u0001/g, '.*')}$`,
+    's', // dotAll: a newline in a file name must not slip past `**`
   )
 
 // What the repo's own automation and process run on.
