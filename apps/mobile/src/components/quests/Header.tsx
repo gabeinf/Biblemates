@@ -23,7 +23,7 @@ export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: st
       <Box x={0} y={0}>
         <NightSky width={299 * u} height={190 * u} />
       </Box>
-      <Box testID="sheep-friend" x={96} y={90} w={84} h={82}>
+      <Box testID="sheep-friend" x={96} y={100} w={84} h={82}>
         <LambView view="front" size={84 * u} mood="happy" />
       </Box>
       <Box testID="sheep-main" x={176} y={70} w={112} h={110}>

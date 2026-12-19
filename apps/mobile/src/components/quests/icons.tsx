@@ -137,7 +137,7 @@ export function Flame({ size }: { size: number }) {
 
 export function Crate({ u = 1 }: { u?: number }) {
   return (
-    <Svg width={24 * u} height={22 * u} viewBox="0 0 28 26">
+    <Svg width={27.6 * u} height={25.3 * u} viewBox="0 0 28 26">
       <Rect
         x={2}
         y={8}

@@ -37,6 +37,12 @@ Captures: `audit/before/` (before the fixes below) and `audit/after/`, both widt
 | Basket and crate icons          | drawn at 1x, so 25% and 15% too small                                                     | scaled by `u`                                         | `Basket`, `Crate` |
 | QUESTS title rendering          | doubled and black on web (SVG text layers)                                                | white fill, dark outline, one word                    | `OutlinedTitle`   |
 | Locked crate "+20 / +40" labels | full strength                                                                             | fade with their crate (opacity .55)                   | `CrateButton`     |
+| Left sheep vs subtitle          | friend sheep at y 90 crowded the subtitle                                                 | y 100 (10u lower)                                     | `QuestsHeader`    |
+| Crate icon size                 | 24 x 22u, from the reference code                                                         | 27.6 x 25.3u (+15%)                                   | `Crate`           |
+
+The crate icon is the one place the reference PNG and the reference code disagree: the code says `width="24" height="22"`,
+but the PNG draws the crate about 15% larger (its brown crate area is 20.0u wide; ours is 20.3u at 27.6u). The audit now
+expects the PNG's size.
 
 Checked and already matching, at both widths: chip, subtitle, segmented control and its active pill, Season dot, hero,
 basket, message, bar and fill, all three crates (position, size, face colour, ring, label), all four quest cards (card,
@@ -51,7 +57,7 @@ the Season card, and both footer notes. No element is off by more than 1u in any
 | 08: Season dot is absent                                    | SPEC: "clear the Season dot once opened". The reference screenshot is static and keeps it. Daily and Weekly show it.                                                                                                                                                                      |
 | 08: "16d 20h left" vs "9d 21h left"                         | Live countdown to the season end. The reference text is a static mock.                                                                                                                                                                                                                    |
 | Tab bar: 4 tabs, not 6                                      | Decision made before Round 1: Quests is added as a 4th tab. Not compared.                                                                                                                                                                                                                 |
-| Sheep art                                                   | The lamb is the app's `LambView` (static art on web, Rive on device) and not the lab canvas. Its `mood` input stays a no-op until the shipped `.riv` gets a ViewModel `mood` property.                                                                                                    |
+| Sheep art                                                   | The lamb is the app's `LambView` (static art on web, Rive on device) and not the lab canvas. Its `mood` stays a no-op: the shipped `.riv` has `mood` as a state-machine input, not a ViewModel property, and the 0.5 runtime drives only ViewModel properties (see README, "Quests tab sheep mood").                                                                                                    |
 | QUESTS outline weight                                       | The reference PNG shows the stroke eroding the glyph (about 1.75u dark inside the letters, so dark/white pixel ratio 0.85 vs ours 0.61). The CSS says `paint-order: stroke fill`, which keeps the letters whole, and that is what we draw. React Native cannot stroke text over its fill. |
 | Reference size                                              | SPEC says a 299 x 647 frame. The PNGs are that frame stretched to 1032 x 2292, hence the 1.0264 resample above.                                                                                                                                                                           |
 

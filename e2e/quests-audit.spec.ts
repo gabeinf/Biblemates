@@ -132,7 +132,7 @@ function wants(spec: Spec): Want[] {
     { id: 'title-text', x: 16, y: 50, fs: 27, color: W, text: 'QUESTS', ff: F[800] },
     { id: 'subtitle', x: 16, y: 92, fs: 10, color: W, text: sub, ff: F[600] },
     { id: 'seg', x: 12, y: 172, w: 275, h: 30, bg: hex('#ffffff8c'), radius: 'pill' },
-    { id: 'sheep-friend', x: 96, y: 90, w: 84, h: 82 },
+    { id: 'sheep-friend', x: 96, y: 100, w: 84, h: 82 },
     { id: 'sheep-main', x: 176, y: 70, w: 112, h: 110 },
   )
   // Segmented buttons: 3 equal flex children inside 3px padding with 3px gaps. Active = white, #2F5C36, 2px plate.
@@ -177,7 +177,8 @@ function wants(spec: Spec): Want[] {
           w: 26,
           h: 26,
           radius: 9,
-          svg: [24, 22],
+          // The reference code says 24x22, but its PNGs draw the crate ~15% larger (brown area 20.0u wide in the PNG).
+          svg: [27.6, 25.3],
           bg: hex(status === 'locked' ? '#F1F1F1' : status === 'ready' ? '#FFE9A8' : '#E5F2CE'),
         },
         { id: `crate-${i}-label`, fs: 7.5, color: hex('#8A8A8A'), text: ['+10', '+20', '+40'][i], ff: F[700] },

@@ -62,6 +62,13 @@ one table over Supabase Realtime, and the `push` function turns the same rows in
 **Bible text:** `bible-api.com` (public-domain WEB/KJV/ASV/BBE/YLT, no key), cached on-device. To move to
 ESV/NIV once licensed, replace `fetchFromProvider` in `services/bibleAPI.ts`.
 
+**Quests tab sheep mood:** the shipped `apps/mobile/assets/rive/biblemates-sheep.riv` has `mood` and `hop` as
+state-machine inputs and no ViewModel. The `@rive-app/react-native` 0.5 runtime drives only ViewModel properties
+(its input setter is deprecated and throws), so `setSheepMood` is a quiet no-op and the sheep stays on its idle loop.
+The Quests screen already sends the right moods; they start playing when the artist's `.riv` gets a ViewModel number
+property named `mood` (same 14 values as `SHEEP_MOODS`). The Rive CLI is installed but cannot patch a binary `.riv`
+in place, so this is not fixed here.
+
 **Scripture chat (`apps/server`):** Fastify + Socket.IO (runs on your laptop in dev; any container host in production, see below).
 The whole ASV is chunked (3–5 verses), embedded with OpenAI `text-embedding-3-small` and stored in
 `scripture_chunks` (pgvector). `POST /search` runs the hybrid `search_scripture` function (semantic +
