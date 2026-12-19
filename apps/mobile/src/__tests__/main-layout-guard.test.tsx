@@ -44,6 +44,7 @@ jest.mock('expo-router', () => {
 jest.mock('../lib/splash', () => ({ markAppReady: jest.fn() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
 jest.mock('../lib/online', () => ({ useOnlineProbe: jest.fn() }))
+jest.mock('../hooks/use-quests', () => ({ useQuestSync: jest.fn() }))
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
 jest.mock('../hooks/use-notification-routing', () => ({ useNotificationRouting: jest.fn() }))
 jest.mock('../services/notifications', () => ({ registerForPush: () => Promise.resolve() }))
