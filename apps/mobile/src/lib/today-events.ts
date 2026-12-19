@@ -1,0 +1,15 @@
+/**
+ * The real-world events that finish Today goals. Screens call these; nothing else finishes a goal except a tap on a
+ * self-reported goal card (Today screen).
+ */
+import { haptic } from '../components/ui/haptics'
+import { chapterRead } from './today-store'
+
+export const todayEvents = {
+  /** Real. The Bible reader showed a chapter (finishes "Read …" when it is today's study reading). Called from app/(main)/bible.tsx. */
+  chapterRead: (bookId: string, chapter: number) => {
+    const completed = chapterRead(bookId, chapter)
+    if (completed) haptic.success()
+    return completed
+  },
+}

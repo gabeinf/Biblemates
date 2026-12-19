@@ -201,18 +201,11 @@ GUIDED.forEach(({ name, text }, step) => {
   })
 })
 
-for (const [name, done, label] of [
-  ['today-hero-not-started', false, 'Start'],
-  ['today-hero-done', true, /waiting on|Whole flock/],
-] as const) {
-  test(`/today ${name} renders`, async ({ page }) => {
-    await signIn(page, { done })
-    await page.goto('/today', { waitUntil: 'networkidle' })
-    await shoot(page, name, () =>
-      expect(page.getByText(label, { exact: typeof label === 'string' }).first()).toBeVisible({ timeout: 15_000 }),
-    )
-  })
-}
+test('/today renders', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'today', () => expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }))
+})
 
 test('/celebrate shows the seeds earned after the congrats', async ({ page }) => {
   await signIn(page, { done: true })
