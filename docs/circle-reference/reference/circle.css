@@ -1,0 +1,38 @@
+/* Circle screen CSS from the Design Lab. px in a 299 x 647 design space. pop2 is used by lit pips; zz by the sleeping "z" badge. */
+@keyframes pulse2{50%{scale:1.12}}
+#p9{background:#F3E7CF}
+#p9 .panel{position:absolute;left:0;right:0;top:246px;bottom:0;border-radius:16px 16px 0 0;background:#F3E7CF}
+#p9 .pill{display:inline-flex;align-items:center;gap:5px;background:#00000080;color:#fff;border-radius:99px;padding:3px 10px;font-size:10px;font-weight:700}
+#p9 .fire{position:absolute;left:12px;top:258px;width:275px;height:52px;border-radius:13px;background:#fff;box-shadow:0 2px 0 #00000012}
+#p9 .fire>i{position:absolute;left:10px;top:9px;width:34px;height:34px;border-radius:11px;background:#FFE9C8;display:grid;place-items:center}
+#p9 .fire b{position:absolute;left:54px;top:9px;font-size:11.5px;font-weight:700;color:#3D3D3D}
+#p9 .fire small{position:absolute;left:54px;top:26px;right:100px;font-size:8.5px;font-weight:500;line-height:10px;color:#8A8A8A}
+#p9 .pips{position:absolute;right:10px;top:12px;display:grid;grid-template-columns:repeat(3,18px);gap:3px 2px}
+#p9 .pips span{width:18px;height:14px;display:grid;place-items:center;opacity:.25;filter:grayscale(1);transition:all .4s}
+#p9 .pips span.on{opacity:1;filter:none;animation:pop2 .45s cubic-bezier(.23,1,.32,1)}
+#p9 .pips svg{width:15px;height:15px}
+@keyframes pop2{from{scale:.3}}
+#p9 .mem{position:absolute;left:12px;top:320px;width:275px;height:56px;display:flex;justify-content:space-between}
+#p9 .m{width:41px;display:grid;justify-items:center;gap:3px;border:0;background:none;padding:0;font:600 8.5px Rubik,sans-serif;color:#5A4A2E;cursor:pointer}
+#p9 .av{position:relative;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 2.5px #F6C443}
+#p9 .av svg{width:26px;height:26px}
+#p9 .m.wait .av{box-shadow:0 0 0 2.5px #D8CCB0;filter:grayscale(.8);opacity:.85}
+#p9 .m.wait .av::after{content:"z";position:absolute;right:-3px;top:-4px;width:13px;height:13px;border-radius:50%;background:#8A7A5C;color:#fff;font:700 8px/13px Rubik;text-align:center}
+#p9 .m .tick svg{width:8px;height:8px}
+#p9 .m .tick{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:#5DAE48;border:2px solid #F3E7CF;display:grid;place-items:center}
+#p9 .card9{position:absolute;left:12px;width:275px;border-radius:14px;background:#fff;box-shadow:0 2px 0 #00000012}
+#p9 .card9 h4{position:absolute;left:12px;top:9px;margin:0;font-size:11.5px;font-weight:700;color:#3D3D3D}
+#p9 .card9 .tag{position:absolute;right:10px;top:9px;border-radius:99px;background:#E0483E;color:#fff;font-size:8px;font-weight:700;padding:1px 7px}
+#p9 .card9 p{position:absolute;left:12px;right:12px;margin:0;font-size:10.5px;font-weight:500;line-height:13px;color:#4A4A4A}
+#p9 .card9 .who{position:absolute;left:12px;bottom:9px;display:flex;align-items:center;gap:4px;font-size:8.5px;font-weight:600;color:#8A8A8A}
+#p9 .card9 .who svg{width:17px;height:17px}
+#p9 .card9 button.act{position:absolute;right:9px;bottom:8px;height:28px;padding:0 14px;border-radius:10px;border:0;background:#5DAE48;box-shadow:0 3px 0 #438832;color:#fff;font:600 10.5px Rubik,sans-serif;cursor:pointer;transition:transform .18s cubic-bezier(.23,1,.32,1)}
+#p9 .card9 button.act:active{transform:translateY(2px)}
+#p9 .card9 button.act.done{background:#E5F2CE;box-shadow:0 3px 0 #C9DDB1;color:#4E8B3A}
+#p9 .toast{position:absolute;left:50%;top:222px;translate:-50% 8px;opacity:0;transition:all .3s cubic-bezier(.23,1,.32,1);background:#3B2A5E;color:#fff;border-radius:99px;padding:5px 12px;font-size:10px;font-weight:600;z-index:6;white-space:nowrap;pointer-events:none}
+#p9 .toast.on{opacity:1;translate:-50% 0}
+.flm{transform-origin:50% 100%;animation:flk 1.1s ease-in-out infinite alternate}
+.flm.b{animation-duration:.8s;animation-delay:.2s}.flm.c{animation-duration:.65s;animation-delay:.1s}
+@keyframes flk{from{transform:scale(1,.9) skewX(2deg)}to{transform:scale(.94,1.08) skewX(-3deg)}}
+#p9 .bon .flm{transform:scale(1.25)}
+@keyframes zz{from{opacity:1;translate:0 0}to{opacity:0;translate:4px -14px}}
