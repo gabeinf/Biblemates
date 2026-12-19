@@ -123,7 +123,12 @@ function wants(spec: Spec): Want[] {
     'Slow and steady wins the pasture.',
     'A story you walk together.',
   ][spec.segment]
-  const F = { 500: 'Rubik_500Medium', 600: 'Rubik_600SemiBold', 700: 'Rubik_700Bold', 800: 'Rubik_800ExtraBold_Italic' }
+  const F = {
+    500: 'Rubik_500Medium',
+    600: 'Rubik_600SemiBold',
+    700: 'Rubik_700Bold',
+    800: 'Rubik_800ExtraBold_Italic',
+  }
   const W = hex('#fff')
   out.push(
     { id: 'chip', x: 16, y: 20, h: 18, bg: hex('#000000b0'), radius: 'pill' },
@@ -154,7 +159,8 @@ function wants(spec: Spec): Want[] {
     })
   })
   out.push({ id: 'season-dot', x: 270, y: 178, w: 6, h: 6, bg: hex('#E0483E') })
-  const glyph = (icon: string): [number, number] => (icon === 'book' ? [26, 26] : icon === 'flame' ? [22, 22] : [27, 27])
+  const glyph = (icon: string): [number, number] =>
+    icon === 'book' ? [26, 26] : icon === 'flame' ? [22, 22] : [27, 27]
 
   if (spec.segment === 0) {
     const done = new Set(spec.doneIds)
@@ -162,8 +168,24 @@ function wants(spec: Spec): Want[] {
     out.push(
       { id: 'hero', x: 12, y: 210, w: 275, h: 74, bg: W, radius: 13 },
       { id: 'hero-basket', x: 21, y: 222, w: 52, h: 50, svg: [52, 50] },
-      { id: 'hero-title', x: 84, y: 218, fs: 11.5, color: hex('#3D3D3D'), text: 'Today’s Harvest', ff: F[700] },
-      { id: 'hero-message', x: 84, y: 234, fs: 9, color: hex('#7A7A7A'), text: spec.message, ff: F[500] },
+      {
+        id: 'hero-title',
+        x: 84,
+        y: 218,
+        fs: 11.5,
+        color: hex('#3D3D3D'),
+        text: 'Today’s Harvest',
+        ff: F[700],
+      },
+      {
+        id: 'hero-message',
+        x: 84,
+        y: 234,
+        fs: 9,
+        color: hex('#7A7A7A'),
+        text: spec.message,
+        ff: F[500],
+      },
       { id: 'hero-bar', x: 84, y: 267, w: 193, h: 8, bg: hex('#E8EFE0'), radius: 9 },
       { id: 'hero-fill', x: 84, y: 267, w: (193 * n) / 5, h: 8 },
     )
@@ -181,9 +203,16 @@ function wants(spec: Spec): Want[] {
           svg: [27.6, 25.3],
           bg: hex(status === 'locked' ? '#F1F1F1' : status === 'ready' ? '#FFE9A8' : '#E5F2CE'),
         },
-        { id: `crate-${i}-label`, fs: 7.5, color: hex('#8A8A8A'), text: ['+10', '+20', '+40'][i], ff: F[700] },
+        {
+          id: `crate-${i}-label`,
+          fs: 7.5,
+          color: hex('#8A8A8A'),
+          text: ['+10', '+20', '+40'][i],
+          ff: F[700],
+        },
       )
-      if (status === 'ready') out.push({ id: `crate-${i}-ring`, x: cx - 2, y: 244, w: 30, h: 30, radius: 11 })
+      if (status === 'ready')
+        out.push({ id: `crate-${i}-ring`, x: cx - 2, y: 244, w: 30, h: 30, radius: 11 })
       else out.push({ id: `crate-${i}-ring`, absent: true })
     })
     const quests = [
@@ -197,7 +226,16 @@ function wants(spec: Spec): Want[] {
       const y = [290, 396][Math.floor(i / 2)]
       const d = done.has(id)
       out.push(
-        { id: `card-${id}`, x, y, w: 136, h: 100, bg: hex(d ? '#E5F2CE' : '#fff'), radius: 14, plate: [2, hex('#00000012')] },
+        {
+          id: `card-${id}`,
+          x,
+          y,
+          w: 136,
+          h: 100,
+          bg: hex(d ? '#E5F2CE' : '#fff'),
+          radius: 14,
+          plate: [2, hex('#00000012')],
+        },
         {
           id: `card-${id}-tile`,
           x: x + 10,
@@ -209,24 +247,100 @@ function wants(spec: Spec): Want[] {
           svg: d ? [42, 42] : glyph(icon),
         },
         { id: `card-${id}-reward`, fs: 10, color: hex('#777'), text: '5', ff: F[600] },
-        { id: `card-${id}-title`, x: x + 10, y: y + 48, fs: 11, color: hex(d ? '#5DAE48' : '#3D3D3D'), text: title, strike: d, ff: F[600] },
+        {
+          id: `card-${id}-title`,
+          x: x + 10,
+          y: y + 48,
+          fs: 11,
+          color: hex(d ? '#5DAE48' : '#3D3D3D'),
+          text: title,
+          strike: d,
+          ff: F[600],
+        },
       )
-      if (d) out.push({ id: `card-${id}-pill`, absent: true }, { id: `card-${id}-button`, absent: true })
+      if (d)
+        out.push({ id: `card-${id}-pill`, absent: true }, { id: `card-${id}-button`, absent: true })
       else
         out.push(
-          { id: `card-${id}-pill`, x: x + 10, y: y + 75, w: 78, h: 14, bg: hex('#EFEFEF'), radius: 9, text: '0 / 1' },
-          { id: `card-${id}-button`, x: x + 94, y: y + 67, w: 34, h: 26, bg: hex('#F1F1F1'), radius: 10, plate: [3, hex('#DADADA')], svg: [19, 19] },
+          {
+            id: `card-${id}-pill`,
+            x: x + 10,
+            y: y + 75,
+            w: 78,
+            h: 14,
+            bg: hex('#EFEFEF'),
+            radius: 9,
+            text: '0 / 1',
+          },
+          {
+            id: `card-${id}-button`,
+            x: x + 94,
+            y: y + 67,
+            w: 34,
+            h: 26,
+            bg: hex('#F1F1F1'),
+            radius: 10,
+            plate: [3, hex('#DADADA')],
+            svg: [19, 19],
+          },
         )
     })
     const cd = done.has('circle-prayed')
     out.push(
-      { id: 'card-circle', x: 12, y: 502, w: 275, h: 52, bg: hex(cd ? '#E5F2CE' : '#FFF3D6'), radius: 14, plate: [2, hex('#00000012')] },
-      { id: 'card-circle-tile', x: 22, y: 512, w: 32, h: 32, radius: 11, bg: hex('#F6C443'), svg: [22, 22] },
-      { id: 'card-circle-title', x: 64, y: 511, fs: 11, color: hex(cd ? '#5DAE48' : '#3D3D3D'), text: 'Pray for Rachel’s exam', strike: cd, ff: F[600] },
-      { id: 'card-circle-subtitle', x: 64, fs: 8.5, color: hex('#8A8A8A'), text: 'Circle quest · 5 seeds', ff: F[500] },
+      {
+        id: 'card-circle',
+        x: 12,
+        y: 502,
+        w: 275,
+        h: 52,
+        bg: hex(cd ? '#E5F2CE' : '#FFF3D6'),
+        radius: 14,
+        plate: [2, hex('#00000012')],
+      },
+      {
+        id: 'card-circle-tile',
+        x: 22,
+        y: 512,
+        w: 32,
+        h: 32,
+        radius: 11,
+        bg: hex('#F6C443'),
+        svg: [22, 22],
+      },
+      {
+        id: 'card-circle-title',
+        x: 64,
+        y: 511,
+        fs: 11,
+        color: hex(cd ? '#5DAE48' : '#3D3D3D'),
+        text: 'Pray for Rachel’s exam',
+        strike: cd,
+        ff: F[600],
+      },
+      {
+        id: 'card-circle-subtitle',
+        x: 64,
+        fs: 8.5,
+        color: hex('#8A8A8A'),
+        text: 'Circle quest · 5 seeds',
+        ff: F[500],
+      },
     )
     if (cd) out.push({ id: 'card-circle-button', absent: true })
-    else out.push({ id: 'card-circle-button', x: 234, y: 514, w: 44, h: 28, bg: hex('#F1F1F1'), radius: 10, plate: [3, hex('#DADADA')], text: 'Circle', fs: 10, ff: F[600] })
+    else
+      out.push({
+        id: 'card-circle-button',
+        x: 234,
+        y: 514,
+        w: 44,
+        h: 28,
+        bg: hex('#F1F1F1'),
+        radius: 10,
+        plate: [3, hex('#DADADA')],
+        text: 'Circle',
+        fs: 10,
+        ff: F[600],
+      })
   }
   if (spec.segment === 1) {
     const rows = [
@@ -237,25 +351,124 @@ function wants(spec: Spec): Want[] {
     rows.forEach(([id, title, pct, tile, seeds, icon], i) => {
       const y = 212 + i * 76
       out.push(
-        { id: `weekly-${id}`, x: 12, y, w: 275, h: 68, bg: W, radius: 14, plate: [2, hex('#00000012')] },
-        { id: `weekly-${id}-tile`, x: 22, y: y + 18, w: 32, h: 32, radius: 11, bg: hex(tile), svg: glyph(icon) },
-        { id: `weekly-${id}-title`, x: 64, y: y + 9, fs: 11, color: hex('#3D3D3D'), text: title, ff: F[600] },
+        {
+          id: `weekly-${id}`,
+          x: 12,
+          y,
+          w: 275,
+          h: 68,
+          bg: W,
+          radius: 14,
+          plate: [2, hex('#00000012')],
+        },
+        {
+          id: `weekly-${id}-tile`,
+          x: 22,
+          y: y + 18,
+          w: 32,
+          h: 32,
+          radius: 11,
+          bg: hex(tile),
+          svg: glyph(icon),
+        },
+        {
+          id: `weekly-${id}-title`,
+          x: 64,
+          y: y + 9,
+          fs: 11,
+          color: hex('#3D3D3D'),
+          text: title,
+          ff: F[600],
+        },
         { id: `weekly-${id}-bar`, x: 64, y: y + 48, w: 159, h: 10, bg: hex('#EFEFEF'), radius: 9 },
-        { id: `weekly-${id}-fill`, x: 64, y: y + 48, w: (159 * pct) / 100, h: 10, bg: hex('#8BC96B') },
-        { id: `weekly-${id}-reward`, x: 226, y: y + 20, w: 52, h: 28, bg: hex('#F1F1F1'), radius: 10, plate: [3, hex('#DADADA')], text: seeds, fs: 10, ff: F[600] },
+        {
+          id: `weekly-${id}-fill`,
+          x: 64,
+          y: y + 48,
+          w: (159 * pct) / 100,
+          h: 10,
+          bg: hex('#8BC96B'),
+        },
+        {
+          id: `weekly-${id}-reward`,
+          x: 226,
+          y: y + 20,
+          w: 52,
+          h: 28,
+          bg: hex('#F1F1F1'),
+          radius: 10,
+          plate: [3, hex('#DADADA')],
+          text: seeds,
+          fs: 10,
+          ff: F[600],
+        },
       )
     })
-    out.push({ id: 'weekly-footer', x: 12, y: 446, fs: 9.5, color: hex('#5A7A5E'), text: 'Weekly quests reset on Sunday evening', ff: F[600] })
+    out.push({
+      id: 'weekly-footer',
+      x: 12,
+      y: 446,
+      fs: 9.5,
+      color: hex('#5A7A5E'),
+      text: 'Weekly quests reset on Sunday evening',
+      ff: F[600],
+    })
   }
   if (spec.segment === 2) {
     out.push(
-      { id: 'season-card', x: 12, y: 212, w: 275, h: 118, bg: hex('#3B4A93'), radius: 14, plate: [2, hex('#00000012')] },
-      { id: 'season-title', x: 26, y: 224, fs: 13, color: W, text: 'The Road to Bethlehem', ff: F[700] },
-      { id: 'season-meta', x: 26, y: 246, fs: 9.5, color: hex('#C9D1FF'), text: '9d 21h left · stop 6 of 14', ff: F[500] },
+      {
+        id: 'season-card',
+        x: 12,
+        y: 212,
+        w: 275,
+        h: 118,
+        bg: hex('#3B4A93'),
+        radius: 14,
+        plate: [2, hex('#00000012')],
+      },
+      {
+        id: 'season-title',
+        x: 26,
+        y: 224,
+        fs: 13,
+        color: W,
+        text: 'The Road to Bethlehem',
+        ff: F[700],
+      },
+      {
+        id: 'season-meta',
+        x: 26,
+        y: 246,
+        fs: 9.5,
+        color: hex('#C9D1FF'),
+        text: '9d 21h left · stop 6 of 14',
+        ff: F[500],
+      },
       { id: 'season-bar', x: 26, y: 276, w: 247, h: 10, bg: hex('#ffffff33'), radius: 9 },
       { id: 'season-fill', x: 26, y: 276, w: 247 * 0.43, h: 10, bg: hex('#FFD75E') },
-      { id: 'season-button', x: 26, y: 292, w: 247, h: 28, bg: hex('#5AA5D8'), radius: 10, plate: [3, hex('#3C7FAE')], text: 'View Event', fs: 10, color: W, ff: F[600] },
-      { id: 'season-footer', x: 12, y: 344, fs: 9.5, color: hex('#5A7A5E'), text: 'New season stops unlock as the flock keeps walking', ff: F[600] },
+      {
+        id: 'season-button',
+        x: 26,
+        y: 292,
+        w: 247,
+        h: 28,
+        bg: hex('#5AA5D8'),
+        radius: 10,
+        plate: [3, hex('#3C7FAE')],
+        text: 'View Event',
+        fs: 10,
+        color: W,
+        ff: F[600],
+      },
+      {
+        id: 'season-footer',
+        x: 12,
+        y: 344,
+        fs: 9.5,
+        color: hex('#5A7A5E'),
+        text: 'New season stops unlock as the flock keeps walking',
+        ff: F[600],
+      },
     )
   }
   return out
@@ -293,7 +506,8 @@ async function measure(page: Page): Promise<Got> {
       const cs = getComputedStyle(filled.length ? filled[filled.length - 1] : el)
       // Text style comes from the element that holds the text (a button's label is a child of the button).
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+        acceptNode: (n) =>
+          n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP,
       })
       const textNode = walker.nextNode()
       const own = getComputedStyle(textNode?.parentElement ?? el)
@@ -315,8 +529,15 @@ async function measure(page: Page): Promise<Got> {
           return v ? [v.width / u, v.height / u] : null
         })(),
         plate: (() => {
-          const k = same.find((k) => k !== el && k.getBoundingClientRect().y - r.y > 0.5 && getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)')
-          return k ? [(k.getBoundingClientRect().y - r.y) / u, getComputedStyle(k).backgroundColor] : null
+          const k = same.find(
+            (k) =>
+              k !== el &&
+              k.getBoundingClientRect().y - r.y > 0.5 &&
+              getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)',
+          )
+          return k
+            ? [(k.getBoundingClientRect().y - r.y) / u, getComputedStyle(k).backgroundColor]
+            : null
         })(),
       }
     })
@@ -368,9 +589,22 @@ function compare(spec: Spec, width: number, got: Got): Delta[] {
       add(w.id, 'line-through', w.strike, g.td)
     if (w.ff && !g.ff.includes(w.ff)) add(w.id, 'font', w.ff, g.ff)
     if (w.svg && (!g.svg || Math.abs(g.svg[0] - w.svg[0]) > 1 || Math.abs(g.svg[1] - w.svg[1]) > 1))
-      add(w.id, 'icon size(u)', w.svg.join('x'), g.svg ? g.svg.map((n) => +n.toFixed(1)).join('x') : 'none')
-    if (w.plate && (!g.plate || Math.abs(g.plate[0] - w.plate[0]) > 0.5 || !sameColor(g.plate[1], w.plate[1])))
-      add(w.id, 'shadow', w.plate.join(' '), g.plate ? `${+g.plate[0].toFixed(1)} ${g.plate[1]}` : 'none')
+      add(
+        w.id,
+        'icon size(u)',
+        w.svg.join('x'),
+        g.svg ? g.svg.map((n) => +n.toFixed(1)).join('x') : 'none',
+      )
+    if (
+      w.plate &&
+      (!g.plate || Math.abs(g.plate[0] - w.plate[0]) > 0.5 || !sameColor(g.plate[1], w.plate[1]))
+    )
+      add(
+        w.id,
+        'shadow',
+        w.plate.join(' '),
+        g.plate ? `${+g.plate[0].toFixed(1)} ${g.plate[1]}` : 'none',
+      )
     if (w.opacity != null && Math.abs(+g.op - w.opacity) > 0.01)
       add(w.id, 'opacity', w.opacity, g.op)
   }
@@ -441,58 +675,59 @@ async function pixelDiff(page: Page, shot: Buffer, ref: Buffer, width: number) {
   )
 }
 
-test.describe('quests audit', () => {
-  test.skip(!PHASE, 'set QUESTS_AUDIT=before|after to run the Quests audit')
-  mkdirSync(OUT, { recursive: true })
+// Registered only when QUESTS_AUDIT=before|after is set (scripts/quests-audit.mjs), so `pnpm verify` never lists it.
+if (PHASE)
+  test.describe('quests audit', () => {
+    mkdirSync(OUT, { recursive: true })
 
-  for (const width of [393, 360]) {
-    test.describe(`@${width}`, () => {
-      test.use({ viewport: { width, height: 860 }, deviceScaleFactor: 1032 / width })
-      for (const spec of SPECS) {
-        test(`${spec.name}`, async ({ page }) => {
-          await signIn(page)
-          const state: QuestState = { ...emptyState(NOW), ...spec.state }
-          await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [
-            `quests:v1:${USER}`,
-            JSON.stringify(state),
-          ] as const)
-          // A clock that starts at NOW and keeps ticking (a frozen Date stalls the splash fade).
-          await page.addInitScript((t) => {
-            const Real = Date
-            const off = t - Real.now()
-            class Offset extends Real {
-              constructor(...a: unknown[]) {
-                if (a.length === 0) super(Real.now() + off)
-                else super(...(a as [number]))
+    for (const width of [393, 360]) {
+      test.describe(`@${width}`, () => {
+        test.use({ viewport: { width, height: 860 }, deviceScaleFactor: 1032 / width })
+        for (const spec of SPECS) {
+          test(`${spec.name}`, async ({ page }) => {
+            await signIn(page)
+            const state: QuestState = { ...emptyState(NOW), ...spec.state }
+            await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [
+              `quests:v1:${USER}`,
+              JSON.stringify(state),
+            ] as const)
+            // A clock that starts at NOW and keeps ticking (a frozen Date stalls the splash fade).
+            await page.addInitScript((t) => {
+              const Real = Date
+              const off = t - Real.now()
+              class Offset extends Real {
+                constructor(...a: unknown[]) {
+                  if (a.length === 0) super(Real.now() + off)
+                  else super(...(a as [number]))
+                }
+                static now() {
+                  return Real.now() + off
+                }
               }
-              static now() {
-                return Real.now() + off
-              }
-            }
-            globalThis.Date = Offset as DateConstructor
-          }, NOW.getTime())
-          await page.goto('/quests', { waitUntil: 'networkidle' })
-          await page.getByText('Today’s Harvest').waitFor({ timeout: 15_000 })
-          if (spec.segment)
-            await page
-              .getByRole('tab', { name: ['Daily', 'Weekly', /^Season/][spec.segment] as string })
-              .click()
-          await page.evaluate(() => document.fonts.ready)
-          await page.waitForTimeout(800)
-          const got = await measure(page)
-          const deltas = compare(spec, width, got)
-          const shot = await page.screenshot({ animations: 'disabled' })
-          writeFileSync(join(OUT, `${spec.name}@${width}.png`), shot)
-          const blank = await page.context().newPage()
-          const diff = await pixelDiff(blank, shot, readFileSync(join(REF, spec.ref)), width)
-          await blank.close()
-          writeFileSync(
-            join(OUT, `${spec.name}@${width}.json`),
-            JSON.stringify({ deltas, diff, got }, null, 2),
-          )
-          console.log(`${spec.name}@${width}: ${deltas.length} deltas`, diff)
-        })
-      }
-    })
-  }
-})
+              globalThis.Date = Offset as DateConstructor
+            }, NOW.getTime())
+            await page.goto('/quests', { waitUntil: 'networkidle' })
+            await page.getByText('Today’s Harvest').waitFor({ timeout: 15_000 })
+            if (spec.segment)
+              await page
+                .getByRole('tab', { name: ['Daily', 'Weekly', /^Season/][spec.segment] as string })
+                .click()
+            await page.evaluate(() => document.fonts.ready)
+            await page.waitForTimeout(800)
+            const got = await measure(page)
+            const deltas = compare(spec, width, got)
+            const shot = await page.screenshot({ animations: 'disabled' })
+            writeFileSync(join(OUT, `${spec.name}@${width}.png`), shot)
+            const blank = await page.context().newPage()
+            const diff = await pixelDiff(blank, shot, readFileSync(join(REF, spec.ref)), width)
+            await blank.close()
+            writeFileSync(
+              join(OUT, `${spec.name}@${width}.json`),
+              JSON.stringify({ deltas, diff, got }, null, 2),
+            )
+            console.log(`${spec.name}@${width}: ${deltas.length} deltas`, diff)
+          })
+        }
+      })
+    }
+  })
