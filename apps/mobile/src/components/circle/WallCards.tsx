@@ -7,7 +7,15 @@ import { CardShell, PlateButton, SheepHead } from './parts'
 import { memberTint } from './MembersRow'
 
 /** Up to three stacked small heads (17 px, overlapping 5) and the caption beside them. */
-function Who({ heads, caption }: { heads: readonly number[]; caption: string }) {
+function Who({
+  heads,
+  caption,
+  testID,
+}: {
+  heads: readonly number[]
+  caption: string
+  testID: string
+}) {
   const u = useDesignScale()
   return (
     <View
@@ -28,6 +36,7 @@ function Who({ heads, caption }: { heads: readonly number[]; caption: string }) 
         ))}
       </View>
       <Txt
+        testID={testID}
         size={8.5}
         weight={600}
         color={cc.muted}
@@ -67,9 +76,9 @@ export function PrayerWallCard({
       style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
       pointerEvents="box-none"
     >
-      <CardShell top={top} height={92}>
+      <CardShell testID="card-prayer" top={top} height={92}>
         <Box x={12} y={9}>
-          <Txt size={11.5} weight={700} color={cc.title}>
+          <Txt testID="prayer-title" size={11.5} weight={700} color={cc.title}>
             Prayer wall
           </Txt>
         </Box>
@@ -102,7 +111,11 @@ export function PrayerWallCard({
             {prayer.body}
           </Txt>
         </Box>
-        <Who heads={headTints} caption={`${author} · ${prayer.prayedCount} prayed`} />
+        <Who
+          testID="prayer-who"
+          heads={headTints}
+          caption={`${author} · ${prayer.prayedCount} prayed`}
+        />
         <PlateButton
           testID="pray-button"
           style={{ position: 'absolute', right: 9 * u, bottom: 8 * u }}
@@ -144,7 +157,7 @@ export function CheerCard({
       style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
       pointerEvents="box-none"
     >
-      <CardShell top={top} height={72}>
+      <CardShell testID="card-cheer" top={top} height={72}>
         <Box x={12} y={11} w={173} h={26}>
           <Txt
             testID="praise-body"
@@ -158,7 +171,11 @@ export function CheerCard({
             {praise.body}
           </Txt>
         </Box>
-        <Who heads={[headTint]} caption={`${author} · ${praise.cheerCount} cheers`} />
+        <Who
+          testID="cheer-who"
+          heads={[headTint]}
+          caption={`${author} · ${praise.cheerCount} cheers`}
+        />
         <PlateButton
           testID="cheer-button"
           style={{ position: 'absolute', right: 9 * u, bottom: 8 * u }}

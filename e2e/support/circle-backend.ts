@@ -129,7 +129,7 @@ export function createCircleBackend(opts: {
   }
 
   /** Same signature as supabase.rpc(fn, args). Throws FakeError for the SQL's `raise exception`s. */
-  return function rpc(fn: string, args: Record<string, unknown>): unknown {
+  function rpc(fn: string, args: Record<string, unknown>): unknown {
     switch (fn) {
       case 'circle_tonight':
         return tonight(guardDay(args.p_day))
@@ -168,29 +168,37 @@ export function createCircleBackend(opts: {
         throw new FakeError(`unknown function ${fn}`)
     }
   }
+
+  /** Another member lights their fire (what the realtime channel would deliver): for tests and audits. */
+  const lightFor = (index: number, day: string) => {
+    seed(day)
+    lights.set(`${opts.members[index].id}|${day}`, {
+      circle: opts.circleId,
+      at: new Date().toISOString(),
+    })
+  }
+  return Object.assign(rpc, { lightFor })
 }
 
 /** The Circle reference's sample circle (docs/circle-reference/screens/01): four of six lit, a prayer and an answered prayer. */
-export const REFERENCE_MEMBERS: FakeMember[] = [
-  'You',
-  'Rachel',
-  'Gideon',
-  'Naomi',
-  'Ezra',
-  'Lydia',
-].map((name, i) => ({
-  id: `00000000-0000-4000-8000-0000000c0${i + 1}00`,
-  name,
-}))
-const [YOU, RACHEL, GIDEON, NAOMI, EZRA, LYDIA] = REFERENCE_MEMBERS.map((m) => m.id)
-const GHOSTS = ['g1', 'g2', 'g3', 'g4', 'g5'].map(
-  (g) => `00000000-0000-4000-8000-00000000${g.padEnd(4, '0')}`,
-)
+export const referenceMembers = (callerId: string): FakeMember[] =>
+  ['You', 'Rachel', 'Gideon', 'Naomi', 'Ezra', 'Lydia'].map((name, i) => ({
+    id: i === 0 ? callerId : `00000000-0000-4000-8000-0000000c0${i + 1}00`,
+    name,
+  }))
 
-export function referenceCircle(opts: { circleId: string; lit?: number[]; litAtIso?: string }) {
+export function referenceCircle(opts: {
+  circleId: string
+  callerId: string
+  lit?: number[]
+  litAtIso?: string
+}) {
+  const members = referenceMembers(opts.callerId)
+  const [, RACHEL, GIDEON, NAOMI, EZRA, LYDIA] = members.map((m) => m.id)
+  const ghost = '00000000-0000-4000-8000-00000000f001'
   return createCircleBackend({
-    members: REFERENCE_MEMBERS,
-    caller: YOU,
+    members,
+    caller: opts.callerId,
     circleId: opts.circleId,
     lit: opts.lit ?? [0, 1, 2, 3],
     previousRun: 11,
@@ -217,6 +225,6 @@ export function referenceCircle(opts: { circleId: string; lit?: number[]; litAtI
       },
     ],
     prayedBy: { 'req-exam': [GIDEON, NAOMI, LYDIA] },
-    cheeredBy: { 'req-job': [RACHEL, NAOMI, EZRA, LYDIA, GHOSTS[0]] },
+    cheeredBy: { 'req-job': [RACHEL, NAOMI, EZRA, LYDIA, ghost] },
   })
 }

@@ -198,6 +198,7 @@ export default function CircleTab() {
           </Box>
           <Box x={0} y={20} w={299} rise={0} style={{ alignItems: 'center' }}>
             <View
+              testID="chip"
               accessible
               accessibilityLabel={`Day ${data?.streak ?? 1} together`}
               style={{
@@ -222,6 +223,7 @@ export default function CircleTab() {
             </View>
           </Box>
           <View
+            testID="panel"
             pointerEvents="none"
             style={{
               position: 'absolute',

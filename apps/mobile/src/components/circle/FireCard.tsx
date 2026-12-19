@@ -9,8 +9,8 @@ import Animated, {
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { fireCopy, litCount, type TonightMember } from '../../lib/circle-fire'
 import { cc } from '../../theme/circle'
-import { Box, EASE_OUT, Txt } from '../quests/parts'
-import { FlameIcon } from './parts'
+import { Box, EASE_OUT, Rise, Txt } from '../quests/parts'
+import { CardShell, FlameIcon } from './parts'
 
 /** One of the six flame pips: unlit is 25% and gray, lit is full and pops in (scale .3 to 1, 450 ms). */
 function Pip({ lit }: { lit: boolean }) {
@@ -48,58 +48,51 @@ export function FireCard({ members }: { members: readonly TonightMember[] }) {
   const u = useDesignScale()
   const { title, subtitle } = fireCopy(members)
   return (
-    <>
-      <Box
-        x={12}
-        y={260}
-        w={275}
-        h={52}
-        pointerEvents="none"
-        style={{ backgroundColor: cc.cardEdge, borderRadius: 13 * u }}
-      />
-      <Box
-        testID="fire-card"
-        x={12}
-        y={258}
-        w={275}
-        h={52}
-        rise={2}
-        accessible
-        accessibilityLabel={`${title}. ${subtitle}`}
-        style={{ backgroundColor: cc.white, borderRadius: 13 * u }}
-      >
-        <Box
-          x={10}
-          y={9}
-          w={34}
-          h={34}
-          style={{
-            backgroundColor: cc.flameTile,
-            borderRadius: 11 * u,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+    <Rise
+      index={2}
+      pointerEvents="box-none"
+      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+    >
+      <CardShell testID="fire-card" top={258} height={52} radius={13}>
+        <View
+          accessible
+          accessibilityLabel={`${title}. ${subtitle}`}
+          style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
         >
-          <FlameIcon size={22 * u} />
-        </Box>
-        <Box x={54} y={9}>
-          <Txt size={11.5} weight={700} color={cc.title} numberOfLines={1}>
-            {title}
-          </Txt>
-        </Box>
-        <Box x={54} y={26} w={121} h={20}>
-          <Txt
-            testID="fire-subtitle"
-            size={8.5}
-            weight={500}
-            color={cc.muted}
-            lineHeight={10}
-            fit
-            numberOfLines={2}
+          <Box
+            testID="fire-tile"
+            x={10}
+            y={9}
+            w={34}
+            h={34}
+            style={{
+              backgroundColor: cc.flameTile,
+              borderRadius: 11 * u,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            {subtitle}
-          </Txt>
-        </Box>
+            <FlameIcon size={22 * u} />
+          </Box>
+          <Box x={54} y={9}>
+            <Txt testID="fire-title" size={11.5} weight={700} color={cc.title} numberOfLines={1}>
+              {title}
+            </Txt>
+          </Box>
+          <Box x={54} y={26} w={121} h={20}>
+            <Txt
+              testID="fire-subtitle"
+              size={8.5}
+              weight={500}
+              color={cc.muted}
+              lineHeight={10}
+              fit
+              numberOfLines={2}
+            >
+              {subtitle}
+            </Txt>
+          </Box>
+        </View>
         <View
           testID="pips"
           accessibilityLabel={`${litCount(members)} of ${members.length} lit`}
@@ -118,7 +111,7 @@ export function FireCard({ members }: { members: readonly TonightMember[] }) {
             <Pip key={m.userId} lit={m.lit} />
           ))}
         </View>
-      </Box>
-    </>
+      </CardShell>
+    </Rise>
   )
 }

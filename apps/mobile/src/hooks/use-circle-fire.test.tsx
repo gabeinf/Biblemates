@@ -231,8 +231,12 @@ describe('pray and cheer', () => {
 })
 
 describe('the local day', () => {
-  beforeEach(() => jest.useFakeTimers())
-  afterEach(() => jest.useRealTimers())
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
 
   it("moves at local midnight, which is when every member's fire resets", async () => {
     jest.setSystemTime(new Date(2026, 11, 19, 23, 59, 30))

@@ -196,15 +196,20 @@ export function CircleToast({ text }: { text: string | null }) {
 export function CardShell({
   top,
   height,
+  radius = 14,
+  testID,
   children,
 }: {
   top: number
   height: number
+  radius?: number
+  testID?: string
   children: ReactNode
 }) {
   const u = useDesignScale()
   return (
     <View
+      testID={testID}
       style={{
         position: 'absolute',
         left: 12 * u,
@@ -221,7 +226,7 @@ export function CardShell({
           top: 2 * u,
           width: 275 * u,
           height: height * u,
-          borderRadius: 14 * u,
+          borderRadius: radius * u,
           backgroundColor: cc.cardEdge,
         }}
       />
@@ -229,7 +234,7 @@ export function CardShell({
         style={{
           width: 275 * u,
           height: height * u,
-          borderRadius: 14 * u,
+          borderRadius: radius * u,
           backgroundColor: cc.white,
         }}
       >

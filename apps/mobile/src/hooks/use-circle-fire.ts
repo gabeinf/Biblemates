@@ -35,7 +35,12 @@ export function useLocalDay(): string {
 /** Tonight's fire, members, the wall and the cheer card, in one server read. */
 export function useCircleTonight(day: string) {
   const userId = useUserId()
-  return useQuery({ queryKey: circleKey(userId, day), queryFn: () => getCircleTonight(day) })
+  // staleTime 0: the fire is live, so coming back to the app (or the tab) always shows tonight as it is now.
+  return useQuery({
+    queryKey: circleKey(userId, day),
+    queryFn: () => getCircleTonight(day),
+    staleTime: 0,
+  })
 }
 
 /** What a failed write did: `permanent` means the server refused it (it will never work), otherwise retrying may. */

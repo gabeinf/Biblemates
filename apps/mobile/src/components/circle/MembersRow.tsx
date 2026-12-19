@@ -49,7 +49,7 @@ export function MembersRow({
             accessibilityState={{ selected: m.lit }}
             style={{ width: 41 * u, alignItems: 'center', gap: 3 * u }}
           >
-            <View style={{ width: 36 * u, height: 36 * u }}>
+            <View testID={`member-${i}-av`} style={{ width: 36 * u, height: 36 * u }}>
               <View
                 pointerEvents="none"
                 style={{
@@ -122,7 +122,13 @@ export function MembersRow({
                 </View>
               )}
             </View>
-            <Txt size={8.5} weight={600} color={cc.name} numberOfLines={1}>
+            <Txt
+              testID={`member-${i}-name`}
+              size={8.5}
+              weight={600}
+              color={cc.name}
+              numberOfLines={1}
+            >
               {name}
             </Txt>
           </Pressable>
