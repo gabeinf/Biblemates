@@ -6,12 +6,13 @@ import {
   SHEEP_MOODS,
   setSheepMood,
 } from './rive-contract'
+import { TINT_HEXES } from './sheep-tint'
 
 // The app has no Node types; Jest runs from apps/mobile.
 const { readFileSync } = jest.requireActual('node:fs') as {
   readFileSync: (path: string) => { toString: (encoding: string) => string }
 }
-const sheepRiv = readFileSync('assets/rive/biblemates-sheep.riv').toString('latin1')
+const sheepRiv = readFileSync('assets/rive/biblemates-sheep-v2.riv').toString('latin1')
 
 describe('rive contract', () => {
   it('maps the 14 sheep moods to mood values 0-13 in order', () => {
@@ -45,13 +46,22 @@ describe('rive contract', () => {
     for (const m of Object.values(CHIBI_SHEEP_MOOD)) expect(SHEEP_MOODS).toContain(m)
   })
 
-  it('setSheepMood sets the mood number, and is a no-op when the runtime cannot', () => {
+  it('has the ViewModel and a tint color property per base color inside the shipped .riv', () => {
+    expect(sheepRiv.includes(RIVE_CONTRACT.lamb.viewModel)).toBe(true)
+    for (const hex of TINT_HEXES) expect(sheepRiv.includes(`tint_${hex}`)).toBe(true)
+  })
+
+  it('setSheepMood sets the mood number and says whether it did', () => {
     const set = jest.fn()
-    setSheepMood({ numberProperty: () => ({ set }) }, 'celebrate')
+    expect(setSheepMood({ numberProperty: () => ({ set }) }, 'celebrate')).toBe(true)
     expect(set).toHaveBeenCalledWith(SHEEP_MOOD.celebrate)
-    expect(() => setSheepMood(null, 'idle')).not.toThrow()
-    expect(() => setSheepMood({ numberProperty: () => undefined }, 'idle')).not.toThrow()
-    expect(() =>
+    expect(setSheepMood(null, 'idle')).toBe(false) // still loading: silent
+  })
+
+  it('setSheepMood warns (never a silent no-op) when the property is missing or the runtime throws', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    expect(setSheepMood({ numberProperty: () => undefined }, 'idle')).toBe(false)
+    expect(
       setSheepMood(
         {
           numberProperty: () => {
@@ -60,6 +70,8 @@ describe('rive contract', () => {
         },
         'idle',
       ),
-    ).not.toThrow()
+    ).toBe(false)
+    expect(warn).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
   })
 })
