@@ -1,0 +1,34 @@
+/* Today screen CSS from the Design Lab. px in a 299 x 647 design space. Base rules (.s .a .sheep .home-ind pulse) are at the end. */
+#p1{background:#83B265}
+#p1 .card{position:absolute;left:12px;top:236px;width:275px;height:104px;border-radius:14px;background:#5F9249;color:#fff}
+#p1 .h{position:absolute;left:11px;right:11px;top:11px;display:flex;justify-content:space-between;font-size:11.5px}
+#p1 .h b{font-weight:700}
+#p1 .node{position:absolute;width:25px;height:25px;border-radius:50%;background:#F8C540;border:2.5px solid #fff;display:grid;place-items:center}
+#p1 .stop{background:#7DA667;transition:background .3s}#p1 .stop.on{background:#F8C540}
+#p1 .stop s,#p1 .stop svg{display:block}
+#p1 .endn{background:#7DA667;color:#fff;font-weight:800;font-size:13px;transition:background .3s,scale .3s}
+#p1 .endn.on{background:#F8C540;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.14}}
+#p1 .me{background:#F7E3D2;z-index:2;transition:left .6s cubic-bezier(.23,1,.32,1),top .6s cubic-bezier(.23,1,.32,1)}
+#p1 .msg{position:absolute;left:4px;right:4px;top:82px;height:20px;border-radius:0 0 11px 11px;background:#537F40;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 14px;font-size:9px;line-height:11px}
+#p1 .hw{position:absolute;left:12px;top:346px;width:275px;height:34px;border-radius:12px;background:#ffffff26;display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 12px;color:#fff;font-weight:600;font-size:11px}
+#p1 .hw div{display:flex;gap:4px}
+#p1 .hw button{width:26px;height:26px;border:0;border-radius:50%;background:#ffffff33;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,transform .18s cubic-bezier(.23,1,.32,1)}
+#p1 .hw button:active{transform:scale(.9)}
+#p1 .hw button.on{background:#fff;box-shadow:0 0 0 2px #FBD05A}
+#p1 .left{position:absolute;left:19px;right:19px;top:387px;display:flex;align-items:center;gap:8px;color:#fff;font-weight:600;font-size:11.5px}
+#p1 .left .sp{margin-left:auto}
+#p1 .goal{position:absolute;left:12px;width:275px;height:50px;border:0;border-radius:14px;background:#fff;box-shadow:0 2px 0 #00000012;display:flex;align-items:center;text-align:left;padding:0 10px 0 14px;cursor:pointer;transition:opacity .3s;overflow:hidden}
+#p1 .goal::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+#p1 .goal i{width:32px;height:32px;border-radius:11px;background:#F3F3F3;display:grid;place-items:center;flex:none}
+#p1 .goal b{flex:1;padding:0 6px 0 11px;font-weight:600;font-size:11.5px;line-height:13px;color:#3D3D3D}
+#p1 .goal b small{display:block;margin-top:2px;font-size:8.5px;font-weight:500;line-height:10px;color:#8A8A8A}
+#p1 .goal em{font-style:normal;font-size:10px;color:#777;display:flex;gap:2px;align-items:center;margin-right:7px}
+#p1 .goal u{width:34px;height:30px;border-radius:10px;background:#F1F1F1;box-shadow:0 3px 0 #DADADA;display:grid;place-items:center;text-decoration:none;color:#5DAE48;transition:background .26s,color .26s}
+#p1 .goal.done{opacity:.7}
+#p1 .goal.done u{background:#5DAE48;box-shadow:0 3px 0 #438832;color:#fff}
+#p1 .goal.done b{text-decoration:line-through}
+.s{position:absolute;left:0;top:0;width:299px;height:647px;transform-origin:0 0;overflow:hidden;line-height:1.25}
+.a{position:absolute}
+.sheep{position:absolute;display:block}
+.home-ind{position:absolute;left:97px;width:106px;bottom:7px;height:3.5px;border-radius:9px;background:#111;z-index:9}
