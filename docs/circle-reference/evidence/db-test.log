@@ -1,0 +1,15 @@
+skip (no pgvector): supabase/migrations/20261112020000_scripture_search.sql
+skip (no pgvector): supabase/migrations/20261113010000_search_scripture_hnsw.sql
+skip (no pgvector): supabase/migrations/20261113020000_search_scripture_inline.sql
+== supabase/tests/database/circle_fire.test.sql
+   49 passed
+== supabase/tests/database/circle_invite.test.sql
+   17 passed
+== supabase/tests/database/day_completions.test.sql
+   9 passed
+== supabase/tests/database/delete_account.test.sql
+   10 passed
+== supabase/tests/database/streak.test.sql
+   6 passed
+== concurrency
+fire rows=2 (want 2), inserted=true per member: 1 / 1 (want 1 / 1), prayer rows=2, pray inserted=true: 2 (want = prayer rows, max 2)
