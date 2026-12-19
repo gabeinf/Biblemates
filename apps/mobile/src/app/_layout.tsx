@@ -1,35 +1,35 @@
-import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { useFonts } from "expo-font";
-import { useEffect } from "react";
-import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
-import { AppState } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
-import { useAuthContext } from "../hooks/use-auth-context";
-import AuthProvider from "../providers/auth-provider";
-import AnimatedSplash from "../components/AnimatedSplash";
-import { markAppReady } from "../lib/splash";
-import { SuperwallRoot } from "../lib/superwall";
-import { initAnalytics } from "../lib/analytics";
+import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
+import { useFonts } from 'expo-font'
+import { useEffect } from 'react'
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
+import { AppState } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { useAuthContext } from '../hooks/use-auth-context'
+import AuthProvider from '../providers/auth-provider'
+import AnimatedSplash from '../components/AnimatedSplash'
+import { markAppReady } from '../lib/splash'
+import { SuperwallRoot } from '../lib/superwall'
+import { initAnalytics } from '../lib/analytics'
 
-initAnalytics();
-SplashScreen.preventAutoHideAsync();
+initAnalytics()
+SplashScreen.preventAutoHideAsync()
 // <AnimatedSplash /> is an identical copy of the native splash, so swap instantly.
-SplashScreen.setOptions({ duration: 0, fade: false });
+SplashScreen.setOptions({ duration: 0, fade: false })
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 30_000, retry: 2 },
   },
-});
+})
 
 // Refetch stale data when the app returns to the foreground.
-AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
+AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'))
 
 function RootNavigator() {
-  const { isLoggedIn, isLoading } = useAuthContext();
+  const { isLoggedIn, isLoading } = useAuthContext()
 
   const [fontsLoaded, fontError] = useFonts({
     Nunito_600SemiBold: require('../../assets/fonts/Nunito_600SemiBold.ttf'),
@@ -40,17 +40,17 @@ function RootNavigator() {
   // up until (main) has loaded their circle — see (main)/_layout.tsx.
   useEffect(() => {
     if ((fontsLoaded || fontError) && !isLoading && !isLoggedIn) {
-      markAppReady();
+      markAppReady()
     }
-  }, [fontsLoaded, fontError, isLoading, isLoggedIn]);
+  }, [fontsLoaded, fontError, isLoading, isLoggedIn])
 
   // Drop cached server data when the user signs out.
   useEffect(() => {
-    if (!isLoggedIn) queryClient.clear();
-  }, [isLoggedIn]);
+    if (!isLoggedIn) queryClient.clear()
+  }, [isLoggedIn])
 
   if ((!fontsLoaded && !fontError) || isLoading) {
-    return null;
+    return null
   }
 
   return (
@@ -66,7 +66,7 @@ function RootNavigator() {
         <Stack.Screen name="(main)" options={{ animation: 'fade' }} />
       </Stack.Protected>
     </Stack>
-  );
+  )
 }
 
 export default function RootLayout() {

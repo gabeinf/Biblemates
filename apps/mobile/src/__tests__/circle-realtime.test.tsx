@@ -9,6 +9,7 @@ import { useCircleRealtime } from '../hooks/queries'
 jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../services/notifications', () => ({}))
 let mockInsert: (payload: { new: { kind: string } }) => void = () => {}
+const mockHandlers: Record<string, () => void> = {}
 
 // Mirrors supabase-js: channel(topic) returns the existing channel for that topic, `.on()` after `subscribe()`
 // throws, and removeChannel is async (the channel stays registered until it resolves).
@@ -19,13 +20,14 @@ jest.mock('../lib/supabase', () => {
     const channel: FakeChannel = {
       topic,
       subscribed: false,
-      on: (_type: unknown, _filter: unknown, cb: typeof mockInsert) => {
+      on: (_type: unknown, filter: { table: string }, cb: typeof mockInsert) => {
         if (channel.subscribed) {
           throw new Error(
             `cannot add \`postgres_changes\` callbacks for ${topic} after \`subscribe()\`.`,
           )
         }
-        mockInsert = cb
+        if (filter.table === 'activity') mockInsert = cb
+        else mockHandlers[filter.table] = cb as () => void
         return channel
       },
       subscribe: () => {
@@ -87,5 +89,18 @@ describe('useCircleRealtime', () => {
     mockInsert({ new: { kind: 'milestone' } })
     expect(second).toHaveBeenCalledTimes(1)
     expect(first).not.toHaveBeenCalled()
+  })
+
+  it('refreshes tonight when a member lights the fire or prays', async () => {
+    const client = new QueryClient()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const w = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    await renderHook(() => useCircleRealtime('c1'), { wrapper: w })
+    mockHandlers.circle_fire_lights()
+    mockHandlers.encouragements()
+    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleTonight'] })
   })
 })

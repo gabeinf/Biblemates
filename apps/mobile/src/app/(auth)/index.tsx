@@ -57,13 +57,18 @@ export default function Welcome() {
               {'Read the Bible,\ntogether.'}
             </Text>
             <Text style={styles.sub}>
-              One passage a day with a few people you love. Read on your own time, then reflect and pray as a circle.
+              One passage a day with a few people you love. Read on your own time, then reflect and
+              pray as a circle.
             </Text>
           </FadeIn>
 
           <FadeIn delay={360} style={{ gap: spacing.sm }}>
             <Button label="Get started" size="lg" onPress={() => router.push(stepHref(3))} />
-            <SwitchLink prompt="Already have an account?" action="Sign in" onPress={() => router.push('/sign-in')} />
+            <SwitchLink
+              prompt="Already have an account?"
+              action="Sign in"
+              onPress={() => router.push('/sign-in')}
+            />
           </FadeIn>
         </View>
       </SafeAreaView>
@@ -73,7 +78,12 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, justifyContent: 'space-between' },
+  screen: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    justifyContent: 'space-between',
+  },
   wordmark: {
     marginTop: spacing.sm,
     fontFamily: typography.fontFamily.display,
@@ -112,10 +122,25 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
-  verse: { fontFamily: typography.fontFamily.bodyItalic, fontSize: typography.fontSize.body, lineHeight: 28, color: colors.Ink },
+  verse: {
+    fontFamily: typography.fontFamily.bodyItalic,
+    fontSize: typography.fontSize.body,
+    lineHeight: 28,
+    color: colors.Ink,
+  },
   cardFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   cardMeta: { fontFamily: typography.fontFamily.body, fontSize: 13, color: colors.muted },
   bottom: { gap: spacing.xl },
-  hero: { fontFamily: typography.fontFamily.display, fontSize: typography.fontSize.display, lineHeight: 50, color: colors.Ink },
-  sub: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.bodySmall, lineHeight: 24, color: colors.muted },
+  hero: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: typography.fontSize.display,
+    lineHeight: 50,
+    color: colors.Ink,
+  },
+  sub: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.bodySmall,
+    lineHeight: 24,
+    color: colors.muted,
+  },
 })

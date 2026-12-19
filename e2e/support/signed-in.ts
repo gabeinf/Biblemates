@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { referenceCircle, FakeError } from './circle-backend'
 
 // Fakes the signed-in backend for the exported web build: session, REST rows and passage text, all at the
 // network layer. Shared by screens.spec.ts and quests-audit.spec.ts.
@@ -63,7 +64,18 @@ export type TodayBackend = { goals: Set<string>; weather: Map<string, number>; r
 /** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
 export async function signIn(
   page: Page,
-  { done = false, step = 0, noCircle = false }: { done?: boolean; step?: number; noCircle?: boolean } = {},
+  {
+    done = false,
+    step = 0,
+    noCircle = false,
+    circle,
+  }: {
+    done?: boolean
+    step?: number
+    noCircle?: boolean
+    /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
+    circle?: { lit?: number[]; onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
+  } = {},
 ): Promise<TodayBackend> {
   const backend: TodayBackend = { goals: new Set(), weather: new Map(), rpcs: [] }
   const today = DAYS[2]
@@ -79,6 +91,15 @@ export async function signIn(
     [SESSION, `guided:${CIRCLE_STUDY}:${today.day_number}`, String(step)] as const,
   )
 
+  const circleRpc = circle
+    ? referenceCircle({
+        circleId: CIRCLE,
+        callerId: USER,
+        lit: circle.lit,
+        litAtIso: new Date(new Date().setHours(7, 40, 0, 0)).toISOString(),
+      })
+    : null
+  if (circleRpc) circle?.onBackend?.(circleRpc)
   const completion = (user: string) => ({
     user_id: user,
     circle_study_id: CIRCLE_STUDY,
@@ -90,13 +111,13 @@ export async function signIn(
       noCircle && !joined
         ? []
         : select.startsWith('circle:')
-        ? [{ circle: CIRCLE_ROW }]
-        : [USER, PARTNER].map((u) => ({
-            circle_id: CIRCLE,
-            user_id: u,
-            role: u === USER ? 'owner' : 'member',
-            joined_at: '2026-01-01T00:00:00Z',
-          })),
+          ? [{ circle: CIRCLE_ROW }]
+          : [USER, PARTNER].map((u) => ({
+              circle_id: CIRCLE,
+              user_id: u,
+              role: u === USER ? 'owner' : 'member',
+              joined_at: '2026-01-01T00:00:00Z',
+            })),
     profiles: () => PROFILES,
     circle_studies: () => [
       {
@@ -155,6 +176,25 @@ export async function signIn(
         },
       })
     if (url.pathname === '/auth/v1/user') return json(SESSION.user)
+    const rpcName = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)/)?.[1]
+    if (
+      circleRpc &&
+      rpcName &&
+      /^(circle_tonight|light_circle_fire|bleat_circle_member|pray_for_request|cheer_praise)$/.test(
+        rpcName,
+      )
+    ) {
+      try {
+        return json(circleRpc(rpcName, route.request().postDataJSON() ?? {}))
+      } catch (e) {
+        if (!(e instanceof FakeError)) throw e
+        return route.fulfill({
+          status: 400,
+          json: { message: e.message, code: e.code },
+          headers: { 'access-control-allow-origin': '*' },
+        })
+      }
+    }
     if (url.pathname === '/rest/v1/rpc/join_circle') {
       joined = true
       return json(CIRCLE_ROW)

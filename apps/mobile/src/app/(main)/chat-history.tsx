@@ -33,7 +33,9 @@ export default function ChatHistory() {
     )
   }
   if (conversations.isError) {
-    return <ErrorState message={conversations.error.message} onRetry={() => conversations.refetch()} />
+    return (
+      <ErrorState message={conversations.error.message} onRetry={() => conversations.refetch()} />
+    )
   }
 
   return (
@@ -48,12 +50,21 @@ export default function ChatHistory() {
             <Text style={styles.newText}>New chat</Text>
           </Pressable>
         }
-        ListEmptyComponent={<EmptyState mood="sleepy" headline="No chats yet" body="Your conversations will show up here." />}
+        ListEmptyComponent={
+          <EmptyState
+            mood="sleepy"
+            headline="No chats yet"
+            body="Your conversations will show up here."
+          />
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const mood = MOODS.find((m) => m.id === item.mood)
           return (
-            <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]} onPress={() => open(item.id)}>
+            <Pressable
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+              onPress={() => open(item.id)}
+            >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.title} numberOfLines={1}>
                   {item.title || 'Conversation'}
@@ -63,7 +74,11 @@ export default function ChatHistory() {
                   {timeAgo(item.updated_at)}
                 </Text>
               </View>
-              <Pressable hitSlop={10} onPress={() => confirmDelete(item.id)} accessibilityLabel="Delete chat">
+              <Pressable
+                hitSlop={10}
+                onPress={() => confirmDelete(item.id)}
+                accessibilityLabel="Delete chat"
+              >
                 <Ionicons name="trash-outline" size={19} color={colors.muted} />
               </Pressable>
             </Pressable>
@@ -78,9 +93,27 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   list: { paddingBottom: spacing.xxl },
   newRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
-  newText: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.bodySmall, color: colors.Gold },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  title: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.bodySmall, color: colors.Ink },
+  newText: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.bodySmall,
+    color: colors.Gold,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  title: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.bodySmall,
+    color: colors.Ink,
+  },
   meta: { fontFamily: typography.fontFamily.body, fontSize: 13, color: colors.muted },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: spacing.lg },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginLeft: spacing.lg,
+  },
 })

@@ -15,15 +15,27 @@ export default function CircleSetup() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.body}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.body}
+      >
         {mode === 'choose' && <LambView view="front" size={120} style={{ alignSelf: 'center' }} />}
         <Eyebrow>Welcome, {firstName(profile?.display_name)}</Eyebrow>
         <Text style={styles.title}>{'Grow together,\nevery day.'}</Text>
-        <Muted>Biblemates works best with a small circle — a partner, your family, or a few friends reading the same passage each day.</Muted>
+        <Muted>
+          Biblemates works best with a small circle — a partner, your family, or a few friends
+          reading the same passage each day.
+        </Muted>
 
         <CircleChooser mode={mode} onModeChange={setMode} style={{ marginTop: spacing.lg }} />
 
-        {mode === 'choose' && <Button label="Account & settings" variant="ghost" onPress={() => router.push('/profile')} />}
+        {mode === 'choose' && (
+          <Button
+            label="Account & settings"
+            variant="ghost"
+            onPress={() => router.push('/profile')}
+          />
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -32,5 +44,10 @@ export default function CircleSetup() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   body: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.md },
-  title: { fontFamily: typography.fontFamily.display, fontSize: 44, lineHeight: 48, color: colors.Ink },
+  title: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: 44,
+    lineHeight: 48,
+    color: colors.Ink,
+  },
 })

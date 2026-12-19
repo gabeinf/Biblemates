@@ -10,7 +10,11 @@ import { Text } from 'react-native'
 
 export default function VerseReflections() {
   const router = useRouter()
-  const { book, chapter, verse } = useLocalSearchParams<{ book: string; chapter: string; verse: string }>()
+  const { book, chapter, verse } = useLocalSearchParams<{
+    book: string
+    chapter: string
+    verse: string
+  }>()
   const circle = useCircle()
   const members = useMembers(circle.id)
   const reflections = useChapterReflections(circle.id, book, Number(chapter))
@@ -22,8 +26,14 @@ export default function VerseReflections() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Eyebrow>{formatRef({ bookId: book, chapter: Number(chapter), verseStart: verseNum })}</Eyebrow>
-      {verseText ? <Text style={styles.verse}>{verseText}</Text> : text.isPending ? <Lines count={2} height={16} /> : null}
+      <Eyebrow>
+        {formatRef({ bookId: book, chapter: Number(chapter), verseStart: verseNum })}
+      </Eyebrow>
+      {verseText ? (
+        <Text style={styles.verse}>{verseText}</Text>
+      ) : text.isPending ? (
+        <Lines count={2} height={16} />
+      ) : null}
 
       <Card style={{ gap: 0 }}>
         {reflections.isPending && <RowSkeleton count={2} avatar={36} />}
@@ -36,7 +46,9 @@ export default function VerseReflections() {
       <Button
         label="Add your reflection"
         variant="outline"
-        onPress={() => router.push({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })}
+        onPress={() =>
+          router.push({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })
+        }
       />
     </ScrollView>
   )
@@ -44,5 +56,10 @@ export default function VerseReflections() {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
-  verse: { fontFamily: typography.fontFamily.bodyItalic, fontSize: 18, lineHeight: 28, color: colors.Ink },
+  verse: {
+    fontFamily: typography.fontFamily.bodyItalic,
+    fontSize: 18,
+    lineHeight: 28,
+    color: colors.Ink,
+  },
 })

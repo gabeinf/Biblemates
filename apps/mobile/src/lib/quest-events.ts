@@ -25,9 +25,9 @@ export const questEvents = {
   /** STUB. TODO(quests): call when a gratitude practice is finished. There is no gratitude screen yet. */
   stubGratitudePracticed: () => finished(completeDaily('practice-gratitude')),
 
-  /** STUB. TODO(quests): call from the Circle tab's "I prayed" button (screenshot 10). It is the 5th daily quest. */
-  stubCirclePrayed: () => finished(completeDaily('circle-prayed')),
+  /** Real. The Circle tab's "I prayed" was saved (the 5th daily quest, and the weekly "Pray 3 times"). Called from useCircleFire. */
+  circlePrayed: () => finished(completeDaily('circle-prayed')),
 
-  /** STUB. TODO(quests): call when the Circle fire is lit for the night. There is no Circle fire yet. */
-  stubCircleFireLit: () => lightFireNight(),
+  /** Real. The user's Circle fire was lit for the night (the weekly "Light the Circle fire"). Once per day. Called from useCircleFire. */
+  circleFireLit: () => lightFireNight(),
 }

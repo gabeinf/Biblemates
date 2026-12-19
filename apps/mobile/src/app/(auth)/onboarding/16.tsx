@@ -73,8 +73,8 @@ export default function RatingAsk() {
       <FadeIn delay={80}>
         <View style={styles.copy}>
           <Text style={styles.line}>
-            We’re a few friends who wanted a Bible habit that actually stuck, so we built the
-            one we were missing.
+            We’re a few friends who wanted a Bible habit that actually stuck, so we built the one we
+            were missing.
           </Text>
           <Text style={styles.line}>
             If it’s helping already, a quick rating helps other circles find us. Thank you.

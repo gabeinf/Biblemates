@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useQueryClient } from '@tanstack/react-query'
@@ -48,7 +58,9 @@ export default function EditProfile() {
     if (!name.trim()) return Alert.alert('Name required', 'Your circle needs to know who you are.')
     setSaving(true)
     try {
-      const patch: { display_name: string; avatar_url?: string | null } = { display_name: name.trim() }
+      const patch: { display_name: string; avatar_url?: string | null } = {
+        display_name: name.trim(),
+      }
       if (typeof photo === 'string') patch.avatar_url = await uploadAvatar(userId, photo)
       if (photo === null) {
         await removeAvatar(userId)
@@ -66,7 +78,10 @@ export default function EditProfile() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Pressable style={styles.photo} onPress={photoOptions}>
           <Avatar name={name || profile?.display_name} uri={shownPhoto} size={120} />
@@ -96,7 +111,11 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg },
   photo: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   link: { fontFamily: typography.fontFamily.body, fontSize: 16, color: colors.Gold },
-  label: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.caption, color: colors.muted },
+  label: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.caption,
+    color: colors.muted,
+  },
   input: {
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
