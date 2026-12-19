@@ -18,19 +18,34 @@ export function SeasonBody({
   const p = seasonProgress(state, now)
   return (
     <>
-      <Box x={12} y={212} w={275} h={118} rise={3}>
+      <Box testID="season-card" x={12} y={212} w={275} h={118} rise={3}>
         <Slab w={275} h={118} radius={14} bg={qc.night} edge={qc.cardEdge} lift={2}>
           <Box x={14} y={12} style={{ right: 14 * u }}>
-            <Txt size={13} weight={700} color={qc.white}>
+            <Txt
+              testID="season-title"
+              size={13}
+              weight={700}
+              color={qc.white}
+              numberOfLines={1}
+              fit
+            >
               {SEASON.title}
             </Txt>
           </Box>
           <Box x={14} y={34}>
-            <Txt size={9.5} weight={500} color={qc.seasonSub}>
+            <Txt
+              testID="season-meta"
+              size={9.5}
+              weight={500}
+              color={qc.seasonSub}
+              numberOfLines={1}
+              fit
+            >
               {`${p.daysLeft}d ${p.hoursLeft}h left · stop ${p.stop} of ${SEASON.stops}`}
             </Txt>
           </Box>
           <Box
+            testID="season-bar"
             x={14}
             style={{
               right: 14 * u,
@@ -42,6 +57,7 @@ export function SeasonBody({
             }}
           >
             <View
+              testID="season-fill"
               accessible
               accessibilityRole="progressbar"
               accessibilityLabel={`${SEASON.title}, stop ${p.stop} of ${SEASON.stops}`}
@@ -64,8 +80,9 @@ export function SeasonBody({
               lift={3}
               onPress={onViewEvent}
               label="View Event"
+              testID="season-button"
             >
-              <Txt size={10} weight={600} color={qc.white}>
+              <Txt size={10} weight={600} color={qc.white} numberOfLines={1} fit>
                 View Event
               </Txt>
             </Slab>
@@ -73,7 +90,13 @@ export function SeasonBody({
         </Slab>
       </Box>
       <Box x={12} y={344} w={275} rise={4}>
-        <Txt size={9.5} weight={600} color={qc.note} style={{ textAlign: 'center' }}>
+        <Txt
+          testID="season-footer"
+          size={9.5}
+          weight={600}
+          color={qc.note}
+          style={{ textAlign: 'center' }}
+        >
           New season stops unlock as the flock keeps walking
         </Txt>
       </Box>

@@ -12,6 +12,8 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
+const mockSuccess = jest.fn()
+jest.mock('../components/ui/haptics', () => ({ haptic: { success: () => mockSuccess(), tap: () => undefined } }))
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -99,5 +101,43 @@ describe('Quests screen', () => {
     })
     expect(screen.getByText('Every crate is yours today!')).toBeTruthy()
     expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, done')).toBeTruthy()
+  })
+
+  it('buzzes once when a crate opens and not for a locked one', async () => {
+    await render(<Quests />)
+    await fireEvent.press(screen.getByLabelText('Crate, 10 seeds, locked'))
+    expect(mockSuccess).not.toHaveBeenCalled()
+    await act(async () => {
+      completeDaily('read-luke-2')
+      completeDaily('answer-question')
+    })
+    const crate = screen.getByLabelText('Crate, 10 seeds, ready to open')
+    await fireEvent.press(crate)
+    await fireEvent.press(crate)
+    expect(mockSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('exposes the segments as tabs with the selected one marked', async () => {
+    await render(<Quests />)
+    expect(screen.getByTestId('seg').props.accessibilityRole).toBe('tablist') // a container, so not itself an accessibility element
+    expect(screen.getByRole('tab', { name: 'Daily' }).props.accessibilityState.selected).toBe(true)
+    expect(screen.getByRole('tab', { name: 'Weekly' }).props.accessibilityState.selected).toBe(false)
+  })
+
+  it('labels the harvest and season progress for screen readers', async () => {
+    await render(<Quests />)
+    await act(async () => void completeDaily('read-luke-2'))
+    const harvest = screen.getByRole('progressbar', { name: 'Today’s harvest' })
+    expect(harvest.props.accessibilityValue).toEqual({ min: 0, max: 5, now: 1 })
+    await fireEvent.press(screen.getByRole('tab', { name: 'Season, new' }))
+    const season = screen.getByRole('progressbar', { name: 'The Road to Bethlehem, stop 1 of 14' })
+    expect(season.props.accessibilityValue).toEqual({ min: 0, max: 14, now: 1 })
+  })
+
+  it('names the title as a heading and every quest arrow as a button', async () => {
+    await render(<Quests />)
+    expect(screen.getByRole('header', { name: 'QUESTS' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Do quest: Answer one question' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open Circle' })).toBeTruthy()
   })
 })

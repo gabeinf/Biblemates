@@ -23,13 +23,13 @@ export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: st
       <Box x={0} y={0}>
         <NightSky width={299 * u} height={190 * u} />
       </Box>
-      <Box x={96} y={90} w={84} h={82}>
+      <Box testID="sheep-friend" x={96} y={90} w={84} h={82}>
         <LambView view="front" size={84 * u} mood="happy" />
       </Box>
-      <Box x={176} y={70} w={112} h={110}>
+      <Box testID="sheep-main" x={176} y={70} w={112} h={110}>
         <LambView view="front" size={112 * u} mood={mood} />
       </Box>
-      <Box x={16} y={20} rise={0}>
+      <Box testID="chip" x={16} y={20} rise={0}>
         <View
           accessible
           accessibilityLabel={`Daily quests reset in ${left.replace(' left', '')}`}
@@ -44,16 +44,17 @@ export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: st
           }}
         >
           <Clock size={12 * u} />
-          <Txt size={10} weight={700} color={qc.white}>
+          <Txt size={10} weight={700} color={qc.white} numberOfLines={1} testID="chip-text">
             {left}
           </Txt>
         </View>
       </Box>
-      <Box x={16} y={50} rise={1}>
+      <Box testID="title" x={16} y={50} rise={1}>
         <OutlinedTitle size={27}>QUESTS</OutlinedTitle>
       </Box>
       <Box x={16} y={92} rise={2}>
         <Txt
+          testID="subtitle"
           size={10}
           weight={600}
           color={qc.white}

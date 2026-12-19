@@ -19,6 +19,8 @@ export function SegmentedControl({
   const u = useDesignScale()
   return (
     <Box
+      testID="seg"
+      accessibilityRole="tablist"
       x={12}
       y={172}
       w={275}
@@ -49,6 +51,7 @@ export function SegmentedControl({
               }}
             />
             <Pressable
+              testID={`seg-${i}`}
               onPress={() => onChange(i as Segment)}
               accessibilityRole="tab"
               accessibilityLabel={dot ? `${name}, new` : name}

@@ -55,8 +55,9 @@ export function Arrow({ size }: { size: number }) {
 
 /** The green scalloped check that replaces a finished quest's tile. */
 export function CheckBadge({ size }: { size: number }) {
+  // flexShrink 0: the badge (42) is bigger than its 32 tile and must not be squashed to fit it.
   return (
-    <Svg width={size} height={size} viewBox="0 0 48 48">
+    <Svg width={size} height={size} viewBox="0 0 48 48" style={{ flexShrink: 0 }}>
       <Path
         fill={qc.doneText}
         d="M24 2l6 4 7-1 3 7 6 4-2 8 2 8-6 4-3 7-7-1-6 4-6-4-7 1-3-7-6-4 2-8-2-8 6-4 3-7 7 1z"

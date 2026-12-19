@@ -1,0 +1,165 @@
+import type { Page } from '@playwright/test'
+
+// Fakes the signed-in backend for the exported web build: session, REST rows and passage text, all at the
+// network layer. Shared by screens.spec.ts and quests-audit.spec.ts.
+
+export const SUPABASE = 'http://127.0.0.1:54321'
+export const USER = '00000000-0000-4000-8000-000000000001'
+export const PARTNER = '00000000-0000-4000-8000-000000000002'
+export const CIRCLE = '00000000-0000-4000-8000-0000000000c1'
+export const CIRCLE_STUDY = '00000000-0000-4000-8000-0000000000c5'
+export const STUDY = '00000000-0000-4000-8000-0000000000a1'
+
+export const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+// HS256 header → supabase-js verifies via GET /auth/v1/user (mocked below), not a JWKS.
+export const exp = Math.floor(Date.now() / 1000) + 3600 * 24
+export const ACCESS_TOKEN = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER, aud: 'authenticated', role: 'authenticated', exp })}.sig`
+export const SESSION = {
+  access_token: ACCESS_TOKEN,
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 3600 * 24,
+  expires_at: exp,
+  user: { id: USER, aud: 'authenticated', role: 'authenticated', email: 'ruth@example.com' },
+}
+
+export const localIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const STARTED_ON = localIso(new Date(Date.now() - 2 * 86_400_000)) // today is day 3
+export const TOTAL_DAYS = 7
+export const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => ({
+  id: `day-${i + 1}`,
+  study_id: STUDY,
+  day_number: i + 1,
+  title: `Day ${i + 1}`,
+  book_id: 'JHN',
+  chapter: i + 1,
+  verse_start: 1,
+  verse_end: 5,
+  read_minutes: 3,
+  question: 'What stands out to you in this passage?',
+}))
+export const PROFILES = [
+  { id: USER, display_name: 'Ruth Miller', avatar_url: null },
+  { id: PARTNER, display_name: 'Caleb Stone', avatar_url: null },
+]
+export const CIRCLE_ROW = {
+  id: CIRCLE,
+  name: 'Sunday Flock',
+  invite_code: 'F3A9C1',
+  created_by: USER,
+  created_at: '2026-01-01T00:00:00Z',
+  goal_days_per_week: 5,
+  stakes_label: null,
+}
+export const verseText = (n: number) =>
+  `Verse ${n}: In the beginning was the Word, and the Word was with God.`
+
+export const pageErrors = new WeakMap<Page, string[]>()
+
+/** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
+export async function signIn(
+  page: Page,
+  { done = false, step = 0 }: { done?: boolean; step?: number } = {},
+) {
+  const today = DAYS[2]
+  const errors: string[] = []
+  pageErrors.set(page, errors)
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(
+    ([session, stepKey, stepValue]) => {
+      localStorage.setItem('sb-127-auth-token', JSON.stringify(session))
+      localStorage.setItem(stepKey, stepValue)
+    },
+    [SESSION, `guided:${CIRCLE_STUDY}:${today.day_number}`, String(step)] as const,
+  )
+
+  const completion = (user: string) => ({
+    user_id: user,
+    circle_study_id: CIRCLE_STUDY,
+    day_number: today.day_number,
+    completed_at: new Date().toISOString(),
+  })
+  const tables: Record<string, (select: string) => unknown> = {
+    circle_members: (select) =>
+      select.startsWith('circle:')
+        ? [{ circle: CIRCLE_ROW }]
+        : [USER, PARTNER].map((u) => ({
+            circle_id: CIRCLE,
+            user_id: u,
+            role: u === USER ? 'owner' : 'member',
+            joined_at: '2026-01-01T00:00:00Z',
+          })),
+    profiles: () => PROFILES,
+    circle_studies: () => [
+      {
+        id: CIRCLE_STUDY,
+        circle_id: CIRCLE,
+        study_id: STUDY,
+        started_on: STARTED_ON,
+        status: 'active',
+        study: {
+          id: STUDY,
+          slug: 'john',
+          title: 'Gospel of John',
+          description: '',
+          total_days: TOTAL_DAYS,
+          days: DAYS,
+        },
+      },
+    ],
+    day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
+    seed_ledger: () => [{ amount: 10 }],
+    reflections: () => [
+      {
+        id: 'r1',
+        user_id: PARTNER,
+        circle_id: CIRCLE,
+        circle_study_id: CIRCLE_STUDY,
+        day_number: today.day_number,
+        book_id: 'JHN',
+        chapter: today.chapter,
+        verse: 1,
+        body: 'The Word being with God from the start makes me trust him more.',
+        visibility: 'circle',
+        created_at: new Date().toISOString(),
+        encouragements: [],
+      },
+    ],
+  }
+
+  await page.route(`${SUPABASE}/**`, (route) => {
+    const url = new URL(route.request().url())
+    const json = (body: unknown) =>
+      route.fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      })
+    if (url.pathname === '/auth/v1/user') return json(SESSION.user)
+    const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
+    if (!table || route.request().method() !== 'GET') return json([])
+    const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
+    // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
+    const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
+    return json(wantsObject ? rows[0] : rows)
+  })
+  await page.route('https://bible-api.com/**', (route) =>
+    route.fulfill({
+      json: {
+        verses: Array.from({ length: 12 }, (_, i) => ({
+          chapter: Number(route.request().url().split('/').pop()),
+          verse: i + 1,
+          text: verseText(i + 1),
+        })),
+      },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+}
+

@@ -89,6 +89,7 @@ function Hero({
 
   return (
     <Box
+      testID="hero"
       x={12}
       y={210}
       w={275}
@@ -96,20 +97,21 @@ function Hero({
       rise={0}
       style={{ borderRadius: 13 * u, backgroundColor: qc.white }}
     >
-      <Box x={9} y={12}>
+      <Box x={9} y={12} testID="hero-basket">
         <Basket u={u} />
       </Box>
       <Box x={72} y={8}>
-        <Txt size={11.5} weight={700} color={qc.text}>
+        <Txt size={11.5} weight={700} color={qc.text} numberOfLines={1} testID="hero-title">
           Today’s Harvest
         </Txt>
       </Box>
       <Box x={72} y={24}>
-        <Txt size={9} weight={500} color={qc.message}>
+        <Txt size={9} weight={500} color={qc.message} numberOfLines={1} fit testID="hero-message">
           {harvestMessage(n)}
         </Txt>
       </Box>
       <Box
+        testID="hero-bar"
         x={72}
         y={57}
         w={193}
@@ -124,6 +126,7 @@ function Hero({
           style={{ flex: 1 }}
         >
           <Animated.View
+            testID="hero-fill"
             style={[{ height: '100%', borderRadius: 9 * u, overflow: 'hidden' }, fillStyle]}
           >
             <LinearGradient
@@ -187,10 +190,18 @@ function CrateButton({
   const left = 72 + 193 * fraction - 13 - (tier === 2 ? 4 : 0)
   const bg = status === 'locked' ? qc.button : status === 'ready' ? qc.crateReady : qc.doneBg
   return (
-    <Box x={left} y={36} w={26} h={26}>
+    <Box
+      testID={`crate-${tier}`}
+      x={left}
+      y={36}
+      w={26}
+      h={26}
+      style={{ opacity: status === 'locked' ? 0.55 : 1 }}
+    >
       <Animated.View style={[{ width: 26 * u, height: 26 * u }, anim]}>
         {ready && (
           <View
+            testID={`crate-${tier}-ring`}
             pointerEvents="none"
             style={{
               position: 'absolute',
@@ -205,6 +216,7 @@ function CrateButton({
           />
         )}
         <Pressable
+          testID={`crate-${tier}-face`}
           onPress={onPress}
           disabled={!ready}
           hitSlop={9 * u}
@@ -218,7 +230,6 @@ function CrateButton({
             backgroundColor: bg,
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: status === 'locked' ? 0.55 : 1,
           }}
         >
           <Crate u={u} />
@@ -234,7 +245,13 @@ function CrateButton({
           alignItems: 'center',
         }}
       >
-        <Txt size={7.5} weight={700} color={qc.muted} numberOfLines={1}>
+        <Txt
+          size={7.5}
+          weight={700}
+          color={qc.muted}
+          numberOfLines={1}
+          testID={`crate-${tier}-label`}
+        >
           {`+${seeds}`}
         </Txt>
       </View>
@@ -257,6 +274,7 @@ function QuestCard({
   const live = HAS_SCREEN[quest.id]
   return (
     <Box
+      testID={`card-${quest.id}`}
       x={CARD_LEFT[index % 2]}
       y={CARD_TOP[Math.floor(index / 2)]}
       w={136}
@@ -277,6 +295,7 @@ function QuestCard({
           style={{ flex: 1 }}
         >
           <Box
+            testID={`card-${quest.id}-tile`}
             x={10}
             y={10}
             w={32}
@@ -288,7 +307,7 @@ function QuestCard({
               justifyContent: 'center',
             }}
           >
-            {done ? <CheckBadge size={42 * u} /> : <QuestGlyph icon={quest.icon} size={27 * u} />}
+            {done ? <CheckBadge size={42 * u} /> : <QuestGlyph icon={quest.icon} />}
           </Box>
           <Box
             style={{
@@ -299,17 +318,21 @@ function QuestCard({
               gap: 2 * u,
             }}
           >
-            <Txt size={10} weight={600} color={qc.reward}>
+            <Txt size={10} weight={600} color={qc.reward} testID={`card-${quest.id}-reward`}>
               {SEEDS_PER_QUEST}
             </Txt>
             <Almond size={13 * u} />
           </Box>
-          <Box x={10} y={48} style={{ right: 8 * u }}>
+          <Box x={10} y={48} h={26} style={{ right: 8 * u }}>
             <Txt
+              testID={`card-${quest.id}-title`}
               size={11}
               weight={600}
               color={done ? qc.doneText : qc.text}
-              style={{ lineHeight: 13 * u, textDecorationLine: done ? 'line-through' : 'none' }}
+              lineHeight={13}
+              numberOfLines={2}
+              fit
+              style={{ textDecorationLine: done ? 'line-through' : 'none' }}
             >
               {quest.title}
             </Txt>
@@ -318,6 +341,7 @@ function QuestCard({
         {!done && (
           <>
             <Box
+              testID={`card-${quest.id}-pill`}
               x={10}
               y={75}
               w={78}
@@ -335,6 +359,7 @@ function QuestCard({
             </Box>
             <Box style={{ right: 8 * u, bottom: 7 * u }}>
               <Slab
+                testID={`card-${quest.id}-button`}
                 w={34}
                 h={26}
                 radius={10}
@@ -358,7 +383,7 @@ function QuestCard({
 function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
   const u = useDesignScale()
   return (
-    <Box x={12} y={502} w={275} h={52} rise={8}>
+    <Box testID="card-circle" x={12} y={502} w={275} h={52} rise={8}>
       <Slab
         w={275}
         h={52}
@@ -373,6 +398,7 @@ function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
           style={{ flex: 1 }}
         >
           <Box
+            testID="card-circle-tile"
             x={10}
             y={10}
             w={32}
@@ -388,16 +414,27 @@ function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
           </Box>
           <Box x={52} y={9} style={{ right: 64 * u }}>
             <Txt
+              testID="card-circle-title"
               size={11}
               weight={600}
               color={done ? qc.doneText : qc.text}
-              style={{ lineHeight: 13 * u, textDecorationLine: done ? 'line-through' : 'none' }}
+              lineHeight={13}
+              numberOfLines={1}
+              fit
+              style={{ textDecorationLine: done ? 'line-through' : 'none' }}
             >
               {CIRCLE_QUEST.title}
             </Txt>
           </Box>
           <Box x={52} style={{ bottom: 9 * u }}>
-            <Txt size={8.5} weight={500} color={qc.muted}>
+            <Txt
+              size={8.5}
+              weight={500}
+              color={qc.muted}
+              numberOfLines={1}
+              fit
+              testID="card-circle-subtitle"
+            >
               {CIRCLE_QUEST.subtitle}
             </Txt>
           </Box>
@@ -413,8 +450,9 @@ function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
               lift={3}
               onPress={onOpen}
               label="Open Circle"
+              testID="card-circle-button"
             >
-              <Txt size={10} weight={600} color={qc.buttonText}>
+              <Txt size={10} weight={600} color={qc.buttonText} numberOfLines={1} fit>
                 Circle
               </Txt>
             </Slab>

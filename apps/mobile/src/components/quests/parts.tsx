@@ -3,9 +3,11 @@ import {
   Pressable,
   Text,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextProps,
   type TextStyle,
+  type ViewProps,
   type ViewStyle,
 } from 'react-native'
 import Animated, {
@@ -33,25 +35,43 @@ export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
 /** CSS `ease-in-out`, for the crate pulse. */
 export const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1)
 
-/** Text sized in reference px. Capped so the absolute layout survives large system text (Round 3 audits this). */
+/** The largest system text scale the absolute layout is built for (130%). */
+export const MAX_TEXT_SCALE = 1.3
+
+/**
+ * Text sized in reference px. Scales with system text up to 130%; `lineHeight` (reference px) grows with it so
+ * wrapped lines never overlap. Boxes with a fixed height pass `fit` so the text shrinks back instead of spilling.
+ */
 export function Txt({
   size,
   weight = 600,
   color,
+  lineHeight,
+  fit,
   style,
   ...rest
 }: TextProps & {
   size: number
   weight?: keyof typeof rubik
   color: string
+  lineHeight?: number
+  fit?: boolean
   style?: StyleProp<TextStyle>
 }) {
   const u = useDesignScale()
+  const { fontScale } = useWindowDimensions()
+  const k = Math.min(fontScale, MAX_TEXT_SCALE)
   return (
     <Text
-      maxFontSizeMultiplier={1.15}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+      adjustsFontSizeToFit={fit}
+      minimumFontScale={fit ? 1 / MAX_TEXT_SCALE : undefined}
       {...rest}
-      style={[{ fontFamily: rubik[weight], fontSize: size * u, color }, style]}
+      style={[
+        { fontFamily: rubik[weight], fontSize: size * u, color },
+        lineHeight != null && { lineHeight: lineHeight * u * k },
+        style,
+      ]}
     />
   )
 }
@@ -65,7 +85,8 @@ export function Box({
   rise,
   style,
   children,
-}: {
+  ...rest
+}: Omit<ViewProps, 'style'> & {
   x?: number
   y?: number
   w?: number
@@ -84,11 +105,15 @@ export function Box({
   }
   if (rise != null)
     return (
-      <Rise index={rise} style={[pos, style]}>
+      <Rise index={rise} style={[pos, style]} {...rest}>
         {children}
       </Rise>
     )
-  return <View style={[pos, style]}>{children}</View>
+  return (
+    <View style={[pos, style]} {...rest}>
+      {children}
+    </View>
+  )
 }
 
 /**
@@ -107,6 +132,7 @@ export function Slab({
   disabled,
   label,
   hint,
+  testID,
   children,
 }: {
   w: number
@@ -120,12 +146,13 @@ export function Slab({
   disabled?: boolean
   label?: string
   hint?: string
+  testID?: string
   children?: ReactNode
 }) {
   const u = useDesignScale()
   const face = { width: w * u, height: h * u, borderRadius: radius * u, backgroundColor: bg }
   return (
-    <View style={[{ width: w * u, height: h * u }, style]}>
+    <View testID={testID} style={[{ width: w * u, height: h * u }, style]}>
       <View style={[face, { position: 'absolute', top: lift * u, backgroundColor: edge }]} />
       {onPress ? (
         <Pressable
@@ -155,7 +182,8 @@ export function Rise({
   index,
   style,
   children,
-}: {
+  ...rest
+}: Omit<ViewProps, 'style'> & {
   index: number
   style?: StyleProp<ViewStyle>
   children?: ReactNode
@@ -170,15 +198,20 @@ export function Rise({
     opacity: p.value,
     transform: [{ translateY: (1 - p.value) * 12 * u }],
   }))
-  return <Animated.View style={[style, anim]}>{children}</Animated.View>
+  return (
+    <Animated.View style={[style, anim]} {...rest}>
+      {children}
+    </Animated.View>
+  )
 }
 
 /** A quest's tile glyph. */
-export function QuestGlyph({ icon, size }: { icon: QuestIcon; size: number }) {
-  if (icon === 'book') return <Book size={size} />
-  if (icon === 'pray') return <Pray size={size} />
-  if (icon === 'flame') return <Flame size={size} />
-  return <Spark size={size} />
+export function QuestGlyph({ icon }: { icon: QuestIcon }) {
+  const u = useDesignScale()
+  if (icon === 'book') return <Book size={26 * u} />
+  if (icon === 'pray') return <Pray size={27 * u} />
+  if (icon === 'flame') return <Flame size={22 * u} />
+  return <Spark size={27 * u} />
 }
 
 /**
@@ -204,20 +237,24 @@ export function OutlinedTitle({ children, size }: { children: string; size: numb
       accessible
       accessibilityRole="header"
       accessibilityLabel={children}
-      style={{ alignSelf: 'flex-start', padding: r }}
+      style={{ alignSelf: 'flex-start', padding: r, margin: -r }}
     >
       {copies.map(([dx, dy], i) => (
         <Text
           key={i}
           importantForAccessibility="no"
           accessibilityElementsHidden
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={MAX_TEXT_SCALE}
           style={[text, { position: 'absolute', left: r + dx, top: r + dy, color: qc.outline }]}
         >
           {children}
         </Text>
       ))}
-      <Text maxFontSizeMultiplier={1.15} style={[text, { color: qc.white }]}>
+      <Text
+        testID="title-text"
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+        style={[text, { color: qc.white }]}
+      >
         {children}
       </Text>
     </View>

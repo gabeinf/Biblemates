@@ -13,7 +13,15 @@ export function WeeklyBody({ state }: { state: QuestState }) {
       {WEEKLY_QUESTS.map((q, i) => {
         const n = weeklyProgress(state, q.id)
         return (
-          <Box key={q.id} x={12} y={212 + i * 76} w={275} h={68} rise={i + 3}>
+          <Box
+            key={q.id}
+            testID={`weekly-${q.id}`}
+            x={12}
+            y={212 + i * 76}
+            w={275}
+            h={68}
+            rise={i + 3}
+          >
             <Slab w={275} h={68} radius={14} bg={qc.white} edge={qc.cardEdge} lift={2}>
               <View
                 accessible
@@ -22,6 +30,7 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                 style={{ flex: 1 }}
               >
                 <Box
+                  testID={`weekly-${q.id}-tile`}
                   x={10}
                   y={18}
                   w={32}
@@ -33,14 +42,23 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                     justifyContent: 'center',
                   }}
                 >
-                  <QuestGlyph icon={q.icon} size={q.icon === 'flame' ? 22 * u : 27 * u} />
+                  <QuestGlyph icon={q.icon} />
                 </Box>
                 <Box x={52} y={9} style={{ right: 64 * u }}>
-                  <Txt size={11} weight={600} color={qc.text} style={{ lineHeight: 13 * u }}>
+                  <Txt
+                    testID={`weekly-${q.id}-title`}
+                    size={11}
+                    weight={600}
+                    color={qc.text}
+                    lineHeight={13}
+                    numberOfLines={2}
+                    fit
+                  >
                     {q.title}
                   </Txt>
                 </Box>
                 <Box
+                  testID={`weekly-${q.id}-bar`}
                   x={52}
                   style={{
                     right: 64 * u,
@@ -52,6 +70,7 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                   }}
                 >
                   <View
+                    testID={`weekly-${q.id}-fill`}
                     style={{
                       width: `${(n / q.target) * 100}%`,
                       height: '100%',
@@ -61,7 +80,15 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                   />
                 </Box>
                 <Box style={{ right: 9 * u, top: 20 * u }}>
-                  <Slab w={52} h={28} radius={10} bg={qc.button} edge={qc.buttonEdge} lift={3}>
+                  <Slab
+                    testID={`weekly-${q.id}-reward`}
+                    w={52}
+                    h={28}
+                    radius={10}
+                    bg={qc.button}
+                    edge={qc.buttonEdge}
+                    lift={3}
+                  >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
                       <Txt size={10} weight={600} color={qc.buttonText}>
                         {q.seeds}
@@ -76,7 +103,13 @@ export function WeeklyBody({ state }: { state: QuestState }) {
         )
       })}
       <Box x={12} y={446} w={275} rise={6}>
-        <Txt size={9.5} weight={600} color={qc.note} style={{ textAlign: 'center' }}>
+        <Txt
+          testID="weekly-footer"
+          size={9.5}
+          weight={600}
+          color={qc.note}
+          style={{ textAlign: 'center' }}
+        >
           Weekly quests reset on Sunday evening
         </Txt>
       </Box>
