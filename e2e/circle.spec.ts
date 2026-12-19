@@ -100,3 +100,21 @@ test('a bleat goes to a sleeper and lights nobody', async ({ page }) => {
   await expect(page.getByTestId('toast')).toContainText('Gideon lit the fire')
   expect(pageErrors.get(page) ?? []).toEqual([])
 })
+
+test('a server without the Circle functions keeps the scene, says so, and Try again recovers', async ({
+  page,
+}) => {
+  // 3 = the first load plus react-query's two retries, so the error card shows; the retry tap then gets the circle.
+  await signIn(page, { circle: { lit: [1, 2, 3], tonightFails: 3 } })
+  await page.goto('/circle', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('circle-error')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Your circle isn’t loading')).toBeVisible()
+  await expect(page.getByTestId('chip-text')).toHaveText('Day 1 together') // the dusk scene stays
+  await expect(page.getByText('Something went wrong')).toHaveCount(0)
+  await page.screenshot({ path: 'artifacts/circle/e2e-circle-error.png' })
+
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('3 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('circle-error')).toHaveCount(0)
+  expect(pageErrors.get(page) ?? []).toEqual([])
+})
