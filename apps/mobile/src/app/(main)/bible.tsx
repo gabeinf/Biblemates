@@ -67,7 +67,7 @@ export default function Bible() {
 
   const chapter = useChapter(translation, bookId, chapterNum)
   // Quests: a chapter that loaded was read ("Read Luke 2", weekly "Read the Word").
-  const chapterLoaded = chapter.isSuccess
+  const chapterLoaded = chapter.isSuccess && pos != null // not the default chapter shown while the saved position loads
   useEffect(() => {
     if (chapterLoaded) questEvents.chapterRead(bookId, chapterNum)
   }, [chapterLoaded, bookId, chapterNum])

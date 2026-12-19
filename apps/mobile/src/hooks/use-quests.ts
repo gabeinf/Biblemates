@@ -3,12 +3,13 @@ import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   bindQuestStore,
+  getBoundQuestUser,
   getQuestState,
   notifyQuests,
   refreshQuests,
   settlePendingClaim,
 } from '../lib/quest-store'
-import { msUntilMidnight } from '../lib/quests'
+import { msUntilNextReset } from '../lib/quests'
 import { claimQuestCrate, isPermanentClaimError } from '../services/quests'
 import { qk } from './queries'
 import { useQuestState } from './use-quest-state'
@@ -30,22 +31,24 @@ export function useQuestSync(userId: string | null) {
   const pending = useQuestState().pending.length
   const flushing = useRef(false)
   const flush = useCallback(async () => {
-    if (flushing.current) return
+    if (!userId || flushing.current) return
     flushing.current = true
     try {
-      for (const claim of getQuestState().pending) {
+      // Re-read after every await, so a crate opened mid-flight is paid in the same pass.
+      for (let claim = getQuestState().pending[0]; claim; claim = getQuestState().pending[0]) {
         try {
           await claimQuestCrate(claim.day, claim.tier, claim.done)
         } catch (e) {
           if (!isPermanentClaimError(e)) break // offline or a server blip: keep it and retry later
         }
+        if (getBoundQuestUser() !== userId) break // the account changed while this was in flight: leave it alone
         settlePendingClaim(claim)
         qc.invalidateQueries({ queryKey: qk.seeds })
       }
     } finally {
       flushing.current = false
     }
-  }, [qc])
+  }, [qc, userId])
 
   useEffect(() => {
     if (!userId || !pending) return
@@ -63,13 +66,16 @@ export function useQuestSync(userId: string | null) {
     return () => sub.remove()
   }, [flush])
 
-  // Daily reset: refresh at the next local midnight, then again after it.
-  const [midnights, setMidnights] = useState(0)
+  // Resets: refresh at the next local midnight or Sunday 18:00, whichever is first, then schedule the next one.
+  const [resets, setResets] = useState(0)
   useEffect(() => {
-    const t = setTimeout(() => {
-      refreshQuests()
-      setMidnights((n) => n + 1)
-    }, msUntilMidnight(new Date()) + 1000)
+    const t = setTimeout(
+      () => {
+        refreshQuests()
+        setResets((n) => n + 1)
+      },
+      msUntilNextReset(new Date()) + 1000,
+    )
     return () => clearTimeout(t)
-  }, [midnights])
+  }, [resets])
 }

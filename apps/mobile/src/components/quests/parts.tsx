@@ -16,7 +16,6 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { Text as SvgText } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import type { QuestIcon } from '../../lib/quests'
 import { Book, Flame, Pray, Spark } from './icons'
@@ -182,39 +181,45 @@ export function QuestGlyph({ icon, size }: { icon: QuestIcon; size: number }) {
   return <Spark size={size} />
 }
 
-/** White italic title with a dark outline behind it (the CSS `paint-order: stroke fill`). */
+/**
+ * White italic title with a dark outline behind it (the CSS `text-stroke` under the fill). React Native has no text
+ * stroke, so the outline is eight dark copies of the text pushed around the white one; it renders the same on every platform.
+ */
 export function OutlinedTitle({ children, size }: { children: string; size: number }) {
   const u = useDesignScale()
-  const fs = size * u
-  const width = fs * children.length * 0.78
-  const height = fs * 1.35
-  const common = {
-    x: 2 * u,
-    y: fs * 1.02,
-    fontSize: fs,
-    fontFamily: rubik[800],
-    letterSpacing: fs * 0.01,
-  }
+  const r = 1.75 * u // CSS strokes 3.5u centered on the glyph edge; half of it shows outside the fill
+  const text = { fontFamily: rubik[800], fontSize: size * u, letterSpacing: size * u * 0.01 }
+  const copies = [
+    [-r, 0],
+    [r, 0],
+    [0, -r],
+    [0, r],
+    [-r * 0.7, -r * 0.7],
+    [r * 0.7, -r * 0.7],
+    [-r * 0.7, r * 0.7],
+    [r * 0.7, r * 0.7],
+  ]
   return (
-    <Svg
-      width={width}
-      height={height}
+    <View
       accessible
       accessibilityRole="header"
       accessibilityLabel={children}
+      style={{ alignSelf: 'flex-start', padding: r }}
     >
-      <SvgText
-        {...common}
-        fill={qc.outline}
-        stroke={qc.outline}
-        strokeWidth={3.5 * u}
-        strokeLinejoin="round"
-      >
+      {copies.map(([dx, dy], i) => (
+        <Text
+          key={i}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          maxFontSizeMultiplier={1.15}
+          style={[text, { position: 'absolute', left: r + dx, top: r + dy, color: qc.outline }]}
+        >
+          {children}
+        </Text>
+      ))}
+      <Text maxFontSizeMultiplier={1.15} style={[text, { color: qc.white }]}>
         {children}
-      </SvgText>
-      <SvgText {...common} fill={qc.white}>
-        {children}
-      </SvgText>
-    </Svg>
+      </Text>
+    </View>
   )
 }

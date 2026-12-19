@@ -97,7 +97,7 @@ function Hero({
       style={{ borderRadius: 13 * u, backgroundColor: qc.white }}
     >
       <Box x={9} y={12}>
-        <Basket />
+        <Basket u={u} />
       </Box>
       <Box x={72} y={8}>
         <Txt size={11.5} weight={700} color={qc.text}>
@@ -207,6 +207,7 @@ function CrateButton({
         <Pressable
           onPress={onPress}
           disabled={!ready}
+          hitSlop={9 * u}
           accessibilityRole="button"
           accessibilityLabel={`Crate, ${seeds} seeds, ${STATUS_WORD[status]}`}
           accessibilityState={{ disabled: !ready }}
@@ -220,7 +221,7 @@ function CrateButton({
             opacity: status === 'locked' ? 0.55 : 1,
           }}
         >
-          <Crate />
+          <Crate u={u} />
         </Pressable>
       </Animated.View>
       <View

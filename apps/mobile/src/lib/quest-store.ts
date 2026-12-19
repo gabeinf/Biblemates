@@ -59,6 +59,9 @@ export function bindQuestStore(userId: string | null, now = new Date()) {
   state = userId ? parseState(read(storageKey(userId)), now) : emptyState(now)
 }
 
+/** The user whose quests are loaded, so async work can tell when the account changed under it. */
+export const getBoundQuestUser = () => boundUser
+
 export const notifyQuests = () => listeners.forEach((l) => l())
 
 export const getQuestState = () => state

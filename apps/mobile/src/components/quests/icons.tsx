@@ -134,9 +134,9 @@ export function Flame({ size }: { size: number }) {
   )
 }
 
-export function Crate() {
+export function Crate({ u = 1 }: { u?: number }) {
   return (
-    <Svg width={24} height={22} viewBox="0 0 28 26">
+    <Svg width={24 * u} height={22 * u} viewBox="0 0 28 26">
       <Rect
         x={2}
         y={8}
@@ -154,9 +154,9 @@ export function Crate() {
   )
 }
 
-export function Basket() {
+export function Basket({ u = 1 }: { u?: number }) {
   return (
-    <Svg width={52} height={50} viewBox="0 0 52 50">
+    <Svg width={52 * u} height={50 * u} viewBox="0 0 52 50">
       <Path
         d="M12 22C12 8 40 8 40 22"
         fill="none"

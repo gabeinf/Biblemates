@@ -11,6 +11,7 @@ import {
   emptyState,
   harvestMessage,
   msUntilMidnight,
+  msUntilNextReset,
   parseState,
   recordChapterRead,
   recordFireNight,
@@ -25,7 +26,13 @@ import {
 } from './quests'
 
 const FRI = new Date(2026, 11, 18, 9, 0) // Friday 2026-12-18
-const IDS: DailyQuestId[] = ['read-luke-2', 'answer-question', 'memorize-verse', 'practice-gratitude', 'circle-prayed']
+const IDS: DailyQuestId[] = [
+  'read-luke-2',
+  'answer-question',
+  'memorize-verse',
+  'practice-gratitude',
+  'circle-prayed',
+]
 
 /** A state with the first `n` daily quests finished on FRI. */
 function withDone(n: number, now = FRI): QuestState {
@@ -44,7 +51,9 @@ describe('daily reset (local midnight)', () => {
 
   it('resets across a month and a year boundary', () => {
     expect(dayKey(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31')
-    expect(rollover(emptyState(new Date(2026, 11, 31, 23, 59)), new Date(2027, 0, 1, 0, 0)).day).toBe('2027-01-01')
+    expect(
+      rollover(emptyState(new Date(2026, 11, 31, 23, 59)), new Date(2027, 0, 1, 0, 0)).day,
+    ).toBe('2027-01-01')
   })
 
   it('counts down to the next local midnight', () => {
@@ -96,6 +105,15 @@ describe('weekly reset (Sunday evening)', () => {
   })
 })
 
+describe('next reset', () => {
+  it('is midnight on most days and Sunday 18:00 when that comes first', () => {
+    expect(msUntilNextReset(new Date(2026, 11, 18, 9, 0))).toBe(15 * 3600_000) // Friday: midnight
+    expect(msUntilNextReset(new Date(2026, 11, 20, 17, 0))).toBe(3600_000) // Sunday 17:00: the weekly reset
+    expect(msUntilNextReset(new Date(2026, 11, 20, 18, 0))).toBe(6 * 3600_000) // Sunday 18:00 sharp: next is midnight
+    expect(msUntilNextReset(new Date(2026, 11, 20, 23, 0))).toBe(3600_000)
+  })
+})
+
 describe('crate thresholds', () => {
   it('opens at 2, 4 and 5 quests for +10, +20 and +40', () => {
     expect(CRATES.map((c) => [c.need, c.seeds])).toEqual([
@@ -135,8 +153,12 @@ describe('crate thresholds', () => {
   })
 
   it('matches the amounts and thresholds in the claim_quest_crate SQL', () => {
-    const sql: string = require('fs').readFileSync('../../supabase/migrations/20261218120000_quest_crates.sql', 'utf8')
-    for (const c of CRATES) expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need}; amount := ${c.seeds}`)
+    const sql: string = require('fs').readFileSync(
+      '../../supabase/migrations/20261218120000_quest_crates.sql',
+      'utf8',
+    )
+    for (const c of CRATES)
+      expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need}; amount := ${c.seeds}`)
   })
 })
 
@@ -187,7 +209,11 @@ describe('double claim', () => {
     expect(CRATES.map((c) => crateStatus(s, c.tier))).toEqual(['claimed', 'claimed', 'claimed'])
     expect(s.pending).toHaveLength(3)
     const tomorrow = new Date(2026, 11, 19, 7, 0)
-    const fresh = completeQuest(completeQuest(s, 'read-luke-2', tomorrow).state, 'answer-question', tomorrow).state
+    const fresh = completeQuest(
+      completeQuest(s, 'read-luke-2', tomorrow).state,
+      'answer-question',
+      tomorrow,
+    ).state
     expect(claimCrate(fresh, 0, tomorrow)?.seeds).toBe(10)
   })
 
@@ -213,13 +239,25 @@ describe('season', () => {
   it('reports the stop, the fill and the time left', () => {
     const s: QuestState = { ...emptyState(FRI), seasonDays: ['1', '2', '3', '4', '5', '6'] }
     const now = new Date(SEASON.ends.getTime() - (9 * 1440 + 21 * 60) * 60_000)
-    expect(seasonProgress(s, now)).toEqual({ stop: 6, fraction: 6 / 14, daysLeft: 9, hoursLeft: 21 })
+    expect(seasonProgress(s, now)).toEqual({
+      stop: 6,
+      fraction: 6 / 14,
+      daysLeft: 9,
+      hoursLeft: 21,
+    })
     expect(seasonProgress(emptyState(FRI), FRI).stop).toBe(1)
-    expect(seasonProgress({ ...s, seasonDays: Array.from({ length: 30 }, String) }, now).stop).toBe(SEASON.stops)
+    expect(seasonProgress({ ...s, seasonDays: Array.from({ length: 30 }, String) }, now).stop).toBe(
+      SEASON.stops,
+    )
   })
 
   it('starts a new season clean', () => {
-    const old: QuestState = { ...emptyState(FRI), season: 'last-season', seasonDays: ['x'], seasonSeen: true }
+    const old: QuestState = {
+      ...emptyState(FRI),
+      season: 'last-season',
+      seasonDays: ['x'],
+      seasonSeen: true,
+    }
     const next = rollover(old, FRI)
     expect(next.seasonDays).toEqual([])
     expect(next.seasonSeen).toBe(false)
@@ -227,10 +265,13 @@ describe('season', () => {
 })
 
 describe('parseState', () => {
-  it.each([null, '', 'not json', '{"done": 5}', '[]'])('falls back to a fresh day for %j', (raw) => {
-    expect(parseState(raw, FRI).done).toEqual([])
-    expect(parseState(raw, FRI).day).toBe('2026-12-18')
-  })
+  it.each([null, '', 'not json', '{"done": 5}', '[]'])(
+    'falls back to a fresh day for %j',
+    (raw) => {
+      expect(parseState(raw, FRI).done).toEqual([])
+      expect(parseState(raw, FRI).day).toBe('2026-12-18')
+    },
+  )
 
   it('drops unknown quest ids and bad tiers, and keeps pending claims', () => {
     const saved = JSON.stringify({

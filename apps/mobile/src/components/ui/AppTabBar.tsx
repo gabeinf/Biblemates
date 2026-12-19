@@ -19,7 +19,7 @@ const DT_CAP = 1.2
 const RING = control.minTouch + space.xs
 
 /**
- * Opaque 3-tab bar. Today (center) is raised and wears a progress ring.
+ * Opaque 4-tab bar (Pasture, Quests, Today, Study). Today is raised and wears a progress ring.
  * `todayProgress` is 0..1 (tasks done / tasks). shortcut: the ring fills in quarters (border sides, no SVG dependency), upgrade to an arc when react-native-svg lands.
  */
 export function AppTabBar({

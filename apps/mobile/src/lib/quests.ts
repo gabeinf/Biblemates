@@ -117,6 +117,18 @@ export function weekKey(d: Date): string {
 export const msUntilMidnight = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - d.getTime()
 
+/** Milliseconds until the next reset of any kind: local midnight, or Sunday 18:00 when that comes first. */
+export function msUntilNextReset(d: Date): number {
+  const sunday = new Date(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate() + ((7 - d.getDay()) % 7),
+    WEEK_RESET_HOUR,
+  )
+  if (sunday.getTime() <= d.getTime()) sunday.setDate(sunday.getDate() + 7)
+  return Math.min(msUntilMidnight(d), sunday.getTime() - d.getTime())
+}
+
 /** "20 hrs 11 min left". Minutes round down; the reset is never shown as already past. */
 export function timeLeftLabel(ms: number): string {
   const mins = Math.max(0, Math.floor(ms / 60_000))
