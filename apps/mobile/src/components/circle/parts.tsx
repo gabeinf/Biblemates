@@ -243,3 +243,47 @@ export function CardShell({
     </View>
   )
 }
+
+/** The panel's stand-in while tonight loads (`error` false) or failed (`error` true): the dusk scene stays, only the cards wait. */
+export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () => void }) {
+  const u = useDesignScale()
+  if (!error)
+    return (
+      <View
+        testID="circle-loading"
+        accessibilityLabel="Loading your circle"
+        accessibilityRole="progressbar"
+      >
+        <CardShell top={258} height={52} radius={13}>
+          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u }}>
+            <Txt size={11.5} weight={700} color={cc.muted}>
+              Gathering your circle…
+            </Txt>
+          </View>
+        </CardShell>
+      </View>
+    )
+  return (
+    <CardShell testID="circle-error" top={258} height={96} radius={13}>
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u, gap: 4 * u }}>
+        <Txt size={11.5} weight={700} color={cc.title}>
+          Your circle isn’t loading
+        </Txt>
+        <Txt size={10} weight={500} color={cc.muted} lineHeight={13}>
+          We couldn’t load tonight’s fire just now.
+        </Txt>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+          onPress={onRetry}
+          hitSlop={8 * u}
+          style={{ alignSelf: 'flex-start', marginTop: 4 * u }}
+        >
+          <Txt size={11} weight={700} color={cc.pray}>
+            Try again
+          </Txt>
+        </Pressable>
+      </View>
+    </CardShell>
+  )
+}

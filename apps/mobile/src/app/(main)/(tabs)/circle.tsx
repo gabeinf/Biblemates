@@ -9,11 +9,11 @@ import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OfflineNotice } from '../../../components/OfflineNotice'
-import { TabError, TabErrorBoundary } from '../../../components/TabError'
+import { TabErrorBoundary } from '../../../components/TabError'
 import { Campfire, DuskScene } from '../../../components/circle/CircleScene'
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
-import { CircleToast } from '../../../components/circle/parts'
+import { CircleStatus, CircleToast } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { LambView } from '../../../components/ui/LambView'
 import { haptic } from '../../../components/ui/haptics'
@@ -156,7 +156,6 @@ export default function CircleTab() {
     [fire, quests.done, userId, say, play],
   )
 
-  if (tonight.isError && !data) return <TabError onRetry={() => void tonight.refetch()} />
   // Text measured with a fallback font would clip once Rubik arrives, so draw nothing but the sky until it has.
   if (!fontsOk && !fontError)
     return <View testID="circle-fonts" style={{ flex: 1, backgroundColor: cc.skyTop }} />
@@ -268,10 +267,9 @@ export default function CircleTab() {
               )}
             </>
           ) : (
-            <View
-              testID="circle-loading"
-              accessibilityLabel="Loading your circle"
-              accessibilityRole="progressbar"
+            <CircleStatus
+              error={tonight.isError && !tonight.isFetching}
+              onRetry={() => void tonight.refetch()}
             />
           )}
           <CircleToast text={toast} />

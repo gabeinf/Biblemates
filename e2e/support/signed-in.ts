@@ -74,7 +74,11 @@ export async function signIn(
     step?: number
     noCircle?: boolean
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
-    circle?: { lit?: number[]; onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
+    circle?: {
+      lit?: number[]
+      /** circle_tonight answers like a database that lacks the function (404 PGRST202) this many times first. */
+      tonightFails?: number
+      onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
   } = {},
 ): Promise<TodayBackend> {
   const backend: TodayBackend = { goals: new Set(), weather: new Map(), rpcs: [] }
@@ -100,6 +104,7 @@ export async function signIn(
       })
     : null
   if (circleRpc) circle?.onBackend?.(circleRpc)
+  let failsLeft = circle?.tonightFails ?? 0
   const completion = (user: string) => ({
     user_id: user,
     circle_study_id: CIRCLE_STUDY,
@@ -184,6 +189,14 @@ export async function signIn(
         rpcName,
       )
     ) {
+      if (rpcName === 'circle_tonight' && failsLeft > 0) {
+        failsLeft--
+        return route.fulfill({
+          status: 404,
+          json: { code: 'PGRST202', message: 'Could not find the function public.circle_tonight(p_day)' },
+          headers: { 'access-control-allow-origin': '*' },
+        })
+      }
       try {
         return json(circleRpc(rpcName, route.request().postDataJSON() ?? {}))
       } catch (e) {
