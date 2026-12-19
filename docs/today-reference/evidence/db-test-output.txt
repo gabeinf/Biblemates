@@ -1,0 +1,17 @@
+# daily_goals pgTAP test on a throwaway local Postgres 17 (no Supabase CLI/Docker here): auth schema + minimal pgTAP shim; migrations 1..N applied in order (vector/storage ones fail as expected, unrelated)
+ok double submit pays nothing
+ok a different goal pays on its own
+ok the same goal on another day pays again
+ok unknown goal is rejected [P0001: bad goal]
+ok null day is rejected [P0001: bad day]
+ok a day two ahead is rejected [P0001: bad day]
+ok a day more than a week back is rejected [P0001: bad day]
+ok an offline completion from yesterday is accepted late
+ok its retry pays nothing
+ok direct insert into completions is denied [42501: new row violates row-level security policy for table "daily_goal_completions"]
+ok last weather write wins
+ok weather out of range is rejected [P0001: bad weather]
+ok another user does not see my completions
+ok another user completes the same goal independently
+ok ledger holds exactly four payments for the first user
+16 passed, 0 failed

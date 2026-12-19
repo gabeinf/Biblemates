@@ -1,0 +1,47 @@
+{
+  "Glad to walk with you in the sun, baa!": {
+    "text": 201.4,
+    "box": 314.2,
+    "fits": true
+  },
+  "A little cloud never hid the sun for long.": {
+    "text": 214,
+    "box": 314.2,
+    "fits": true
+  },
+  "Clouds pass. He stays.": {
+    "text": 122.4,
+    "box": 314.2,
+    "fits": true
+  },
+  "Even in the rain, he restores my soul.": {
+    "text": 201,
+    "box": 314.2,
+    "fits": true
+  },
+  "I am right here. You are not alone in the valley.": {
+    "text": 251.1,
+    "box": 314.2,
+    "fits": true
+  },
+  "Morning Word is in. He goes ahead of you.": {
+    "text": 226.5,
+    "box": 314.2,
+    "fits": true
+  },
+  "Halfway. The sun is high and you are not alone.": {
+    "text": 256.2,
+    "box": 314.2,
+    "fits": true
+  },
+  "You reached the evening. A star is waiting for you.": {
+    "text": 272.1,
+    "box": 314.2,
+    "fits": true
+  },
+  "Read, pray, love. Three small steps today. (state 0 is checked at load in 01)": {
+    "text": 272.1,
+    "box": 314.2,
+    "fits": true
+  }
+}

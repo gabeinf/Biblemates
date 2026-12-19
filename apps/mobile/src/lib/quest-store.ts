@@ -21,9 +21,12 @@ import {
 
 const storageKey = (userId: string) => `quests:v1:${userId}`
 
+/** SecureStore throws on keys with anything but letters, digits, ".", "-" and "_" (the ":" in our keys), so native saves under a safe name. */
+const secureKey = (key: string) => key.replace(/[^\w.-]/g, '_')
+
 function read(key: string) {
   try {
-    return (Platform.OS === 'web' ? globalThis.localStorage?.getItem(key) : getItem(key)) ?? null
+    return (Platform.OS === 'web' ? globalThis.localStorage?.getItem(key) : getItem(secureKey(key))) ?? null
   } catch {
     return null
   }
@@ -32,11 +35,14 @@ function read(key: string) {
 function write(key: string, value: string) {
   try {
     if (Platform.OS === 'web') globalThis.localStorage?.setItem(key, value)
-    else setItem(key, value)
+    else setItem(secureKey(key), value)
   } catch {
     // best-effort: the in-memory state still works this session
   }
 }
+
+/** The same device storage, for the other per-user day stores (Today). */
+export { read as readSaved, write as writeSaved }
 
 let boundUser: string | null = null
 let state: QuestState = emptyState(new Date())

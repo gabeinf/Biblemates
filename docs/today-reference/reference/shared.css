@@ -1,0 +1,8 @@
+.rv{animation:rv .32s cubic-bezier(.23,1,.32,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rv{from{opacity:0;translate:0 12px}}
+.nav6{position:absolute;left:0;right:0;bottom:0;height:81px;padding:4px 4px 0;display:grid;grid-template-columns:repeat(6,1fr);align-items:start;z-index:5}
+.nav6 button{position:relative;height:53px;border:0;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8.5px;font-weight:500;cursor:pointer}
+.nav6 button.on{background:#ffffff38}
+.nav6 i{position:absolute;right:5px;top:3px;width:14px;height:14px;border-radius:5px;background:#E0483E;color:#fff;font:700 9px/14px Rubik;font-style:normal}
+.otl{color:#fff;font-weight:800;font-style:italic;letter-spacing:.01em;text-align:center;paint-order:stroke fill;-webkit-text-stroke:3.5px #1D1D2B;white-space:nowrap}
+@keyframes pulse{50%{scale:1.14}}

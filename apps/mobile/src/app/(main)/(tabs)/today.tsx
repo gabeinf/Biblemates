@@ -1,176 +1,145 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { useFocusEffect, useRouter } from 'expo-router'
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedBalance, useStreak } from '../../../hooks/queries'
-import { useAuthContext, useUserId } from '../../../hooks/use-auth-context'
-import { currentDay, currentDayNumber, isDayDone } from '../../../lib/study-day'
-import { GUIDED_STEPS, loadGuidedStep } from '../../../lib/guided-session'
-import { weekGoal } from '../../../lib/week-goal'
-import { firstName } from '../../../lib/format'
-import { LearningPath } from '../../../components/LearningPath'
-import { TabError, TabErrorBoundary } from '../../../components/TabError'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useFonts } from 'expo-font'
+import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
+import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
+import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
+import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
+import { useCircle, useCircleStudy } from '../../../hooks/queries'
+import { useDesignScale } from '../../../hooks/use-design-scale'
+import { useSheepMood } from '../../../hooks/use-sheep-mood'
+import { useTodayState } from '../../../hooks/use-today-state'
+import { currentDay } from '../../../lib/study-day'
+import {
+  PATH,
+  WEATHER,
+  goalMoodPlay,
+  goalsFor,
+  stepFor,
+  weatherMoodPlay,
+} from '../../../lib/today-goals'
+import { completeTodayGoal, pickWeather, setReadTarget } from '../../../lib/today-store'
+import { setTabBarTint } from '../../../lib/tab-bar'
 import { HomeSkeleton } from '../../../components/Skeleton'
-import { AppText, Avatar, EmptyState, Pill, type DayState } from '../../../components/ui'
-import { colors, spacing } from '../../../theme/tokens'
-import { control, icon, useTheme } from '../../../theme'
+import { TabError, TabErrorBoundary } from '../../../components/TabError'
+import { Box } from '../../../components/quests/parts'
+import { GoalCard, GoalsHeader } from '../../../components/today/Goals'
+import { HeartStrip } from '../../../components/today/HeartStrip'
+import { MenuBars } from '../../../components/today/icons'
+import { PathCard } from '../../../components/today/PathCard'
+import { Scene } from '../../../components/today/Scene'
+import { haptic } from '../../../components/ui/haptics'
+import { LambView } from '../../../components/ui/LambView'
+import { tc } from '../../../theme/today'
 
 export { TabErrorBoundary as ErrorBoundary }
 
-// EmptyState falls back to a lamb when none is passed; Today shows no lamb anywhere.
-const noLamb = <View />
+const GOAL_TOPS = [408, 462, 516]
 
 export default function Today() {
+  const u = useDesignScale()
   const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const theme = useTheme()
-  const userId = useUserId()
-  const { profile } = useAuthContext()
+  const focused = useIsFocused()
   const circle = useCircle()
-  const members = useMembers(circle.id)
   const cs = useCircleStudy(circle.id)
-  const completions = useCompletions(cs.data?.id)
-  const seeds = useSeedBalance()
-  // The guided step is persisted outside React Query: re-read it whenever Today regains focus.
-  const [, refreshStep] = useReducer((n: number) => n + 1, 0)
-  useFocusEffect(useCallback(() => refreshStep(), []))
+  const state = useTodayState()
+  const { mood, play } = useSheepMood('idle')
+  const [fontsReady, fontError] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, Rubik_800ExtraBold })
 
-  const scroll = useRef<ScrollViewInstance>(null)
-  const [viewport, setViewport] = useState(0)
-  const [pathY, setPathY] = useState<number>()
-  const [todayY, setTodayY] = useState<number>()
-  // Centre today's node once, when its position and the viewport are both known.
-  const centred = useRef(false)
-  useEffect(() => {
-    if (centred.current || !viewport || pathY === undefined || todayY === undefined) return
-    centred.current = true
-    scroll.current?.scrollTo({ y: Math.max(0, pathY + todayY - viewport / 2), animated: false })
-  }, [viewport, pathY, todayY])
-
-  const day = cs.data ? currentDay(cs.data) : undefined
-  const dayNumber = cs.data ? currentDayNumber(cs.data) : undefined
-
-  const memberList = members.data ?? []
-  const done = completions.data ?? []
-  const iAmDone = !!dayNumber && isDayDone(done, userId, dayNumber)
-  // shortcut: streak and week goal count this study's completions only; a cross-study count needs its own query.
-  const myCompletions = done.filter((c) => c.user_id === userId).map((c) => c.completed_at)
-  const streak = useStreak(myCompletions)
-  // Not before completions load: an empty list would read as a missed week.
-  const goal = circle.goal_days_per_week && completions.data ? weekGoal(myCompletions, circle.goal_days_per_week) : null
-  const days: DayState[] = (cs.data?.study.days ?? []).map((d) =>
-    d.day_number === dayNumber && !iAmDone
-      ? 'today'
-      : isDayDone(done, userId, d.day_number)
-        ? 'done'
-        : dayNumber && d.day_number < dayNumber
-          ? 'missed'
-          : 'future',
+  // This screen's tab bar colors (reference: green bar, dark green labels).
+  useFocusEffect(
+    useCallback(() => {
+      setTabBarTint({ bg: tc.tabBar, label: tc.tabLabel, active: tc.tabPill })
+      return () => setTabBarTint(null)
+    }, []),
   )
-  const partnersDone = memberList.filter((m) => m.user_id !== userId && dayNumber && isDayDone(done, m.user_id, dayNumber))
-  const waitingOn = memberList.find((m) => !(dayNumber && isDayDone(done, m.user_id, dayNumber)))
-  const guidedStep = cs.data && day ? loadGuidedStep(cs.data.id, day.day_number) : 0
-  const bubble = guidedStep > 0 ? `Continue, step ${guidedStep + 1} of ${GUIDED_STEPS.length}` : 'Start'
-  const caption = !iAmDone ? undefined : waitingOn ? `Done, waiting on ${firstName(waitingOn.profile?.display_name)}` : 'Whole flock read today'
 
-  const refreshing = members.isRefetching || cs.isRefetching
-  const onRefresh = () => {
-    members.refetch(); cs.refetch(); completions.refetch()
+  const reading = cs.data ? currentDay(cs.data) : undefined
+  const goals = useMemo(() => goalsFor(reading), [reading])
+  // The Bible reader finishes the read goal when it shows today's reading.
+  useEffect(() => {
+    setReadTarget(reading ? { book_id: reading.book_id, chapter: reading.chapter } : null)
+  }, [reading])
+
+  const doneCount = goals.filter((g) => state.done.includes(g.key)).length
+  const step = stepFor(doneCount, goals.length)
+
+  // A goal finished (here or in the Bible reader): the sheep reacts when the user is on this tab.
+  const seen = useRef(doneCount)
+  useEffect(() => {
+    if (!focused) return
+    if (doneCount > seen.current) play(goalMoodPlay(step))
+    seen.current = doneCount
+  }, [focused, doneCount, step, play])
+
+  // The weather message replaces the path message until the next goal change.
+  const [picked, setPicked] = useState<{ k: number; at: number } | null>(null)
+  const weatherMsg = picked && picked.at === doneCount ? picked.k : null
+
+  const onGoal = (key: (typeof goals)[number]['key']) => {
+    if (!completeTodayGoal(key)) return // a done goal stays done
+    haptic.tap()
+    if (stepFor(doneCount + 1, goals.length) === 3) haptic.success()
+  }
+  const onWeather = (k: number) => {
+    pickWeather(k)
+    setPicked({ k, at: doneCount })
+    haptic.tap()
+    play(weatherMoodPlay(k))
   }
 
-  if ((members.isError && !members.data) || (cs.isError && cs.data === undefined)) return <TabError onRetry={onRefresh} />
-  if (members.isPending || cs.isPending) return <HomeSkeleton />
-
-  const openReading = () => {
-    if (!day) return
-    router.navigate({
-      pathname: '/bible',
-      params: { book: day.book_id, chapter: String(day.chapter), verse: String(day.verse_start ?? '') },
-    })
-  }
+  if (cs.isError && cs.data === undefined) return <TabError onRetry={() => cs.refetch()} />
+  // Text is measured once: laying it out before Rubik is ready clips the first words, so wait for the font.
+  if (cs.isPending || (!fontsReady && !fontError)) return <HomeSkeleton />
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.bg }]}>
+    <View style={{ flex: 1, backgroundColor: tc.meadow }}>
+      {focused && <StatusBar style="light" />}
       <ScrollView
-        ref={scroll}
-        testID="today-scroll"
-        onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
-        contentContainerStyle={styles.content}
+        bounces={false}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.Gold} />}
+        contentContainerStyle={{ height: 647 * u }}
+        testID="today-screen"
       >
-        <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
-          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="Profile">
-            <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={control.minTouch} />
+        <Box x={0} y={0}>
+          <Scene width={299 * u} height={647 * u} />
+        </Box>
+        <Box testID="menu" x={10} y={58}>
+          <Pressable
+            onPress={() => router.push('/profile')}
+            hitSlop={12 * u}
+            accessibilityRole="button"
+            accessibilityLabel="Menu"
+          >
+            <MenuBars width={23 * u} height={17 * u} />
           </Pressable>
-          <View style={{ flex: 1 }} />
-          {seeds.data !== undefined && (
-            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/seeds')} accessibilityRole="link" accessibilityLabel="View seed history">
-              <Pill kind="seed" value={seeds.data} />
-            </Pressable>
-          )}
-          {streak > 0 && (
-            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/streak')} accessibilityRole="link" accessibilityLabel="View streak calendar">
-              <Pill kind="streak" value={streak} />
-            </Pressable>
-          )}
-          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Scripture chat" style={styles.chat}>
-            <Ionicons name="chatbubbles-outline" size={icon.lg} color={colors.Ink} />
-          </Pressable>
-        </View>
-
-        {cs.data && day && dayNumber ? (
-          <>
-            <View style={styles.heading}>
-              <AppText variant="headline" accessibilityRole="header" style={styles.center}>
-                {cs.data.study.title}, Day {dayNumber} of {cs.data.study.total_days}
-              </AppText>
-              {goal?.behind && circle.stakes_label ? (
-                <AppText testID="week-goal" variant="caption" color="textSecondary" style={styles.center}>
-                  Miss your goal and you owe: {circle.stakes_label}
-                </AppText>
-              ) : null}
-            </View>
-            <View onLayout={(e) => setPathY(e.nativeEvent.layout.y)}>
-              <LearningPath
-                days={days}
-                todayNumber={dayNumber}
-                bubble={bubble}
-                caption={caption}
-                partners={partnersDone.map((m) => ({ id: m.user_id, name: m.profile?.display_name, uri: m.profile?.avatar_url }))}
-                onStartToday={() => router.push('/guided')}
-                onTodayLayout={setTodayY}
-              />
-            </View>
-            <Pressable hitSlop={control.hitSlop} onPress={openReading} accessibilityRole="link" accessibilityLabel="Open in Bible" style={styles.link}>
-              <AppText variant="callout" color="textSecondary">
-                Open in Bible
-              </AppText>
-            </Pressable>
-          </>
-        ) : (
-          <View style={styles.empty}>
-            <EmptyState
-              lamb={noLamb}
-              headline="No study yet"
-              body="Pick a journey for your circle to read together."
-              cta={{ label: 'Choose a study', onPress: () => router.navigate('/study') }}
-            />
-          </View>
-        )}
+        </Box>
+        <Box testID="sheep-main" x={82} y={102} w={135} h={130}>
+          <LambView view="front" size={135 * u} mood={mood} />
+        </Box>
+        <Box x={12} y={236} rise={0}>
+          <PathCard
+            step={step}
+            message={weatherMsg !== null ? WEATHER[weatherMsg].message : PATH[step].message}
+            doneCount={doneCount}
+            total={goals.length}
+          />
+        </Box>
+        <Box x={12} y={346} rise={2}>
+          <HeartStrip weather={state.weather} onPick={onWeather} />
+        </Box>
+        <Box x={19} y={387} rise={2}>
+          <GoalsHeader total={goals.length} done={doneCount} />
+        </Box>
+        {goals.map((g, i) => (
+          <Box key={g.key} x={12} y={GOAL_TOPS[i]} rise={3 + i}>
+            <GoalCard goal={g} done={state.done.includes(g.key)} onPress={() => onGoal(g.key)} />
+          </Box>
+        ))}
       </ScrollView>
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
-  content: { paddingBottom: spacing.xxl },
-  chat: { width: control.minTouch, height: control.minTouch, alignItems: 'center', justifyContent: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
-  heading: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xs },
-  center: { textAlign: 'center' },
-  link: { alignSelf: 'center', paddingVertical: spacing.sm },
-  empty: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-})

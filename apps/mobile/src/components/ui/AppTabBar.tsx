@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { border, control, icon as iconSize, radius, space, useTheme } from '../../theme'
-import { useTabBarHidden } from '../../lib/tab-bar'
+import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
 import { useQuestBadge } from '../../hooks/use-quest-state'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
@@ -31,6 +31,7 @@ export function AppTabBar({
 }: BottomTabBarProps & { todayProgress?: number }) {
   const theme = useTheme()
   const hidden = useTabBarHidden()
+  const skin = useTabBarTint()
   const claimable = useQuestBadge()
   if (hidden) return null
   const current = state.routes[state.index]?.name
@@ -43,8 +44,8 @@ export function AppTabBar({
       style={[
         styles.bar,
         {
-          backgroundColor: theme.surface,
-          borderTopColor: theme.border,
+          backgroundColor: skin?.bg ?? theme.surface,
+          borderTopColor: skin ? 'transparent' : theme.border,
           paddingBottom: Math.max(insets.bottom, space.xs),
         },
       ]}
@@ -54,7 +55,7 @@ export function AppTabBar({
         if (!route) return null
         const selected = current === name
         const raised = name === 'today'
-        const tint = selected ? theme.primary : theme.textSecondary
+        const tint = skin ? skin.label : selected ? theme.primary : theme.textSecondary
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
           if (!selected && !e.defaultPrevented) {
@@ -109,7 +110,12 @@ export function AppTabBar({
                 </View>
               </View>
             ) : (
-              <View style={[styles.pill, selected && { backgroundColor: theme.primaryTint }]}>
+              <View
+                style={[
+                  styles.pill,
+                  selected && { backgroundColor: skin?.active ?? theme.primaryTint },
+                ]}
+              >
                 {glyph}
                 {name === 'quests' && claimable > 0 && (
                   <View

@@ -1,4 +1,5 @@
-// Hook test: only a `milestone` activity row should trigger the celebration callback.
+// Hook test: only a `milestone` activity row should trigger the celebration callback, and re-running the
+// subscription (the callback changes, StrictMode, Fast Refresh) must not reuse a still-subscribed channel.
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react-native'
@@ -8,15 +9,51 @@ import { useCircleRealtime } from '../hooks/queries'
 jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../services/notifications', () => ({}))
 let mockInsert: (payload: { new: { kind: string } }) => void = () => {}
+
+// Mirrors supabase-js: channel(topic) returns the existing channel for that topic, `.on()` after `subscribe()`
+// throws, and removeChannel is async (the channel stays registered until it resolves).
+type FakeChannel = { topic: string; subscribed: boolean; on: unknown; subscribe: () => FakeChannel }
+const mockRegistry: FakeChannel[] = []
 jest.mock('../lib/supabase', () => {
-  const channel = {
-    on: (_type: unknown, _filter: unknown, cb: typeof mockInsert) => {
-      mockInsert = cb
-      return channel
-    },
-    subscribe: () => channel,
+  const makeChannel = (topic: string): FakeChannel => {
+    const channel: FakeChannel = {
+      topic,
+      subscribed: false,
+      on: (_type: unknown, _filter: unknown, cb: typeof mockInsert) => {
+        if (channel.subscribed) {
+          throw new Error(
+            `cannot add \`postgres_changes\` callbacks for ${topic} after \`subscribe()\`.`,
+          )
+        }
+        mockInsert = cb
+        return channel
+      },
+      subscribe: () => {
+        channel.subscribed = true
+        return channel
+      },
+    }
+    return channel
   }
-  return { supabase: { channel: () => channel, removeChannel: jest.fn() } }
+  return {
+    supabase: {
+      channel: (topic: string) => {
+        const found = mockRegistry.find((c) => c.topic === topic)
+        if (found) return found
+        const created = makeChannel(topic)
+        mockRegistry.push(created)
+        return created
+      },
+      removeChannel: (channel: FakeChannel) =>
+        new Promise((resolve) =>
+          setTimeout(() => {
+            const i = mockRegistry.indexOf(channel)
+            if (i >= 0) mockRegistry.splice(i, 1)
+            resolve('ok')
+          }, 0),
+        ),
+    },
+  }
 })
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -26,6 +63,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('useCircleRealtime', () => {
   beforeEach(() => {
     mockInsert = () => {}
+    mockRegistry.length = 0
   })
 
   it('calls onMilestone for a milestone row only', async () => {
@@ -35,5 +73,19 @@ describe('useCircleRealtime', () => {
     expect(onMilestone).not.toHaveBeenCalled()
     mockInsert({ new: { kind: 'milestone' } })
     expect(onMilestone).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-subscribes when the callback changes without reusing the old channel (regression)', async () => {
+    const first = jest.fn()
+    const second = jest.fn()
+    const view = await renderHook(({ cb }: { cb: () => void }) => useCircleRealtime('c1', cb), {
+      wrapper,
+      initialProps: { cb: first },
+    })
+    // The old channel is still registered (async removeChannel) when the effect runs again.
+    await expect(view.rerender({ cb: second })).resolves.not.toThrow()
+    mockInsert({ new: { kind: 'milestone' } })
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(first).not.toHaveBeenCalled()
   })
 })

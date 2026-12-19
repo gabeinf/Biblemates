@@ -1,0 +1,65 @@
+--- /Users/gabeinf/Desktop/biblemates-sheep-traced/tools/build.mjs	2026-11-27 01:17:19
++++ /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs	2026-12-19 10:55:05
+@@ -45,6 +45,11 @@
+ const ind = (s, n) => s.split('\n').map((l) => (l ? ' '.repeat(n) + l : l)).join('\n')
+ const argb = (h, a = 'FF') => `${a}${h.toUpperCase()}`
+ const ids = {}
++// ---------------- ViewModel `Sheep`: mood (number) + one tint color per part fill color ----------------
++const VM_ID = id(), VM_INST = id(), VM_MOOD = id()
++const TINTS = new Map() // base hex -> property id
++const tintProp = (hex) => { const h = hex.toLowerCase(); if (!TINTS.has(h)) TINTS.set(h, id()); return TINTS.get(h) }
++const boundColor = (hex) => `<SolidColor colorValue="${argb(hex)}" name="Color">\n    <DataBindContext sourcePathIds="${VM_ID}-${tintProp(hex)}" propertyKey="37"/>\n</SolidColor>`
+ 
+ // ---------------- bone rig (sheep-space geometry, FK for bind matrices) ----------------
+ const HEAD0 = rig.head_pivot, EYES0 = [HEAD0[0], 106]
+@@ -141,10 +146,10 @@
+   if (!p.simple) out.push(`<Shape name="${name} Outline" id="${(ids[name + 'Outline'] ||= id())}">\n${ind(pathXml(name, p.path, skin, 'Path', `${name}|outline`), 4)}    <Stroke thickness="${f4(p.w * S)}" cap="round" join="round" name="Stroke">\n        <SolidColor colorValue="${argb(INK)}" name="Color"/>\n${trim}    </Stroke>\n</Shape>\n`)
+   for (let k = p.details.length - 1; k >= 0; k--) {
+     const d = p.details[k]
+-    out.push(`<Shape name="${name} Detail ${k + 1}" id="${id()}">\n    <ClippingShape sourceId="${clipId}" name="Clip"/>\n${d.loops.map((l, li) => ind(pathXml(name, l.a, skin, 'Path', d.id && `${name}|${d.id}|${li}`), 4)).join('')}    <Fill fillRule="1" name="Fill">\n        <SolidColor colorValue="${argb(d.color)}" name="Color"/>\n    </Fill>\n</Shape>\n`)
++    out.push(`<Shape name="${name} Detail ${k + 1}" id="${id()}">\n    <ClippingShape sourceId="${clipId}" name="Clip"/>\n${d.loops.map((l, li) => ind(pathXml(name, l.a, skin, 'Path', d.id && `${name}|${d.id}|${li}`), 4)).join('')}    <Fill fillRule="1" name="Fill">\n        ${ind(boundColor(d.color), 8)}\n    </Fill>\n</Shape>\n`)
+   }
+   if (!p.simple && p.details.length) out.push(`<Shape name="${name} Clip" id="${clipId}">\n${ind(pathXml(name, p.path, skin, 'Path', `${name}|outline`), 4)}</Shape>\n`)
+-  out.push(`<Shape name="${name} Fill" id="${fillId}">\n${ind(pathXml(name, p.path, skin, 'Path', `${name}|outline`), 4)}${ind(fill(p.base), 4)}</Shape>\n`)
++  out.push(`<Shape name="${name} Fill" id="${fillId}">\n${ind(pathXml(name, p.path, skin, 'Path', `${name}|outline`), 4)}${ind(`<Fill name="Fill">\n${ind(boundColor(p.base), 4)}\n</Fill>\n`, 4)}</Shape>\n`)
+   if (hit) ids.hit = fillId
+   return out.join('')
+ }
+@@ -396,7 +401,7 @@
+ const smId = id(), trig = id(), moodIn = id(), stIds = MOODS.map(() => id()), restSt = id(), hopSt = id(), toDetSt = id(), fromDetSt = id()
+ const tr = (to, cond, dur = 280) => `<StateTransition stateToId="${to}" duration="${dur}" interpolationType="cubic">\n    <CubicEaseInterpolator x1="0.23" y1="1" x2="0.32" y2="1"/>\n${cond ? '    ' + cond + '\n' : ''}</StateTransition>\n`
+ // into the charge always via ToDetermined; out of it always via FromDetermined -> Idle, which then moves on to whatever mood is set
+-const moodCond = (op, v) => `<TransitionNumberCondition inputId="${moodIn}" opValue="${op}" value="${v}"/>`
++const moodCond = (op, v) => `<TransitionViewModelCondition opValue="${op}"><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="${VM_ID}-${VM_MOOD}" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="${v}"/></TransitionViewModelCondition>`
+ const exitTr = (to) => `<StateTransition stateToId="${to}" duration="0" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>\n`
+ const moodStates = MOODS.map((m, i) => `<AnimationState animationId="${ids['anim_' + cap1(m.name)]}" x="${160 + (i % 7) * 200}" y="${80 + Math.floor(i / 7) * 160}" id="${stIds[i]}">\n${ind(i === DET ? tr(fromDetSt, moodCond('notEqual', DET), 120) : MOODS.map((_, j) => (j === i ? '' : tr(j === DET ? toDetSt : stIds[j], moodCond('equal', j)))).join(''), 4)}</AnimationState>\n`).join('') +
+   `<AnimationState animationId="${ids.anim_ToDetermined}" x="760" y="420" id="${toDetSt}">\n${ind(exitTr(stIds[DET]), 4)}</AnimationState>\n` +
+@@ -423,7 +428,7 @@
+         <AnimationState animationId="${ids.anim_TapRest}" x="160" y="40" id="${restSt}">
+             <StateTransition stateToId="${hopSt}" duration="120">
+                 <TransitionTriggerCondition inputId="${trig}"/>
+-                <TransitionNumberCondition inputId="${moodIn}" opValue="notEqual" value="7"/>
++                ${moodCond("notEqual", 7)}
+             </StateTransition>
+         </AnimationState>
+         <AnimationState animationId="${ids.anim_Hop}" x="460" y="40" reset="true" id="${hopSt}">
+@@ -452,10 +457,18 @@
+   ids.psm = psm
+ }
+ const xml = `<Rive version="1" kind="fragment">
+-    <Artboard${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
++    <Artboard viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}"${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
+         <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+         <Fill name="Background"><SolidColor colorValue="${process.env.BG === 'none' ? '00000000' : /^[0-9a-f]{6}$/i.test(process.env.BG || '') ? 'FF' + process.env.BG.toUpperCase() : process.env.BG ? 'FFFFFFFF' : 'FFF2EDE7'}" name="Color"/></Fill>
+ ${ind(wallXml + rootNode + shadow, 8)}${anim ? `        ${ind(sm_, 4).trimStart()}\n        ${ind(idle + hop, 4).trimStart()}` : STAGE === 'pose' ? `        ${ind(poseAnim + poseSm, 4).trimStart()}` : ''}    </Artboard>
++    <ViewModel defaultInstanceId="${VM_INST}" name="Sheep" id="${VM_ID}">
++        <ViewModelPropertyNumber name="mood" id="${VM_MOOD}"/>
++${[...TINTS].map(([h, pid]) => `        <ViewModelPropertyColor name="tint_${h}" id="${pid}"/>`).join('\n')}
++        <ViewModelInstance exports="true" name="Default" id="${VM_INST}">
++            <ViewModelInstanceNumber propertyValue="${START}" viewModelPropertyId="${VM_MOOD}"/>
++${[...TINTS].map(([h, pid]) => `            <ViewModelInstanceColor propertyValue="${argb(h)}" viewModelPropertyId="${pid}"/>`).join('\n')}
++        </ViewModelInstance>
++    </ViewModel>
+ </Rive>
+ `
+ mkdirSync(OUT, { recursive: true })

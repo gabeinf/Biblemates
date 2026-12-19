@@ -25,10 +25,13 @@ import { qc } from '../../theme/quests'
 
 /** Rubik, loaded by the Quests screen. Weights 500 / 600 / 700, plus 800 italic for the outlined title. */
 export const rubik = {
+  400: 'Rubik_400Regular',
   500: 'Rubik_500Medium',
   600: 'Rubik_600SemiBold',
   700: 'Rubik_700Bold',
   800: 'Rubik_800ExtraBold_Italic',
+  /** Upright 800, for the Today end node's "?". */
+  '800upright': 'Rubik_800ExtraBold',
 } as const
 
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)

@@ -27,6 +27,7 @@ import { ErrorState } from '../../components/ui'
 import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
 import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
+import { todayEvents } from '../../lib/today-events'
 import { getLastPosition, getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import type { BibleVerse, PassageRef, TranslationId } from '../../types/bible'
 import { colors, highlightColors, radii, spacing, typography, type HighlightColor } from '../../theme/tokens'
@@ -69,7 +70,10 @@ export default function Bible() {
   // Quests: a chapter that loaded was read ("Read Luke 2", weekly "Read the Word").
   const chapterLoaded = chapter.isSuccess && pos != null // not the default chapter shown while the saved position loads
   useEffect(() => {
-    if (chapterLoaded) questEvents.chapterRead(bookId, chapterNum)
+    if (chapterLoaded) {
+      questEvents.chapterRead(bookId, chapterNum)
+      todayEvents.chapterRead(bookId, chapterNum)
+    }
   }, [chapterLoaded, bookId, chapterNum])
   const highlights = useHighlights(bookId, chapterNum)
   const reflections = useChapterReflections(circle.id, bookId, chapterNum)

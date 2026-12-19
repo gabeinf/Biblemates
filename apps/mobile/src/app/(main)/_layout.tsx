@@ -12,6 +12,7 @@ import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
+import { useTodaySync } from '../../hooks/use-today-sync'
 import { colors, typography } from '../../theme/tokens'
 
 export default function MainLayout() {
@@ -26,6 +27,7 @@ export default function MainLayout() {
   useNotificationRouting()
   useOnlineProbe()
   useQuestSync(userId)
+  useTodaySync(userId)
 
   // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {

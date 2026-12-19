@@ -1,0 +1,42 @@
+<template id="t1">
+<div class="s" id="p1">
+  <svg class="a scene" width="299" height="647" viewBox="0 0 299 647" aria-hidden="true">
+    <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2A74"/><stop offset=".55" stop-color="#9A5A8C"/><stop offset="1" stop-color="#F6B26B"/></linearGradient><radialGradient id="gl1" cx=".5" cy=".78" r=".5"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".8"/><stop offset="1" stop-color="#FFE9A0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#579A3C"/><stop offset=".55" stop-color="#76AF55"/><stop offset="1" stop-color="#83B265"/></linearGradient></defs>
+    <rect width="299" height="170" fill="url(#sky1)"/>
+    <rect width="299" height="170" fill="url(#gl1)"/>
+    <g fill="#FFF3C4" opacity=".9"><circle cx="40" cy="30" r="1.400"/><circle cx="96" cy="18" r="1.100"/><circle cx="214" cy="24" r="1.300"/><circle cx="262" cy="50" r="1.100"/></g>
+    <circle cx="150" cy="126" r="15" fill="#FFF1B8" opacity=".95"/>
+    <path d="M-10 96 Q40 62 84 92 Q120 112 150 132 Q182 108 222 76 Q262 50 310 84 V170 H-10Z" fill="#6B5A9A"/>
+    <path d="M-10 118 Q30 84 70 108 Q110 128 150 142 Q196 124 232 100 Q270 78 310 106 V176 H-10Z" fill="#4D7B5C"/>
+    <rect y="146" width="299" height="501" fill="url(#gr1)"/>
+    <path d="M-10 146 Q40 128 90 146 Q130 160 150 150 Q170 160 210 146 Q260 128 310 146 V170 H-10Z" fill="#5E9A47"/>
+    <path d="M146 150 Q108 158 62 180 Q22 200 -6 236 L-6 262 L58 262 Q66 218 106 192 Q150 170 162 150Z" fill="#9AD9E8" opacity=".85"/>
+    <path d="M152 153 Q112 164 70 190 Q34 212 20 258" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".55" stroke-dasharray="2 6"/>
+    <g id="pines"></g>
+  </svg>
+  <svg class="a" style="left:10px;top:58px" width="23" height="17" viewBox="0 0 23 17"><g fill="#E9E9E9" stroke="#8A8A9A" stroke-width="1"><rect x=".5" y=".5" width="22" height="4" rx="2"/><rect x=".5" y="6.5" width="22" height="4" rx="2"/><rect x=".5" y="12.5" width="22" height="4" rx="2"/></g></svg>
+  <canvas class="sheep" data-mood="0" data-main style="left:82px;top:102px;width:135px;height:130px"></canvas>
+  <div class="card rv">
+    <div class="h"><b>Today’s Path</b><span id="p1count">Good morning</span></div>
+    <svg class="a" style="left:0;top:24px" width="275" height="60" viewBox="0 0 275 60" aria-hidden="true"><path d="M22 20Q137.500 58 253 20" fill="none" stroke="#3F6E2E" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 8.500"/><path id="p1prog" d="M22 20Q137.500 58 253 20" fill="none" stroke="#FBD05A" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
+    <span class="node stop" data-t=".2"><s data-ic="sunrise"></s></span>
+    <span class="node stop" data-t=".5"><s data-ic="sun"></s></span>
+    <span class="node stop" data-t=".8"><s data-ic="moon"></s></span>
+    <span class="node endn" id="p1end" data-t="1">?</span>
+    <span class="node me" id="p1me" data-face></span>
+    <div class="msg" id="p1msg">Read, pray, love. Three small steps today.</div>
+  </div>
+  <div class="hw rv" style="--i:2"><span>How’s your heart?</span><div id="p1hw"></div></div>
+  <div class="left rv" style="--i:2">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" stroke="#2F5C22" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M7 10h10M8 15h5"/></svg>
+    <span id="p1left">3 goals left for today!</span>
+    <svg class="sp" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="9" cy="6" r="2.500" fill="#83B265"/><circle cx="16" cy="12" r="2.500" fill="#83B265"/><circle cx="8" cy="18" r="2.500" fill="#83B265"/></svg>
+  </div>
+  <button class="goal rv" style="top:408px;--i:3;--c:#F6C443"><i data-ic="book"></i><b>Read Psalm 23<small>Morning · 3 min</small></b><em>5 <s data-ic="seed"></s></em><u data-ic="check"></u></button>
+  <button class="goal rv" style="top:462px;--i:4;--c:#F29A4A"><i data-ic="pray"></i><b>Pray for a friend<small>Midday · 1 min</small></b><em>5 <s data-ic="seed"></s></em><u data-ic="check"></u></button>
+  <button class="goal rv" style="top:516px;--i:5;--c:#6C7BD9"><i data-ic="heart"></i><b>Show love to someone<small>Evening · anything counts</small></b><em>5 <s data-ic="seed"></s></em><u data-ic="check"></u></button>
+  <div class="nav6" data-on="2" style="background:#8FB873F2;color:#3E6530"></div>
+  <div class="home-ind"></div>
+</div>
+</template>

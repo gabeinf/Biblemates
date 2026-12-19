@@ -107,12 +107,17 @@ export function useLeaveCircle() {
  * activity row (via DB triggers), so one channel is enough to keep Home and
  * Study fresh while the app is open.
  */
+// supabase.channel(topic) returns the EXISTING channel for a topic, and removeChannel is async, so a re-run of the
+// effect (new onMilestone, StrictMode, Fast Refresh) would get the still-subscribed old channel and `.on()` would throw
+// "cannot add `postgres_changes` callbacks ... after `subscribe()`". A unique topic per subscription avoids the reuse.
+let channelSeq = 0
+
 export function useCircleRealtime(circleId: string | undefined, onMilestone?: () => void) {
   const qc = useQueryClient()
   useEffect(() => {
     if (!circleId) return
     const channel = supabase
-      .channel(`circle:${circleId}`)
+      .channel(`circle:${circleId}:${++channelSeq}`)
       .on(
         'postgres_changes',
         {
@@ -222,7 +227,10 @@ export function useStreak(completedAt: readonly string[]) {
 /** All completions and freeze days for the streak screen. Under ['streak', …] so finishing a day refreshes it. */
 export function useStreakHistory() {
   const userId = useUserId()
-  return useQuery({ queryKey: [...qk.streak(userId), 'history'], queryFn: () => getStreakHistory(userId) })
+  return useQuery({
+    queryKey: [...qk.streak(userId), 'history'],
+    queryFn: () => getStreakHistory(userId),
+  })
 }
 
 export function useSeedHistory() {
@@ -248,7 +256,10 @@ export function useBuyStreakFreeze() {
   return useMutation({
     mutationFn: seeds.buyStreakFreeze,
     onSettled: () =>
-      Promise.all([qc.invalidateQueries({ queryKey: qk.seeds }), qc.invalidateQueries({ queryKey: ['streak'] })]),
+      Promise.all([
+        qc.invalidateQueries({ queryKey: qk.seeds }),
+        qc.invalidateQueries({ queryKey: ['streak'] }),
+      ]),
   })
 }
 
