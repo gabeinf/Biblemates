@@ -120,7 +120,7 @@ export default function Quests() {
               state={state}
               onClaim={onClaim}
               onOpenQuest={onOpenQuest}
-              onOpenCircle={() => router.navigate('/pasture')}
+              onOpenCircle={() => router.navigate('/circle')}
             />
           )}
           {segment === 1 && <WeeklyBody state={state} />}

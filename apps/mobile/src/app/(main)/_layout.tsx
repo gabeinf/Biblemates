@@ -29,7 +29,8 @@ export default function MainLayout() {
 
   // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {
-    if (userId && hasCircle) registerForPush(userId).catch((e) => console.warn('push registration', e))
+    if (userId && hasCircle)
+      registerForPush(userId).catch((e) => console.warn('push registration', e))
   }, [userId, hasCircle])
 
   // Launch warm-up: keep the splash up while Home's data and the last Bible
@@ -58,45 +59,76 @@ export default function MainLayout() {
   }, [launched])
 
   if (!launched) return null // splash is still covering the screen
-  if (circle.isError) return <ErrorState message={circle.error.message} onRetry={() => circle.refetch()} />
+  if (circle.isError)
+    return <ErrorState message={circle.error.message} onRetry={() => circle.refetch()} />
 
   return (
     <View style={{ flex: 1 }}>
-    <OfflineNotice topInset />
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerTintColor: colors.Gold,
-        headerTitleStyle: { fontFamily: typography.fontFamily.body },
-        headerStyle: { backgroundColor: colors.paper },
-        contentStyle: { backgroundColor: colors.paper },
-      }}
-    >
-      {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
-      <Stack.Protected guard={!hasCircle} redirectTo="/today">
-        <Stack.Screen name="circle-setup" />
-      </Stack.Protected>
+      <OfflineNotice topInset />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerTintColor: colors.Gold,
+          headerTitleStyle: { fontFamily: typography.fontFamily.body },
+          headerStyle: { backgroundColor: colors.paper },
+          contentStyle: { backgroundColor: colors.paper },
+        }}
+      >
+        {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
+        <Stack.Protected guard={!hasCircle} redirectTo="/today">
+          <Stack.Screen name="circle-setup" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="bible" />
-        <Stack.Screen name="seeds" />
-        <Stack.Screen name="streak" />
-        <Stack.Screen name="reflect" options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }} />
-        <Stack.Screen name="prayer" options={{ presentation: 'modal', headerShown: true, title: 'Prayer request' }} />
-        <Stack.Screen name="verse-reflections" options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }} />
-        <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="guided" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="celebrate" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="season-event" options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }} />
-        <Stack.Screen name="chat" options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }} />
-        <Stack.Screen name="chat-history" options={{ presentation: 'modal', headerShown: true, title: 'Chats' }} />
-      </Stack.Protected>
+        <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="bible" />
+          <Stack.Screen name="seeds" />
+          <Stack.Screen name="streak" />
+          <Stack.Screen
+            name="reflect"
+            options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }}
+          />
+          <Stack.Screen
+            name="prayer"
+            options={{ presentation: 'modal', headerShown: true, title: 'Prayer request' }}
+          />
+          <Stack.Screen
+            name="verse-reflections"
+            options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }}
+          />
+          <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen
+            name="guided"
+            options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen
+            name="celebrate"
+            options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+          />
+          <Stack.Screen
+            name="season-event"
+            options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }}
+          />
+          <Stack.Screen
+            name="chat"
+            options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }}
+          />
+          <Stack.Screen
+            name="chat-history"
+            options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
+          />
+        </Stack.Protected>
 
-      {/* Account screens work with or without a circle (that's where you join or create one). */}
-      <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }} />
-      <Stack.Screen name="edit-profile" options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }} />
-    </Stack>
+        {/* Account screens work with or without a circle (that's where you join or create one). */}
+        <Stack.Screen
+          name="profile"
+          options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }}
+        />
+        <Stack.Screen
+          name="edit-profile"
+          options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }}
+        />
+      </Stack>
     </View>
   )
 }

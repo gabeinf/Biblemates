@@ -59,12 +59,20 @@ export default function SignIn() {
         footer={
           <>
             <Button label="Sign in" size="lg" loading={loading} onPress={signIn} />
-            <SwitchLink prompt="New to Biblemates?" action="Create an account" onPress={() => router.replace('/')} />
+            <SwitchLink
+              prompt="New to Biblemates?"
+              action="Create an account"
+              onPress={() => router.replace('/')}
+            />
           </>
         }
       >
         <FadeIn>
-          <ScreenTitle eyebrow="Sign in" title="Welcome back." subtitle="Pick up where your circle left off." />
+          <ScreenTitle
+            eyebrow="Sign in"
+            title="Welcome back."
+            subtitle="Pick up where your circle left off."
+          />
         </FadeIn>
 
         <FadeIn delay={120} style={styles.form}>

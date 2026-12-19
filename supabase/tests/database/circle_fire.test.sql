@@ -1,6 +1,6 @@
 -- pgTAP, run by scripts/db-test.sh (or `supabase test db`). Circle tab: light the fire, bleat, pray, cheer, and the read model.
 begin;
-select plan(49);
+select plan(51);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- You
@@ -93,6 +93,10 @@ select is((public.pray_for_request('00000000-0000-0000-0000-00000000f002')) ->> 
 
 -- ---------------------------------------------------------------- cheer
 update public.prayer_requests set answered_at = now() where id = '00000000-0000-0000-0000-00000000f001';
+select pg_temp.as_user(3);
+select is(public.circle_tonight(current_date) -> 'prayer' ->> 'id', '00000000-0000-0000-0000-00000000f003',
+  'an answered request leaves the prayer wall (for Gideon the newest open request is shown)');
+select is(public.circle_tonight(current_date) -> 'prayer' ->> 'newCount', '1', 'and answered requests are not counted as new');
 select pg_temp.as_user(1);
 select throws_ok($$select public.cheer_praise('00000000-0000-0000-0000-00000000f002')$$, 'P0001', 'not allowed', 'only an answered request can be cheered');
 select is((public.cheer_praise('00000000-0000-0000-0000-00000000f001')) ->> 'inserted', 'true', 'cheering an answered request inserts');

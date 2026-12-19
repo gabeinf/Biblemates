@@ -118,6 +118,27 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
     if (!circleId) return
     const channel = supabase
       .channel(`circle:${circleId}:${++channelSeq}`)
+      // The Circle tab: a member lit the fire or prayed/cheered (RLS limits these to this circle's members).
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'circle_fire_lights',
+          filter: `circle_id=eq.${circleId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'encouragements',
+          filter: `circle_id=eq.${circleId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+      )
       .on(
         'postgres_changes',
         {

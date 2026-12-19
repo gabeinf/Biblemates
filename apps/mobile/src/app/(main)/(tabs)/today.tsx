@@ -1,9 +1,23 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { useFocusEffect, useRouter } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedBalance, useStreak } from '../../../hooks/queries'
+import {
+  useCircle,
+  useCircleStudy,
+  useCompletions,
+  useMembers,
+  useSeedBalance,
+  useStreak,
+} from '../../../hooks/queries'
 import { useAuthContext, useUserId } from '../../../hooks/use-auth-context'
 import { currentDay, currentDayNumber, isDayDone } from '../../../lib/study-day'
 import { GUIDED_STEPS, loadGuidedStep } from '../../../lib/guided-session'
@@ -58,7 +72,10 @@ export default function Today() {
   const myCompletions = done.filter((c) => c.user_id === userId).map((c) => c.completed_at)
   const streak = useStreak(myCompletions)
   // Not before completions load: an empty list would read as a missed week.
-  const goal = circle.goal_days_per_week && completions.data ? weekGoal(myCompletions, circle.goal_days_per_week) : null
+  const goal =
+    circle.goal_days_per_week && completions.data
+      ? weekGoal(myCompletions, circle.goal_days_per_week)
+      : null
   const days: DayState[] = (cs.data?.study.days ?? []).map((d) =>
     d.day_number === dayNumber && !iAmDone
       ? 'today'
@@ -68,25 +85,39 @@ export default function Today() {
           ? 'missed'
           : 'future',
   )
-  const partnersDone = memberList.filter((m) => m.user_id !== userId && dayNumber && isDayDone(done, m.user_id, dayNumber))
+  const partnersDone = memberList.filter(
+    (m) => m.user_id !== userId && dayNumber && isDayDone(done, m.user_id, dayNumber),
+  )
   const waitingOn = memberList.find((m) => !(dayNumber && isDayDone(done, m.user_id, dayNumber)))
   const guidedStep = cs.data && day ? loadGuidedStep(cs.data.id, day.day_number) : 0
-  const bubble = guidedStep > 0 ? `Continue, step ${guidedStep + 1} of ${GUIDED_STEPS.length}` : 'Start'
-  const caption = !iAmDone ? undefined : waitingOn ? `Done, waiting on ${firstName(waitingOn.profile?.display_name)}` : 'Whole flock read today'
+  const bubble =
+    guidedStep > 0 ? `Continue, step ${guidedStep + 1} of ${GUIDED_STEPS.length}` : 'Start'
+  const caption = !iAmDone
+    ? undefined
+    : waitingOn
+      ? `Done, waiting on ${firstName(waitingOn.profile?.display_name)}`
+      : 'Whole flock read today'
 
   const refreshing = members.isRefetching || cs.isRefetching
   const onRefresh = () => {
-    members.refetch(); cs.refetch(); completions.refetch()
+    members.refetch()
+    cs.refetch()
+    completions.refetch()
   }
 
-  if ((members.isError && !members.data) || (cs.isError && cs.data === undefined)) return <TabError onRetry={onRefresh} />
+  if ((members.isError && !members.data) || (cs.isError && cs.data === undefined))
+    return <TabError onRetry={onRefresh} />
   if (members.isPending || cs.isPending) return <HomeSkeleton />
 
   const openReading = () => {
     if (!day) return
     router.navigate({
       pathname: '/bible',
-      params: { book: day.book_id, chapter: String(day.chapter), verse: String(day.verse_start ?? '') },
+      params: {
+        book: day.book_id,
+        chapter: String(day.chapter),
+        verse: String(day.verse_start ?? ''),
+      },
     })
   }
 
@@ -98,24 +129,51 @@ export default function Today() {
         onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.Gold} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.Gold} />
+        }
       >
         <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
-          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="Profile">
-            <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={control.minTouch} />
+          <Pressable
+            hitSlop={control.hitSlop}
+            onPress={() => router.push('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+          >
+            <Avatar
+              name={profile?.display_name}
+              uri={profile?.avatar_url}
+              size={control.minTouch}
+            />
           </Pressable>
           <View style={{ flex: 1 }} />
           {seeds.data !== undefined && (
-            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/seeds')} accessibilityRole="link" accessibilityLabel="View seed history">
+            <Pressable
+              hitSlop={control.hitSlop}
+              onPress={() => router.push('/seeds')}
+              accessibilityRole="link"
+              accessibilityLabel="View seed history"
+            >
               <Pill kind="seed" value={seeds.data} />
             </Pressable>
           )}
           {streak > 0 && (
-            <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/streak')} accessibilityRole="link" accessibilityLabel="View streak calendar">
+            <Pressable
+              hitSlop={control.hitSlop}
+              onPress={() => router.push('/streak')}
+              accessibilityRole="link"
+              accessibilityLabel="View streak calendar"
+            >
               <Pill kind="streak" value={streak} />
             </Pressable>
           )}
-          <Pressable hitSlop={control.hitSlop} onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Scripture chat" style={styles.chat}>
+          <Pressable
+            hitSlop={control.hitSlop}
+            onPress={() => router.push('/chat')}
+            accessibilityRole="button"
+            accessibilityLabel="Scripture chat"
+            style={styles.chat}
+          >
             <Ionicons name="chatbubbles-outline" size={icon.lg} color={colors.Ink} />
           </Pressable>
         </View>
@@ -127,7 +185,12 @@ export default function Today() {
                 {cs.data.study.title}, Day {dayNumber} of {cs.data.study.total_days}
               </AppText>
               {goal?.behind && circle.stakes_label ? (
-                <AppText testID="week-goal" variant="caption" color="textSecondary" style={styles.center}>
+                <AppText
+                  testID="week-goal"
+                  variant="caption"
+                  color="textSecondary"
+                  style={styles.center}
+                >
                   Miss your goal and you owe: {circle.stakes_label}
                 </AppText>
               ) : null}
@@ -138,12 +201,22 @@ export default function Today() {
                 todayNumber={dayNumber}
                 bubble={bubble}
                 caption={caption}
-                partners={partnersDone.map((m) => ({ id: m.user_id, name: m.profile?.display_name, uri: m.profile?.avatar_url }))}
+                partners={partnersDone.map((m) => ({
+                  id: m.user_id,
+                  name: m.profile?.display_name,
+                  uri: m.profile?.avatar_url,
+                }))}
                 onStartToday={() => router.push('/guided')}
                 onTodayLayout={setTodayY}
               />
             </View>
-            <Pressable hitSlop={control.hitSlop} onPress={openReading} accessibilityRole="link" accessibilityLabel="Open in Bible" style={styles.link}>
+            <Pressable
+              hitSlop={control.hitSlop}
+              onPress={openReading}
+              accessibilityRole="link"
+              accessibilityLabel="Open in Bible"
+              style={styles.link}
+            >
               <AppText variant="callout" color="textSecondary">
                 Open in Bible
               </AppText>
@@ -167,8 +240,18 @@ export default function Today() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { paddingBottom: spacing.xxl },
-  chat: { width: control.minTouch, height: control.minTouch, alignItems: 'center', justifyContent: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
+  chat: {
+    width: control.minTouch,
+    height: control.minTouch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
   heading: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xs },
   center: { textAlign: 'center' },
   link: { alignSelf: 'center', paddingVertical: spacing.sm },

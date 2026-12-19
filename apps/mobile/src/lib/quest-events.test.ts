@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 const mockSuccess = jest.fn()
-jest.mock('../components/ui/haptics', () => ({ haptic: { success: () => mockSuccess(), tap: () => undefined } }))
+jest.mock('../components/ui/haptics', () => ({
+  haptic: { success: () => mockSuccess(), tap: () => undefined },
+}))
 
 import { questEvents } from './quest-events'
 import { bindQuestStore, getQuestState } from './quest-store'
@@ -28,16 +30,26 @@ describe('quest events', () => {
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('the stub events finish their quests and buzz', () => {
+  it('the remaining stub events finish their quests and buzz', () => {
     questEvents.stubVerseMemorized()
     questEvents.stubGratitudePracticed()
-    questEvents.stubCirclePrayed()
-    expect(getQuestState().done).toEqual(['memorize-verse', 'practice-gratitude', 'circle-prayed'])
-    expect(mockSuccess).toHaveBeenCalledTimes(3)
+    expect(getQuestState().done).toEqual(['memorize-verse', 'practice-gratitude'])
+    expect(mockSuccess).toHaveBeenCalledTimes(2)
   })
 
-  it('lighting the Circle fire records a night without finishing a quest', () => {
-    questEvents.stubCircleFireLit()
+  it('"I prayed" finishes the Circle daily quest (the 5th) once, and counts a weekly prayer', () => {
+    expect(questEvents.circlePrayed()).toBe(true)
+    expect(getQuestState().done).toEqual(['circle-prayed'])
+    expect(getQuestState().prayers).toBe(1)
+    expect(mockSuccess).toHaveBeenCalledTimes(1)
+    expect(questEvents.circlePrayed()).toBe(false) // a repeat the same day changes nothing
+    expect(getQuestState().prayers).toBe(1)
+    expect(mockSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('lighting the Circle fire feeds the weekly quest once a day without finishing a daily quest', () => {
+    questEvents.circleFireLit()
+    questEvents.circleFireLit() // the same night again
     expect(getQuestState().fireNights).toHaveLength(1)
     expect(getQuestState().done).toEqual([])
     expect(mockSuccess).not.toHaveBeenCalled()

@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { setTabBarHidden } from '../../lib/tab-bar'
@@ -29,7 +37,14 @@ import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
 import { getLastPosition, getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import type { BibleVerse, PassageRef, TranslationId } from '../../types/bible'
-import { colors, highlightColors, radii, spacing, typography, type HighlightColor } from '../../theme/tokens'
+import {
+  colors,
+  highlightColors,
+  radii,
+  spacing,
+  typography,
+  type HighlightColor,
+} from '../../theme/tokens'
 
 export default function Bible() {
   const router = useRouter()
@@ -47,18 +62,29 @@ export default function Bible() {
   const listRef = useRef<FlatList<BibleVerse>>(null)
 
   // Deep-link from Home/Study wins; otherwise resume where the user left off.
-  const link = params.book && params.chapter ? `${params.book}/${params.chapter}/${params.verse ?? ''}` : ''
+  const link =
+    params.book && params.chapter ? `${params.book}/${params.chapter}/${params.verse ?? ''}` : ''
   const [seenLink, setSeenLink] = useState('')
   if (link && link !== seenLink) {
     setSeenLink(link)
-    setPos({ bookId: params.book!, chapter: Number(params.chapter), verseStart: params.verse ? Number(params.verse) : null })
+    setPos({
+      bookId: params.book!,
+      chapter: Number(params.chapter),
+      verseStart: params.verse ? Number(params.verse) : null,
+    })
   }
   const saved = savedPosition.data
   // memoized: pos is an effect dependency below, a fresh object each render would re-save forever
   const savedBook = saved?.book_id
   const savedChapter = saved?.chapter
   const pos = useMemo<PassageRef | null>(
-    () => picked ?? (savedPosition.isPending ? null : savedBook ? { bookId: savedBook, chapter: savedChapter! } : { bookId: 'JHN', chapter: 1 }),
+    () =>
+      picked ??
+      (savedPosition.isPending
+        ? null
+        : savedBook
+          ? { bookId: savedBook, chapter: savedChapter! }
+          : { bookId: 'JHN', chapter: 1 }),
     [picked, savedPosition.isPending, savedBook, savedChapter],
   )
 
@@ -95,22 +121,38 @@ export default function Bible() {
     const v = pos?.verseStart
     if (!v || !chapter.data) return
     const idx = chapter.data.verses.findIndex((x) => x.verse === v)
-    if (idx > 0) setTimeout(() => listRef.current?.scrollToIndex({ index: idx, animated: true, viewPosition: 0.2 }), 250)
+    if (idx > 0)
+      setTimeout(
+        () => listRef.current?.scrollToIndex({ index: idx, animated: true, viewPosition: 0.2 }),
+        250,
+      )
   }, [chapter.data, pos?.verseStart])
 
-  const highlightByVerse = useMemo(() => new Map((highlights.data ?? []).map((h) => [h.verse, h.color])), [highlights.data])
+  const highlightByVerse = useMemo(
+    () => new Map((highlights.data ?? []).map((h) => [h.verse, h.color])),
+    [highlights.data],
+  )
   const circleCountByVerse = useMemo(() => {
     const m = new Map<number, number>()
     for (const r of reflections.data ?? []) {
-      if (r.verse && r.visibility === 'circle' && r.user_id !== userId) m.set(r.verse, (m.get(r.verse) ?? 0) + 1)
+      if (r.verse && r.visibility === 'circle' && r.user_id !== userId)
+        m.set(r.verse, (m.get(r.verse) ?? 0) + 1)
     }
     return m
   }, [reflections.data, userId])
   const myNoteVerses = useMemo(
-    () => new Set((reflections.data ?? []).filter((r) => r.user_id === userId && r.verse).map((r) => r.verse!)),
+    () =>
+      new Set(
+        (reflections.data ?? [])
+          .filter((r) => r.user_id === userId && r.verse)
+          .map((r) => r.verse!),
+      ),
     [reflections.data, userId],
   )
-  const isBookmarked = (v: number) => (bookmarks.data ?? []).some((b) => b.book_id === bookId && b.chapter === chapterNum && b.verse === v)
+  const isBookmarked = (v: number) =>
+    (bookmarks.data ?? []).some(
+      (b) => b.book_id === bookId && b.chapter === chapterNum && b.verse === v,
+    )
 
   // Tab bar: tuck it away while reading forward; only a deliberate, quick swipe
   // back (not slow re-reading) brings it back. Always shown near the top/end.
@@ -157,7 +199,13 @@ export default function Bible() {
     setSelected(null)
     router.push({
       pathname: '/reflect',
-      params: { mode: 'verse', visibility, book: v.bookId, chapter: String(v.chapter), verse: String(v.verse) },
+      params: {
+        mode: 'verse',
+        visibility,
+        book: v.bookId,
+        chapter: String(v.chapter),
+        verse: String(v.verse),
+      },
     })
   }
 
@@ -192,7 +240,9 @@ export default function Bible() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           onScrollToIndexFailed={() => {}}
-          ListHeaderComponent={<Text style={styles.chapterTitle}>{`${getBook(bookId).name} ${chapterNum}`}</Text>}
+          ListHeaderComponent={
+            <Text style={styles.chapterTitle}>{`${getBook(bookId).name} ${chapterNum}`}</Text>
+          }
           renderItem={({ item }) => {
             const hl = highlightByVerse.get(item.verse) as HighlightColor | undefined
             const count = circleCountByVerse.get(item.verse)
@@ -201,12 +251,15 @@ export default function Bible() {
               <View>
                 <Pressable
                   onPress={() => setSelected(isSelected ? null : item)}
-                  style={[styles.verse, hl && { backgroundColor: highlightColors[hl] ?? highlightColors.gold }]}
+                  style={[
+                    styles.verse,
+                    hl && { backgroundColor: highlightColors[hl] ?? highlightColors.gold },
+                  ]}
                 >
                   <Text style={styles.verseText}>
                     <Text style={styles.verseNum}>{item.verse} </Text>
                     <Text style={isSelected && styles.verseSelected}>{item.text}</Text>
-                    {myNoteVerses.has(item.verse) ? <Text style={styles.noteMark}>  ✎</Text> : null}
+                    {myNoteVerses.has(item.verse) ? <Text style={styles.noteMark}> ✎</Text> : null}
                   </Text>
                 </Pressable>
                 {count ? (
@@ -215,7 +268,11 @@ export default function Bible() {
                     onPress={() =>
                       router.push({
                         pathname: '/verse-reflections',
-                        params: { book: bookId, chapter: String(chapterNum), verse: String(item.verse) },
+                        params: {
+                          book: bookId,
+                          chapter: String(chapterNum),
+                          verse: String(item.verse),
+                        },
                       })
                     }
                   >
@@ -231,7 +288,9 @@ export default function Bible() {
           ListFooterComponent={
             <View style={{ gap: spacing.lg, marginTop: spacing.lg }}>
               {isTodaysReading && !doneToday && (
-                <Pressable style={styles.doneBanner} onPress={() =>
+                <Pressable
+                  style={styles.doneBanner}
+                  onPress={() =>
                     markDone.mutate(today!.day_number, {
                       onSuccess: () => showCelebration(router, 'checkin'),
                     })
@@ -243,20 +302,32 @@ export default function Bible() {
               )}
               {isTodaysReading && doneToday && (
                 <Pressable style={styles.nextStep} onPress={() => router.navigate('/study')}>
-                  <Text style={styles.nextStepText}>Read · Reflect · Share → Continue in Study</Text>
+                  <Text style={styles.nextStepText}>
+                    Read · Reflect · Share → Continue in Study
+                  </Text>
                 </Pressable>
               )}
               <View style={styles.navRow}>
-                <Pressable onPress={() => go(prevChapter(bookId, chapterNum))} hitSlop={12} style={styles.navButton}>
+                <Pressable
+                  onPress={() => go(prevChapter(bookId, chapterNum))}
+                  hitSlop={12}
+                  style={styles.navButton}
+                >
                   <Ionicons name="chevron-back" size={18} color={colors.Gold} />
                   <Text style={styles.navText}>Previous</Text>
                 </Pressable>
-                <Pressable onPress={() => go(nextChapter(bookId, chapterNum))} hitSlop={12} style={styles.navButton}>
+                <Pressable
+                  onPress={() => go(nextChapter(bookId, chapterNum))}
+                  hitSlop={12}
+                  style={styles.navButton}
+                >
                   <Text style={styles.navText}>Next</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.Gold} />
                 </Pressable>
               </View>
-              <Text style={styles.copyright}>{chapter.data.translation.toUpperCase()} · Public domain</Text>
+              <Text style={styles.copyright}>
+                {chapter.data.translation.toUpperCase()} · Public domain
+              </Text>
             </View>
           }
         />
@@ -274,7 +345,7 @@ export default function Bible() {
         verse={selected}
         highlight={selected ? highlightByVerse.get(selected.verse) : undefined}
         bookmarked={selected ? isBookmarked(selected.verse) : false}
-        circleReflectionCount={selected ? circleCountByVerse.get(selected.verse) ?? 0 : 0}
+        circleReflectionCount={selected ? (circleCountByVerse.get(selected.verse) ?? 0) : 0}
         onClose={() => setSelected(null)}
         onHighlight={(color) => {
           if (selected) setHighlight.mutate({ verse: selected.verse, color })
@@ -282,7 +353,12 @@ export default function Bible() {
         }}
         onBookmark={() => {
           if (selected)
-            toggleBookmark.mutate({ bookId, chapter: chapterNum, verse: selected.verse, on: !isBookmarked(selected.verse) })
+            toggleBookmark.mutate({
+              bookId,
+              chapter: chapterNum,
+              verse: selected.verse,
+              on: !isBookmarked(selected.verse),
+            })
           setSelected(null)
         }}
         onPrivateNote={() => openReflect('private')}
@@ -317,16 +393,47 @@ const styles = StyleSheet.create({
   },
   refButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   refText: { fontFamily: typography.fontFamily.body, fontSize: 17, color: colors.Ink },
-  translationPill: { borderWidth: 1, borderColor: colors.Gold, borderRadius: radii.full, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  translationPill: {
+    borderWidth: 1,
+    borderColor: colors.Gold,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
   translationText: { fontFamily: typography.fontFamily.body, fontSize: 12, color: colors.Gold },
   content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
-  chapterTitle: { fontFamily: typography.fontFamily.display, fontSize: typography.fontSize.title, color: colors.Ink, marginBottom: spacing.md },
-  verse: { borderRadius: radii.xs, paddingHorizontal: spacing.xxs, paddingVertical: 2, marginHorizontal: -spacing.xxs },
-  verseSelected: { textDecorationLine: 'underline', textDecorationColor: colors.Gold, textDecorationStyle: 'solid' },
-  verseText: { fontFamily: typography.fontFamily.body, fontSize: 18, lineHeight: 30, color: colors.Ink },
+  chapterTitle: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: typography.fontSize.title,
+    color: colors.Ink,
+    marginBottom: spacing.md,
+  },
+  verse: {
+    borderRadius: radii.xs,
+    paddingHorizontal: spacing.xxs,
+    paddingVertical: 2,
+    marginHorizontal: -spacing.xxs,
+  },
+  verseSelected: {
+    textDecorationLine: 'underline',
+    textDecorationColor: colors.Gold,
+    textDecorationStyle: 'solid',
+  },
+  verseText: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 18,
+    lineHeight: 30,
+    color: colors.Ink,
+  },
   verseNum: { fontSize: 11, color: colors.Gold },
   noteMark: { fontSize: 13, color: colors.Gold },
-  indicator: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, paddingVertical: spacing.xxs, paddingLeft: spacing.md },
+  indicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    paddingVertical: spacing.xxs,
+    paddingLeft: spacing.md,
+  },
   indicatorText: { fontFamily: typography.fontFamily.bodyItalic, fontSize: 13, color: colors.Gold },
   doneBanner: {
     flexDirection: 'row',
@@ -338,10 +445,20 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   doneBannerText: { fontFamily: typography.fontFamily.body, color: colors.surface, fontSize: 16 },
-  nextStep: { alignItems: 'center', padding: spacing.md, borderRadius: radii.sm, backgroundColor: colors.goldSoft },
+  nextStep: {
+    alignItems: 'center',
+    padding: spacing.md,
+    borderRadius: radii.sm,
+    backgroundColor: colors.goldSoft,
+  },
   nextStepText: { fontFamily: typography.fontFamily.body, color: colors.Gold },
   navRow: { flexDirection: 'row', justifyContent: 'space-between' },
   navButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   navText: { fontFamily: typography.fontFamily.body, color: colors.Gold, fontSize: 15 },
-  copyright: { textAlign: 'center', fontFamily: typography.fontFamily.body, fontSize: 11, color: colors.muted },
+  copyright: {
+    textAlign: 'center',
+    fontFamily: typography.fontFamily.body,
+    fontSize: 11,
+    color: colors.muted,
+  },
 })

@@ -124,7 +124,7 @@ end $$;
 --   members:   first six by joined_at with the caller first; lit = lit fire on p_day; litAt for the caller's own time
 --   streak:    "Day N together": consecutive days with at least one lit fire, ending today (or yesterday + 1 if
 --              nobody has lit yet today). Minimum 1.
---   prayer:    newest request by someone else the caller has not prayed for, plus how many such requests there are
+--   prayer:    newest open (not answered) request by someone else the caller has not prayed for, plus how many such
 --   praise:    newest answered request by someone else, with its cheer count and whether the caller cheered it
 create or replace function public.circle_tonight(p_day date) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -162,10 +162,10 @@ begin
         'prayerUserIds', coalesce((select jsonb_agg(e.from_user order by e.created_at) from encouragements e
                                    where e.prayer_request_id = r.id and e.kind = 'praying'), '[]'::jsonb),
         'newCount', (select count(*) from prayer_requests r2
-                     where r2.circle_id = cid and r2.user_id <> uid and not exists (
+                     where r2.circle_id = cid and r2.user_id <> uid and r2.answered_at is null and not exists (
                        select 1 from encouragements e2 where e2.prayer_request_id = r2.id and e2.from_user = uid and e2.kind = 'praying')))
       from prayer_requests r left join profiles p on p.id = r.user_id
-      where r.circle_id = cid and r.user_id <> uid and not exists (
+      where r.circle_id = cid and r.user_id <> uid and r.answered_at is null and not exists (
         select 1 from encouragements e where e.prayer_request_id = r.id and e.from_user = uid and e.kind = 'praying')
       order by r.created_at desc limit 1),
     'praise', (

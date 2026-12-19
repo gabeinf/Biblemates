@@ -14,4 +14,6 @@ export default function SeasonEvent() {
   )
 }
 
-const styles = StyleSheet.create({ root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg } })
+const styles = StyleSheet.create({
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg },
+})

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { border, control, icon as iconSize, radius, space, useTheme } from '../../theme'
-import { useTabBarHidden } from '../../lib/tab-bar'
+import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
 import { useQuestBadge } from '../../hooks/use-quest-state'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
@@ -13,13 +13,14 @@ const ITEMS: { name: string; label: string; icon: Icon; active: Icon }[] = [
   { name: 'pasture', label: 'Pasture', icon: 'leaf-outline', active: 'leaf' },
   { name: 'quests', label: 'Quests', icon: 'trophy-outline', active: 'trophy' },
   { name: 'today', label: 'Today', icon: 'sunny-outline', active: 'sunny' },
+  { name: 'circle', label: 'Circle', icon: 'people-outline', active: 'people' },
   { name: 'study', label: 'Study', icon: 'library-outline', active: 'library' },
 ]
 const DT_CAP = 1.2
 const RING = control.minTouch + space.xs
 
 /**
- * Opaque 4-tab bar (Pasture, Quests, Today, Study). Today is raised and wears a progress ring.
+ * Opaque 5-tab bar (Pasture, Quests, Today, Circle, Study). A screen may tint it with `setTabBarTint` (Circle does). Today is raised and wears a progress ring.
  * `todayProgress` is 0..1 (tasks done / tasks). shortcut: the ring fills in quarters (border sides, no SVG dependency), upgrade to an arc when react-native-svg lands.
  */
 export function AppTabBar({
@@ -31,6 +32,7 @@ export function AppTabBar({
 }: BottomTabBarProps & { todayProgress?: number }) {
   const theme = useTheme()
   const hidden = useTabBarHidden()
+  const skin = useTabBarTint()
   const claimable = useQuestBadge()
   if (hidden) return null
   const current = state.routes[state.index]?.name
@@ -43,8 +45,8 @@ export function AppTabBar({
       style={[
         styles.bar,
         {
-          backgroundColor: theme.surface,
-          borderTopColor: theme.border,
+          backgroundColor: skin?.bg ?? theme.surface,
+          borderTopColor: skin ? 'transparent' : theme.border,
           paddingBottom: Math.max(insets.bottom, space.xs),
         },
       ]}
@@ -54,7 +56,7 @@ export function AppTabBar({
         if (!route) return null
         const selected = current === name
         const raised = name === 'today'
-        const tint = selected ? theme.primary : theme.textSecondary
+        const tint = skin ? skin.label : selected ? theme.primary : theme.textSecondary
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
           if (!selected && !e.defaultPrevented) {
@@ -109,7 +111,12 @@ export function AppTabBar({
                 </View>
               </View>
             ) : (
-              <View style={[styles.pill, selected && { backgroundColor: theme.primaryTint }]}>
+              <View
+                style={[
+                  styles.pill,
+                  selected && { backgroundColor: skin?.active ?? theme.primaryTint },
+                ]}
+              >
                 {glyph}
                 {name === 'quests' && claimable > 0 && (
                   <View
