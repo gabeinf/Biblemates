@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import type { SheepMood } from '../../lib/rive-contract'
+import { tintFilter, type SheepTint } from '../../lib/sheep-tint'
 import { motion } from '../../theme'
 
 const art = {
@@ -25,6 +26,8 @@ export type LambProps = {
   petRef?: Ref<LambHandle>
   /** Sheep mood for the Rive sheep; the static art ignores it. */
   mood?: SheepMood
+  /** Per-sheep tint: color properties on the Rive sheep, a CSS-style filter on the static art. */
+  tint?: SheepTint
   /** Height in pt (width follows the art's aspect). */
   size?: number
   style?: StyleProp<ViewStyle>
@@ -39,6 +42,7 @@ export function LambStatic({
   petRef,
   size = view === 'front' ? 200 : 96,
   style,
+  tint,
   children,
 }: LambProps) {
   const reduce = useReducedMotion()
@@ -64,7 +68,10 @@ export function LambStatic({
       {children ?? (
         <Image
           source={source}
-          style={{ height: size, width: view === 'front' ? size : size * 1.46 }}
+          style={[
+            { height: size, width: view === 'front' ? size : size * 1.46 },
+            tint ? { filter: tintFilter(tint) } : null,
+          ]}
           resizeMode="contain"
         />
       )}

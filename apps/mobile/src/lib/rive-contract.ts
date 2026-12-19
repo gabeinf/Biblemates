@@ -12,12 +12,15 @@ export const RIVE_CONTRACT = {
     triggers: ['skip', 'landed', 'onboardingReady', 'continueTapped'],
   },
   /**
-   * assets/rive/biblemates-sheep.riv. Read from the file itself: state-machine inputs (no ViewModel),
-   * the single artboard and machine are both named Sheep. rive-contract.test.ts checks the names are in the binary.
+   * assets/rive/biblemates-sheep-v2.riv (biblemates-sheep.riv, the file without a ViewModel, is kept but unused).
+   * The mood is a number property `mood` on the ViewModel `Sheep` (the native runtime cannot set state-machine inputs),
+   * and the fills are bound to color properties `tint_<hex>` (see sheep-tint.ts). The artboard and machine are both
+   * named Sheep. rive-contract.test.ts checks the names are in the binary.
    */
   lamb: {
     artboard: 'Sheep',
     stateMachine: 'Sheep',
+    viewModel: 'Sheep',
     booleans: [],
     numbers: ['mood'],
     /** The file's own click listener on the sheep fires `hop`. */
@@ -63,8 +66,8 @@ export const CHIBI_SHEEP_MOOD = {
 } as const satisfies Record<string, SheepMood>
 
 /**
- * Sets the sheep's `mood` on its ViewModel instance. The shipped .riv has no ViewModel yet (and the 0.5 runtime's
- * input setter is deprecated and throws), so a missing instance or property, or any throw, is a quiet no-op.
+ * Sets the sheep's `mood` on its ViewModel instance (biblemates-sheep-v2.riv has the property). Returns whether it was
+ * set. A missing instance (still loading) is silent; a missing property or a throw is logged, never swallowed.
  */
 export function setSheepMood(
   instance:
@@ -72,10 +75,18 @@ export function setSheepMood(
     | null
     | undefined,
   mood: SheepMood,
-): void {
+): boolean {
+  if (!instance) return false
   try {
-    instance?.numberProperty('mood')?.set(SHEEP_MOOD[mood])
-  } catch {
-    // runtime can't drive the mood; the idle loop keeps playing
+    const prop = instance.numberProperty('mood')
+    if (!prop) {
+      console.warn('sheep: the .riv has no `mood` property')
+      return false
+    }
+    prop.set(SHEEP_MOOD[mood])
+    return true
+  } catch (e) {
+    console.warn('sheep: could not set mood', e)
+    return false
   }
 }
