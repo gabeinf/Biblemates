@@ -47,7 +47,12 @@ export default function DaysPerWeek() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.md },
+  screen: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
   title: {
     fontFamily: typography.fontFamily.display,
     fontSize: typography.fontSize.title,

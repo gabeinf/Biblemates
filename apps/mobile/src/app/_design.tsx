@@ -72,7 +72,9 @@ function Gallery({ onCelebrate }: { onCelebrate: () => void }) {
           </AppText>
           <ProgressBar value={0.75} label="3 of 4 friends checked in" />
         </Card>
-        <AppText variant="scripture">For God so loved the world, that he gave his only begotten Son.</AppText>
+        <AppText variant="scripture">
+          For God so loved the world, that he gave his only begotten Son.
+        </AppText>
       </Section>
       <Section title="Streak week + speech bubble">
         <StreakWeek days={WEEK} />
@@ -91,7 +93,11 @@ function Gallery({ onCelebrate }: { onCelebrate: () => void }) {
         </View>
       </Section>
       <Section title="Empty state + sheet">
-        <EmptyState headline="No prayer requests" body="Share what's on your heart." cta={{ label: 'Add request', onPress: () => undefined }} />
+        <EmptyState
+          headline="No prayer requests"
+          body="Share what's on your heart."
+          cta={{ label: 'Add request', onPress: () => undefined }}
+        />
         <Sheet>
           <AppText variant="title">Meet your first lamb</AppText>
           <ChunkyButton label="Continue" />
@@ -125,7 +131,13 @@ export default function Design() {
         <ScreenScaffold title="Design kit">
           <View style={styles.row}>
             {(Object.keys(palettes) as PaletteName[]).map((n) => (
-              <ChunkyButton key={n} label={n} variant={n === name ? 'primary' : 'secondary'} onPress={() => setName(n)} style={styles.flex} />
+              <ChunkyButton
+                key={n}
+                label={n}
+                variant={n === name ? 'primary' : 'secondary'}
+                onPress={() => setName(n)}
+                style={styles.flex}
+              />
             ))}
           </View>
           <Gallery onCelebrate={() => setCelebrating(true)} />

@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { CelebrationScaffold, Chibi, haptic, LambView, type Tile } from '../../components/ui'
-import { useCircle, useCircleStudy, useCompletions, useMembers, useSeedsEarnedToday, useStreak } from '../../hooks/queries'
+import {
+  useCircle,
+  useCircleStudy,
+  useCompletions,
+  useMembers,
+  useSeedsEarnedToday,
+  useStreak,
+} from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
@@ -69,7 +76,9 @@ export default function Celebrate() {
   const done = completions.data ?? []
   const day = cs.data ? currentDay(cs.data) : undefined
   const dayNumber = cs.data ? currentDayNumber(cs.data) : undefined
-  const readToday = memberList.filter((m) => !!dayNumber && isDayDone(done, m.user_id, dayNumber)).length
+  const readToday = memberList.filter(
+    (m) => !!dayNumber && isDayDone(done, m.user_id, dayNumber),
+  ).length
   const streak = useStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at))
   const shown = kind === 'study' ? 'study' : 'checkin'
   useEffect(() => () => celebrationClosed(shown), [shown])
@@ -88,7 +97,8 @@ export default function Celebrate() {
     if (userId) answerPushPriming(userId, yes).catch((e) => console.warn('push priming', e))
     leave()
   }
-  const onContinue = shown === 'checkin' && seeds > 0 && phase === 'congrats' ? () => setPhase('seeds') : toPasture
+  const onContinue =
+    shown === 'checkin' && seeds > 0 && phase === 'congrats' ? () => setPhase('seeds') : toPasture
   const sheet = <PushPrimingSheet visible={asking} onAnswer={onAnswer} />
   if (phase === 'seeds') {
     return (
@@ -103,7 +113,11 @@ export default function Celebrate() {
   if (kind !== 'study' && streak > 0) tiles.push({ kind: 'streak', label: 'Streak', value: streak })
   if (memberList.length > 0) {
     const value = kind === 'study' ? String(memberList.length) : `${readToday}/${memberList.length}`
-    tiles.push({ kind: 'friends', label: kind === 'study' ? 'Finished together' : 'Friends read', value })
+    tiles.push({
+      kind: 'friends',
+      label: kind === 'study' ? 'Finished together' : 'Friends read',
+      value,
+    })
   }
 
   if (kind === 'study') {
@@ -122,11 +136,18 @@ export default function Celebrate() {
     <>
       <CelebrationScaffold
         lamb={<Chibi mood="cheer" sheep={celebrationMood('checkin', streak)} />}
-        eyebrow={cs.data && day ? `Day ${day.day_number} of ${cs.data.study.total_days}` : undefined}
+        eyebrow={
+          cs.data && day ? `Day ${day.day_number} of ${cs.data.study.total_days}` : undefined
+        }
         headline="Faithful today!"
         body={
           day
-            ? formatRef({ bookId: day.book_id, chapter: day.chapter, verseStart: day.verse_start, verseEnd: day.verse_end })
+            ? formatRef({
+                bookId: day.book_id,
+                chapter: day.chapter,
+                verseStart: day.verse_start,
+                verseEnd: day.verse_end,
+              })
             : undefined
         }
         tiles={tiles}

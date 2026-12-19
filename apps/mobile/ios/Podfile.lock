@@ -2249,6 +2249,53 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - RNSVG (15.16.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNSVG/common (= 15.16.0)
+    - Yoga
+  - RNSVG/common (15.16.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNWorklets (0.13.0):
     - hermes-engine
     - RCTRequired
@@ -2459,6 +2506,7 @@ DEPENDENCIES:
   - "RNRive (from `../../../node_modules/.pnpm/@rive-app+react-native@0.5.18_react-native-nitro-modules@0.37.2_react-native@0.88.1_@ba_991e2f3da0de5c8e69d4e0868cdc486e/node_modules/@rive-app/react-native`)"
   - "RNScreens (from `../../../node_modules/.pnpm/react-native-screens@4.30.1_react-native@0.88.1_@babel+core@7.29.7_supports-color@8.1.1_8866868c94bbbedeae3a00806aba3749/node_modules/react-native-screens`)"
   - "RNSentry (from `../../../node_modules/.pnpm/@sentry+react-native@8.28.1_@babel+core@7.29.7_supports-color@8.1.1__@expo+config-types_b4a44c4e4a479c0c03c24985e004bcb8/node_modules/@sentry/react-native`)"
+  - "RNSVG (from `../../../node_modules/.pnpm/react-native-svg@15.16.0_react-native@0.88.1_@babel+core@7.29.7_supports-color@8.1.1__@_328a1360a9f15761118bd766f5a87ca7/node_modules/react-native-svg`)"
   - "RNWorklets (from `../../../node_modules/.pnpm/react-native-worklets@0.13.0_@babel+core@7.29.7_supports-color@8.1.1__@react-native+met_57823b09aed2b37c96222888f2f05354/node_modules/react-native-worklets`)"
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
   - "SuperwallExpo (from `../../../node_modules/.pnpm/expo-superwall@1.8.0_@types+react@19.3.0_expo@58.0.25_react-native@0.88.1_@babel+core@7_51496c08c6d26cb64bc8013d64b22110/node_modules/expo-superwall/ios`)"
@@ -2719,6 +2767,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/react-native-screens@4.30.1_react-native@0.88.1_@babel+core@7.29.7_supports-color@8.1.1_8866868c94bbbedeae3a00806aba3749/node_modules/react-native-screens"
   RNSentry:
     :path: "../../../node_modules/.pnpm/@sentry+react-native@8.28.1_@babel+core@7.29.7_supports-color@8.1.1__@expo+config-types_b4a44c4e4a479c0c03c24985e004bcb8/node_modules/@sentry/react-native"
+  RNSVG:
+    :path: "../../../node_modules/.pnpm/react-native-svg@15.16.0_react-native@0.88.1_@babel+core@7.29.7_supports-color@8.1.1__@_328a1360a9f15761118bd766f5a87ca7/node_modules/react-native-svg"
   RNWorklets:
     :path: "../../../node_modules/.pnpm/react-native-worklets@0.13.0_@babel+core@7.29.7_supports-color@8.1.1__@react-native+met_57823b09aed2b37c96222888f2f05354/node_modules/react-native-worklets"
   SocketRocket:
@@ -2854,6 +2904,7 @@ SPEC CHECKSUMS:
   RNRive: 83e5d35adc38327995cde6b287a8f7d40b491ddf
   RNScreens: 9e5d11963f4616812cd86380d8b27b95cfd72153
   RNSentry: 51f94314babe09c5dcf56d0540b5d1705f576ae3
+  RNSVG: c35beed3dcf6fd14b50ca1fc0d4214a17ec5334d
   RNWorklets: 63880774a661c10c1acd4649dfbeebb12f7058b2
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Superscript: 55de63e7dc445d0f095c44f25d446889c7ba851d

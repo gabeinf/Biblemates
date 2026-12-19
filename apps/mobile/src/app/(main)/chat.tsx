@@ -97,10 +97,25 @@ export default function Chat() {
 
       setMessages((list) => {
         const base = retryOf ? list.filter((m) => m.id !== retryOf.assistantId) : list
-        const userMsg: UiMessage = { id: userId, role: 'user', content: message, citations: [], crisis: false, live: true }
+        const userMsg: UiMessage = {
+          id: userId,
+          role: 'user',
+          content: message,
+          citations: [],
+          crisis: false,
+          live: true,
+        }
         return [
           ...(retryOf ? base : [...base, userMsg]),
-          { id: assistantId, role: 'assistant', content: '', citations: [], crisis: false, streaming: true, live: true },
+          {
+            id: assistantId,
+            role: 'assistant',
+            content: '',
+            citations: [],
+            crisis: false,
+            streaming: true,
+            live: true,
+          },
         ]
       })
 
@@ -169,7 +184,10 @@ export default function Chat() {
   const pickMood = (m: Mood) => send(m.message, m.id)
 
   const openPassage = (p: { bookId: string; chapter: number; verseStart: number }) =>
-    router.navigate({ pathname: '/bible', params: { book: p.bookId, chapter: String(p.chapter), verse: String(p.verseStart) } })
+    router.navigate({
+      pathname: '/bible',
+      params: { book: p.bookId, chapter: String(p.chapter), verse: String(p.verseStart) },
+    })
 
   // ------------------------------------------------------------ follow the stream
   // Normal (non-inverted) list: while pinned to the bottom, each new line glides
@@ -237,7 +255,11 @@ export default function Chat() {
               <Pressable hitSlop={8} onPress={newChat} accessibilityLabel="New chat">
                 <Ionicons name="create-outline" size={23} color={colors.Gold} />
               </Pressable>
-              <Pressable hitSlop={8} onPress={() => router.push('/chat-history')} accessibilityLabel="Chat history">
+              <Pressable
+                hitSlop={8}
+                onPress={() => router.push('/chat-history')}
+                accessibilityLabel="Chat history"
+              >
                 <Ionicons name="time-outline" size={24} color={colors.Gold} />
               </Pressable>
             </View>
@@ -262,7 +284,9 @@ export default function Chat() {
             </Animated.View>
             <Eyebrow>Scripture for today</Eyebrow>
             <Text style={styles.hero}>How are you feeling?</Text>
-            <Muted>Tap a feeling or write what&apos;s on your heart. Every answer comes from the Bible.</Muted>
+            <Muted>
+              Tap a feeling or write what&apos;s on your heart. Every answer comes from the Bible.
+            </Muted>
           </View>
         ) : (
           <View style={{ flex: 1 }}>
@@ -285,12 +309,20 @@ export default function Chat() {
                   message={item}
                   onOpenPassage={openPassage}
                   // Only the last message can be retried: an older retry would re-append out of order.
-                  onRetry={item.retry && index === messages.length - 1 ? () => send(item.retry!.message, item.retry!.mood, item.retry) : undefined}
+                  onRetry={
+                    item.retry && index === messages.length - 1
+                      ? () => send(item.retry!.message, item.retry!.mood, item.retry)
+                      : undefined
+                  }
                 />
               )}
             />
             {showJump ? (
-              <Pressable style={styles.jump} onPress={jumpToBottom} accessibilityLabel="Scroll to latest">
+              <Pressable
+                style={styles.jump}
+                onPress={jumpToBottom}
+                accessibilityLabel="Scroll to latest"
+              >
                 <Ionicons name="arrow-down" size={18} color={colors.Ink} />
               </Pressable>
             ) : null}
@@ -312,7 +344,10 @@ export default function Chat() {
           </View>
         ) : null}
 
-        <OfflineNotice message="You're offline. Chat needs a connection." onRetry={() => void checkOnline()} />
+        <OfflineNotice
+          message="You're offline. Chat needs a connection."
+          onRetry={() => void checkOnline()}
+        />
         <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           <TextInput
             value={text}
@@ -326,7 +361,11 @@ export default function Chat() {
           <Pressable
             onPress={submit}
             disabled={busy || !online || !text.trim()}
-            style={({ pressed }) => [styles.send, (busy || !online || !text.trim()) && styles.sendDisabled, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.send,
+              (busy || !online || !text.trim()) && styles.sendDisabled,
+              pressed && { opacity: 0.6 },
+            ]}
             accessibilityLabel="Send"
           >
             <Ionicons name="arrow-up" size={20} color={colors.surface} />
@@ -344,8 +383,18 @@ const styles = StyleSheet.create({
   historySkeleton: { flex: 1, padding: spacing.lg, gap: spacing.xl },
   welcome: { flex: 1, justifyContent: 'flex-end', padding: spacing.lg, gap: spacing.xs },
   lamb: { overflow: 'hidden', alignItems: 'center' },
-  hero: { fontFamily: typography.fontFamily.display, fontSize: typography.fontSize.title, color: colors.Ink },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  hero: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: typography.fontSize.title,
+    color: colors.Ink,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
   chip: {
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
@@ -380,7 +429,14 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.bodySmall,
     color: colors.Ink,
   },
-  send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.Gold, alignItems: 'center', justifyContent: 'center' },
+  send: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.Gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sendDisabled: { opacity: 0.4 },
   jump: {
     position: 'absolute',

@@ -22,13 +22,14 @@ export const sumSeeds = (rows: SeedRow[]) => rows.reduce((n, r) => n + r.amount,
 export const startOfTodayIso = (now = new Date()) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 
-export type SeedEntry = { amount: number; reason: 'day' | 'reflection' | 'spend'; ref: string; created_at: string }
+export type SeedEntry = { amount: number; reason: 'day' | 'reflection' | 'spend' | 'quest'; ref: string; created_at: string }
 export type SeedDay = { day: string; total: number; entries: SeedEntry[] }
 
 export const SEED_REASON_LABEL: Record<SeedEntry['reason'], string> = {
   day: 'Finished the day',
   reflection: 'Shared a reflection',
   spend: 'Bought a streak freeze',
+  quest: 'Opened a quest crate',
 }
 
 const localDay = (iso: string) => {

@@ -1,0 +1,464 @@
+import { useEffect } from 'react'
+import { Pressable, View } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated'
+import { useDesignScale } from '../../hooks/use-design-scale'
+import {
+  CIRCLE_QUEST,
+  CRATES,
+  DAILY_QUESTS,
+  DAILY_TOTAL,
+  SEEDS_PER_QUEST,
+  crateStatus,
+  doneCount,
+  harvestMessage,
+  type CrateStatus,
+  type DailyQuestId,
+  type QuestState,
+} from '../../lib/quests'
+import { Almond, Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
+import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Slab, Txt } from './parts'
+import { qc } from '../../theme/quests'
+
+const CARD_LEFT = [12, 151]
+const CARD_TOP = [290, 396]
+/** Daily quests that have a screen to open. The other two are stubs until their screens exist (see quest-events.ts). */
+const HAS_SCREEN: Record<DailyQuestId, boolean> = {
+  'read-luke-2': true,
+  'answer-question': true,
+  'memorize-verse': false,
+  'practice-gratitude': false,
+  'circle-prayed': true,
+}
+
+export type DailyHandlers = {
+  onClaim: (tier: number) => void
+  onOpenQuest: (id: DailyQuestId) => void
+  onOpenCircle: () => void
+}
+
+/** Daily tab: the harvest hero with its crates, the four quest cards and the wide Circle card (reference y 210..554). */
+export function DailyBody({
+  state,
+  onClaim,
+  onOpenQuest,
+  onOpenCircle,
+}: { state: QuestState } & DailyHandlers) {
+  const n = doneCount(state)
+  return (
+    <>
+      <Hero n={n} state={state} onClaim={onClaim} />
+      {DAILY_QUESTS.map((q, i) => (
+        <QuestCard
+          key={q.id}
+          index={i}
+          quest={q}
+          done={state.done.includes(q.id)}
+          onOpen={() => onOpenQuest(q.id)}
+        />
+      ))}
+      <CircleCard done={state.done.includes('circle-prayed')} onOpen={onOpenCircle} />
+    </>
+  )
+}
+
+function Hero({
+  n,
+  state,
+  onClaim,
+}: {
+  n: number
+  state: QuestState
+  onClaim: (tier: number) => void
+}) {
+  const u = useDesignScale()
+  const reduce = useReducedMotion()
+  const fill = useSharedValue((n / DAILY_TOTAL) * 193)
+  useEffect(() => {
+    const to = (n / DAILY_TOTAL) * 193
+    fill.value = reduce ? to : withTiming(to, { duration: 600, easing: EASE_OUT })
+  }, [n, reduce, fill])
+  const fillStyle = useAnimatedStyle(() => ({ width: fill.value * u }))
+
+  return (
+    <Box
+      testID="hero"
+      x={12}
+      y={210}
+      w={275}
+      h={74}
+      rise={0}
+      style={{ borderRadius: 13 * u, backgroundColor: qc.white }}
+    >
+      <Box x={9} y={12} testID="hero-basket">
+        <Basket u={u} />
+      </Box>
+      <Box x={72} y={8}>
+        <Txt size={11.5} weight={700} color={qc.text} numberOfLines={1} testID="hero-title">
+          Today’s Harvest
+        </Txt>
+      </Box>
+      <Box x={72} y={24}>
+        <Txt size={9} weight={500} color={qc.message} numberOfLines={1} fit testID="hero-message">
+          {harvestMessage(n)}
+        </Txt>
+      </Box>
+      <Box
+        testID="hero-bar"
+        x={72}
+        y={57}
+        w={193}
+        h={8}
+        style={{ borderRadius: 9 * u, backgroundColor: qc.heroTrack, overflow: 'hidden' }}
+      >
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Today’s harvest"
+          accessibilityValue={{ min: 0, max: DAILY_TOTAL, now: n }}
+          style={{ flex: 1 }}
+        >
+          <Animated.View
+            testID="hero-fill"
+            style={[{ height: '100%', borderRadius: 9 * u, overflow: 'hidden' }, fillStyle]}
+          >
+            <LinearGradient
+              colors={[qc.green, qc.gold]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+        </View>
+      </Box>
+      {CRATES.map((c) => (
+        <CrateButton
+          key={c.tier}
+          tier={c.tier}
+          seeds={c.seeds}
+          fraction={c.fraction}
+          status={crateStatus(state, c.tier)}
+          onPress={() => onClaim(c.tier)}
+        />
+      ))}
+    </Box>
+  )
+}
+
+const STATUS_WORD: Record<CrateStatus, string> = {
+  locked: 'locked',
+  ready: 'ready to open',
+  claimed: 'opened',
+}
+
+function CrateButton({
+  tier,
+  seeds,
+  fraction,
+  status,
+  onPress,
+}: {
+  tier: number
+  seeds: number
+  fraction: number
+  status: CrateStatus
+  onPress: () => void
+}) {
+  const u = useDesignScale()
+  const reduce = useReducedMotion()
+  const pulse = useSharedValue(1)
+  const ready = status === 'ready'
+  useEffect(() => {
+    pulse.value = 1
+    if (ready && !reduce)
+      pulse.value = withRepeat(
+        withSequence(
+          withTiming(1.12, { duration: 600, easing: EASE_IN_OUT }),
+          withTiming(1, { duration: 600, easing: EASE_IN_OUT }),
+        ),
+        -1,
+      )
+  }, [ready, reduce, pulse])
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }))
+  const left = 72 + 193 * fraction - 13 - (tier === 2 ? 4 : 0)
+  const bg = status === 'locked' ? qc.button : status === 'ready' ? qc.crateReady : qc.doneBg
+  return (
+    <Box
+      testID={`crate-${tier}`}
+      x={left}
+      y={36}
+      w={26}
+      h={26}
+      style={{ opacity: status === 'locked' ? 0.55 : 1 }}
+    >
+      <Animated.View style={[{ width: 26 * u, height: 26 * u }, anim]}>
+        {ready && (
+          <View
+            testID={`crate-${tier}-ring`}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: -2 * u,
+              top: -2 * u,
+              width: 30 * u,
+              height: 30 * u,
+              borderRadius: 11 * u,
+              borderWidth: 2 * u,
+              borderColor: qc.gold,
+            }}
+          />
+        )}
+        <Pressable
+          testID={`crate-${tier}-face`}
+          onPress={onPress}
+          disabled={!ready}
+          hitSlop={9 * u}
+          accessibilityRole="button"
+          accessibilityLabel={`Crate, ${seeds} seeds, ${STATUS_WORD[status]}`}
+          accessibilityState={{ disabled: !ready }}
+          style={{
+            width: 26 * u,
+            height: 26 * u,
+            borderRadius: 9 * u,
+            backgroundColor: bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Crate u={u} />
+        </Pressable>
+      </Animated.View>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 27 * u,
+          left: -7 * u,
+          width: 40 * u,
+          alignItems: 'center',
+        }}
+      >
+        <Txt
+          size={7.5}
+          weight={700}
+          color={qc.muted}
+          numberOfLines={1}
+          testID={`crate-${tier}-label`}
+        >
+          {`+${seeds}`}
+        </Txt>
+      </View>
+    </Box>
+  )
+}
+
+function QuestCard({
+  index,
+  quest,
+  done,
+  onOpen,
+}: {
+  index: number
+  quest: (typeof DAILY_QUESTS)[number]
+  done: boolean
+  onOpen: () => void
+}) {
+  const u = useDesignScale()
+  const live = HAS_SCREEN[quest.id]
+  return (
+    <Box
+      testID={`card-${quest.id}`}
+      x={CARD_LEFT[index % 2]}
+      y={CARD_TOP[Math.floor(index / 2)]}
+      w={136}
+      h={100}
+      rise={index + 3}
+    >
+      <Slab
+        w={136}
+        h={100}
+        radius={14}
+        bg={done ? qc.doneBg : qc.white}
+        edge={qc.cardEdge}
+        lift={2}
+      >
+        <View
+          accessible
+          accessibilityLabel={`${quest.title}, ${SEEDS_PER_QUEST} seeds, ${done ? 'done' : 'not done'}`}
+          style={{ flex: 1 }}
+        >
+          <Box
+            testID={`card-${quest.id}-tile`}
+            x={10}
+            y={10}
+            w={32}
+            h={32}
+            style={{
+              borderRadius: 11 * u,
+              backgroundColor: done ? undefined : quest.tile,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {done ? <CheckBadge size={42 * u} /> : <QuestGlyph icon={quest.icon} />}
+          </Box>
+          <Box
+            style={{
+              right: 9 * u,
+              top: 14 * u,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 2 * u,
+            }}
+          >
+            <Txt size={10} weight={600} color={qc.reward} testID={`card-${quest.id}-reward`}>
+              {SEEDS_PER_QUEST}
+            </Txt>
+            <Almond size={13 * u} />
+          </Box>
+          <Box x={10} y={48} h={26} style={{ right: 8 * u }}>
+            <Txt
+              testID={`card-${quest.id}-title`}
+              size={11}
+              weight={600}
+              color={done ? qc.doneText : qc.text}
+              lineHeight={13}
+              numberOfLines={2}
+              fit
+              style={{ textDecorationLine: done ? 'line-through' : 'none' }}
+            >
+              {quest.title}
+            </Txt>
+          </Box>
+        </View>
+        {!done && (
+          <>
+            <Box
+              testID={`card-${quest.id}-pill`}
+              x={10}
+              y={75}
+              w={78}
+              h={14}
+              style={{
+                borderRadius: 9 * u,
+                backgroundColor: qc.track,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Txt size={8.5} weight={500} color={qc.pillText}>
+                0 / 1
+              </Txt>
+            </Box>
+            <Box style={{ right: 8 * u, bottom: 7 * u }}>
+              <Slab
+                testID={`card-${quest.id}-button`}
+                w={34}
+                h={26}
+                radius={10}
+                bg={qc.button}
+                edge={qc.buttonEdge}
+                lift={3}
+                onPress={onOpen}
+                disabled={!live}
+                label={live ? `Do quest: ${quest.title}` : `${quest.title}, coming soon`}
+              >
+                <Arrow size={19 * u} />
+              </Slab>
+            </Box>
+          </>
+        )}
+      </Slab>
+    </Box>
+  )
+}
+
+function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
+  const u = useDesignScale()
+  return (
+    <Box testID="card-circle" x={12} y={502} w={275} h={52} rise={8}>
+      <Slab
+        w={275}
+        h={52}
+        radius={14}
+        bg={done ? qc.doneBg : qc.circleBg}
+        edge={qc.cardEdge}
+        lift={2}
+      >
+        <View
+          accessible
+          accessibilityLabel={`${CIRCLE_QUEST.title}, ${CIRCLE_QUEST.subtitle}, ${done ? 'done' : 'not done'}`}
+          style={{ flex: 1 }}
+        >
+          <Box
+            testID="card-circle-tile"
+            x={10}
+            y={10}
+            w={32}
+            h={32}
+            style={{
+              borderRadius: 11 * u,
+              backgroundColor: qc.gold,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Flame size={22 * u} />
+          </Box>
+          <Box x={52} y={9} style={{ right: 64 * u }}>
+            <Txt
+              testID="card-circle-title"
+              size={11}
+              weight={600}
+              color={done ? qc.doneText : qc.text}
+              lineHeight={13}
+              numberOfLines={1}
+              fit
+              style={{ textDecorationLine: done ? 'line-through' : 'none' }}
+            >
+              {CIRCLE_QUEST.title}
+            </Txt>
+          </Box>
+          <Box x={52} style={{ bottom: 9 * u }}>
+            <Txt
+              size={8.5}
+              weight={500}
+              color={qc.muted}
+              numberOfLines={1}
+              fit
+              testID="card-circle-subtitle"
+            >
+              {CIRCLE_QUEST.subtitle}
+            </Txt>
+          </Box>
+        </View>
+        {!done && (
+          <Box style={{ right: 9 * u, top: 12 * u }}>
+            <Slab
+              w={44}
+              h={28}
+              radius={10}
+              bg={qc.button}
+              edge={qc.buttonEdge}
+              lift={3}
+              onPress={onOpen}
+              label="Open Circle"
+              testID="card-circle-button"
+            >
+              <Txt size={10} weight={600} color={qc.buttonText} numberOfLines={1} fit>
+                Circle
+              </Txt>
+            </Slab>
+          </Box>
+        )}
+      </Slab>
+    </Box>
+  )
+}

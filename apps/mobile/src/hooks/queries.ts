@@ -19,6 +19,7 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
+import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory } from '../services/streak'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
@@ -106,12 +107,38 @@ export function useLeaveCircle() {
  * activity row (via DB triggers), so one channel is enough to keep Home and
  * Study fresh while the app is open.
  */
+// supabase.channel(topic) returns the EXISTING channel for a topic, and removeChannel is async, so a re-run of the
+// effect (new onMilestone, StrictMode, Fast Refresh) would get the still-subscribed old channel and `.on()` would throw
+// "cannot add `postgres_changes` callbacks ... after `subscribe()`". A unique topic per subscription avoids the reuse.
+let channelSeq = 0
+
 export function useCircleRealtime(circleId: string | undefined, onMilestone?: () => void) {
   const qc = useQueryClient()
   useEffect(() => {
     if (!circleId) return
     const channel = supabase
-      .channel(`circle:${circleId}`)
+      .channel(`circle:${circleId}:${++channelSeq}`)
+      // The Circle tab: a member lit the fire or prayed/cheered (RLS limits these to this circle's members).
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'circle_fire_lights',
+          filter: `circle_id=eq.${circleId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'encouragements',
+          filter: `circle_id=eq.${circleId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+      )
       .on(
         'postgres_changes',
         {
@@ -221,7 +248,10 @@ export function useStreak(completedAt: readonly string[]) {
 /** All completions and freeze days for the streak screen. Under ['streak', …] so finishing a day refreshes it. */
 export function useStreakHistory() {
   const userId = useUserId()
-  return useQuery({ queryKey: [...qk.streak(userId), 'history'], queryFn: () => getStreakHistory(userId) })
+  return useQuery({
+    queryKey: [...qk.streak(userId), 'history'],
+    queryFn: () => getStreakHistory(userId),
+  })
 }
 
 export function useSeedHistory() {
@@ -247,7 +277,10 @@ export function useBuyStreakFreeze() {
   return useMutation({
     mutationFn: seeds.buyStreakFreeze,
     onSettled: () =>
-      Promise.all([qc.invalidateQueries({ queryKey: qk.seeds }), qc.invalidateQueries({ queryKey: ['streak'] })]),
+      Promise.all([
+        qc.invalidateQueries({ queryKey: qk.seeds }),
+        qc.invalidateQueries({ queryKey: ['streak'] }),
+      ]),
   })
 }
 
@@ -281,11 +314,14 @@ export function useCreateReflection() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: refl.createReflection,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (_d, vars) => {
+      // A reflection on a study day is the day's question answered.
+      if (vars.dayNumber != null) questEvents.questionAnswered()
+      return Promise.all([
         qc.invalidateQueries({ queryKey: ['reflections'] }),
         qc.invalidateQueries({ queryKey: qk.seeds }),
-      ]),
+      ])
+    },
   })
 }
 

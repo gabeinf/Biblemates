@@ -1,0 +1,72 @@
+import { useEffect, useState } from 'react'
+import { View } from 'react-native'
+import { useDesignScale } from '../../hooks/use-design-scale'
+import type { SheepMood } from '../../lib/rive-contract'
+import { msUntilMidnight, timeLeftLabel } from '../../lib/quests'
+import { LambView } from '../ui/LambView'
+import { Clock, NightSky } from './icons'
+import { Box, OutlinedTitle, Txt } from './parts'
+import { qc } from '../../theme/quests'
+
+/** Night sky, the two sheep, the countdown chip, the outlined title and the subtitle (reference y 0..190). */
+export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: string }) {
+  const u = useDesignScale()
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const left = timeLeftLabel(msUntilMidnight(now))
+
+  return (
+    <>
+      <Box x={0} y={0}>
+        <NightSky width={299 * u} height={190 * u} />
+      </Box>
+      <Box testID="sheep-friend" x={96} y={100} w={84} h={82}>
+        <LambView view="front" size={84 * u} mood="happy" />
+      </Box>
+      <Box testID="sheep-main" x={176} y={70} w={112} h={110}>
+        <LambView view="front" size={112 * u} mood={mood} />
+      </Box>
+      <Box testID="chip" x={16} y={20} rise={0}>
+        <View
+          accessible
+          accessibilityLabel={`Daily quests reset in ${left.replace(' left', '')}`}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 5 * u,
+            backgroundColor: qc.chip,
+            borderRadius: 99,
+            paddingVertical: 3 * u,
+            paddingHorizontal: 10 * u,
+          }}
+        >
+          <Clock size={12 * u} />
+          <Txt size={10} weight={700} color={qc.white} numberOfLines={1} testID="chip-text">
+            {left}
+          </Txt>
+        </View>
+      </Box>
+      <Box testID="title" x={16} y={50} rise={1}>
+        <OutlinedTitle size={27}>QUESTS</OutlinedTitle>
+      </Box>
+      <Box x={16} y={92} rise={2}>
+        <Txt
+          testID="subtitle"
+          size={10}
+          weight={600}
+          color={qc.white}
+          style={{
+            textShadowColor: qc.subShadow,
+            textShadowOffset: { width: 0, height: 1 * u },
+            textShadowRadius: 2 * u,
+          }}
+        >
+          {subtitle}
+        </Txt>
+      </Box>
+    </>
+  )
+}

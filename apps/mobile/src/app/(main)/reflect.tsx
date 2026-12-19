@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCircle, useCircleStudy, useCreateReflection } from '../../hooks/queries'
 import { currentDayNumber } from '../../lib/study-day'
@@ -17,7 +26,14 @@ import type { Visibility } from '../../types/db'
  */
 export default function Reflect() {
   const router = useRouter()
-  const params = useLocalSearchParams<{ mode: 'day' | 'verse'; day?: string; book?: string; chapter?: string; verse?: string; visibility?: Visibility }>()
+  const params = useLocalSearchParams<{
+    mode: 'day' | 'verse'
+    day?: string
+    book?: string
+    chapter?: string
+    verse?: string
+    visibility?: Visibility
+  }>()
   const circle = useCircle()
   const cs = useCircleStudy(circle.id)
   const create = useCreateReflection()
@@ -26,12 +42,17 @@ export default function Reflect() {
   const [visibility, setVisibility] = useState<Visibility>(params.visibility ?? 'circle')
 
   const isDay = params.mode !== 'verse'
-  const dayNumber = isDay && cs.data ? (params.day ? Number(params.day) : currentDayNumber(cs.data)) : undefined
+  const dayNumber =
+    isDay && cs.data ? (params.day ? Number(params.day) : currentDayNumber(cs.data)) : undefined
   const day = cs.data?.study.days.find((d) => d.day_number === dayNumber)
 
   const heading = isDay
     ? day?.question
-    : formatRef({ bookId: params.book!, chapter: Number(params.chapter), verseStart: Number(params.verse) })
+    : formatRef({
+        bookId: params.book!,
+        chapter: Number(params.chapter),
+        verseStart: Number(params.verse),
+      })
 
   const submit = () => {
     create.mutate(
@@ -52,12 +73,17 @@ export default function Reflect() {
   if (isDay && cs.isError && !cs.data) return <TabError onRetry={() => void cs.refetch()} />
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.sheep}>
           <Chibi mood="idle" sheep="thinking" size={72} />
         </View>
-        <Eyebrow>{isDay ? `Day ${dayNumber ?? ''} · ${day?.title ?? ''}` : 'Reflect on this verse'}</Eyebrow>
+        <Eyebrow>
+          {isDay ? `Day ${dayNumber ?? ''} · ${day?.title ?? ''}` : 'Reflect on this verse'}
+        </Eyebrow>
         {heading ? <Text style={styles.heading}>{heading}</Text> : <Bone width="85%" height={26} />}
 
         <TextInput
@@ -73,7 +99,11 @@ export default function Reflect() {
 
         <View style={styles.toggle}>
           {(['circle', 'private'] as const).map((v) => (
-            <Pressable key={v} style={[styles.toggleItem, visibility === v && styles.toggleActive]} onPress={() => setVisibility(v)}>
+            <Pressable
+              key={v}
+              style={[styles.toggleItem, visibility === v && styles.toggleActive]}
+              onPress={() => setVisibility(v)}
+            >
               <Text style={[styles.toggleText, visibility === v && { color: colors.surface }]}>
                 {v === 'circle' ? `Share with ${circle.name}` : 'Keep private'}
               </Text>
@@ -87,7 +117,12 @@ export default function Reflect() {
         </Muted>
 
         {create.error && <Text style={styles.error}>{create.error.message}</Text>}
-        <Button label={visibility === 'circle' ? 'Share' : 'Save note'} disabled={!body.trim() || (isDay && !cs.data)} loading={create.isPending} onPress={submit} />
+        <Button
+          label={visibility === 'circle' ? 'Share' : 'Save note'}
+          disabled={!body.trim() || (isDay && !cs.data)}
+          loading={create.isPending}
+          onPress={submit}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   )
@@ -96,7 +131,12 @@ export default function Reflect() {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   sheep: { alignItems: 'center' },
-  heading: { fontFamily: typography.fontFamily.display, fontSize: 24, lineHeight: 30, color: colors.Ink },
+  heading: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.Ink,
+  },
   input: {
     minHeight: 160,
     backgroundColor: colors.surface,
@@ -108,8 +148,18 @@ const styles = StyleSheet.create({
     color: colors.Ink,
     textAlignVertical: 'top',
   },
-  toggle: { flexDirection: 'row', backgroundColor: colors.Mat, borderRadius: radii.full, padding: 3 },
-  toggleItem: { flex: 1, paddingVertical: spacing.xs, borderRadius: radii.full, alignItems: 'center' },
+  toggle: {
+    flexDirection: 'row',
+    backgroundColor: colors.Mat,
+    borderRadius: radii.full,
+    padding: 3,
+  },
+  toggleItem: {
+    flex: 1,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.full,
+    alignItems: 'center',
+  },
   toggleActive: { backgroundColor: colors.Gold },
   toggleText: { fontFamily: typography.fontFamily.body, fontSize: 13, color: colors.Ink },
   error: { color: colors.danger, fontFamily: typography.fontFamily.body },

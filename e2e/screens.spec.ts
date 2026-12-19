@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { pageErrors, signIn } from './support/signed-in'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'mobile', 'src', 'app')
 
@@ -162,173 +163,6 @@ test('/onboarding/14 unlocks on a drawn stroke and Clear resets it', async ({ pa
 // The export runs against a placeholder Supabase, so the session, REST rows and passage text
 // are all faked at the network layer. Nothing here talks to a real backend.
 // ---------------------------------------------------------------------------------------------
-const SUPABASE = 'http://127.0.0.1:54321'
-const USER = '00000000-0000-4000-8000-000000000001'
-const PARTNER = '00000000-0000-4000-8000-000000000002'
-const CIRCLE = '00000000-0000-4000-8000-0000000000c1'
-const CIRCLE_STUDY = '00000000-0000-4000-8000-0000000000c5'
-const STUDY = '00000000-0000-4000-8000-0000000000a1'
-
-const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
-// HS256 header → supabase-js verifies via GET /auth/v1/user (mocked below), not a JWKS.
-const exp = Math.floor(Date.now() / 1000) + 3600 * 24
-const ACCESS_TOKEN = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER, aud: 'authenticated', role: 'authenticated', exp })}.sig`
-const SESSION = {
-  access_token: ACCESS_TOKEN,
-  refresh_token: 'refresh',
-  token_type: 'bearer',
-  expires_in: 3600 * 24,
-  expires_at: exp,
-  user: { id: USER, aud: 'authenticated', role: 'authenticated', email: 'ruth@example.com' },
-}
-
-const localIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const STARTED_ON = localIso(new Date(Date.now() - 2 * 86_400_000)) // today is day 3
-const TOTAL_DAYS = 7
-const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => ({
-  id: `day-${i + 1}`,
-  study_id: STUDY,
-  day_number: i + 1,
-  title: `Day ${i + 1}`,
-  book_id: 'JHN',
-  chapter: i + 1,
-  verse_start: 1,
-  verse_end: 5,
-  read_minutes: 3,
-  question: 'What stands out to you in this passage?',
-}))
-const PROFILES = [
-  { id: USER, display_name: 'Ruth Miller', avatar_url: null },
-  { id: PARTNER, display_name: 'Caleb Stone', avatar_url: null },
-]
-const CIRCLE_ROW = {
-  id: CIRCLE,
-  name: 'Sunday Flock',
-  invite_code: 'F3A9C1',
-  created_by: USER,
-  created_at: '2026-01-01T00:00:00Z',
-  goal_days_per_week: 5,
-  stakes_label: null,
-}
-const verseText = (n: number) =>
-  `Verse ${n}: In the beginning was the Word, and the Word was with God.`
-
-const pageErrors = new WeakMap<Page, string[]>()
-
-/** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
-async function signIn(
-  page: Page,
-  { done = false, step = 0, noCircle = false }: { done?: boolean; step?: number; noCircle?: boolean } = {},
-) {
-  const today = DAYS[2]
-  let joined = false // flips once the user joins a circle through the fake backend
-  const errors: string[] = []
-  pageErrors.set(page, errors)
-  page.on('pageerror', (e) => errors.push(e.message))
-  await page.addInitScript(
-    ([session, stepKey, stepValue]) => {
-      localStorage.setItem('sb-127-auth-token', JSON.stringify(session))
-      localStorage.setItem(stepKey, stepValue)
-    },
-    [SESSION, `guided:${CIRCLE_STUDY}:${today.day_number}`, String(step)] as const,
-  )
-
-  const completion = (user: string) => ({
-    user_id: user,
-    circle_study_id: CIRCLE_STUDY,
-    day_number: today.day_number,
-    completed_at: new Date().toISOString(),
-  })
-  const tables: Record<string, (select: string) => unknown> = {
-    circle_members: (select) =>
-      noCircle && !joined
-        ? []
-        : select.startsWith('circle:')
-        ? [{ circle: CIRCLE_ROW }]
-        : [USER, PARTNER].map((u) => ({
-            circle_id: CIRCLE,
-            user_id: u,
-            role: u === USER ? 'owner' : 'member',
-            joined_at: '2026-01-01T00:00:00Z',
-          })),
-    profiles: () => PROFILES,
-    circle_studies: () => [
-      {
-        id: CIRCLE_STUDY,
-        circle_id: CIRCLE,
-        study_id: STUDY,
-        started_on: STARTED_ON,
-        status: 'active',
-        study: {
-          id: STUDY,
-          slug: 'john',
-          title: 'Gospel of John',
-          description: '',
-          total_days: TOTAL_DAYS,
-          days: DAYS,
-        },
-      },
-    ],
-    day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
-    seed_ledger: () => [{ amount: 10 }],
-    reflections: () => [
-      {
-        id: 'r1',
-        user_id: PARTNER,
-        circle_id: CIRCLE,
-        circle_study_id: CIRCLE_STUDY,
-        day_number: today.day_number,
-        book_id: 'JHN',
-        chapter: today.chapter,
-        verse: 1,
-        body: 'The Word being with God from the start makes me trust him more.',
-        visibility: 'circle',
-        created_at: new Date().toISOString(),
-        encouragements: [],
-      },
-    ],
-  }
-
-  await page.route(`${SUPABASE}/**`, (route) => {
-    const url = new URL(route.request().url())
-    const json = (body: unknown) =>
-      route.fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
-    if (route.request().method() === 'OPTIONS')
-      return route.fulfill({
-        status: 204,
-        headers: {
-          'access-control-allow-origin': '*',
-          'access-control-allow-headers': '*',
-          'access-control-allow-methods': '*',
-        },
-      })
-    if (url.pathname === '/auth/v1/user') return json(SESSION.user)
-    if (url.pathname === '/rest/v1/rpc/join_circle') {
-      joined = true
-      return json(CIRCLE_ROW)
-    }
-    const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
-    if (!table || route.request().method() !== 'GET') return json([])
-    const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
-    // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
-    const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
-    return json(wantsObject ? rows[0] : rows)
-  })
-  await page.route('https://bible-api.com/**', (route) =>
-    route.fulfill({
-      json: {
-        verses: Array.from({ length: 12 }, (_, i) => ({
-          chapter: Number(route.request().url().split('/').pop()),
-          verse: i + 1,
-          text: verseText(i + 1),
-        })),
-      },
-      headers: { 'access-control-allow-origin': '*' },
-    }),
-  )
-}
-
 /** Waits for the page to stop animating, then saves artifacts/screenshots/<name>.png. */
 async function shoot(page: Page, name: string, ready: () => Promise<unknown>) {
   await ready()
@@ -375,7 +209,9 @@ for (const [name, done, label] of [
     await signIn(page, { done })
     await page.goto('/today', { waitUntil: 'networkidle' })
     await shoot(page, name, () =>
-      expect(page.getByText(label, { exact: typeof label === 'string' }).first()).toBeVisible({ timeout: 15_000 }),
+      expect(page.getByText(label, { exact: typeof label === 'string' }).first()).toBeVisible({
+        timeout: 15_000,
+      }),
     )
   })
 }
@@ -390,12 +226,17 @@ test('/celebrate shows the seeds earned after the congrats', async ({ page }) =>
   await shoot(page, 'celebrate-seeds', () => expect(page.getByText('+10')).toBeVisible())
 })
 
-// The remaining signed-in screens: the other two tabs, Scripture chat and the profile.
+// The remaining signed-in screens: the other tabs, Scripture chat and the profile.
 const SCREENS = [
+  { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
   { path: '/pasture', name: 'pasture', ready: (p: Page) => p.getByText('Sunday Flock').first() },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText("Your group's current study") },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
-  { path: '/profile', name: 'profile', ready: (p: Page) => p.getByText('Notifications', { exact: true }) },
+  {
+    path: '/profile',
+    name: 'profile',
+    ready: (p: Page) => p.getByText('Notifications', { exact: true }),
+  },
 ]
 for (const { path, name, ready } of SCREENS) {
   test(`${path} ${name} renders`, async ({ page }) => {
@@ -406,13 +247,19 @@ for (const { path, name, ready } of SCREENS) {
 }
 
 // Signed in but no circle yet: land on circle-setup (never on Seeds), and reach account settings from there.
-test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({ page }) => {
+test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({
+  page,
+}) => {
   await signIn(page, { noCircle: true })
   await page.goto('/today', { waitUntil: 'networkidle' })
-  await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
+  await shoot(page, 'circle-setup', () =>
+    expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }),
+  )
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
+    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    }),
   )
   // Joining here must carry you into the app, not leave you on settings with no way back.
   await page.getByRole('button', { name: 'I have an invite code' }).click()

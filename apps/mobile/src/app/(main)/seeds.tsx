@@ -1,6 +1,11 @@
 import { StyleSheet, View } from 'react-native'
 import { Stack } from 'expo-router'
-import { useBankedFreezes, useBuyStreakFreeze, useSeedBalance, useSeedHistory } from '../../hooks/queries'
+import {
+  useBankedFreezes,
+  useBuyStreakFreeze,
+  useSeedBalance,
+  useSeedHistory,
+} from '../../hooks/queries'
 import {
   FREEZE_COST,
   MAX_BANKED_FREEZES,
@@ -10,11 +15,24 @@ import {
   freezeBlockedReason,
   groupSeedsByDay,
 } from '../../lib/seeds'
-import { AppText, Card, ChunkyButton, Chibi, ErrorState, Loading, ScreenScaffold, SeedIcon } from '../../components/ui'
+import {
+  AppText,
+  Card,
+  ChunkyButton,
+  Chibi,
+  ErrorState,
+  Loading,
+  ScreenScaffold,
+  SeedIcon,
+} from '../../components/ui'
 import { space } from '../../theme'
 
 const dayTitle = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
 
 export default function Seeds() {
@@ -23,13 +41,17 @@ export default function Seeds() {
   const banked = useBankedFreezes()
   const buy = useBuyStreakFreeze()
 
-  if (history.isError) return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
+  if (history.isError)
+    return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
   if (history.isPending) return <Loading />
 
   const days = groupSeedsByDay(history.data)
   const bankedCount = banked.data ?? 0
   // Unknown bank count (still loading or failed) blocks the buy; the server re-checks anyway.
-  const blocked = banked.data === undefined ? 'Checking your freezes…' : freezeBlockedReason(balance.data ?? 0, bankedCount)
+  const blocked =
+    banked.data === undefined
+      ? 'Checking your freezes…'
+      : freezeBlockedReason(balance.data ?? 0, bankedCount)
 
   return (
     <ScreenScaffold>
@@ -45,7 +67,8 @@ export default function Seeds() {
       <Card>
         <AppText variant="headline">Streak freeze</AppText>
         <AppText variant="body">
-          Covers one missed day so your streak survives. {FREEZE_COST} seeds each, up to {MAX_BANKED_FREEZES} banked.
+          Covers one missed day so your streak survives. {FREEZE_COST} seeds each, up to{' '}
+          {MAX_BANKED_FREEZES} banked.
         </AppText>
         <AppText variant="callout" color="textSecondary">
           Banked: {bankedCount} of {MAX_BANKED_FREEZES}
@@ -67,7 +90,9 @@ export default function Seeds() {
       <Card>
         <AppText variant="headline">How to earn</AppText>
         <AppText variant="body">{SEEDS_PER_DAY} seeds each day you finish your reading.</AppText>
-        <AppText variant="body">{SEEDS_PER_REFLECTION} seeds for each reflection you share with your circle.</AppText>
+        <AppText variant="body">
+          {SEEDS_PER_REFLECTION} seeds for each reflection you share with your circle.
+        </AppText>
       </Card>
 
       <AppText variant="headline" accessibilityRole="header">
@@ -91,7 +116,12 @@ export default function Seeds() {
               </AppText>
             </View>
             {d.entries.map((e) => (
-              <View key={`${e.reason}:${e.ref}`} style={styles.row} accessible accessibilityLabel={`${SEED_REASON_LABEL[e.reason]}, ${signed(e.amount)} seeds`}>
+              <View
+                key={`${e.reason}:${e.ref}`}
+                style={styles.row}
+                accessible
+                accessibilityLabel={`${SEED_REASON_LABEL[e.reason]}, ${signed(e.amount)} seeds`}
+              >
                 <AppText variant="body">{SEED_REASON_LABEL[e.reason]}</AppText>
                 <AppText variant="body" color={e.amount > 0 ? 'rewardInk' : 'textSecondary'}>
                   {signed(e.amount)}
@@ -108,5 +138,10 @@ export default function Seeds() {
 const styles = StyleSheet.create({
   sheep: { alignItems: 'center' },
   balance: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space.sm,
+  },
 })

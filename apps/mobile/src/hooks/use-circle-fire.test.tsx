@@ -1,0 +1,256 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+
+let mockAppState: (s: string) => void = () => undefined
+jest.mock('react-native', () => ({
+  Platform: { OS: 'ios' },
+  AppState: {
+    addEventListener: (_: string, cb: (s: string) => void) => {
+      mockAppState = cb
+      return { remove: () => undefined }
+    },
+  },
+}))
+jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
+jest.mock('../components/ui/haptics', () => ({
+  haptic: { success: () => undefined, tap: () => undefined },
+}))
+let mockUser = 'u1'
+jest.mock('./use-auth-context', () => ({ useUserId: () => mockUser }))
+
+const mockGet = jest.fn<(day: string) => Promise<unknown>>()
+const mockLight = jest.fn<(day: string) => Promise<{ inserted: boolean }>>()
+const mockBleat = jest.fn<(to: string, day: string) => Promise<{ inserted: boolean }>>()
+const mockPray = jest.fn<(id: string) => Promise<{ inserted: boolean }>>()
+const mockCheer = jest.fn<(id: string) => Promise<{ inserted: boolean }>>()
+jest.mock('../services/circle-fire', () => ({
+  getCircleTonight: (d: string) => mockGet(d),
+  lightCircleFire: (d: string) => mockLight(d),
+  bleatCircleMember: (t: string, d: string) => mockBleat(t, d),
+  prayForRequest: (i: string) => mockPray(i),
+  cheerPraise: (i: string) => mockCheer(i),
+  isPermanentCircleError: (e: unknown) =>
+    e instanceof Error && /not allowed|bad day|already lit/.test(e.message),
+}))
+
+import { bindQuestStore, getQuestState } from '../lib/quest-store'
+import type { CircleTonight } from '../lib/circle-fire'
+import { circleKey, useCircleFire, useCircleTonight, useLocalDay } from './use-circle-fire'
+
+const DAY = '2026-12-19'
+const tonight = (over: Partial<CircleTonight> = {}): CircleTonight => ({
+  circleId: 'c1',
+  memberCount: 3,
+  streak: 2,
+  members: ['u1', 'u2', 'u3'].map((id, i) => ({
+    userId: id,
+    displayName: `M${i}`,
+    joinedAt: '2026-12-01T00:00:00Z',
+    lit: i === 1,
+    litAt: i === 1 ? '2026-12-19T19:00:00Z' : null,
+  })),
+  prayer: {
+    id: 'p1',
+    body: 'x',
+    userId: 'u2',
+    authorName: 'M1',
+    prayedCount: 3,
+    prayerUserIds: ['a', 'b', 'c'],
+    newCount: 2,
+  },
+  praise: { id: 'q1', body: 'y', userId: 'u3', authorName: 'M2', cheerCount: 5, cheered: false },
+  ...over,
+})
+
+let client: QueryClient
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+)
+const youLit = (key: readonly unknown[]) => client.getQueryData<CircleTonight>(key)?.members[0].lit
+
+/** A promise the test settles by hand, so the screen can be inspected while the server call is in flight. */
+const deferred = <T,>() => {
+  let resolve!: (v: T) => void
+  let reject!: (e: Error) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+afterEach(async () => {
+  await cleanup()
+})
+
+beforeEach(() => {
+  jest.resetAllMocks()
+  mockUser = 'u1'
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  })
+  mockGet.mockResolvedValue(tonight())
+  bindQuestStore(null)
+  bindQuestStore('u1')
+})
+
+async function mount(onFailure?: jest.Mock) {
+  const hook = await renderHook(
+    () => ({ q: useCircleTonight(DAY), fire: useCircleFire(DAY, onFailure) }),
+    { wrapper },
+  )
+  await waitFor(() => expect(hook.result.current.q.data).toBeTruthy())
+  return hook
+}
+
+describe('light the fire', () => {
+  it('lights you at once, then keeps what the server says, and feeds the weekly fire quest', async () => {
+    const call = deferred<{ inserted: boolean }>()
+    mockLight.mockReturnValue(call.promise)
+    const { result } = await mount()
+    expect(youLit(circleKey('u1', DAY))).toBe(false)
+    await act(async () => result.current.fire.light())
+    await waitFor(() => expect(youLit(circleKey('u1', DAY))).toBe(true)) // before the server answered
+    expect(getQuestState().fireNights).toHaveLength(0) // the quest waits for the server
+    mockGet.mockResolvedValue(
+      tonight({
+        members: tonight().members.map((m, i) => (i === 0 ? { ...m, lit: true, litAt: 'T' } : m)),
+      }),
+    )
+    await act(async () => call.resolve({ inserted: true }))
+    await waitFor(() => expect(getQuestState().fireNights).toHaveLength(1))
+    expect(mockLight).toHaveBeenCalledWith(DAY)
+  })
+
+  it('rolls back and says why when the server call fails (offline) or refuses', async () => {
+    const onFailure = jest.fn()
+    mockLight.mockRejectedValueOnce(new Error('Failed to fetch'))
+    const { result } = await mount(onFailure)
+    await act(async () => result.current.fire.light())
+    await waitFor(() =>
+      expect(onFailure).toHaveBeenCalledWith({ action: 'light', permanent: false }),
+    )
+    expect(youLit(circleKey('u1', DAY))).toBe(false)
+    expect(getQuestState().fireNights).toHaveLength(0)
+
+    mockLight.mockRejectedValueOnce(new Error('not allowed'))
+    await act(async () => result.current.fire.light())
+    await waitFor(() =>
+      expect(onFailure).toHaveBeenLastCalledWith({ action: 'light', permanent: true }),
+    )
+  })
+
+  it('does not credit the next account when the user switches mid-request', async () => {
+    const call = deferred<{ inserted: boolean }>()
+    mockLight.mockReturnValue(call.promise)
+    const { result } = await mount()
+    await act(async () => result.current.fire.light())
+    bindQuestStore('u2') // another account signs in while the call is in flight
+    await act(async () => call.resolve({ inserted: true }))
+    expect(getQuestState().fireNights).toHaveLength(0) // u2's quests are untouched
+    bindQuestStore(null)
+    bindQuestStore('u1')
+    expect(getQuestState().fireNights).toHaveLength(0) // and u1 never got the night (it was not saved for them either)
+  })
+
+  it('a double tap sends idempotent calls that the server counts once (the result is lit either way)', async () => {
+    mockLight.mockResolvedValueOnce({ inserted: true }).mockResolvedValueOnce({ inserted: false })
+    const { result } = await mount()
+    mockGet.mockResolvedValue(
+      tonight({
+        members: tonight().members.map((m, i) => (i === 0 ? { ...m, lit: true, litAt: 'T' } : m)),
+      }),
+    )
+    await act(async () => {
+      result.current.fire.light()
+      result.current.fire.light()
+    })
+    await waitFor(() => expect(mockLight).toHaveBeenCalledTimes(2))
+    expect(youLit(circleKey('u1', DAY))).toBe(true)
+    expect(getQuestState().fireNights).toHaveLength(1) // the quest records one night either way
+  })
+})
+
+describe('pray and cheer', () => {
+  it('"I prayed" counts at once, finishes the Circle daily quest and the weekly prayer once the server confirms', async () => {
+    const call = deferred<{ inserted: boolean }>()
+    mockPray.mockReturnValue(call.promise)
+    const { result } = await mount()
+    await act(async () => result.current.fire.pray('p1'))
+    await waitFor(() =>
+      expect(client.getQueryData<CircleTonight>(circleKey('u1', DAY))?.prayer?.prayedCount).toBe(4),
+    )
+    expect(getQuestState().done).not.toContain('circle-prayed')
+    await act(async () => call.resolve({ inserted: true }))
+    await waitFor(() => expect(getQuestState().done).toContain('circle-prayed'))
+    expect(getQuestState().prayers).toBe(1)
+  })
+
+  it('a failed prayer rolls back and finishes nothing', async () => {
+    const onFailure = jest.fn()
+    mockPray.mockRejectedValue(new Error('Failed to fetch'))
+    const { result } = await mount(onFailure)
+    await act(async () => result.current.fire.pray('p1'))
+    await waitFor(() =>
+      expect(onFailure).toHaveBeenCalledWith({ action: 'pray', permanent: false }),
+    )
+    expect(client.getQueryData<CircleTonight>(circleKey('u1', DAY))?.prayer?.prayedCount).toBe(3)
+    expect(getQuestState().done).toEqual([])
+  })
+
+  it('cheering counts once and rolls back on failure', async () => {
+    const onFailure = jest.fn()
+    mockCheer.mockResolvedValueOnce({ inserted: true }).mockRejectedValueOnce(new Error('offline'))
+    const { result } = await mount(onFailure)
+    mockGet.mockResolvedValue(
+      tonight({ praise: { ...tonight().praise!, cheered: true, cheerCount: 6 } }),
+    )
+    await act(async () => result.current.fire.cheer('q1'))
+    await waitFor(() =>
+      expect(client.getQueryData<CircleTonight>(circleKey('u1', DAY))?.praise?.cheered).toBe(true),
+    )
+    mockGet.mockResolvedValue(tonight({ praise: { ...tonight().praise!, cheered: false } }))
+    await act(async () => result.current.fire.cheer('q1'))
+    await waitFor(() =>
+      expect(onFailure).toHaveBeenCalledWith({ action: 'cheer', permanent: false }),
+    )
+  })
+
+  it('a bleat is one server call and never touches the quests', async () => {
+    mockBleat.mockResolvedValue({ inserted: true })
+    const { result } = await mount()
+    await act(async () => result.current.fire.bleat('u3'))
+    expect(mockBleat).toHaveBeenCalledWith('u3', DAY)
+    expect(getQuestState().done).toEqual([])
+  })
+})
+
+describe('the local day', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it("moves at local midnight, which is when every member's fire resets", async () => {
+    jest.setSystemTime(new Date(2026, 11, 19, 23, 59, 30))
+    const { result } = await renderHook(() => useLocalDay())
+    expect(result.current).toBe('2026-12-19')
+    await act(async () => jest.advanceTimersByTime(32_000))
+    expect(result.current).toBe('2026-12-20')
+  })
+
+  it('refreshes when the app comes back to the foreground', async () => {
+    jest.setSystemTime(new Date(2026, 11, 19, 12, 0, 0))
+    const { result } = await renderHook(() => useLocalDay())
+    jest.setSystemTime(new Date(2026, 11, 20, 8, 0, 0))
+    await act(async () => mockAppState('active'))
+    expect(result.current).toBe('2026-12-20')
+  })
+})

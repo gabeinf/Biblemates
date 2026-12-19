@@ -35,7 +35,16 @@ import type { TranslationId } from '../../types/bible'
 import type { Circle } from '../../types/db'
 import { WheelPicker } from '../../components/WheelPicker'
 import { CircleChooser, type CircleMode } from '../../components/CircleChooser'
-import { Avatar, Button, Card, Chibi, Eyebrow, Muted, SeedIcon, StatTile } from '../../components/ui'
+import {
+  Avatar,
+  Button,
+  Card,
+  Chibi,
+  Eyebrow,
+  Muted,
+  SeedIcon,
+  StatTile,
+} from '../../components/ui'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
@@ -47,7 +56,15 @@ const meridiem = (h: number) => (h < 12 ? 'AM' : 'PM')
 const hourLabel = (h: number) => `${hour12(h)}:00 ${meridiem(h)}`
 
 /** A row showing the time; tapping it opens a wheel to change it. */
-function TimeRow({ label, value, onChange }: { label: string; value: number; onChange: (h: number) => void }) {
+function TimeRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number
+  onChange: (h: number) => void
+}) {
   const [open, setOpen] = useState(false)
   return (
     <View>
@@ -61,7 +78,16 @@ function TimeRow({ label, value, onChange }: { label: string; value: number; onC
         <Text style={[styles.rowLabel, { flex: 1 }]}>{label}</Text>
         <Text style={styles.timeValue}>{hourLabel(value)}</Text>
       </Pressable>
-      {open && <WheelPicker values={HOURS} value={value} onChange={onChange} format={hour12} suffix={meridiem} label={label} />}
+      {open && (
+        <WheelPicker
+          values={HOURS}
+          value={value}
+          onChange={onChange}
+          format={hour12}
+          suffix={meridiem}
+          label={label}
+        />
+      )}
     </View>
   )
 }
@@ -153,7 +179,11 @@ export default function Profile() {
   // A failed save is rolled back by the hook; tell the user so the toggle doesn't look saved.
   const save = (patch: Partial<NonNullable<typeof prefs.data>>) =>
     updatePrefs.mutate(patch, {
-      onError: () => Alert.alert('Could not save', 'Your change was not saved. Check your connection and try again.'),
+      onError: () =>
+        Alert.alert(
+          'Could not save',
+          'Your change was not saved. Check your connection and try again.',
+        ),
     })
   const theme = useTheme()
   const history = useStreakHistory()
@@ -248,7 +278,11 @@ export default function Profile() {
     )
 
   return (
-    <KeyboardAwareScrollView contentContainerStyle={styles.content} bottomOffset={spacing.lg} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView
+      contentContainerStyle={styles.content}
+      bottomOffset={spacing.lg}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* Identity + edit */}
       <View style={styles.identity}>
         <Chibi mood="idle" sheep={streak > 0 ? 'proud' : 'idle'} size={72} />
@@ -295,7 +329,10 @@ export default function Profile() {
         <CircleCard circle={circle} userId={userId} />
       ) : (
         <>
-          <Muted>Biblemates works best with a small circle: a partner, your family, or a few friends reading the same passage each day.</Muted>
+          <Muted>
+            Biblemates works best with a small circle: a partner, your family, or a few friends
+            reading the same passage each day.
+          </Muted>
           <CircleChooser mode={circleMode} onModeChange={setCircleMode} />
         </>
       )}
@@ -312,8 +349,13 @@ export default function Profile() {
         <Card style={{ gap: spacing.md }}>
           {perm === 'denied' && (
             <View style={{ gap: spacing.sm }}>
-              <Muted>Notifications are turned off for Biblemates, so reminders can&apos;t reach you.</Muted>
-              <Button label="Turn on in Settings" onPress={() => Linking.openSettings().catch(() => {})} />
+              <Muted>
+                Notifications are turned off for Biblemates, so reminders can&apos;t reach you.
+              </Muted>
+              <Button
+                label="Turn on in Settings"
+                onPress={() => Linking.openSettings().catch(() => {})}
+              />
             </View>
           )}
           <ToggleRow
@@ -345,9 +387,7 @@ export default function Profile() {
             label="Quiet hours"
             value={quietOn}
             onChange={(v) =>
-              save(
-                v ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null },
-              )
+              save(v ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null })
             }
           />
           {quietOn && (
@@ -382,7 +422,9 @@ export default function Profile() {
                 onPress={() => pickTranslation(t.id)}
                 style={[styles.pill, active && styles.pillActive]}
               >
-                <Text style={[styles.pillText, active && { color: colors.surface }]}>{t.id.toUpperCase()}</Text>
+                <Text style={[styles.pillText, active && { color: colors.surface }]}>
+                  {t.id.toUpperCase()}
+                </Text>
               </Pressable>
             )
           })}

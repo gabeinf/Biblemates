@@ -2,26 +2,38 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { border, control, icon as iconSize, radius, space, useTheme } from '../../theme'
-import { useTabBarHidden } from '../../lib/tab-bar'
+import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
+import { useQuestBadge } from '../../hooks/use-quest-state'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
+import { qc } from '../../theme/quests'
 
 type Icon = React.ComponentProps<typeof Ionicons>['name']
 const ITEMS: { name: string; label: string; icon: Icon; active: Icon }[] = [
   { name: 'pasture', label: 'Pasture', icon: 'leaf-outline', active: 'leaf' },
+  { name: 'quests', label: 'Quests', icon: 'trophy-outline', active: 'trophy' },
   { name: 'today', label: 'Today', icon: 'sunny-outline', active: 'sunny' },
+  { name: 'circle', label: 'Circle', icon: 'people-outline', active: 'people' },
   { name: 'study', label: 'Study', icon: 'library-outline', active: 'library' },
 ]
 const DT_CAP = 1.2
 const RING = control.minTouch + space.xs
 
 /**
- * Opaque 3-tab bar. Today (center) is raised and wears a progress ring.
+ * Opaque 5-tab bar (Pasture, Quests, Today, Circle, Study). A screen may tint it with `setTabBarTint` (Circle does). Today is raised and wears a progress ring.
  * `todayProgress` is 0..1 (tasks done / tasks). shortcut: the ring fills in quarters (border sides, no SVG dependency), upgrade to an arc when react-native-svg lands.
  */
-export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress = 0 }: BottomTabBarProps & { todayProgress?: number }) {
+export function AppTabBar({
+  state,
+  emitter,
+  navigateToTab,
+  insets,
+  todayProgress = 0,
+}: BottomTabBarProps & { todayProgress?: number }) {
   const theme = useTheme()
   const hidden = useTabBarHidden()
+  const skin = useTabBarTint()
+  const claimable = useQuestBadge()
   if (hidden) return null
   const current = state.routes[state.index]?.name
   const quarters = Math.round(Math.min(Math.max(todayProgress, 0), 1) * 4)
@@ -30,14 +42,21 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
   return (
     <View
       accessibilityRole="tabbar"
-      style={[styles.bar, { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, space.xs) }]}
+      style={[
+        styles.bar,
+        {
+          backgroundColor: skin?.bg ?? theme.surface,
+          borderTopColor: skin ? 'transparent' : theme.border,
+          paddingBottom: Math.max(insets.bottom, space.xs),
+        },
+      ]}
     >
       {ITEMS.map(({ name, label, icon, active }) => {
         const route = state.routes.find((r) => r.name === name)
         if (!route) return null
         const selected = current === name
         const raised = name === 'today'
-        const tint = selected ? theme.primary : theme.textSecondary
+        const tint = skin ? skin.label : selected ? theme.primary : theme.textSecondary
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
           if (!selected && !e.defaultPrevented) {
@@ -45,7 +64,13 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
             navigateToTab(route.key)
           }
         }
-        const glyph = <Ionicons name={selected ? active : icon} size={raised ? iconSize.lg : iconSize.md} color={tint} />
+        const glyph = (
+          <Ionicons
+            name={selected ? active : icon}
+            size={raised ? iconSize.lg : iconSize.md}
+            color={tint}
+          />
+        )
         return (
           <Pressable
             key={name}
@@ -53,7 +78,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
-            accessibilityValue={raised ? { text: done ? 'All tasks done' : `${quarters} of 4 tasks done` } : undefined}
+            accessibilityValue={
+              raised ? { text: done ? 'All tasks done' : `${quarters} of 4 tasks done` } : undefined
+            }
             style={styles.item}
           >
             {raised ? (
@@ -75,10 +102,34 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
                   },
                 ]}
               >
-                <View style={styles.center}>{done ? <Ionicons name="checkmark" size={iconSize.lg} color={theme.success} /> : glyph}</View>
+                <View style={styles.center}>
+                  {done ? (
+                    <Ionicons name="checkmark" size={iconSize.lg} color={theme.success} />
+                  ) : (
+                    glyph
+                  )}
+                </View>
               </View>
             ) : (
-              <View style={[styles.pill, selected && { backgroundColor: theme.primaryTint }]}>{glyph}</View>
+              <View
+                style={[
+                  styles.pill,
+                  selected && { backgroundColor: skin?.active ?? theme.primaryTint },
+                ]}
+              >
+                {glyph}
+                {name === 'quests' && claimable > 0 && (
+                  <View
+                    testID="quests-badge"
+                    accessibilityLabel={`${claimable} crate${claimable === 1 ? '' : 's'} ready`}
+                    style={styles.badge}
+                  >
+                    <AppText variant="tab" style={styles.badgeText} maxFontSizeMultiplier={1}>
+                      {claimable}
+                    </AppText>
+                  </View>
+                )}
+              </View>
             )}
             <AppText variant="tab" style={{ color: tint }} maxFontSizeMultiplier={DT_CAP}>
               {label}
@@ -93,7 +144,13 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, todayProgress
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-end', borderTopWidth: 1, paddingTop: space.xs },
   item: { flex: 1, alignItems: 'center', gap: space.xxs, minHeight: control.minTouch },
-  pill: { width: control.minTouch + space.sm, height: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pill: {
+    width: control.minTouch + space.sm,
+    height: space.xl,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   // -space.md lifts the center item above the bar's top edge.
   ring: {
     width: RING,
@@ -106,4 +163,17 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-45deg' }],
   },
   center: { transform: [{ rotate: '45deg' }] },
+  // Quests reference: red 14 x 14 badge, radius 5, at the icon's top right.
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 5,
+    backgroundColor: qc.red,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: qc.white, fontSize: 9, lineHeight: 12 },
 })
