@@ -201,20 +201,11 @@ GUIDED.forEach(({ name, text }, step) => {
   })
 })
 
-for (const [name, done, label] of [
-  ['today-hero-not-started', false, 'Start'],
-  ['today-hero-done', true, /waiting on|Whole flock/],
-] as const) {
-  test(`/today ${name} renders`, async ({ page }) => {
-    await signIn(page, { done })
-    await page.goto('/today', { waitUntil: 'networkidle' })
-    await shoot(page, name, () =>
-      expect(page.getByText(label, { exact: typeof label === 'string' }).first()).toBeVisible({
-        timeout: 15_000,
-      }),
-    )
-  })
-}
+test('/today renders', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'today', () => expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }))
+})
 
 test('/celebrate shows the seeds earned after the congrats', async ({ page }) => {
   await signIn(page, { done: true })
@@ -232,11 +223,7 @@ const SCREENS = [
   { path: '/pasture', name: 'pasture', ready: (p: Page) => p.getByText('Sunday Flock').first() },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText("Your group's current study") },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
-  {
-    path: '/profile',
-    name: 'profile',
-    ready: (p: Page) => p.getByText('Notifications', { exact: true }),
-  },
+  { path: '/profile', name: 'profile', ready: (p: Page) => p.getByText('Notifications', { exact: true }) },
 ]
 for (const { path, name, ready } of SCREENS) {
   test(`${path} ${name} renders`, async ({ page }) => {
@@ -247,19 +234,13 @@ for (const { path, name, ready } of SCREENS) {
 }
 
 // Signed in but no circle yet: land on circle-setup (never on Seeds), and reach account settings from there.
-test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({
-  page,
-}) => {
+test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({ page }) => {
   await signIn(page, { noCircle: true })
   await page.goto('/today', { waitUntil: 'networkidle' })
-  await shoot(page, 'circle-setup', () =>
-    expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }),
-  )
+  await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({
-      timeout: 15_000,
-    }),
+    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
   )
   // Joining here must carry you into the app, not leave you on settings with no way back.
   await page.getByRole('button', { name: 'I have an invite code' }).click()

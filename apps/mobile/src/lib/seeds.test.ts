@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals'
 import {
   FREEZE_COST,
   MAX_BANKED_FREEZES,
+  SEED_REASON_LABEL,
   SEEDS_PER_DAY,
   freezeBlockedReason,
   groupSeedsByDay,
@@ -52,6 +53,13 @@ describe('seeds', () => {
     expect(sql).toContain(`price := ${FREEZE_COST}`)
     expect(sql).toContain(`banked between 0 and ${MAX_BANKED_FREEZES}`)
     expect(sql).toContain(`banked < ${MAX_BANKED_FREEZES}`)
+  })
+})
+
+describe('seed ledger labels', () => {
+  it('names every ledger reason, including Today goals', () => {
+    expect(SEED_REASON_LABEL.goal).toBe('Finished a daily goal')
+    for (const r of ['day', 'reflection', 'spend', 'quest'] as const) expect(SEED_REASON_LABEL[r]).toBeTruthy()
   })
 })
 

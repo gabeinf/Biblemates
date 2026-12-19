@@ -58,6 +58,9 @@ export const verseText = (n: number) =>
 
 export const pageErrors = new WeakMap<Page, string[]>()
 
+/** What the fake server holds for Today: finished goals ("day:goal") and the heart weather per day. Lives across reloads. */
+export type TodayBackend = { goals: Set<string>; weather: Map<string, number>; rpcs: string[] }
+
 /** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
 export async function signIn(
   page: Page,
@@ -73,7 +76,8 @@ export async function signIn(
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
     circle?: { lit?: number[]; onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
   } = {},
-) {
+): Promise<TodayBackend> {
+  const backend: TodayBackend = { goals: new Set(), weather: new Map(), rpcs: [] }
   const today = DAYS[2]
   let joined = false // flips once the user joins a circle through the fake backend
   const errors: string[] = []
@@ -133,7 +137,13 @@ export async function signIn(
       },
     ],
     day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
-    seed_ledger: () => [{ amount: 10 }],
+    // 10 seeds from the finished day, plus 5 per Today goal the fake server has paid
+    seed_ledger: () => [
+      { amount: 10, reason: 'day', ref: 'cs:3', created_at: new Date().toISOString() },
+      ...[...backend.goals].map((k) => ({ amount: 5, reason: 'goal', ref: `goal:${k}`, created_at: new Date().toISOString() })),
+    ],
+    daily_goal_completions: () => [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
+    daily_heart_weather: (_select) => [...backend.weather].map(([day, weather]) => ({ day, weather })),
     reflections: () => [
       {
         id: 'r1',
@@ -189,6 +199,19 @@ export async function signIn(
       joined = true
       return json(CIRCLE_ROW)
     }
+    const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(complete_daily_goal|set_heart_weather)$/)?.[1]
+    if (rpc) {
+      const args = route.request().postDataJSON() as { p_day: string; p_goal?: string; p_weather?: number }
+      backend.rpcs.push(rpc)
+      if (rpc === 'set_heart_weather') {
+        backend.weather.set(args.p_day, args.p_weather ?? 0)
+        return json(null)
+      }
+      const key = `${args.p_day}:${args.p_goal}`
+      const paid = backend.goals.has(key) ? 0 : 5 // idempotent: a repeat pays nothing
+      backend.goals.add(key)
+      return json(paid)
+    }
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
     if (!table || route.request().method() !== 'GET') return json([])
     const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
@@ -208,4 +231,5 @@ export async function signIn(
       headers: { 'access-control-allow-origin': '*' },
     }),
   )
+  return backend
 }
