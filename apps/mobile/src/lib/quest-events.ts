@@ -1,0 +1,26 @@
+/**
+ * The real-world events that finish quests. Screens call these; nothing else writes quest progress.
+ * Events whose source screen does not exist yet are STUBS: named, exported, and not called from anywhere
+ * until that screen is built. Each carries a TODO naming the call site.
+ */
+import { completeDaily, lightFireNight, readChapter } from './quest-store'
+
+export const questEvents = {
+  /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx. */
+  chapterRead: (bookId: string, chapter: number) => readChapter(bookId, chapter),
+
+  /** Real. A day question was answered. Called from useCreateReflection (guided ReflectStep and /reflect?mode=day). */
+  questionAnswered: () => completeDaily('answer-question'),
+
+  /** STUB. TODO(quests): call when a verse is memorized. There is no memorize-verse screen yet. */
+  stubVerseMemorized: () => completeDaily('memorize-verse'),
+
+  /** STUB. TODO(quests): call when a gratitude practice is finished. There is no gratitude screen yet. */
+  stubGratitudePracticed: () => completeDaily('practice-gratitude'),
+
+  /** STUB. TODO(quests): call from the Circle tab's "I prayed" button (screenshot 10). It is the 5th daily quest. */
+  stubCirclePrayed: () => completeDaily('circle-prayed'),
+
+  /** STUB. TODO(quests): call when the Circle fire is lit for the night. There is no Circle fire yet. */
+  stubCircleFireLit: () => lightFireNight(),
+}

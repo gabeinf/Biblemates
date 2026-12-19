@@ -383,8 +383,9 @@ test('/celebrate shows the seeds earned after the congrats', async ({ page }) =>
   await shoot(page, 'celebrate-seeds', () => expect(page.getByText('+10')).toBeVisible())
 })
 
-// The remaining signed-in screens: the other two tabs, Scripture chat and the profile.
+// The remaining signed-in screens: the other tabs, Scripture chat and the profile.
 const SCREENS = [
+  { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
   { path: '/pasture', name: 'pasture', ready: (p: Page) => p.getByText('Sunday Flock').first() },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText("Your group's current study") },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },

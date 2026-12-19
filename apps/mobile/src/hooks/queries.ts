@@ -19,6 +19,7 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
+import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory } from '../services/streak'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
@@ -281,11 +282,14 @@ export function useCreateReflection() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: refl.createReflection,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (_d, vars) => {
+      // A reflection on a study day is the day's question answered.
+      if (vars.dayNumber != null) questEvents.questionAnswered()
+      return Promise.all([
         qc.invalidateQueries({ queryKey: ['reflections'] }),
         qc.invalidateQueries({ queryKey: qk.seeds }),
-      ]),
+      ])
+    },
   })
 }
 

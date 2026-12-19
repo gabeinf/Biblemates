@@ -26,6 +26,7 @@ import VerseActionSheet from '../../components/bible/VerseActionSheet'
 import { ErrorState } from '../../components/ui'
 import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
 import { showCelebration } from '../../lib/celebrations'
+import { questEvents } from '../../lib/quest-events'
 import { getLastPosition, getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import type { BibleVerse, PassageRef, TranslationId } from '../../types/bible'
 import { colors, highlightColors, radii, spacing, typography, type HighlightColor } from '../../theme/tokens'
@@ -65,6 +66,11 @@ export default function Bible() {
   const chapterNum = pos?.chapter ?? 1
 
   const chapter = useChapter(translation, bookId, chapterNum)
+  // Quests: a chapter that loaded was read ("Read Luke 2", weekly "Read the Word").
+  const chapterLoaded = chapter.isSuccess
+  useEffect(() => {
+    if (chapterLoaded) questEvents.chapterRead(bookId, chapterNum)
+  }, [chapterLoaded, bookId, chapterNum])
   const highlights = useHighlights(bookId, chapterNum)
   const reflections = useChapterReflections(circle.id, bookId, chapterNum)
   const bookmarks = useBookmarks()

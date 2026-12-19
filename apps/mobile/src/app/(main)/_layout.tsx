@@ -11,6 +11,7 @@ import { registerForPush } from '../../services/notifications'
 import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
+import { useQuestSync } from '../../hooks/use-quests'
 import { colors, typography } from '../../theme/tokens'
 
 export default function MainLayout() {
@@ -24,6 +25,7 @@ export default function MainLayout() {
   useCircleRealtime(circle.data?.id, onMilestone)
   useNotificationRouting()
   useOnlineProbe()
+  useQuestSync(userId)
 
   // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {
@@ -83,6 +85,7 @@ export default function MainLayout() {
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="guided" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="celebrate" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="season-event" options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }} />
         <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat" options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat-history" options={{ presentation: 'modal', headerShown: true, title: 'Chats' }} />

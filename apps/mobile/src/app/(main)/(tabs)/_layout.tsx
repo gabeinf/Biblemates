@@ -6,6 +6,7 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={(p) => <AppTabBar {...p} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="pasture" />
+      <Tabs.Screen name="quests" />
       <Tabs.Screen name="today" />
       <Tabs.Screen name="study" />
       {/* Redirect only; never shown in the bar (AppTabBar renders a fixed list). */}
