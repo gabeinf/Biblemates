@@ -239,3 +239,26 @@ for (const { path, name, ready } of SCREENS) {
     await shoot(page, name, () => expect(ready(page)).toBeVisible({ timeout: 15_000 }))
   })
 }
+
+// Signed in but no circle yet: land on circle-setup (never on Seeds), and reach account settings from there.
+test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({ page }) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
+  await page.getByRole('button', { name: 'Account & settings' }).click()
+  await shoot(page, 'profile-no-circle', () =>
+    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
+  )
+  // Joining here must carry you into the app, not leave you on settings with no way back.
+  await page.getByRole('button', { name: 'I have an invite code' }).click()
+  await page.getByPlaceholder('ABC123').fill('F3A9C1')
+  await page.getByRole('button', { name: 'Join circle' }).click()
+  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
+  await expect(page.getByText('Pasture', { exact: true }).first()).toBeVisible({ timeout: 15_000 }) // the tab bar
+})
+
+test('a user with no circle who opens /seeds is sent to circle-setup', async ({ page }) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/seeds', { waitUntil: 'networkidle' })
+  await expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 })
+})

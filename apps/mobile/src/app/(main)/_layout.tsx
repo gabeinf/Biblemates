@@ -72,13 +72,16 @@ export default function MainLayout() {
         contentStyle: { backgroundColor: colors.paper },
       }}
     >
-      <Stack.Protected guard={!hasCircle}>
+      {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
+      <Stack.Protected guard={!hasCircle} redirectTo="/today">
         <Stack.Screen name="circle-setup" />
       </Stack.Protected>
 
-      <Stack.Protected guard={hasCircle}>
+      <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="bible" />
+        <Stack.Screen name="seeds" />
+        <Stack.Screen name="streak" />
         <Stack.Screen name="reflect" options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }} />
         <Stack.Screen name="prayer" options={{ presentation: 'modal', headerShown: true, title: 'Prayer request' }} />
         <Stack.Screen name="verse-reflections" options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }} />
@@ -86,11 +89,13 @@ export default function MainLayout() {
         <Stack.Screen name="guided" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="celebrate" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="season-event" options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }} />
-        <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat" options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }} />
         <Stack.Screen name="chat-history" options={{ presentation: 'modal', headerShown: true, title: 'Chats' }} />
-        <Stack.Screen name="edit-profile" options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }} />
       </Stack.Protected>
+
+      {/* Account screens work with or without a circle (that's where you join or create one). */}
+      <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }} />
+      <Stack.Screen name="edit-profile" options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }} />
     </Stack>
     </View>
   )

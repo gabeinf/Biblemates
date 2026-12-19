@@ -22,7 +22,7 @@ jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => 'u1',
 }))
 jest.mock('../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1', name: 'Circle', invite_code: 'ABC123' }),
+  useMyCircle: () => ({ data: ({ id: 'c1', name: 'Circle', invite_code: 'ABC123' }) }),
   useMembers: () => ({ isPending: false, data: [] }),
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),

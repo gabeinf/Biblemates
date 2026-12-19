@@ -45,7 +45,7 @@ jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => 'me',
 }))
 jest.mock('../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC' }),
+  useMyCircle: () => ({ data: ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC' }) }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
   useMembers: () => ({ isPending: false, data: [] }),
   usePrefs: () => ({

@@ -1,36 +1,40 @@
 # Scripted CLAUDE.md rules (scripts/guidelines.mjs). Make the `guidelines` job a required check.
-# On pass it labels the PR `gate:pass` and turns on GitHub auto-merge (squash), which waits for
-# every required check (verify + guidelines) before merging. Needs repo setting "Allow auto-merge".
+# On pass the `merge` job labels the PR `gate:pass` and turns on GitHub auto-merge (squash), which
+# waits for every required check (verify + guidelines) before merging. Needs repo setting "Allow auto-merge".
+#
+# Token isolation: pull_request_target runs this file and scripts/ from the BASE branch, so a PR can't
+# edit the gate or this workflow. The PR head is fetched as git data only and never checked out or run.
+# MERGE_BOT_TOKEN is used only in `merge`, which has no checkout and runs only the inline gh commands below.
 name: guidelines
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 concurrency:
   group: guidelines-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-  pull-requests: write
-
 jobs:
   guidelines:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # overlap label
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4 # base branch: trusted gate code
         with:
           fetch-depth: 0
+      - name: Fetch PR head (data only, not checked out)
+        run: git fetch origin "refs/pull/$PR/head"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Check guidelines
-        id: gate
         run: node scripts/guidelines.mjs
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -38,19 +42,33 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+
+  merge:
+    needs: guidelines
+    # always(): without a status function GitHub adds success(), which would skip the failure cleanup.
+    if: ${{ always() && (needs.guidelines.result == 'success' || needs.guidelines.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
       - name: Label gate:pass
-        if: success()
+        if: needs.guidelines.result == 'success'
         run: |
           gh label create gate:pass --color 0E8A16 --description "Scripted guidelines pass" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh pr edit "$PR" --add-label gate:pass --repo "$GITHUB_REPOSITORY"
       - name: Enable auto-merge
-        if: success()
+        if: needs.guidelines.result == 'success'
         # MERGE_BOT_TOKEN (when set) makes the merge fire the push verify run; see steward.yml.
         env:
           GH_TOKEN: ${{ secrets.MERGE_BOT_TOKEN || github.token }}
         run: gh pr merge "$PR" --auto --squash --repo "$GITHUB_REPOSITORY"
       - name: Remove gate:pass and cancel auto-merge
-        if: failure()
+        if: needs.guidelines.result == 'failure'
         run: |
           gh pr edit "$PR" --remove-label gate:pass --repo "$GITHUB_REPOSITORY" || true
           gh pr merge "$PR" --disable-auto --repo "$GITHUB_REPOSITORY" || true

@@ -78,6 +78,7 @@ jest.mock('../components/ReflectionCard', () => ({
 }))
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Circle' }),
+  useMyCircle: () => ({ data: { id: 'c1', name: 'Grace Circle' } }),
   useCircleStudy: () => mockQ.study,
   useMembers: () => mockQ.members,
   useCreateReflection: () => ({ mutate: mockMutate, isPending: false, error: null }),
