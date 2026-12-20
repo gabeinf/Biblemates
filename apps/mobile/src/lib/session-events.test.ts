@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
@@ -24,11 +24,17 @@ import { DEFAULT_PASSAGE } from './session-scripts'
 const noon = new Date(2026, 11, 19, 12)
 
 beforeEach(() => {
+  // Events that take no clock (the Study reader's) read the real one: pin it, or the day flips with the machine's timezone.
+  jest.useFakeTimers({ now: noon })
   jest.clearAllMocks()
   for (const bind of [bindQuestStore, bindTodayStore, bindReadingStore, bindSessionStore])
     bind(null)
   for (const bind of [bindQuestStore, bindTodayStore, bindReadingStore, bindSessionStore])
     (bind as (u: string) => void)('u1')
+})
+
+afterEach(() => {
+  jest.useRealTimers()
 })
 
 describe('finishing a Today goal session', () => {
