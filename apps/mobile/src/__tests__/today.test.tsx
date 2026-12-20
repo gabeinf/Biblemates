@@ -1,5 +1,5 @@
 // Screen test for the Today tab. Lives outside app/ so expo-router doesn't treat it as a route.
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Today from '../app/(main)/(tabs)/today'
 import {
@@ -9,6 +9,7 @@ import {
   getTodayState,
   pickWeather,
 } from '../lib/today-store'
+import { bindSessionStore, leaveSession } from '../lib/session-store'
 import { emptyBase } from '../lib/reading-state'
 import {
   applyServerReading,
@@ -33,13 +34,20 @@ jest.mock('../components/ui/haptics', () => ({
   haptic: { tap: () => mockTap(), success: () => mockSuccess() },
 }))
 jest.mock('../components/ui/LambView', () => ({
-  LambView: ({ mood }: { mood: string }) => require('react').createElement('View', { testID: 'sheep', accessibilityLabel: `sheep ${mood}` }),
+  LambView: ({ mood }: { mood: string }) =>
+    require('react').createElement('View', {
+      testID: 'sheep',
+      accessibilityLabel: `sheep ${mood}`,
+    }),
 }))
 const mockStudy: { data: unknown; isPending: boolean; isError: boolean } = {
   data: {
     id: 'cs1',
     started_on: '2000-01-01',
-    study: { total_days: 7, days: [{ day_number: 7, book_id: 'PSA', chapter: 23, read_minutes: 3 }] },
+    study: {
+      total_days: 7,
+      days: [{ day_number: 7, book_id: 'PSA', chapter: 23, read_minutes: 3 }],
+    },
   },
   isPending: false,
   isError: false,
@@ -50,14 +58,27 @@ jest.mock('../hooks/queries', () => ({
 }))
 
 beforeEach(() => {
+  jest.useFakeTimers()
   jest.clearAllMocks()
   mockStudy.isPending = false
   mockStudy.isError = false
   bindTodayStore(null)
   bindTodayStore('u1')
+  bindSessionStore(null)
+  bindSessionStore('u1')
+})
+afterEach(() => {
+  jest.useRealTimers()
 })
 
-const goal = (title: RegExp) => screen.getByRole('checkbox', { name: title })
+const goal = (title: RegExp) => screen.getByRole('button', { name: title })
+/** A goal finished in its session (or the reader): the screen shows it 650 ms after the user is back on the tab. */
+const finish = async (key: 'read' | 'pray' | 'love') => {
+  await act(async () => {
+    completeTodayGoal(key)
+    jest.advanceTimersByTime(700)
+  })
+}
 
 describe('Today screen', () => {
   it('shows the path, the heart strip and the three goals from the study', async () => {
@@ -70,43 +91,80 @@ describe('Today screen', () => {
     expect(screen.getByText('Morning · 3 min')).toBeTruthy()
     expect(screen.getByText('Pray for a friend')).toBeTruthy()
     expect(screen.getByText('Show love to someone')).toBeTruthy()
-    for (const w of ['Sunny', 'Partly cloudy', 'Cloudy', 'Rainy', 'Stormy']) expect(screen.getByRole('radio', { name: w })).toBeTruthy()
+    for (const w of ['Sunny', 'Partly cloudy', 'Cloudy', 'Rainy', 'Stormy'])
+      expect(screen.getByRole('radio', { name: w })).toBeTruthy()
   })
 
-  it('moves the path with each goal: label, message, count and progress value', async () => {
+  it('moves the path with each finished goal: label, message, count and progress value', async () => {
     await render(<Today />)
-    await fireEvent.press(goal(/Read Psalm 23/))
+    await finish('read')
     expect(screen.getByText('Midday')).toBeTruthy()
     expect(screen.getByText('Morning Word is in. He goes ahead of you.')).toBeTruthy()
     expect(screen.getByText('2 goals left for today!')).toBeTruthy()
-    await fireEvent.press(goal(/Pray for a friend/))
+    await finish('pray')
     expect(screen.getByText('Afternoon')).toBeTruthy()
     expect(screen.getByText('1 goal left for today!')).toBeTruthy() // singular
-    await fireEvent.press(goal(/Show love/))
+    await finish('love')
     expect(screen.getByText('Evening rest')).toBeTruthy()
     expect(screen.getByText('You reached the evening. A star is waiting for you.')).toBeTruthy()
     expect(screen.getByText('All done for today!')).toBeTruthy()
-    expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({ now: 3, max: 3 })
-    expect(mockSuccess).toHaveBeenCalledTimes(1) // only the third goal gets the success haptic
-    expect(mockTap).toHaveBeenCalledTimes(3)
+    expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({
+      now: 3,
+      max: 3,
+    })
   })
 
-  it('never undoes a goal: tapping a done goal changes nothing', async () => {
+  it('opens a goal’s guided session instead of checking it off', async () => {
     await render(<Today />)
+    await fireEvent.press(goal(/Read Psalm 23/))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'read' } })
     await fireEvent.press(goal(/Pray for a friend/))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
+    await fireEvent.press(goal(/Show love/))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'love' } })
+    expect(getTodayState().done).toEqual([]) // only finishing the session finishes the goal
+  })
+
+  it('shows a saved session as "Resume · step 2 of 3" and still opens it', async () => {
+    leaveSession('pray', 1, { who: 'Rachel' })
+    await render(<Today />)
+    expect(screen.getByText('Resume · step 2 of 3')).toBeTruthy()
+    expect(screen.getByText('Evening · anything counts')).toBeTruthy() // other rows are untouched
     await fireEvent.press(goal(/Pray for a friend/))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
+  })
+
+  it('waits for the user to be back on the tab, then walks the path one stop and cheers', async () => {
+    await render(<Today />)
+    expect(screen.getByText('Good morning')).toBeTruthy()
+    await act(async () => void completeTodayGoal('pray'))
+    expect(screen.getByText('Good morning')).toBeTruthy() // not yet: the session screen is closing
+    expect(screen.getByLabelText('sheep idle')).toBeTruthy()
+    await act(async () => void jest.advanceTimersByTime(700))
+    expect(screen.getByText('Midday')).toBeTruthy()
+    expect(screen.getByLabelText('sheep jump')).toBeTruthy()
+  })
+
+  it('never undoes a goal: a done goal only makes the sheep happy', async () => {
+    await render(<Today />)
+    await finish('pray')
+    mockPush.mockClear()
+    await fireEvent.press(goal(/Pray for a friend/))
+    expect(mockPush).not.toHaveBeenCalled()
     expect(getTodayState().done).toEqual(['pray'])
     expect(getTodayState().pending).toHaveLength(1) // sent once
-    expect(screen.getByRole('checkbox', { name: /Pray for a friend/ }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(screen.getByLabelText('sheep happy')).toBeTruthy()
     expect(screen.getByText('2 goals left for today!')).toBeTruthy()
-    expect(mockTap).toHaveBeenCalledTimes(1)
   })
 
   it('finishes the read goal from the Bible reader event, and only for today’s reading', async () => {
     await render(<Today />)
     await act(async () => void chapterRead('PSA', 22))
     expect(getTodayState().done).toEqual([])
-    await act(async () => void chapterRead('PSA', 23))
+    await act(async () => {
+      chapterRead('PSA', 23)
+      jest.advanceTimersByTime(700)
+    })
     expect(getTodayState().done).toEqual(['read'])
     expect(screen.getByText('Midday')).toBeTruthy()
   })
@@ -115,26 +173,32 @@ describe('Today screen', () => {
     await render(<Today />)
     await fireEvent.press(screen.getByRole('radio', { name: 'Rainy' }))
     expect(screen.getByText('Even in the rain, he restores my soul.')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'Rainy' }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(screen.getByRole('radio', { name: 'Rainy' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    })
     expect(getTodayState().weather).toBe(3)
-    await fireEvent.press(goal(/Pray for a friend/))
+    await finish('pray')
     expect(screen.getByText('Morning Word is in. He goes ahead of you.')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'Rainy' }).props.accessibilityState).toMatchObject({ checked: true }) // pick stays
+    expect(screen.getByRole('radio', { name: 'Rainy' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    }) // pick stays
   })
 
   it('restores a saved weather on reopen', async () => {
     pickWeather(0)
     await render(<Today />)
-    expect(screen.getByRole('radio', { name: 'Sunny' }).props.accessibilityState).toMatchObject({ checked: true })
+    expect(screen.getByRole('radio', { name: 'Sunny' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    })
   })
 
   it('reacts with sheep moods: jump on a goal, celebrate on the third, weather mood', async () => {
     await render(<Today />)
     expect(screen.getByLabelText('sheep idle')).toBeTruthy()
-    await fireEvent.press(goal(/Read Psalm 23/))
+    await finish('read')
     expect(screen.getByLabelText('sheep jump')).toBeTruthy()
-    await fireEvent.press(goal(/Pray for a friend/))
-    await fireEvent.press(goal(/Show love/))
+    await finish('pray')
+    await finish('love')
     expect(screen.getByLabelText('sheep celebrate')).toBeTruthy()
     await fireEvent.press(screen.getByRole('radio', { name: 'Cloudy' }))
     expect(screen.getByLabelText('sheep thinking')).toBeTruthy()
@@ -145,8 +209,8 @@ describe('Today screen', () => {
     await render(<Today />)
     expect(screen.queryByText(/Read /)).toBeNull()
     expect(screen.getByText('2 goals left for today!')).toBeTruthy()
-    await fireEvent.press(goal(/Pray for a friend/))
-    await fireEvent.press(goal(/Show love/))
+    await finish('pray')
+    await finish('love')
     expect(screen.getByText('All done for today!')).toBeTruthy()
     expect(screen.getByText('Evening rest')).toBeTruthy() // two goals reach the end
   })
@@ -188,12 +252,13 @@ describe('Today screen with a reading plan', () => {
 
   it('ticks when the plan day is finished and keeps showing that reading, not tomorrow’s', async () => {
     await render(<Today />)
-    expect(goal(/Read Psalm 23/)).not.toBeChecked()
+    expect(goal(/Read Psalm 23, Morning · 3 min, 5 seeds, not done/)).toBeTruthy()
     await act(async () => {
       expect(finishReading('PSA', 23).finished).toMatchObject({ day: 6 }) // what the Reader does on "Done reading"
       completeTodayGoal('read')
+      jest.advanceTimersByTime(700)
     })
-    expect(goal(/Read Psalm 23/)).toBeChecked()
+    expect(goal(/Read Psalm 23, .*5 seeds, done/)).toBeTruthy()
     expect(screen.queryByText('Read Psalm 24')).toBeNull()
   })
 

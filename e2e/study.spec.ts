@@ -119,7 +119,7 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
 
   // Today: "Read Psalm 23" is ticked, from the plan.
   await tab(page, 'Today').click()
-  await expect(page.getByRole('checkbox', { name: /Read Psalm 23/ })).toBeChecked({
+  await expect(page.getByRole('button', { name: /Read Psalm 23.*, done$/ })).toBeVisible({
     timeout: 15_000,
   })
   await expect.poll(() => [...backend.goals].filter((g) => g.endsWith(':read'))).toHaveLength(1)

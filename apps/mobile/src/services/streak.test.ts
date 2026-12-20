@@ -54,17 +54,30 @@ describe('streak service', () => {
         data: [{ day: '2026-12-12' }, { day: '2026-12-12' }, { day: '2026-12-13' }],
         error: null,
       }
+      rows.guided_session_completions = {
+        data: [{ day: '2026-12-13' }, { day: '2026-12-14' }],
+        error: null,
+      }
     })
 
-    it('counts a reading day like a finished study day, once per day, at noon', async () => {
+    it('counts a reading day or a finished guided session like a finished study day, once per day, at noon', async () => {
       await expect(getStreakHistory('u1')).resolves.toEqual({
-        completedAt: ['2026-12-10T08:00:00Z', '2026-12-12T12:00:00', '2026-12-13T12:00:00'],
+        completedAt: [
+          '2026-12-10T08:00:00Z',
+          '2026-12-12T12:00:00',
+          '2026-12-13T12:00:00',
+          '2026-12-14T12:00:00',
+        ],
         frozen: ['2026-12-11'],
       })
     })
 
     it('still answers when the server has no reading log yet', async () => {
       rows.reading_log = { data: null, error: { message: 'relation "reading_log" does not exist' } }
+      rows.guided_session_completions = {
+        data: null,
+        error: { message: 'relation does not exist' },
+      }
       await expect(getStreakHistory('u1')).resolves.toEqual({
         completedAt: ['2026-12-10T08:00:00Z'],
         frozen: ['2026-12-11'],

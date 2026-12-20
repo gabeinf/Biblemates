@@ -6,6 +6,7 @@ import { test, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signIn } from './support/signed-in'
+import { finishGoal } from './support/sessions'
 import { arcPoint } from '../apps/mobile/src/lib/today-goals'
 
 const PHASE = process.env.TODAY_AUDIT
@@ -268,7 +269,7 @@ if (PHASE)
             await read(WEATHER_MSG[k])
           }
           for (const g of GOALS) {
-            await page.getByTestId(`goal-${g.key}`).click()
+            await finishGoal(page, g.key)
             await read(MSG[GOALS.indexOf(g) + 1])
           }
           writeFileSync(join(OUT, `messages@${width}.json`), JSON.stringify(widths, null, 2))
@@ -280,10 +281,10 @@ if (PHASE)
             await signIn(page)
             await page.goto('/today', { waitUntil: 'networkidle' })
             await page.getByText('Today’s Path').waitFor({ timeout: 15_000 })
-            // Drive the real UI to the state: weather first (as in screenshots 02 and 04), goals, then weather last (06).
+            // Drive the real UI to the state: weather first (as in screenshots 02 and 04), goals (each finished in its guided session), then weather last (06).
             const weather = ['Sunny', 'Partly cloudy', 'Cloudy', 'Rainy', 'Stormy']
             if (spec.weather != null && !spec.msgWeather) await page.getByRole('radio', { name: weather[spec.weather] }).click()
-            for (const g of GOALS.slice(0, spec.n)) await page.getByTestId(`goal-${g.key}`).click()
+            for (const g of GOALS.slice(0, spec.n)) await finishGoal(page, g.key)
             if (spec.weather != null && spec.msgWeather) await page.getByRole('radio', { name: weather[spec.weather] }).click()
             await page.evaluate(() => document.fonts.ready)
             await page.waitForTimeout(800)

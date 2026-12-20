@@ -28,7 +28,7 @@ import { useReadingState, useReadingView } from '../../hooks/use-reading-state'
 import { useSheepMood } from '../../hooks/use-sheep-mood'
 import { getBook, nextChapter, prevChapter } from '../../constants/books'
 import { getChapterText } from '../../lib/bible-text'
-import { passageLabel } from '../../lib/plans'
+import { passageLabel, planShortName } from '../../lib/plans'
 import { readingDone, todaysReading, verseKey, type TextSize } from '../../lib/reading-state'
 import {
   chooseTextSize,
@@ -38,6 +38,7 @@ import {
   openedChapter,
 } from '../../lib/reading-store'
 import { questEvents } from '../../lib/quest-events'
+import { readFinishedInStudy } from '../../lib/session-events'
 import { todayEvents } from '../../lib/today-events'
 import { completeTodayGoal } from '../../lib/today-store'
 import { qc } from '../../theme/quests'
@@ -54,14 +55,6 @@ const SIZES: readonly (readonly [number, number])[] = [
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sup = (n: number) => [...String(n)].map((d) => SUP[+d]).join('')
 const DOCK = 58
-/** Names short enough for the "+15 seeds. Psalms day 6 is done" toast. */
-const SHORT: Record<string, string> = {
-  'psalms-30': 'Psalms',
-  'luke-24': 'Luke',
-  'proverbs-7': 'Proverbs',
-  'sermon-5': 'Sermon',
-}
-
 /** A whole number from a route param; anything else ("2.5", "abc", nothing) is 0. A bad link must never reach the outbox. */
 const int = (s: string | undefined) => (s && /^\d{1,3}$/.test(s) ? Number(s) : 0)
 
@@ -178,12 +171,15 @@ export default function Reader() {
     if (!r.paid && !r.finished) return // a double tap, a reopen: nothing more to pay
     haptic.success()
     questEvents.chapterRead(bookId, chapter)
-    if (r.finished) completeTodayGoal('read')
-    else todayEvents.chapterRead(bookId, chapter)
+    // Finishing today's reading finishes the Read goal, and with it the Read guided session.
+    const goalDone = r.finished
+      ? completeTodayGoal('read')
+      : todayEvents.chapterRead(bookId, chapter)
+    if (goalDone) readFinishedInStudy()
     const seeds = r.paid ? '+15 seeds. ' : ''
     toast.show(
       r.finished
-        ? `${seeds}${SHORT[r.finished.plan.id] ?? r.finished.plan.title} day ${r.finished.day} is done`
+        ? `${seeds}${planShortName(r.finished.plan)} day ${r.finished.day} is done`
         : `${seeds}${chapterLabel(bookId, chapter)} read`,
     )
     play([

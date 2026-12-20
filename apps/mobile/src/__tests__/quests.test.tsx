@@ -1,32 +1,55 @@
 // Screen test for the Quests tab. Lives outside app/ so expo-router doesn't treat it as a route.
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Quests from '../app/(main)/(tabs)/quests'
-import { bindQuestStore, completeDaily, getQuestState } from '../lib/quest-store'
+import { bindQuestStore, completeDaily as complete, getQuestState } from '../lib/quest-store'
+import { bindSessionStore, leaveSession } from '../lib/session-store'
+import type { DailyQuestId } from '../lib/quests'
 
 const mockPush = jest.fn()
+const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
   useIsFocused: () => true,
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 const mockSuccess = jest.fn()
-jest.mock('../components/ui/haptics', () => ({ haptic: { success: () => mockSuccess(), tap: () => undefined } }))
+jest.mock('../components/ui/haptics', () => ({
+  haptic: { success: () => mockSuccess(), tap: () => undefined },
+}))
 
 beforeEach(() => {
+  jest.useFakeTimers()
   jest.clearAllMocks()
   bindQuestStore(null)
   bindQuestStore('u1')
+  bindSessionStore(null)
+  bindSessionStore('u1')
 })
+afterEach(() => {
+  jest.useRealTimers()
+})
+
+/** Finishes quests the way a session does; the screen shows them 650 ms after the user is back on the tab. */
+const completeDaily = (id: DailyQuestId) => {
+  complete(id)
+  jest.advanceTimersByTime(700)
+}
 
 describe('Quests screen', () => {
   it('shows the harvest, four quest cards and the Circle quest', async () => {
     await render(<Quests />)
     expect(screen.getByText('Today’s Harvest')).toBeTruthy()
     expect(screen.getByText('2 more quests to open the next crate')).toBeTruthy()
-    for (const t of ['Read Luke 2', 'Answer one question', 'Memorize a verse', 'Practice gratitude', 'Pray for Rachel’s exam']) {
+    for (const t of [
+      'Read Luke 2',
+      'Answer one question',
+      'Memorize a verse',
+      'Practice gratitude',
+      'Pray for Rachel’s exam',
+    ]) {
       expect(screen.getByText(t)).toBeTruthy()
     }
     expect(screen.getByText('Your flock grows with every quest.')).toBeTruthy()
@@ -86,21 +109,68 @@ describe('Quests screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/season-event')
   })
 
-  it('deep-links Read Luke 2 to the Bible and disables quests with no screen yet', async () => {
+  it('opens each quest card’s guided session, and a done quest only cheers', async () => {
     await render(<Quests />)
-    await fireEvent.press(screen.getByLabelText('Do quest: Read Luke 2'))
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/bible', params: { book: 'LUK', chapter: '2' } })
-    await fireEvent.press(screen.getByLabelText('Memorize a verse, coming soon'))
-    expect(mockPush).toHaveBeenCalledTimes(1)
+    await fireEvent.press(screen.getByLabelText('Start quest: Read Luke 2'))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q0' } })
+    await fireEvent.press(screen.getByTestId('card-memorize-verse-open')) // the whole card is the target
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q2' } })
+    await fireEvent.press(screen.getByTestId('card-circle-open'))
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'qc' } })
+    await fireEvent.press(screen.getByLabelText('Open Circle'))
+    expect(mockNavigate).toHaveBeenCalledWith('/circle') // the Circle button still goes to the tab
+    await act(async () => void completeDaily('answer-question'))
+    mockPush.mockClear()
+    await fireEvent.press(screen.getByTestId('card-answer-question-open'))
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('shows the bar text: "n steps", "Step 2 of 3" with a partial fill, then "Done"', async () => {
+    leaveSession('q2', 1, {})
+    await render(<Quests />)
+    expect(screen.getByTestId('card-read-luke-2-bar').props.children).toBe('2 steps')
+    expect(screen.getByTestId('card-memorize-verse-bar').props.children).toBe('Step 2 of 3')
+    expect(screen.getByTestId('card-memorize-verse-fill').props.style.width).toBe(
+      '33.33333333333333%',
+    )
+    expect(screen.getByLabelText('Resume quest: Memorize a verse')).toBeTruthy()
+    expect(
+      screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, not done'),
+    ).toBeTruthy()
+    await act(async () => void completeDaily('memorize-verse'))
+    expect(screen.getByTestId('card-memorize-verse-bar').props.children).toBe('Done')
+  })
+
+  it('shows a saved prayer as a step on the Circle card', async () => {
+    leaveSession('qc', 1, {})
+    await render(<Quests />)
+    expect(screen.getByText('Resume · step 2 of 2 · 5 seeds')).toBeTruthy()
+  })
+
+  it('ticks a finished quest over a moment after the tab is back in front', async () => {
+    await render(<Quests />)
+    await act(async () => void complete('read-luke-2'))
+    expect(screen.getByTestId('card-read-luke-2-bar').props.children).toBe('2 steps') // not yet
+    await act(async () => void jest.advanceTimersByTime(700))
+    expect(screen.getByTestId('card-read-luke-2-bar').props.children).toBe('Done')
   })
 
   it('shows every crate opened and the closing line after five quests', async () => {
     await render(<Quests />)
     await act(async () => {
-      for (const id of ['read-luke-2', 'answer-question', 'memorize-verse', 'practice-gratitude', 'circle-prayed'] as const) completeDaily(id)
+      for (const id of [
+        'read-luke-2',
+        'answer-question',
+        'memorize-verse',
+        'practice-gratitude',
+        'circle-prayed',
+      ] as const)
+        completeDaily(id)
     })
     expect(screen.getByText('Every crate is yours today!')).toBeTruthy()
-    expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, done')).toBeTruthy()
+    expect(
+      screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, done'),
+    ).toBeTruthy()
   })
 
   it('buzzes once when a crate opens and not for a locked one', async () => {
@@ -121,7 +191,9 @@ describe('Quests screen', () => {
     await render(<Quests />)
     expect(screen.getByTestId('seg').props.accessibilityRole).toBe('tablist') // a container, so not itself an accessibility element
     expect(screen.getByRole('tab', { name: 'Daily' }).props.accessibilityState.selected).toBe(true)
-    expect(screen.getByRole('tab', { name: 'Weekly' }).props.accessibilityState.selected).toBe(false)
+    expect(screen.getByRole('tab', { name: 'Weekly' }).props.accessibilityState.selected).toBe(
+      false,
+    )
   })
 
   it('labels the harvest and season progress for screen readers', async () => {
@@ -137,7 +209,7 @@ describe('Quests screen', () => {
   it('names the title as a heading and every quest arrow as a button', async () => {
     await render(<Quests />)
     expect(screen.getByRole('header', { name: 'QUESTS' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Do quest: Answer one question' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start quest: Answer one question' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Open Circle' })).toBeTruthy()
   })
 })

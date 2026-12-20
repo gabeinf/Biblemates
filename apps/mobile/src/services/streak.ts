@@ -18,15 +18,20 @@ export async function useStreakFreeze(): Promise<boolean> {
 export async function getStreakHistory(
   userId: string,
 ): Promise<{ completedAt: string[]; frozen: string[] }> {
-  const [done, frozen, read] = await Promise.all([
+  const [done, frozen, read, sessions] = await Promise.all([
     supabase.from('day_completions').select('completed_at').eq('user_id', userId),
     supabase.from('streak_freezes').select('frozen_on').eq('user_id', userId),
     supabase.from('reading_log').select('day').eq('user_id', userId),
+    supabase.from('guided_session_completions').select('day').eq('user_id', userId),
   ])
   const error = done.error ?? frozen.error
   if (error) throw new Error(error.message)
   // Reading days only add to the streak: a server without the reading log yet (not migrated) still shows the rest.
-  const readDays = read.error ? [] : (read.data ?? [])
+  // A finished guided session counts the same way (SQL current_streak does too).
+  const readDays = [
+    ...(read.error ? [] : (read.data ?? [])),
+    ...(sessions.error ? [] : (sessions.data ?? [])),
+  ]
   return {
     // A reading day counts like a finished study day (SQL current_streak does the same); noon keeps the local day stable.
     completedAt: [
