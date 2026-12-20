@@ -48,7 +48,7 @@ it above 0). Web, 393 wide, both phases:
 - **Goal 1 title**: the app shows today's real study reading ("Read John 3" in the fake backend, "Read Matthew 6" on the
   device), the reference shows the sample "Read Psalm 23". This is the data decision in SPEC.md, not a delta.
 - **Tab bar**: the app's shared 4-tab bar (Pasture, Quests, Today, Study, raised Today) is used with Today's colors
-  (`#8FB873F2`, labels `#3E6530`), as SPEC.md says ("shared component; only colors change"). The reference draws a 6-tab bar.
+  (`#8FB873F2`, labels `#3E6530`), as SPEC.md says ("shared component; only colors change"). The reference draws a 6-tab bar. **Superseded (#308):** the shared bar now has exactly 5 tabs (Pasture, Quests, Today, Circle, Study; Bible and Me are not tabs), with the handoff's SVG icons, flat Today and per-screen tints for all five.
   The bar sits below the screen instead of over the scene, so its translucent green is composited over the app background,
   not over the meadow (at most 7/255 per channel lighter).
 

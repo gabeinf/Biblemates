@@ -1,34 +1,45 @@
 import type { ComponentProps } from 'react'
+import { StyleSheet } from 'react-native'
 import { afterEach, describe, expect, it, jest } from '@jest/globals'
-import { fireEvent, render, screen } from '@testing-library/react-native'
-import { setTabBarHidden } from '../../lib/tab-bar'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { setTabBarHidden, setTabBarTint } from '../../lib/tab-bar'
 import { AppTabBar } from './AppTabBar'
 
-const NAMES = ['pasture', 'today', 'study']
-function setup(index = 1, todayProgress?: number) {
+let mockClaimable = 0
+jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockClaimable }))
+
+const NAMES = ['pasture', 'quests', 'today', 'circle', 'study']
+const LABELS = ['Pasture', 'Quests', 'Today', 'Circle', 'Study']
+function setup(index = 2) {
   const navigate = jest.fn()
   const props = {
     state: { index, routes: NAMES.map((name) => ({ key: `${name}-k`, name })) },
     emitter: { emit: () => ({ defaultPrevented: false }) },
     navigateToTab: navigate,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
-    todayProgress,
   }
   return { navigate, ui: <AppTabBar {...(props as unknown as ComponentProps<typeof AppTabBar>)} /> }
 }
+const barStyle = () => StyleSheet.flatten(screen.getByTestId('tab-bar').props.style)
 
 describe('AppTabBar', () => {
-  afterEach(() => setTabBarHidden(false))
+  afterEach(async () => {
+    await act(async () => {
+      setTabBarHidden(false)
+      setTabBarTint(null)
+    })
+    mockClaimable = 0
+  })
 
-  it('renders the three labelled tabs in order, with the current one selected', async () => {
-    await render(setup(1).ui)
+  it('renders the five labelled tabs in order, with the current one selected', async () => {
+    await render(setup(2).ui)
     const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Pasture', 'Today', 'Study'])
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, true, false])
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(LABELS)
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, false, true, false, false])
   })
 
   it('navigates on press, and does nothing for the selected tab', async () => {
-    const { navigate, ui } = setup(1)
+    const { navigate, ui } = setup(2)
     await render(ui)
     await fireEvent.press(screen.getByLabelText('Study'))
     expect(navigate).toHaveBeenCalledWith('study-k')
@@ -42,19 +53,33 @@ describe('AppTabBar', () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
   })
 
-  it('the Today ring reports progress in quarters', async () => {
-    await render(setup(1, 0.5).ui)
-    expect(screen.getByTestId('today-ring').props.accessibilityValue.now).toBe(2)
+  it.each([
+    [0, '#A9B66EF2'],
+    [1, '#BEDCBEF5'],
+    [2, '#8FB873F2'],
+    [3, '#EADCC0F2'],
+    [4, '#BFD8EBF2'],
+  ])('tab %i tints the bar %s', async (index, bg) => {
+    await render(setup(index).ui)
+    expect(barStyle()).toMatchObject({ backgroundColor: bg, borderTopColor: 'transparent' })
   })
 
-  it('every tab is a labelled tab, and Today speaks its progress', async () => {
-    await render(setup(0, 0.5).ui)
-    for (const name of ['Pasture', 'Today', 'Study']) expect(screen.getByRole('tab', { name })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: 'Today' }).props.accessibilityValue).toEqual({ text: '2 of 4 tasks done' })
+  it('a screen override beats the default tint', async () => {
+    setTabBarTint({ bg: '#123456', label: '#000', active: '#fff' })
+    await render(setup(0).ui)
+    expect(barStyle()).toMatchObject({ backgroundColor: '#123456' })
   })
 
-  it('Today says all tasks done at full progress', async () => {
-    await render(setup(1, 1).ui)
-    expect(screen.getByRole('tab', { name: 'Today' }).props.accessibilityValue).toEqual({ text: 'All tasks done' })
+  it('shows the Quests badge only while Quests is not active', async () => {
+    mockClaimable = 2
+    const { rerender } = await render(setup(2).ui)
+    expect(screen.getByTestId('quests-badge')).toBeTruthy()
+    await rerender(setup(1).ui)
+    expect(screen.queryByTestId('quests-badge')).toBeNull()
+  })
+
+  it('has no badge when nothing is claimable', async () => {
+    await render(setup(2).ui)
+    expect(screen.queryByTestId('quests-badge')).toBeNull()
   })
 })
