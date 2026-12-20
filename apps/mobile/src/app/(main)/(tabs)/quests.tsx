@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
+import { useReducedMotion } from 'react-native-reanimated'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
@@ -17,6 +18,8 @@ import { haptic } from '../../../components/ui/haptics'
 import { MOOD_PLAYS, useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useQuestState } from '../../../hooks/use-quest-state'
+import { useSessionState } from '../../../hooks/use-session-state'
+import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { markSeasonSeen, openCrate } from '../../../lib/quest-store'
 import { DAILY_TOTAL, doneCount, type DailyQuestId } from '../../../lib/quests'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -32,20 +35,14 @@ const SUBTITLE = [
 const MINT = qc.mint
 const SKY_TOP = qc.skyTop
 
-/** Where each quest's arrow goes. Quests without a screen yet are not listed (their arrow is disabled). */
-const QUEST_ROUTE: Partial<
-  Record<DailyQuestId, Parameters<ReturnType<typeof useRouter>['push']>[0]>
-> = {
-  'read-luke-2': { pathname: '/bible', params: { book: 'LUK', chapter: '2' } },
-  'answer-question': '/guided',
-}
-
 export default function Quests() {
   const u = useDesignScale()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const focused = useIsFocused()
-  const state = useQuestState()
+  const real = useQuestState()
+  const sessions = useSessionState()
+  const reduceMotion = useReducedMotion()
   const [segment, setSegment] = useState<Segment>(0)
   const { mood, play } = useSheepMood('excited')
   useFonts({ Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, Rubik_800ExtraBold_Italic })
@@ -53,7 +50,19 @@ export default function Quests() {
   // The main sheep starts excited, then settles.
   useEffect(() => play(MOOD_PLAYS.season), [play])
 
-  // A quest finished elsewhere (Bible, guided study): react when the user is back on this tab. The fifth celebrates.
+  // A quest finished in a session (or the Bible, or a day question) is shown a moment after the user is back on this tab,
+  // so the card ticks over and the sheep reacts in front of them. The fifth celebrates.
+  const [shownDone, setShownDone] = useState(real.done)
+  useEffect(() => {
+    if (!focused || shownDone === real.done) return
+    const gained = real.done.some((id) => !shownDone.includes(id))
+    const t = setTimeout(() => setShownDone(real.done), gained && !reduceMotion ? 650 : 0)
+    return () => clearTimeout(t)
+  }, [focused, real.done, shownDone, reduceMotion])
+  const state = useMemo(
+    () => (shownDone === real.done ? real : { ...real, done: shownDone }),
+    [real, shownDone],
+  )
   const n = doneCount(state)
   const seen = useRef(n)
   useEffect(() => {
@@ -80,12 +89,14 @@ export default function Quests() {
     [play],
   )
 
+  // A quest card opens its guided session; a done quest only makes the sheep happy.
   const onOpenQuest = useCallback(
     (id: DailyQuestId) => {
-      const to = QUEST_ROUTE[id]
-      if (to) router.push(to)
+      haptic.tap()
+      if (state.done.includes(id)) return play(MOOD_PLAYS.segment)
+      router.push({ pathname: '/session', params: { id: SESSION_FOR_QUEST[id] } })
     },
-    [router],
+    [router, state.done, play],
   )
 
   const now = new Date() // read each render: the season countdown refreshes with every state change or tab switch
@@ -118,6 +129,7 @@ export default function Quests() {
           {segment === 0 && (
             <DailyBody
               state={state}
+              resume={sessions.progress}
               onClaim={onClaim}
               onOpenQuest={onOpenQuest}
               onOpenCircle={() => router.navigate('/circle')}

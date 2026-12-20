@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
+import { useReducedMotion } from 'react-native-reanimated'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
 import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
@@ -12,6 +13,7 @@ import { useCircle, useCircleStudy } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useReadingView } from '../../../hooks/use-reading-state'
+import { useSessionState } from '../../../hooks/use-session-state'
 import { useTodayState } from '../../../hooks/use-today-state'
 import { todaysReading } from '../../../lib/reading-state'
 import { currentDay } from '../../../lib/study-day'
@@ -19,11 +21,13 @@ import {
   PATH,
   WEATHER,
   goalMoodPlay,
+  type GoalKey,
   goalsFor,
   stepFor,
   weatherMoodPlay,
 } from '../../../lib/today-goals'
-import { completeTodayGoal, pickWeather, setReadTarget } from '../../../lib/today-store'
+import { pickWeather, setReadTarget } from '../../../lib/today-store'
+import { SESSION_FOR_GOAL, stepCount } from '../../../lib/session-scripts'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { HomeSkeleton } from '../../../components/Skeleton'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
@@ -48,8 +52,16 @@ export default function Today() {
   const circle = useCircle()
   const cs = useCircleStudy(circle.id)
   const state = useTodayState()
+  const sessions = useSessionState()
+  const reduceMotion = useReducedMotion()
   const { mood, play } = useSheepMood('idle')
-  const [fontsReady, fontError] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, Rubik_800ExtraBold })
+  const [fontsReady, fontError] = useFonts({
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    Rubik_800ExtraBold,
+  })
 
   // This screen's tab bar colors (reference: green bar, dark green labels).
   useFocusEffect(
@@ -78,7 +90,17 @@ export default function Today() {
     setReadTarget(reading ? { book_id: reading.book_id, chapter: reading.chapter } : null)
   }, [reading])
 
-  const doneCount = goals.filter((g) => state.done.includes(g.key)).length
+  // What the rows and the path show. A goal finished in a session (or the reader) is shown a moment after you are back on
+  // this tab, so the path walks one stop and the sheep reacts in front of you instead of behind the session screen.
+  const [shown, setShown] = useState<GoalKey[]>(state.done)
+  useEffect(() => {
+    if (!focused || shown === state.done) return
+    const gained = state.done.some((k) => !shown.includes(k))
+    const t = setTimeout(() => setShown(state.done), gained && !reduceMotion ? 650 : 0)
+    return () => clearTimeout(t)
+  }, [focused, state.done, shown, reduceMotion])
+
+  const doneCount = goals.filter((g) => shown.includes(g.key)).length
   const step = stepFor(doneCount, goals.length)
 
   // A goal finished (here or in the Bible reader): the sheep reacts when the user is on this tab.
@@ -93,10 +115,11 @@ export default function Today() {
   const [picked, setPicked] = useState<{ k: number; at: number } | null>(null)
   const weatherMsg = picked && picked.at === doneCount ? picked.k : null
 
-  const onGoal = (key: (typeof goals)[number]['key']) => {
-    if (!completeTodayGoal(key)) return // a done goal stays done
+  // A goal opens its guided session; a done goal only makes the sheep happy.
+  const onGoal = (key: GoalKey) => {
     haptic.tap()
-    if (stepFor(doneCount + 1, goals.length) === 3) haptic.success()
+    if (shown.includes(key)) return play([{ mood: 'happy', ms: 1400 }])
+    router.push({ pathname: '/session', params: { id: SESSION_FOR_GOAL[key] } })
   }
   const onWeather = (k: number) => {
     pickWeather(k)
@@ -150,7 +173,13 @@ export default function Today() {
         </Box>
         {goals.map((g, i) => (
           <Box key={g.key} x={12} y={GOAL_TOPS[i]} rise={3 + i}>
-            <GoalCard goal={g} done={state.done.includes(g.key)} onPress={() => onGoal(g.key)} />
+            <GoalCard
+              goal={g}
+              done={shown.includes(g.key)}
+              part={sessions.progress[SESSION_FOR_GOAL[g.key]]}
+              steps={stepCount(SESSION_FOR_GOAL[g.key])}
+              onPress={() => onGoal(g.key)}
+            />
           </Box>
         ))}
       </ScrollView>

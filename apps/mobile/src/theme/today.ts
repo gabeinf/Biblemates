@@ -26,6 +26,11 @@ export const tc = {
   button: '#F1F1F1',
   buttonEdge: '#DADADA',
   check: '#5DAE48',
+  /** A goal with a saved Resume point: amber text and a cream check button with an amber ring. */
+  resume: '#C77D0A',
+  resumeBtn: '#FFF1C6',
+  resumeEdge: '#F0D78C',
+  resumeRing: '#E9A32A',
   checkEdge: '#438832',
   tabBar: '#8FB873F2',
   tabLabel: '#3E6530',

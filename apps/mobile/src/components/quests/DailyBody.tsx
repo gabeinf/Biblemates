@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import Animated, {
   useAnimatedStyle,
@@ -23,34 +23,32 @@ import {
   type DailyQuestId,
   type QuestState,
 } from '../../lib/quests'
+import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-scripts'
+import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
 import { Almond, Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
 import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
 const CARD_LEFT = [12, 151]
 const CARD_TOP = [290, 396]
-/** Daily quests that have a screen to open. The other two are stubs until their screens exist (see quest-events.ts). */
-const HAS_SCREEN: Record<DailyQuestId, boolean> = {
-  'read-luke-2': true,
-  'answer-question': true,
-  'memorize-verse': false,
-  'practice-gratitude': false,
-  'circle-prayed': true,
-}
-
 export type DailyHandlers = {
   onClaim: (tier: number) => void
+  /** A quest card was tapped: opens its guided session (or, when done, cheers). */
   onOpenQuest: (id: DailyQuestId) => void
   onOpenCircle: () => void
 }
 
+/** Resume points by session id: a quest card shows "Step 2 of 3" and a partly filled bar for one. */
+export type Resume = Partial<Record<SessionId, Progress>>
+
 /** Daily tab: the harvest hero with its crates, the four quest cards and the wide Circle card (reference y 210..554). */
 export function DailyBody({
   state,
+  resume,
   onClaim,
   onOpenQuest,
   onOpenCircle,
-}: { state: QuestState } & DailyHandlers) {
+}: { state: QuestState; resume: Resume } & DailyHandlers) {
   const n = doneCount(state)
   return (
     <>
@@ -61,10 +59,16 @@ export function DailyBody({
           index={i}
           quest={q}
           done={state.done.includes(q.id)}
+          part={resume[SESSION_FOR_QUEST[q.id]]}
           onOpen={() => onOpenQuest(q.id)}
         />
       ))}
-      <CircleCard done={state.done.includes('circle-prayed')} onOpen={onOpenCircle} />
+      <CircleCard
+        done={state.done.includes('circle-prayed')}
+        part={resume[SESSION_FOR_QUEST['circle-prayed']]}
+        onOpenQuest={() => onOpenQuest('circle-prayed')}
+        onOpen={onOpenCircle}
+      />
     </>
   )
 }
@@ -263,15 +267,17 @@ function QuestCard({
   index,
   quest,
   done,
+  part,
   onOpen,
 }: {
   index: number
   quest: (typeof DAILY_QUESTS)[number]
   done: boolean
+  part?: Progress
   onOpen: () => void
 }) {
   const u = useDesignScale()
-  const live = HAS_SCREEN[quest.id]
+  const bar = questBar(done, part, stepCount(SESSION_FOR_QUEST[quest.id]))
   return (
     <Box
       testID={`card-${quest.id}`}
@@ -289,9 +295,16 @@ function QuestCard({
         edge={qc.cardEdge}
         lift={2}
       >
+        <Pressable
+          testID={`card-${quest.id}-open`}
+          onPress={onOpen}
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+        />
         <View
+          pointerEvents="none"
           accessible
-          accessibilityLabel={`${quest.title}, ${SEEDS_PER_QUEST} seeds, ${done ? 'done' : 'not done'}`}
+          accessibilityLabel={`${quest.title}, ${SEEDS_PER_QUEST} seeds, ${done ? 'done' : part ? bar.text : 'not done'}`}
           style={{ flex: 1 }}
         >
           <Box
@@ -338,50 +351,78 @@ function QuestCard({
             </Txt>
           </Box>
         </View>
+        <Box
+          testID={`card-${quest.id}-pill`}
+          x={10}
+          y={75}
+          w={78}
+          h={14}
+          style={{
+            borderRadius: 9 * u,
+            backgroundColor: qc.track,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <View
+            testID={`card-${quest.id}-fill`}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: `${bar.fill * 100}%`,
+              backgroundColor: qc.doneBg,
+            }}
+          />
+          <Txt
+            size={8.5}
+            weight={500}
+            color={done ? qc.doneText : qc.pillText}
+            testID={`card-${quest.id}-bar`}
+          >
+            {bar.text}
+          </Txt>
+        </Box>
         {!done && (
-          <>
-            <Box
-              testID={`card-${quest.id}-pill`}
-              x={10}
-              y={75}
-              w={78}
-              h={14}
-              style={{
-                borderRadius: 9 * u,
-                backgroundColor: qc.track,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+          <Box style={{ right: 8 * u, bottom: 7 * u }}>
+            <Slab
+              testID={`card-${quest.id}-button`}
+              w={34}
+              h={26}
+              radius={10}
+              bg={qc.button}
+              edge={qc.buttonEdge}
+              lift={3}
+              onPress={onOpen}
+              label={`${part ? 'Resume' : 'Start'} quest: ${quest.title}`}
             >
-              <Txt size={8.5} weight={500} color={qc.pillText}>
-                0 / 1
-              </Txt>
-            </Box>
-            <Box style={{ right: 8 * u, bottom: 7 * u }}>
-              <Slab
-                testID={`card-${quest.id}-button`}
-                w={34}
-                h={26}
-                radius={10}
-                bg={qc.button}
-                edge={qc.buttonEdge}
-                lift={3}
-                onPress={onOpen}
-                disabled={!live}
-                label={live ? `Do quest: ${quest.title}` : `${quest.title}, coming soon`}
-              >
-                <Arrow size={19 * u} />
-              </Slab>
-            </Box>
-          </>
+              <Arrow size={19 * u} />
+            </Slab>
+          </Box>
         )}
       </Slab>
     </Box>
   )
 }
 
-function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
+function CircleCard({
+  done,
+  part,
+  onOpenQuest,
+  onOpen,
+}: {
+  done: boolean
+  part?: Progress
+  /** The card opens the prayer session; the "Circle" button goes to the Circle tab. */
+  onOpenQuest: () => void
+  onOpen: () => void
+}) {
   const u = useDesignScale()
+  const sub =
+    part && !done ? `${resumeLabel(part, stepCount('qc'))} · 5 seeds` : CIRCLE_QUEST.subtitle
   return (
     <Box testID="card-circle" x={12} y={502} w={275} h={52} rise={8}>
       <Slab
@@ -392,11 +433,15 @@ function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
         edge={qc.cardEdge}
         lift={2}
       >
-        <View
-          accessible
-          accessibilityLabel={`${CIRCLE_QUEST.title}, ${CIRCLE_QUEST.subtitle}, ${done ? 'done' : 'not done'}`}
-          style={{ flex: 1 }}
-        >
+        <Pressable
+          testID="card-circle-open"
+          onPress={onOpenQuest}
+          accessibilityRole="button"
+          accessibilityLabel={`${CIRCLE_QUEST.title}, ${sub}, ${done ? 'done' : 'not done'}`}
+          accessibilityHint={done ? undefined : 'Opens the prayer session'}
+          style={StyleSheet.absoluteFill}
+        />
+        <View pointerEvents="none" style={{ flex: 1 }}>
           <Box
             testID="card-circle-tile"
             x={10}
@@ -435,7 +480,7 @@ function CircleCard({ done, onOpen }: { done: boolean; onOpen: () => void }) {
               fit
               testID="card-circle-subtitle"
             >
-              {CIRCLE_QUEST.subtitle}
+              {sub}
             </Txt>
           </Box>
         </View>
