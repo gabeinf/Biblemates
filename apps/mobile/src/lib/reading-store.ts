@@ -1,0 +1,81 @@
+/**
+ * The device's Study state: one record per signed-in user, saved on the device so reading, plans, highlights and notes
+ * survive a relaunch and work offline. Same shape as today-store.ts: pure rules in reading-state.ts, then `commit`
+ * saves and notifies. The sync hook (hooks/use-reading-sync.ts) sends the outbox to the server.
+ */
+import {
+  dropOp,
+  emptyReading,
+  mergeServer,
+  parseReading,
+  pushRecent,
+  readChapter,
+  setHighlight,
+  setNote,
+  setTextSize,
+  settleOp,
+  startPlan,
+  type Base,
+  type ReadingState,
+  type ReadResult,
+  type TextSize,
+} from './reading-state'
+import { readSaved, writeSaved } from './quest-store'
+
+const storageKey = (userId: string) => `reading:v1:${userId}`
+
+let boundUser: string | null = null
+let state: ReadingState = emptyReading()
+const listeners = new Set<() => void>()
+
+function commit(next: ReadingState) {
+  if (next === state) return
+  state = next
+  if (boundUser) writeSaved(storageKey(boundUser), JSON.stringify(state))
+  listeners.forEach((l) => l())
+}
+
+/** Loads (or clears, for null) the signed-in user's saved state. Silent and idempotent; call `notifyReading()` from an effect after. */
+export function bindReadingStore(userId: string | null) {
+  if (userId === boundUser) return
+  boundUser = userId
+  state = userId ? parseReading(readSaved(storageKey(userId))) : emptyReading()
+}
+
+/** The user whose state is loaded, so async work can tell when the account changed under it. */
+export const getBoundReadingUser = () => boundUser
+export const notifyReading = () => listeners.forEach((l) => l())
+export const getReadingState = () => state
+
+export function subscribeReading(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export const startReadingPlan = (planId: string, now = new Date()) =>
+  commit(startPlan(state, planId, now))
+
+/** The user finished a chapter ("Done reading"). Returns what happened so the screen can react (toast, sheep, Today goal). */
+export function finishReading(book: string, chapter: number, now = new Date()): ReadResult {
+  const r = readChapter(state, book, chapter, now)
+  commit(r.state)
+  return r
+}
+
+export const openedChapter = (book: string, chapter: number) =>
+  commit(pushRecent(state, book, chapter))
+export const highlightVerse = (
+  book: string,
+  chapter: number,
+  verse: number,
+  color: string | null,
+) => commit(setHighlight(state, book, chapter, verse, color))
+export const noteVerse = (book: string, chapter: number, verse: number, body: string) =>
+  commit(setNote(state, book, chapter, verse, body))
+export const chooseTextSize = (size: TextSize) => commit(setTextSize(state, size))
+
+export const settleReadingOp = (id: string) => commit(settleOp(state, id))
+export const dropReadingOp = (id: string) => commit(dropOp(state, id))
+export const applyServerReading = (base: Base) => commit(mergeServer(state, base))

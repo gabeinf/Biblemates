@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef } from 'react'
+import { AppState } from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  applyServerReading,
+  bindReadingStore,
+  dropReadingOp,
+  getBoundReadingUser,
+  getReadingState,
+  notifyReading,
+  settleReadingOp,
+} from '../lib/reading-store'
+import { fetchReadingServer, isPermanentReadingError, sendOp } from '../services/reading'
+import { qk } from './queries'
+import { useReadingState } from './use-reading-state'
+
+const RETRY_MS = 30_000
+
+/**
+ * Mounted once in the signed-in area (same pattern as useTodaySync). Loads the user's saved Study state, sends
+ * unsent readings, plan starts, highlights and notes in order (retrying while offline or while the server is
+ * unreachable), and pulls the server's rows so a reinstall or a second device shows the same Study tab.
+ */
+export function useReadingSync(userId: string | null) {
+  const qc = useQueryClient()
+  bindReadingStore(userId) // silent and idempotent, so events fired by the first screen are not lost
+  useEffect(() => {
+    notifyReading()
+  }, [userId])
+
+  const pending = useReadingState().outbox.length
+  const flushing = useRef(false)
+
+  const flush = useCallback(async () => {
+    if (!userId || flushing.current) return
+    flushing.current = true
+    const same = () => getBoundReadingUser() === userId // the account may change under any await
+    try {
+      // Re-read after every await, so a reading finished mid-flight is sent in the same pass.
+      for (let op = getReadingState().outbox[0]; op && same(); op = getReadingState().outbox[0]) {
+        try {
+          await sendOp(op)
+        } catch (e) {
+          if (!same()) break
+          if (!isPermanentReadingError(e)) break // offline or a server blip: keep it and retry later
+          dropReadingOp(op.id)
+          continue
+        }
+        if (!same()) break // the account changed while this was in flight: leave it alone
+        if (op.t === 'read') {
+          // Refresh the balance and streak first, so the chip never dips between "unconfirmed" and "in the ledger".
+          await Promise.all([
+            qc.invalidateQueries({ queryKey: qk.seeds }),
+            qc.invalidateQueries({ queryKey: ['streak'] }),
+          ])
+          if (!same()) break
+        }
+        settleReadingOp(op.id)
+      }
+    } finally {
+      flushing.current = false
+    }
+  }, [qc, userId])
+
+  const pull = useCallback(async () => {
+    if (!userId) return
+    try {
+      const base = await fetchReadingServer()
+      if (getBoundReadingUser() === userId) applyServerReading(base)
+    } catch {
+      // offline or not reachable: the device's own state is still correct
+    }
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId || !pending) return
+    flush()
+    const t = setInterval(flush, RETRY_MS)
+    return () => clearInterval(t)
+  }, [userId, pending, flush])
+
+  useEffect(() => {
+    // Pull after the first flush so our own unsent choices are replayed on top of the fresh rows.
+    flush().then(pull)
+  }, [userId, flush, pull])
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') flush().then(pull)
+    })
+    return () => sub.remove()
+  }, [flush, pull])
+}
