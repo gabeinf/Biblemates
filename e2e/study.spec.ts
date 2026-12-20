@@ -21,7 +21,11 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   const backend = await signIn(page, { study: { psalmsDay: 6 } })
   const study = backend.study
   // Open three chapters first, so Recent shows its chips and the gold dot sits on Psalms (as the reference draws).
-  for (const [book, chapter] of [['LUK', 2], ['JHN', 3], ['PSA', 23]] as const)
+  for (const [book, chapter] of [
+    ['JHN', 3],
+    ['LUK', 2],
+    ['PSA', 23],
+  ] as const)
     await page.goto(`/reader?book=${book}&chapter=${chapter}`, { waitUntil: 'networkidle' })
   await page.goto('/study', { waitUntil: 'networkidle' })
   await ready(page)

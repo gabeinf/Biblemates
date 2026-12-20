@@ -332,23 +332,26 @@ export default function Reader() {
               )
             })}
           </Text>
-          {selected == null && !hasHighlight && (
-            <View
-              testID="reader-hint"
-              style={{
-                height: 34 * u,
-                borderRadius: 12 * u,
-                backgroundColor: qc.white,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
+          {/* The pill keeps its room once hidden, so the chapter links do not jump when the toolbar opens. */}
+          <View
+            testID="reader-hint"
+            style={{
+              height: 34 * u,
+              borderRadius: 12 * u,
+              backgroundColor: selected == null && !hasHighlight ? qc.white : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {selected == null && !hasHighlight && (
               <Txt size={9.5} weight={600} color={sc.hint}>
                 Tap a verse to highlight it
               </Txt>
-            </View>
-          )}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            )}
+          </View>
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 * u }}
+          >
             {prev ? (
               <Pressable
                 testID="reader-prev"
@@ -415,9 +418,9 @@ export default function Reader() {
                   accessibilityState={{ selected: colorOf(selected) === c }}
                   hitSlop={6 * u}
                   style={{
-                    width: 16 * u,
-                    height: 16 * u,
-                    borderRadius: 8 * u,
+                    width: 18 * u,
+                    height: 18 * u,
+                    borderRadius: 9 * u,
                     backgroundColor: c,
                     borderWidth: (colorOf(selected) === c ? 2.5 : 1.5) * u,
                     borderColor: colorOf(selected) === c ? qc.white : sc.actionRing,
@@ -482,7 +485,7 @@ export default function Reader() {
                   <Txt size={11} weight={600} color={qc.white}>
                     Done reading
                   </Txt>
-                  <RewardPill text="+15" />
+                  <RewardPill text="+15" iconAfter />
                 </View>
               )}
             </GreenButton>

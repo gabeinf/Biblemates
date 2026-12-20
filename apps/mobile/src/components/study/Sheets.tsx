@@ -148,7 +148,7 @@ export function ProfileSheet({
             justifyContent: 'center',
           }}
         >
-          <Txt size={13} weight={700} color={sc.closeText}>
+          <Txt size={14} weight={500} color={sc.closeText}>
             ×
           </Txt>
         </Pressable>

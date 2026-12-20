@@ -247,8 +247,8 @@ export function BibleBody({
                       {b.abbr}
                     </Txt>
                   </Box>
-                  <Box x={11} y={27} w={CELL_W - 15}>
-                    <Txt size={7.5} weight={600} color={sc.muted} numberOfLines={1}>
+                  <Box x={11} y={27} w={CELL_W - 9}>
+                    <Txt size={7.5} weight={500} color={sc.muted} numberOfLines={1}>
                       {b.short}
                     </Txt>
                   </Box>

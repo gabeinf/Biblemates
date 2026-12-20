@@ -208,7 +208,9 @@ export function PlansBody({
                       edge={sc.edge14}
                       lift={2}
                     >
-                      <PlanGlyph kind={plan.icon} size={20 * u} />
+                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <PlanGlyph kind={plan.icon} size={22 * u} />
+                      </View>
                     </Slab>
                   </View>
                   <Box x={10} y={57} w={124}>

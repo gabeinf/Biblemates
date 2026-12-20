@@ -52,8 +52,8 @@ export function GreenButton({
       lift={3}
       bg={done ? sc.doneBtn : sc.green}
       edge={done ? sc.doneBtnEdge : sc.greenEdge}
-      onPress={onPress}
-      disabled={done}
+      onPress={done ? () => undefined : onPress}
+      // A done button is not dimmed (the reference draws it in full color): it just does nothing when pressed.
       label={label}
       style={style}
     >
@@ -67,7 +67,7 @@ export function GreenButton({
 }
 
 /** "+15 seeds": the gold pill with the almond. */
-export function RewardPill({ text }: { text: string }) {
+export function RewardPill({ text, iconAfter }: { text: string; iconAfter?: boolean }) {
   const u = useDesignScale()
   return (
     <View
@@ -83,10 +83,11 @@ export function RewardPill({ text }: { text: string }) {
         alignSelf: 'flex-start',
       }}
     >
-      <Almond size={10 * u} />
+      {!iconAfter && <Almond size={10 * u} />}
       <Txt size={8.5} weight={700} color={sc.rewardText}>
         {text}
       </Txt>
+      {iconAfter && <Almond size={10 * u} />}
     </View>
   )
 }
@@ -221,6 +222,8 @@ export function Toast({
             backgroundColor: sc.toast,
             borderRadius: 99,
             paddingVertical: 5 * u,
+            minHeight: 22 * u,
+            justifyContent: 'center',
             paddingHorizontal: 12 * u,
           },
           anim,
