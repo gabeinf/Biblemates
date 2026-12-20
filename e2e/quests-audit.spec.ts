@@ -258,8 +258,9 @@ function wants(spec: Spec): Want[] {
           ff: F[600],
         },
       )
-      if (d)
-        out.push({ id: `card-${id}-pill`, absent: true }, { id: `card-${id}-button`, absent: true })
+      // The pill is the session bar now: "N steps" (or "Done" once finished); a finished card has no arrow.
+      const STEPS: Record<string, number> = { 'read-luke-2': 2, 'answer-question': 2, 'memorize-verse': 3, 'practice-gratitude': 2 }
+      if (d) out.push({ id: `card-${id}-pill`, x: x + 10, y: y + 75, w: 78, h: 14, radius: 9, text: 'Done' }, { id: `card-${id}-button`, absent: true })
       else
         out.push(
           {
@@ -270,7 +271,7 @@ function wants(spec: Spec): Want[] {
             h: 14,
             bg: hex('#EFEFEF'),
             radius: 9,
-            text: '0 / 1',
+            text: `${STEPS[id]} steps`,
           },
           {
             id: `card-${id}-button`,

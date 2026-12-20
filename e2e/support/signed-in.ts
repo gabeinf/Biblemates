@@ -86,6 +86,20 @@ export type TodayBackend = {
   weather: Map<string, number>
   rpcs: string[]
   study: StudyBackend
+  sessions: SessionsBackend
+}
+
+/**
+ * What the fake server holds for guided sessions (SQL `complete_guided_session`): finished sessions ("day:id"), Resume
+ * points, the 5-seed payments (quest sessions; goal sessions pay through `goals`, like the SQL), the prayers posted to
+ * the Circle, and how many times each RPC was called.
+ */
+export type SessionsBackend = {
+  done: Set<string>
+  progress: Map<string, { step: number; ctx: Record<string, unknown> }>
+  seeds: number[]
+  prayers: { id: string; whoId: string | null }[]
+  rpcs: string[]
 }
 
 /** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
@@ -108,7 +122,8 @@ export async function signIn(
       lit?: number[]
       /** circle_tonight answers like a database that lacks the function (404 PGRST202) this many times first. */
       tonightFails?: number
-      onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
+      onBackend?: (b: ReturnType<typeof referenceCircle>) => void
+    }
   } = {},
 ): Promise<TodayBackend> {
   const backend: TodayBackend = {
@@ -123,6 +138,7 @@ export async function signIn(
       seeds: [],
       rpcs: [],
     },
+    sessions: { done: new Set(), progress: new Map(), seeds: [], prayers: [], rpcs: [] },
   }
   if (study?.psalmsDay)
     backend.study.plans.set('psalms-30', {
@@ -199,6 +215,12 @@ export async function signIn(
         ref: `goal:${k}`,
         created_at: new Date().toISOString(),
       })),
+      ...backend.sessions.seeds.map((amount, i) => ({
+        amount,
+        reason: 'session',
+        ref: `session:${i}`,
+        created_at: new Date().toISOString(),
+      })),
       ...backend.study.seeds.map((amount, i) => ({
         amount,
         reason: 'study',
@@ -227,6 +249,18 @@ export async function signIn(
         const [book_id, chapter, verse] = k.split(':')
         return { book_id, chapter: Number(chapter), verse: Number(verse), body }
       }),
+    guided_session_completions: () =>
+      [...backend.sessions.done].map((k) => ({
+        day: k.split(':')[0],
+        session_id: k.split(':')[1],
+      })),
+    guided_session_progress: () =>
+      [...backend.sessions.progress].map(([k, p]) => ({
+        day: k.split(':')[0],
+        session_id: k.split(':')[1],
+        step: p.step,
+        ctx: p.ctx,
+      })),
     daily_goal_completions: () =>
       [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
     daily_heart_weather: (_select) =>
@@ -275,7 +309,10 @@ export async function signIn(
         failsLeft--
         return route.fulfill({
           status: 404,
-          json: { code: 'PGRST202', message: 'Could not find the function public.circle_tonight(p_day)' },
+          json: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.circle_tonight(p_day)',
+          },
           headers: { 'access-control-allow-origin': '*' },
         })
       }
@@ -333,11 +370,50 @@ export async function signIn(
       if (fresh) st.seeds.push(15) // idempotent: a repeat pays nothing
       return json(fresh ? 15 : 0)
     }
+    if (rpcName === 'complete_guided_session' || rpcName === 'save_session_progress') {
+      const a = route.request().postDataJSON() as {
+        p_day: string
+        p_session: string
+        p_ctx?: Record<string, unknown>
+        p_step?: number
+      }
+      const ss = backend.sessions
+      ss.rpcs.push(rpcName)
+      const key = `${a.p_day}:${a.p_session}`
+      if (rpcName === 'save_session_progress') {
+        if (!ss.done.has(key)) ss.progress.set(key, { step: a.p_step ?? 0, ctx: a.p_ctx ?? {} })
+        return json(null)
+      }
+      if (ss.done.has(key)) return json({ inserted: false, seeds: 0 }) // idempotent: a repeat pays nothing
+      ss.done.add(key)
+      ss.progress.delete(key)
+      const goal = ({ read: 'read', pray: 'pray', love: 'love' } as Record<string, string>)[
+        a.p_session
+      ]
+      let seeds = 0
+      if (goal) {
+        // The same row complete_daily_goal writes: whichever reaches the server first pays, the other pays nothing.
+        if (!backend.goals.has(`${a.p_day}:${goal}`)) {
+          backend.goals.add(`${a.p_day}:${goal}`)
+          seeds = 5
+        }
+      } else {
+        ss.seeds.push(5)
+        seeds = 5
+      }
+      if (a.p_session === 'pray' || a.p_session === 'qc')
+        ss.prayers.push({ id: a.p_session, whoId: (a.p_ctx?.whoId as string) ?? null })
+      return json({ inserted: true, seeds })
+    }
     const rpc = url.pathname.match(
       /^\/rest\/v1\/rpc\/(complete_daily_goal|set_heart_weather)$/,
     )?.[1]
     if (rpc) {
-      const args = route.request().postDataJSON() as { p_day: string; p_goal?: string; p_weather?: number }
+      const args = route.request().postDataJSON() as {
+        p_day: string
+        p_goal?: string
+        p_weather?: number
+      }
       backend.rpcs.push(rpc)
       if (rpc === 'set_heart_weather') {
         backend.weather.set(args.p_day, args.p_weather ?? 0)
@@ -382,7 +458,8 @@ export async function signIn(
     let rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
     // The streak history asks for my own completions only (`user_id=eq.<me>`); everything else ignores the filter.
     const owner = url.searchParams.get('user_id')?.replace(/^eq\./, '')
-    if (table === 'day_completions' && owner) rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
+    if (table === 'day_completions' && owner)
+      rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
     // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)

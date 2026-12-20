@@ -38,6 +38,7 @@ apps/mobile/src
     (main)/(tabs)/study     Study: Plans | Bible (search, book grid), profile sheet; plan data in lib/plans.ts
     (main)/(tabs)/plan      plan detail (a tab route so the bar stays up with Study lit; AppTabBar has no button for it)
     (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (+15 seeds)
+    (main)/session          guided session (`/session?id=pray`): every Today goal and Daily quest opens one; no tab bar
     (main)/reflect          modal: answer the day's question or reflect on a verse (private/circle)
     (main)/prayer           modal: new prayer request
     (main)/verse-reflections modal: circle reflections on one verse
@@ -46,6 +47,9 @@ apps/mobile/src
   services/                 all Supabase + Bible API calls (one file per domain)
   hooks/queries.ts          React Query hooks + query keys; screens only use these
   lib/study-day.ts          "which day is it", progress maths
+  lib/session-*.ts          guided sessions: scripts (validated, scripture by ref into the KJV), pure engine, per-day state
+                            (done, Resume, unsent), store; session-events.ts wires a finish into Today, Quests and Study;
+                            hooks/use-session-sync.ts sends it (same pattern as Today). Scripts: data/sessions/scripts.json
   lib/reading-state.ts      Study tab rules (pure): plans, readings, highlights, notes, outbox; reading-store.ts saves them,
                             hooks/use-reading-sync.ts sends them (same pattern as Today)
   data/kjv/<ID>.json        bundled King James Version, one file per book (scripts/gen-kjv.mjs); lib/bible-text.ts reads it
@@ -69,6 +73,15 @@ work offline. Other translations need licensing and are out of scope.
 
 **Bible text (the older `(main)/bible` reader):** `bible-api.com` (public-domain WEB/KJV/ASV/BBE/YLT, no key), cached on-device. To move to
 ESV/NIV once licensed, replace `fetchFromProvider` in `services/bibleAPI.ts`.
+
+**Guided sessions** (spec: `docs/specs/guided-sessions.md`): a Today goal or a daily quest opens `/session?id=<id>` with ids
+`read pray love q0 q1 q2 q3 qc`. A script is a list of typed steps (`cards pick multi hold fill confirm`); the loader is a
+`ScriptSource`, so a remote content table can replace the bundled JSON later. Finishing is idempotent per user, session and
+local day: `complete_guided_session` (SQL) inserts the completion once, pays 5 seeds through the ledger (the three goal
+sessions share the `daily_goal_completions` row and ledger ref with `complete_daily_goal`, so either path pays once), counts the
+day toward the streak and, for a prayer, posts "praying for you" to the Circle. Resume points live per session and day on the
+device and in `guided_session_progress`, and end at local midnight. `read` also finishes the Study plan day (and the reader's
+"Done reading" finishes `read`). Sound and haptics are no-op `feedback()` calls in `lib/session-feedback.ts`.
 
 **Quests tab sheep mood:** the shipped `apps/mobile/assets/rive/biblemates-sheep.riv` has `mood` and `hop` as
 state-machine inputs and no ViewModel. The `@rive-app/react-native` 0.5 runtime drives only ViewModel properties
