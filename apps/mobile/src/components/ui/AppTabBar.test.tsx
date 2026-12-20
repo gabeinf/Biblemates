@@ -1,12 +1,13 @@
 import type { ComponentProps } from 'react'
-import { StyleSheet } from 'react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 import { afterEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { setTabBarHidden, setTabBarTint } from '../../lib/tab-bar'
+import { TAB, tabScale } from '../../theme/tab-bar'
 import { AppTabBar } from './AppTabBar'
 
-let mockClaimable = 0
-jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockClaimable }))
+let mockLeft = 0
+jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockLeft }))
 
 const NAMES = ['pasture', 'quests', 'today', 'circle', 'study']
 const LABELS = ['Pasture', 'Quests', 'Today', 'Circle', 'Study']
@@ -28,7 +29,8 @@ describe('AppTabBar', () => {
       setTabBarHidden(false)
       setTabBarTint(null)
     })
-    mockClaimable = 0
+    mockLeft = 0
+    jest.restoreAllMocks()
   })
 
   it('renders the five labelled tabs in order, with the current one selected', async () => {
@@ -95,16 +97,52 @@ describe('AppTabBar', () => {
     expect(barStyle()).toMatchObject({ backgroundColor: '#123456' })
   })
 
-  it('shows the Quests badge only while Quests is not active', async () => {
-    mockClaimable = 2
+  it('shows the Quests badge only while Quests is not active, with the count in its label', async () => {
+    mockLeft = 3
     const { rerender } = await render(setup(2).ui)
     expect(screen.getByTestId('quests-badge')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Quests, 3 daily quests left' })).toBeTruthy()
     await rerender(setup(1).ui)
     expect(screen.queryByTestId('quests-badge')).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Quests' })).toBeTruthy()
   })
 
-  it('has no badge when nothing is claimable', async () => {
-    await render(setup(2).ui)
+  it('hides the badge at 0, says "quest" at 1 and caps the label at 9+', async () => {
+    const { rerender } = await render(setup(2).ui)
     expect(screen.queryByTestId('quests-badge')).toBeNull()
+    mockLeft = 1
+    await rerender(setup(2).ui)
+    expect(screen.getByText('1')).toBeTruthy()
+    expect(screen.getByLabelText('Quests, 1 daily quest left')).toBeTruthy()
+    mockLeft = 12
+    await rerender(setup(2).ui)
+    expect(screen.getByText('9+')).toBeTruthy()
+  })
+
+  it.each([
+    [320, 320 / 299],
+    [393, 393 / 299],
+    [430, 430 / 299],
+    [768, 1.5],
+    [200, 1],
+  ])('at %ipt every size is the lab size x %f (clamped to 1..1.5)', async (width, k) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 900, scale: 3, fontScale: 1 })
+    mockLeft = 2
+    await render(setup(2).ui)
+    expect(tabScale(width)).toBeCloseTo(k)
+    expect(barStyle()).toMatchObject({ height: TAB.content * k, paddingTop: TAB.padTop * k, paddingHorizontal: TAB.padSide * k })
+    const item = StyleSheet.flatten(screen.getByLabelText('Today').props.style)
+    expect(item).toMatchObject({ height: TAB.button * k, borderRadius: TAB.radius * k, gap: TAB.gap * k })
+    expect(item.height).toBeGreaterThanOrEqual(44)
+    const label = StyleSheet.flatten(screen.getByText('Today').props.style)
+    expect(label).toMatchObject({ fontSize: TAB.label * k, fontFamily: 'Rubik_500Medium' })
+    const badge = StyleSheet.flatten(screen.getByTestId('quests-badge').props.style)
+    expect(badge).toMatchObject({
+      width: TAB.badge * k,
+      height: TAB.badge * k,
+      borderRadius: TAB.badgeRadius * k,
+      top: TAB.badgeTop * k,
+      right: TAB.badgeRight * k,
+    })
   })
 })
