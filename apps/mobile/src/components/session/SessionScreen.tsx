@@ -23,6 +23,7 @@ import { getTodayState } from '../../lib/today-store'
 import { getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
+import { SEEDS_PER_READING } from '../../lib/reading-state'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
 import {
   needsLeaveSheet,
@@ -135,9 +136,12 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const [sheet, setSheet] = useState(false)
   const [done, setDone] = useState<(FinishInfo & { d: DoneInfo }) | null>(null)
 
+  const started = useRef(false)
   useEffect(() => {
+    if (started.current) return
+    started.current = true
     track('session_started', { session: id, step: run.i })
-  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, run.i])
 
   // Entering a step: the sheep's line and mood for it.
   const entered = useRef(-1)
@@ -202,7 +206,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
             ? `${planLine}${fill(lineText, vars)}`
             : fill(lineText, vars),
       sprouts: sd.sprouts,
-      seeds: SEEDS_PER_SESSION + (info.readPaid ? 15 : 0),
+      seeds: SEEDS_PER_SESSION + (info.readPaid ? SEEDS_PER_READING : 0),
       streak: streakTile(info.first),
       streakDays: `${streak + (info.first ? 1 : 0)} ${streak + (info.first ? 1 : 0) === 1 ? 'day' : 'days'}`,
       left: whatsLeft(script.from, {
@@ -218,8 +222,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
     setLine(
       allGoals && script.from === 'today' ? 'Day complete! You walked it all.' : 'You did it, baa!',
     )
-    track('session_completed', { session: id, step: run.i })
-  }, [id, passage, target, script, streak, run.i, setMood])
+  }, [id, passage, target, script, streak, setMood])
 
   const next = useCallback(() => {
     const r = runRef.current

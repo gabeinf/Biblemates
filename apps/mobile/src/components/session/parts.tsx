@@ -12,7 +12,6 @@ import { sc } from '../../theme/study'
 import { ss } from '../../theme/session'
 import { EASE_OUT, Txt } from '../quests/parts'
 
-
 /** `user-select: none` for tappable things (react-native-web only; a style type does not list it). A selection that starts under the finger cancels the press on web. */
 export const WEB_NO_SELECT = { userSelect: 'none' } as object
 
