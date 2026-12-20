@@ -30,9 +30,9 @@ describe('quest events', () => {
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('the remaining stub events finish their quests and buzz', () => {
-    questEvents.stubVerseMemorized()
-    questEvents.stubGratitudePracticed()
+  it('the verse and gratitude sessions finish their quests and buzz', () => {
+    questEvents.verseMemorized()
+    questEvents.gratitudePracticed()
     expect(getQuestState().done).toEqual(['memorize-verse', 'practice-gratitude'])
     expect(mockSuccess).toHaveBeenCalledTimes(2)
   })

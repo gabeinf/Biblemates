@@ -10,6 +10,10 @@ export type FunnelEvent =
   | 'first_lesson_completed'
   | 'paywall_shown'
   | 'day_7_completed'
+  | 'session_started'
+  | 'step_completed'
+  | 'session_left'
+  | 'session_completed'
 
 type Sink = (event: FunnelEvent, props?: Record<string, string | number>) => void
 let sink: Sink | null = null

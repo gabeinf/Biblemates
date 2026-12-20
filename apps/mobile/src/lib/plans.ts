@@ -92,4 +92,13 @@ export function nextPlanDay(plan: Plan, completed: readonly number[]): number | 
   return null
 }
 
+/** Names short enough for "+15 seeds. Psalms day 6 is done" and "Psalms day 6 is checked off too". */
+const SHORT: Record<string, string> = {
+  'psalms-30': 'Psalms',
+  'luke-24': 'Luke',
+  'proverbs-7': 'Proverbs',
+  'sermon-5': 'Sermon',
+}
+export const planShortName = (plan: Plan) => SHORT[plan.id] ?? plan.title
+
 export const planSubtitle = (plan: Plan) => `${plan.days.length} days · ${plan.minutes} min a day`

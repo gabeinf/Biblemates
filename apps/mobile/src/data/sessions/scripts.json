@@ -1,0 +1,94 @@
+{
+  "read": {
+    "from": "today",
+    "goal": "read",
+    "color": "#F6C443",
+    "bg": "#FFEFC4",
+    "done": ["{passage}, done", "He leads, you follow."],
+    "steps": [
+      { "type": "cards", "title": "Listen", "sub": "Three short pieces. Read slowly.", "say": "Read slowly. I will walk with you, baa.", "mood": "curious", "cards": "passage" },
+      { "type": "pick", "key": "line", "title": "Which line is for you today?", "sub": "No wrong answers. Pick what spoke to you.", "say": "Which words stayed with you?", "mood": "thinking", "opts": "lines" },
+      { "type": "hold", "title": "Say it back to Him", "sub": "“{line|He restoreth my soul.}”", "label": "Hold to pray", "go": "Amen", "say": "Hold the circle and pray that line.", "mood": "sleepy" }
+    ]
+  },
+  "pray": {
+    "from": "today",
+    "goal": "pray",
+    "color": "#F29A4A",
+    "bg": "#FFE3C4",
+    "done": ["Prayer sent", "{who|Your friend} will see it in the Circle tonight."],
+    "steps": [
+      { "type": "pick", "key": "who", "title": "Who are you praying for?", "sub": "Someone from your Circle.", "say": "Who is on your heart today?", "mood": "curious", "opts": "friends" },
+      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": ["Peace", "Strength", "Wisdom", "Joy"] },
+      { "type": "hold", "title": "Hold and pray for {who|your friend}", "sub": "Ask for {ask:lower|peace}. One minute is plenty.", "label": "Hold to pray", "go": "Amen", "say": "Close your eyes. I will keep watch.", "mood": "sleepy" }
+    ]
+  },
+  "love": {
+    "from": "today",
+    "goal": "love",
+    "color": "#6C7BD9",
+    "bg": "#DDE1F8",
+    "done": ["Love shown", "Small love counts. Thank you for showing it."],
+    "steps": [
+      { "type": "pick", "key": "act", "title": "How will you show love today?", "sub": "Anything counts. Pick one.", "say": "Love is small and doable, baa.", "mood": "encouraging", "opts": ["Send an encouraging message", "Help with something", "Share a meal or a treat", "Give someone my full attention"] },
+      { "type": "confirm", "title": "Go and do it", "body": "{act|Show love}.", "note": "Take your time. I will wait here.", "go": "I did it", "later": "Remind me later", "say": "Off you go! Come back when you are done.", "mood": "determined" },
+      { "type": "pick", "key": "feel", "title": "How did it feel?", "sub": "Noticing it helps it grow.", "say": "Tell me about it!", "mood": "happy", "opts": ["Warm", "Peaceful", "Joyful", "Hard but good"] }
+    ]
+  },
+  "q0": {
+    "from": "quests",
+    "quest": "read-luke-2",
+    "color": "#F0B860",
+    "bg": "#FFEFC4",
+    "done": ["Luke 2 read", "The shepherds heard it first."],
+    "steps": [
+      { "type": "cards", "title": "Luke 2:8-11", "sub": "The night in the field.", "say": "Shepherds like me, out in the field, baa.", "mood": "curious", "cards": ["LUK.2.8", "LUK.2.9-10", "LUK.2.11"] },
+      { "type": "pick", "ok": 0, "title": "What did the angel say first?", "sub": "Quick check.", "say": "You read it, you know it!", "mood": "thinking", "opts": ["Fear not", "Go home", "Follow the star"], "yes": "Yes! Fear not. Good news for everyone.", "no": "Close! It was “Fear not”.", "why": "“Fear not: for, behold, I bring you good tidings of great joy.”" }
+    ]
+  },
+  "q1": {
+    "from": "quests",
+    "quest": "answer-question",
+    "color": "#6FA8DC",
+    "bg": "#DCEBFA",
+    "done": ["Question answered", "You are the sheep he went looking for."],
+    "steps": [
+      { "type": "pick", "ok": 1, "title": "A shepherd has 100 sheep and loses one. What does he do?", "sub": "From Luke 15.", "say": "I think I know this one, baa.", "mood": "curious", "opts": ["Forgets about it", "Leaves the 99 and goes to find it", "Waits for it to come back"], "yes": "Yes! He goes after the one.", "no": "Not quite. He goes looking." },
+      { "type": "cards", "title": "Why it matters", "say": "That is you. And me. Found.", "mood": "proud", "cards": ["LUK.15.5-6"] }
+    ]
+  },
+  "q2": {
+    "from": "quests",
+    "quest": "memorize-verse",
+    "color": "#6C7BD9",
+    "bg": "#DDE1F8",
+    "done": ["Verse learned", "Say it again tonight and it will stay."],
+    "steps": [
+      { "type": "cards", "title": "Read it twice", "sub": "Say it softly.", "say": "Short and strong. Read it twice.", "mood": "curious", "cards": ["PSA.23.1"], "big": true },
+      { "type": "fill", "title": "Fill in the missing words", "sub": "Tap the right word.", "say": "Which words are missing?", "mood": "thinking", "ref": "PSA.23.1", "blanks": ["shepherd", "shall", "want"], "bank": ["want", "king", "shepherd", "will", "shall", "need"] },
+      { "type": "confirm", "title": "Say it from memory", "ref": "PSA.23.1", "note": "Say it out loud once.", "go": "I said it", "say": "You can do it. No peeking, baa!", "mood": "determined" }
+    ]
+  },
+  "q3": {
+    "from": "quests",
+    "quest": "practice-gratitude",
+    "color": "#7DB8E8",
+    "bg": "#D5ECFA",
+    "done": ["Gratitude shared", "Three thank-yous. Heard."],
+    "steps": [
+      { "type": "multi", "key": "things", "n": 3, "title": "What are you thankful for?", "sub": "Pick three.", "say": "Look around. What is good today?", "mood": "curious", "opts": ["Family", "Friends", "Food", "Sunshine", "Home", "Music", "A good book", "Rest"] },
+      { "type": "hold", "title": "Thank Him", "sub": "{things|three things}", "label": "Hold to thank", "go": "Amen", "say": "Hold the circle and say thank you.", "mood": "sleepy" }
+    ]
+  },
+  "qc": {
+    "from": "quests",
+    "quest": "circle-prayed",
+    "color": "#F6C443",
+    "bg": "#FFF3D6",
+    "done": ["Prayer sent", "{who|Your friend} will see it in the Circle tonight."],
+    "steps": [
+      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": ["Peace", "Strength", "Wisdom", "Joy"] },
+      { "type": "hold", "title": "Hold and pray for {who|your friend}", "sub": "Ask for {ask:lower|peace}. One minute is plenty.", "label": "Hold to pray", "go": "Amen", "say": "Close your eyes. I will keep watch.", "mood": "sleepy" }
+    ]
+  }
+}
