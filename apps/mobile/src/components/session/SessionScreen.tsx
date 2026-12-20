@@ -1,0 +1,569 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { BackHandler, Platform, Pressable, ScrollView, View } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
+import Svg, { Path } from 'react-native-svg'
+import { useRouter } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useDesignScale } from '../../hooks/use-design-scale'
+import { useCircle, useMembers, usePrayerRequests, useStreak } from '../../hooks/queries'
+import { useAuthContext } from '../../hooks/use-auth-context'
+import { useSessionState } from '../../hooks/use-session-state'
+import { useTodayState } from '../../hooks/use-today-state'
+import { goalsFor } from '../../lib/today-goals'
+import { doneCount } from '../../lib/quests'
+import { track } from '../../lib/analytics'
+import { feedback } from '../../lib/session-feedback'
+import { getSessionState, leaveSession } from '../../lib/session-store'
+import { getTodayState } from '../../lib/today-store'
+import { getQuestState } from '../../lib/quest-store'
+import { finishGuided, type FinishInfo } from '../../lib/session-events'
+import { planShortName } from '../../lib/plans'
+import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
+import {
+  needsLeaveSheet,
+  runReducer,
+  startRun,
+  stepSay,
+  streakTile,
+  whatsLeft,
+} from '../../lib/session-engine'
+import {
+  DEFAULT_PASSAGE,
+  SEEDS_PER_SESSION,
+  fill,
+  getScript,
+  passageLabel,
+  passageLines,
+  type Ctx,
+  type Option,
+  type Passage,
+  type SessionId,
+  type Step,
+} from '../../lib/session-scripts'
+import type { SheepMood } from '../../lib/rive-contract'
+import { LambView } from '../ui/LambView'
+import { haptic } from '../ui/haptics'
+import { Box, EASE_OUT, Txt } from '../quests/parts'
+import { BottomSheet, Toast, useToast } from '../study/parts'
+import { DoneView, type DoneInfo } from './DoneView'
+import { ss } from '../../theme/session'
+import { DockButton, Pips, Plate, Pop, TextLink, WEB_NO_SELECT } from './parts'
+import {
+  CardsView,
+  ConfirmView,
+  FillView,
+  HoldView,
+  MultiView,
+  PickView,
+  cardsFor,
+  type StepApi,
+} from './steps'
+
+const MOOD_BACK_MS = 2400
+
+/** The guided session: one task per screen, the sheep talks you through it, a gray button until the step is done. */
+export function SessionScreen({ id }: { id: SessionId }) {
+  const u = useDesignScale()
+  const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const reduce = useReducedMotion()
+  const script = getScript(id)
+  const total = script.steps.length
+  const circle = useCircle()
+  const { userId } = useAuthContext()
+  const members = useMembers(circle.id)
+  const prayers = usePrayerRequests(circle.id)
+  const sessions = useSessionState()
+  const today = useTodayState()
+  const streak = useStreak([])
+  const toast = useToast()
+
+  // What the session is about, resolved once: today's reading, the friends of the circle, the Circle quest's friend.
+  const target = today.readTarget
+  const passage = useMemo<Passage>(
+    () => (target ? { book: target.book_id, chapter: target.chapter } : DEFAULT_PASSAGE),
+    [target],
+  )
+  const friends = useMemo(
+    () =>
+      friendOptions({ members: members.data ?? [], prayers: prayers.data ?? [], me: userId ?? '' }),
+    [members.data, prayers.data, userId],
+  )
+  const preset = useMemo((): Ctx => {
+    if (id !== 'qc') return {}
+    const t = circleQuestTarget({
+      members: members.data ?? [],
+      prayers: prayers.data ?? [],
+      me: userId ?? '',
+    })
+    return t ?? { who: 'your friend' }
+  }, [id, members.data, prayers.data, userId])
+
+  // The Resume point is read once, when the screen opens; the run is local from then on.
+  const [run, dispatch] = useReducer(runReducer, undefined, () =>
+    startRun(sessions.progress[id], total),
+  )
+  const ctx = useMemo<Ctx>(() => ({ ...preset, ...run.ctx }), [preset, run.ctx])
+  const step: Step = script.steps[run.i]
+
+  // ---- the sheep: a line and a mood, each change pops
+  const [line, setLine] = useState(() => stepSay(run, step.say, total))
+  const [mood, setMoodRaw] = useState<SheepMood>(step.mood)
+  const back = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const setMood = useCallback((m: SheepMood, returnTo?: SheepMood) => {
+    clearTimeout(back.current)
+    setMoodRaw(m)
+    if (returnTo) back.current = setTimeout(() => setMoodRaw(returnTo), MOOD_BACK_MS)
+  }, [])
+  useEffect(() => () => clearTimeout(back.current), [])
+
+  const [dock, setDock] = useState<{
+    label: string
+    ready: boolean
+    go: () => void
+    later?: { label: string; onPress: () => void } | null
+  }>({
+    label: 'Continue',
+    ready: false,
+    go: () => undefined,
+  })
+  const [sheet, setSheet] = useState(false)
+  const [done, setDone] = useState<(FinishInfo & { d: DoneInfo }) | null>(null)
+
+  useEffect(() => {
+    track('session_started', { session: id, step: run.i })
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Entering a step: the sheep's line and mood for it.
+  const entered = useRef(-1)
+  useEffect(() => {
+    if (entered.current === run.i) return
+    entered.current = run.i
+    setLine(stepSay(run, step.say, total))
+    setMood(step.mood)
+  }, [run, step, total, setMood])
+
+  // Callbacks below read the latest run and choices from refs, so they stay the same function between renders.
+  const ctxRef = useRef(ctx)
+  const runRef = useRef(run)
+  useEffect(() => {
+    ctxRef.current = ctx
+    runRef.current = run
+  })
+
+  const leave = useCallback(() => {
+    const r = runRef.current
+    if (needsLeaveSheet(r)) leaveSession(id, r.i, ctxRef.current)
+    track('session_left', { session: id, step: r.i })
+    router.back()
+  }, [id, router])
+
+  const onClose = useCallback(() => {
+    if (needsLeaveSheet(runRef.current)) setSheet(true)
+    else leave()
+  }, [leave])
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return // the hardware back button is Android's
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (done) return false
+      onClose()
+      return true
+    })
+    return () => sub.remove()
+  }, [done, onClose])
+
+  const finish = useCallback(() => {
+    const info = finishGuided(id, ctxRef.current, passage)
+    // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
+    const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
+    const goals = goalsFor(
+      target ? { book_id: target.book_id, chapter: target.chapter, read_minutes: 1 } : null,
+    )
+    const goalsDone = goals.filter((g) => getTodayState().done.includes(g.key)).length
+    const allGoals = goalsDone >= goals.length
+    const c = ctxRef.current
+    const [headline, lineText] = script.done
+    const vars: Ctx = { ...c, passage: passageLabel(passage) }
+    const planLine = info.plan
+      ? `${planShortName(info.plan.plan)} day ${info.plan.day} is checked off too. `
+      : ''
+    const d: DoneInfo = {
+      headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
+      line:
+        allGoals && script.from === 'today'
+          ? 'All three goals walked. Your streak is safe.'
+          : id === 'read'
+            ? `${planLine}${fill(lineText, vars)}`
+            : fill(lineText, vars),
+      sprouts: sd.sprouts,
+      seeds: SEEDS_PER_SESSION + (info.readPaid ? 15 : 0),
+      streak: streakTile(info.first),
+      streakDays: `${streak + (info.first ? 1 : 0)} ${streak + (info.first ? 1 : 0) === 1 ? 'day' : 'days'}`,
+      left: whatsLeft(script.from, {
+        goalsDone,
+        goalsTotal: goals.length,
+        questsDone: sd.questsDone,
+      }),
+    }
+    setDone({ ...info, d })
+    feedback('done')
+    haptic.success()
+    setMood('celebrate', 'proud')
+    setLine(
+      allGoals && script.from === 'today' ? 'Day complete! You walked it all.' : 'You did it, baa!',
+    )
+    track('session_completed', { session: id, step: run.i })
+  }, [id, passage, target, script, streak, run.i, setMood])
+
+  const next = useCallback(() => {
+    const r = runRef.current
+    track('step_completed', { session: id, step: r.i })
+    if (r.i >= total - 1) finish()
+    dispatch({ type: 'next', total })
+  }, [id, total, finish])
+
+  // The api is the same object for the life of the screen (steps put it in effect deps), so it reaches the latest
+  // callbacks through refs instead of closing over them.
+  const latest = useRef({ next, leave, toast: toast.show })
+  useEffect(() => {
+    latest.current = { next, leave, toast: toast.show }
+  })
+  const api = useMemo<StepApi>(
+    () => ({
+      dock: setDock,
+      say: (l, m) => {
+        setLine(l)
+        if (m) setMood(m, 'idle')
+      },
+      mood: (m) => setMood(m, 'idle'),
+      choose: (key, value, extra) => dispatch({ type: 'choose', key, value, extra }),
+      touch: () => dispatch({ type: 'touch' }),
+      next: () => latest.current.next(),
+      toast: (t) => latest.current.toast(t),
+      leave: () => latest.current.leave(),
+    }),
+    [setMood],
+  )
+
+  const width = 299 * u
+  const dockOnly = done
+    ? {
+        label: `Back to ${script.from === 'today' ? 'Today' : 'Quests'}`,
+        ready: true,
+        go: () => router.back(),
+      }
+    : dock
+
+  return (
+    <View testID="session-screen" style={{ flex: 1, backgroundColor: script.bg }}>
+      <ScrollView
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ height: insets.top + 612 * u }}
+      >
+        <View style={{ height: insets.top }} />
+        <View style={{ flex: 1 }}>
+          <Box x={0} y={507} w={299} h={140} pointerEvents="none">
+            <Svg width={width} height={140 * u} viewBox="0 0 299 140">
+              <Path d="M0 60Q80 20 160 50T299 36V140H0Z" fill={ss.hill} opacity={0.05} />
+              <Path d="M0 84Q100 52 190 76T299 66V140H0Z" fill={ss.hill} opacity={0.05} />
+            </Svg>
+          </Box>
+
+          {!done && (
+            <>
+              <Box x={12} y={16}>
+                <Pressable
+                  testID="close"
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Leave"
+                  hitSlop={7 * u}
+                  style={{
+                    width: 30 * u,
+                    height: 30 * u,
+                    borderRadius: 30 * u,
+                    backgroundColor: ss.white,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    ...WEB_NO_SELECT,
+                  }}
+                >
+                  <Txt size={15} weight={700} color={ss.close}>
+                    ×
+                  </Txt>
+                </Pressable>
+              </Box>
+              <Box x={52} y={27} w={195}>
+                <Pips i={run.i} total={total} color={script.color} />
+              </Box>
+              <Box style={{ right: 14 * u, top: 23 * u }}>
+                <Txt
+                  testID="step-count"
+                  size={10}
+                  weight={700}
+                  color={ss.stepInk}
+                  style={{ opacity: 0.75 }}
+                >{`${run.i + 1} / ${total}`}</Txt>
+              </Box>
+            </>
+          )}
+
+          <SheepBox done={!!done} mood={mood} reduce={reduce} />
+
+          {!done && (
+            <>
+              <Box x={104} y={66} w={182}>
+                <Pop token={line}>
+                  <Plate radius={14} lift={2} style={{ minHeight: 44 * u }}>
+                    <View
+                      style={{
+                        minHeight: 44 * u,
+                        paddingVertical: 9 * u,
+                        paddingHorizontal: 12 * u,
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Txt
+                        testID="sheep-say"
+                        size={11}
+                        weight={600}
+                        lineHeight={14}
+                        color={ss.say}
+                        accessibilityLiveRegion="polite"
+                        accessibilityLabel={`Sheep says: ${line}`}
+                      >
+                        {line}
+                      </Txt>
+                    </View>
+                  </Plate>
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: -6 * u,
+                      top: 20 * u,
+                      width: 12 * u,
+                      height: 12 * u,
+                      backgroundColor: ss.white,
+                      borderRadius: 2 * u,
+                      transform: [{ rotate: '45deg' }],
+                    }}
+                  />
+                </Pop>
+              </Box>
+              <Box x={12} y={158} w={275} h={364}>
+                <Plate radius={18} lift={3} style={{ width: 275 * u, height: 364 * u }}>
+                  <View
+                    style={{
+                      width: 275 * u,
+                      height: 364 * u,
+                      paddingTop: 16 * u,
+                      paddingHorizontal: 14 * u,
+                    }}
+                  >
+                    <Txt
+                      testID="step-title"
+                      accessibilityRole="header"
+                      size={15}
+                      weight={700}
+                      lineHeight={18}
+                      color={ss.ink}
+                    >
+                      {fill(step.title, ctx)}
+                    </Txt>
+                    {!!step.sub && (
+                      <Txt
+                        testID="step-sub"
+                        size={10}
+                        weight={500}
+                        lineHeight={13}
+                        color={ss.muted}
+                        style={{ marginTop: 4 * u }}
+                      >
+                        {fill(step.sub, ctx)}
+                      </Txt>
+                    )}
+                    <ScrollView
+                      style={{ marginTop: 12 * u }}
+                      contentContainerStyle={{ paddingBottom: 14 * u }}
+                      showsVerticalScrollIndicator={false}
+                      keyboardShouldPersistTaps="handled"
+                    >
+                      <StepBody
+                        key={run.i}
+                        step={step}
+                        ctx={ctx}
+                        color={script.color}
+                        api={api}
+                        passage={passage}
+                        friends={friends}
+                      />
+                    </ScrollView>
+                  </View>
+                </Plate>
+              </Box>
+            </>
+          )}
+
+          {done && <DoneView d={done.d} />}
+
+          <Box x={12} y={536} w={275}>
+            <DockButton
+              testID="dock"
+              label={dockOnly.label}
+              ready={dockOnly.ready}
+              onPress={dockOnly.go}
+            />
+            {done ? (
+              <View style={{ position: 'absolute', left: 0, right: 0, top: 56 * u }}>
+                <TextLink
+                  testID="pasture"
+                  label="Visit the pasture"
+                  size={10.5}
+                  color={ss.stepInk}
+                  opacity={0.8}
+                  onPress={() => router.replace('/pasture')}
+                />
+              </View>
+            ) : (
+              !!dock.later && (
+                <View style={{ position: 'absolute', left: 0, right: 0, top: 56 * u }}>
+                  <TextLink
+                    testID="later"
+                    label={dock.later.label}
+                    size={10.5}
+                    color={ss.stepInk}
+                    opacity={0.8}
+                    onPress={dock.later.onPress}
+                  />
+                </View>
+              )
+            )}
+          </Box>
+        </View>
+      </ScrollView>
+
+      <Toast text={toast.text} visible={toast.visible} top={150 + insets.top / u} />
+
+      <BottomSheet
+        visible={sheet}
+        onClose={() => setSheet(false)}
+        height={200}
+        label="Leave for now?"
+      >
+        <Box x={0} y={22} w={299}>
+          <Txt
+            size={15}
+            weight={700}
+            color={ss.ink}
+            style={{ textAlign: 'center' }}
+            accessibilityRole="header"
+          >
+            Leave for now?
+          </Txt>
+        </Box>
+        <Box x={16} y={46} w={267}>
+          <Txt
+            size={10.5}
+            weight={500}
+            lineHeight={14}
+            color={ss.sheetInk}
+            style={{ textAlign: 'center' }}
+          >
+            Your progress is saved. You can pick it up from the same step.
+          </Txt>
+        </Box>
+        <Box x={16} y={78} w={267}>
+          <DockButton
+            testID="keep-going"
+            label="Keep going"
+            ready
+            onPress={() => setSheet(false)}
+          />
+        </Box>
+        <Box x={16} y={132} w={267} style={{ alignItems: 'center' }}>
+          <TextLink
+            testID="save-leave"
+            label="Save and leave"
+            size={11}
+            color={ss.leave}
+            onPress={leave}
+          />
+        </Box>
+      </BottomSheet>
+    </View>
+  )
+}
+
+/** The sheep: small at the left while you work, big in the middle when you are done (it slides over in half a second). */
+function SheepBox({ done, mood, reduce }: { done: boolean; mood: SheepMood; reduce: boolean }) {
+  const u = useDesignScale()
+  const p = useSharedValue(done ? 1 : 0)
+  useEffect(() => {
+    p.set(withTiming(done ? 1 : 0, { duration: reduce ? 0 : 500, easing: EASE_OUT }))
+  }, [done, reduce, p])
+  // Drawn at the work size and scaled up for Done, so the Rive sheep never resizes mid-flight.
+  const anim = useAnimatedStyle(() => ({
+    left: (8 + 76 * p.get()) * u,
+    top: (58 - 14 * p.get()) * u,
+    transform: [{ scale: 1 + 0.5 * p.get() }],
+  }))
+  return (
+    <Animated.View
+      testID="sheep-main"
+      pointerEvents="none"
+      style={[
+        { position: 'absolute', width: 88 * u, height: 86 * u, transformOrigin: 'top left' },
+        anim,
+      ]}
+    >
+      <LambView view="front" size={86 * u} mood={mood} />
+    </Animated.View>
+  )
+}
+
+function StepBody({
+  step,
+  ctx,
+  color,
+  api,
+  passage,
+  friends,
+}: {
+  step: Step
+  ctx: Ctx
+  color: string
+  api: StepApi
+  passage: Passage
+  friends: Option[]
+}) {
+  const common = { api, ctx, color }
+  switch (step.type) {
+    case 'cards':
+      return <CardsView {...common} step={step} cards={cardsFor(step, passage)} />
+    case 'pick': {
+      const opts =
+        step.opts === 'lines'
+          ? passageLines(passage)
+          : step.opts === 'friends'
+            ? friends
+            : step.opts
+      return <PickView {...common} step={step} opts={opts} />
+    }
+    case 'multi':
+      return <MultiView {...common} step={step} />
+    case 'hold':
+      return <HoldView {...common} step={step} />
+    case 'fill':
+      return <FillView {...common} step={step} />
+    case 'confirm':
+      return <ConfirmView {...common} step={step} />
+  }
+}

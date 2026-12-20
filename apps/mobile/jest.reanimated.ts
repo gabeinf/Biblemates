@@ -13,6 +13,8 @@ export function reanimatedStub() {
     Easing: { bezier: () => (t: number) => t, out: hold, quad: hold },
     interpolate: (v: number) => v,
     runOnJS: hold,
+    cancelAnimation: () => undefined,
+    useAnimatedProps: () => ({}),
     useReducedMotion: () => false,
     useSharedValue: (v: unknown) => ({ value: v, get: () => v, set: () => undefined }),
     useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
