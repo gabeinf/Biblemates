@@ -58,8 +58,35 @@ export const verseText = (n: number) =>
 
 export const pageErrors = new WeakMap<Page, string[]>()
 
+/**
+ * What the fake server holds for the Study tab: plan progress, the reading log (key "day:BOOK:chapter"), highlights and
+ * notes (key "BOOK:chapter:verse"), the seeds it paid, and how many times each study RPC was called. Lives across reloads.
+ */
+export type StudyBackend = {
+  plans: Map<string, { active: boolean; completed: number[]; started_on: string }>
+  log: Map<
+    string,
+    {
+      day: string
+      book_id: string
+      chapter: number
+      plan_id: string | null
+      plan_day: number | null
+    }
+  >
+  highlights: Map<string, string>
+  notes: Map<string, string>
+  seeds: number[]
+  rpcs: string[]
+}
+
 /** What the fake server holds for Today: finished goals ("day:goal") and the heart weather per day. Lives across reloads. */
-export type TodayBackend = { goals: Set<string>; weather: Map<string, number>; rpcs: string[] }
+export type TodayBackend = {
+  goals: Set<string>
+  weather: Map<string, number>
+  rpcs: string[]
+  study: StudyBackend
+}
 
 /** Fakes the signed-in backend. `done`: I already finished today and so did my partner. */
 export async function signIn(
@@ -69,10 +96,13 @@ export async function signIn(
     step = 0,
     noCircle = false,
     circle,
+    study,
   }: {
     done?: boolean
     step?: number
     noCircle?: boolean
+    /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
+    study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
     circle?: {
       lit?: number[]
@@ -81,7 +111,25 @@ export async function signIn(
       onBackend?: (b: ReturnType<typeof referenceCircle>) => void }
   } = {},
 ): Promise<TodayBackend> {
-  const backend: TodayBackend = { goals: new Set(), weather: new Map(), rpcs: [] }
+  const backend: TodayBackend = {
+    goals: new Set(),
+    weather: new Map(),
+    rpcs: [],
+    study: {
+      plans: new Map(),
+      log: new Map(),
+      highlights: new Map(),
+      notes: new Map(),
+      seeds: [],
+      rpcs: [],
+    },
+  }
+  if (study?.psalmsDay)
+    backend.study.plans.set('psalms-30', {
+      active: true,
+      started_on: '2026-12-01',
+      completed: Array.from({ length: study.psalmsDay - 1 }, (_, i) => i + 1),
+    })
   const today = DAYS[2]
   let joined = false // flips once the user joins a circle through the fake backend
   const errors: string[] = []
@@ -145,10 +193,44 @@ export async function signIn(
     // 10 seeds from the finished day, plus 5 per Today goal the fake server has paid
     seed_ledger: () => [
       { amount: 10, reason: 'day', ref: 'cs:3', created_at: new Date().toISOString() },
-      ...[...backend.goals].map((k) => ({ amount: 5, reason: 'goal', ref: `goal:${k}`, created_at: new Date().toISOString() })),
+      ...[...backend.goals].map((k) => ({
+        amount: 5,
+        reason: 'goal',
+        ref: `goal:${k}`,
+        created_at: new Date().toISOString(),
+      })),
+      ...backend.study.seeds.map((amount, i) => ({
+        amount,
+        reason: 'study',
+        ref: `read:${i}`,
+        created_at: new Date().toISOString(),
+      })),
     ],
-    daily_goal_completions: () => [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
-    daily_heart_weather: (_select) => [...backend.weather].map(([day, weather]) => ({ day, weather })),
+    reading_plan_progress: () =>
+      [...backend.study.plans].map(([plan_id, p]) => ({
+        plan_id,
+        started_on: p.started_on,
+        active: p.active,
+        completed_days: p.completed,
+      })),
+    reading_log: (select) =>
+      select === 'day'
+        ? [...backend.study.log.values()].map((r) => ({ day: r.day }))
+        : [...backend.study.log.values()],
+    highlights: () =>
+      [...backend.study.highlights].map(([k, color]) => {
+        const [book_id, chapter, verse] = k.split(':')
+        return { book_id, chapter: Number(chapter), verse: Number(verse), color }
+      }),
+    verse_notes: () =>
+      [...backend.study.notes].map(([k, body]) => {
+        const [book_id, chapter, verse] = k.split(':')
+        return { book_id, chapter: Number(chapter), verse: Number(verse), body }
+      }),
+    daily_goal_completions: () =>
+      [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
+    daily_heart_weather: (_select) =>
+      [...backend.weather].map(([day, weather]) => ({ day, weather })),
     reflections: () => [
       {
         id: 'r1',
@@ -212,7 +294,48 @@ export async function signIn(
       joined = true
       return json(CIRCLE_ROW)
     }
-    const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(complete_daily_goal|set_heart_weather)$/)?.[1]
+    if (rpcName === 'start_reading_plan' || rpcName === 'complete_reading') {
+      const a = route.request().postDataJSON() as {
+        p_plan: string
+        p_day: string
+        p_book?: string
+        p_chapter?: number
+        p_plan_day?: number
+      }
+      const st = backend.study
+      st.rpcs.push(rpcName)
+      if (rpcName === 'start_reading_plan') {
+        for (const p of st.plans.values()) p.active = false
+        const cur = st.plans.get(a.p_plan)
+        st.plans.set(a.p_plan, {
+          active: true,
+          started_on: a.p_day,
+          completed: cur?.completed ?? [],
+        })
+        return json(null)
+      }
+      const key = `${a.p_day}:${a.p_book}:${a.p_chapter}`
+      const fresh = !st.log.has(key)
+      if (fresh)
+        st.log.set(key, {
+          day: a.p_day,
+          book_id: a.p_book ?? '',
+          chapter: a.p_chapter ?? 0,
+          plan_id: a.p_plan ?? null,
+          plan_day: a.p_plan_day ?? null,
+        })
+      if (a.p_plan && a.p_plan_day) {
+        const cur = st.plans.get(a.p_plan) ?? { active: false, started_on: a.p_day, completed: [] }
+        if (!cur.completed.includes(a.p_plan_day))
+          cur.completed = [...cur.completed, a.p_plan_day].sort((x, y) => x - y)
+        st.plans.set(a.p_plan, cur)
+      }
+      if (fresh) st.seeds.push(15) // idempotent: a repeat pays nothing
+      return json(fresh ? 15 : 0)
+    }
+    const rpc = url.pathname.match(
+      /^\/rest\/v1\/rpc\/(complete_daily_goal|set_heart_weather)$/,
+    )?.[1]
     if (rpc) {
       const args = route.request().postDataJSON() as { p_day: string; p_goal?: string; p_weather?: number }
       backend.rpcs.push(rpc)
@@ -226,8 +349,40 @@ export async function signIn(
       return json(paid)
     }
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
-    if (!table || route.request().method() !== 'GET') return json([])
-    const rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
+    const method = route.request().method()
+    if (table === 'highlights' || table === 'verse_notes') {
+      const store = table === 'highlights' ? backend.study.highlights : backend.study.notes
+      if (method === 'POST') {
+        const row = route.request().postDataJSON() as {
+          book_id: string
+          chapter: number
+          verse: number
+          color?: string
+          body?: string
+        }
+        store.set(`${row.book_id}:${row.chapter}:${row.verse}`, (row.color ?? row.body) as string)
+        return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } })
+      }
+      if (method === 'DELETE') {
+        const q = (k: string) => url.searchParams.get(k)?.replace(/^eq\./, '')
+        store.delete(`${q('book_id')}:${q('chapter')}:${q('verse')}`)
+        return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } })
+      }
+    }
+    if (table === 'reading_log' && method === 'HEAD')
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-expose-headers': 'content-range',
+          'content-range': `*/${backend.study.log.size}`,
+        },
+      })
+    if (!table || method !== 'GET') return json([])
+    let rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
+    // The streak history asks for my own completions only (`user_id=eq.<me>`); everything else ignores the filter.
+    const owner = url.searchParams.get('user_id')?.replace(/^eq\./, '')
+    if (table === 'day_completions' && owner) rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
     // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)

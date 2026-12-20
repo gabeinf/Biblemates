@@ -29,7 +29,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const claimable = useQuestBadge()
   useFonts({ Rubik_500Medium })
   if (hidden) return null
-  const current = state.routes[state.index]?.name
+  // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.
+  const route0 = state.routes[state.index]?.name
+  const current = route0 === 'plan' ? 'study' : route0
   const skin = override ?? TAB_SKINS[current ?? ''] ?? null
 
   return (

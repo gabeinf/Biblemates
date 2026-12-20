@@ -6,26 +6,41 @@ import { qc } from '../../theme/quests'
 export const SEGMENTS = ['Daily', 'Weekly', 'Season'] as const
 export type Segment = 0 | 1 | 2
 
-/** Daily / Weekly / Season. The red dot on Season stays until the user has opened it. */
+/** Daily / Weekly / Season. The red dot on Season stays until the user has opened it. Study reuses it for Plans | Bible and the testament toggle. */
 export function SegmentedControl({
   value,
   onChange,
-  seasonDot,
+  seasonDot = false,
+  names = SEGMENTS,
+  colors = { off: qc.segText, on: qc.segTextOn },
+  y = 172,
+  h = 30,
+  size = 11,
+  rise = 2,
+  id = 'seg',
 }: {
-  value: Segment
+  value: number
   onChange: (s: Segment) => void
-  seasonDot: boolean
+  seasonDot?: boolean
+  names?: readonly string[]
+  colors?: { off: string; on: string }
+  y?: number
+  h?: number
+  size?: number
+  rise?: number
+  /** testID of the bar; segments are `${id}-0`, `${id}-1`... */
+  id?: string
 }) {
   const u = useDesignScale()
   return (
     <Box
-      testID="seg"
+      testID={id}
       accessibilityRole="tablist"
       x={12}
-      y={172}
+      y={y}
       w={275}
-      h={30}
-      rise={2}
+      h={h}
+      rise={rise}
       style={{
         borderRadius: 99,
         backgroundColor: qc.segTrack,
@@ -34,7 +49,7 @@ export function SegmentedControl({
         gap: 3 * u,
       }}
     >
-      {SEGMENTS.map((name, i) => {
+      {names.map((name, i) => {
         const on = value === i
         const dot = i === 2 && seasonDot
         return (
@@ -51,7 +66,7 @@ export function SegmentedControl({
               }}
             />
             <Pressable
-              testID={`seg-${i}`}
+              testID={`${id}-${i}`}
               onPress={() => onChange(i as Segment)}
               accessibilityRole="tab"
               accessibilityLabel={dot ? `${name}, new` : name}
@@ -64,7 +79,7 @@ export function SegmentedControl({
                 backgroundColor: on ? qc.white : 'transparent',
               }}
             >
-              <Txt size={11} weight={600} color={on ? qc.segTextOn : qc.segText}>
+              <Txt size={size} weight={600} color={on ? colors.on : colors.off}>
                 {name}
               </Txt>
               {dot && (

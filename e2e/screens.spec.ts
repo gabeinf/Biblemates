@@ -221,7 +221,7 @@ test('/celebrate shows the seeds earned after the congrats', async ({ page }) =>
 const SCREENS = [
   { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
   { path: '/pasture', name: 'pasture', ready: (p: Page) => p.getByText('Sunday Flock').first() },
-  { path: '/study', name: 'study', ready: (p: Page) => p.getByText("Your group's current study") },
+  { path: '/study', name: 'study', ready: (p: Page) => p.getByText('Open the Word. Walk a plan.') },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
   { path: '/profile', name: 'profile', ready: (p: Page) => p.getByText('Notifications', { exact: true }) },
 ]

@@ -10,6 +10,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="today" />
       <Tabs.Screen name="circle" />
       <Tabs.Screen name="study" />
+      {/* Plan detail: reached from Study. A tab so the bar stays up (Study lit); AppTabBar renders a fixed list, so it has no button. Not `href: null`, which makes the route redirect. */}
+      <Tabs.Screen name="plan" />
       {/* Redirect only; never shown in the bar (AppTabBar renders a fixed list). */}
       <Tabs.Screen name="home" options={{ href: null }} />
     </Tabs>

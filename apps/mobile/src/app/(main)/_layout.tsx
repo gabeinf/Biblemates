@@ -13,6 +13,7 @@ import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
 import { useTodaySync } from '../../hooks/use-today-sync'
+import { useReadingSync } from '../../hooks/use-reading-sync'
 import { colors, typography } from '../../theme/tokens'
 
 export default function MainLayout() {
@@ -28,6 +29,7 @@ export default function MainLayout() {
   useOnlineProbe()
   useQuestSync(userId)
   useTodaySync(userId)
+  useReadingSync(userId)
 
   // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
   useEffect(() => {
@@ -84,6 +86,7 @@ export default function MainLayout() {
         <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="bible" />
+          <Stack.Screen name="reader" />
           <Stack.Screen name="seeds" />
           <Stack.Screen name="streak" />
           <Stack.Screen

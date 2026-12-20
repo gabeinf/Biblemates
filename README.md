@@ -35,7 +35,9 @@ apps/mobile/src
     (main)/(tabs)/home      shared reading, circle activity, group question, encouragement, prayer
     (main)/bible            reader: translations, chapter nav, reference search, highlights, bookmarks,
                             private notes, circle reflections per verse, "mark today read"
-    (main)/(tabs)/study     7-day journey: Read -> Reflect -> Connect, reflection reveal
+    (main)/(tabs)/study     Study: Plans | Bible (search, book grid), profile sheet; plan data in lib/plans.ts
+    (main)/(tabs)/plan      plan detail (a tab route so the bar stays up with Study lit; AppTabBar has no button for it)
+    (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (+15 seeds)
     (main)/reflect          modal: answer the day's question or reflect on a verse (private/circle)
     (main)/prayer           modal: new prayer request
     (main)/verse-reflections modal: circle reflections on one verse
@@ -44,6 +46,9 @@ apps/mobile/src
   services/                 all Supabase + Bible API calls (one file per domain)
   hooks/queries.ts          React Query hooks + query keys; screens only use these
   lib/study-day.ts          "which day is it", progress maths
+  lib/reading-state.ts      Study tab rules (pure): plans, readings, highlights, notes, outbox; reading-store.ts saves them,
+                            hooks/use-reading-sync.ts sends them (same pattern as Today)
+  data/kjv/<ID>.json        bundled King James Version, one file per book (scripts/gen-kjv.mjs); lib/bible-text.ts reads it
   constants/books.ts        66 books, reference parsing, chapter navigation
   types/db.ts               row types mirroring the SQL schema
 
@@ -59,7 +64,10 @@ supabase/
 encouragement, joined, milestone) is written to `activity` by a database trigger. The app listens to that
 one table over Supabase Realtime, and the `push` function turns the same rows into notifications.
 
-**Bible text:** `bible-api.com` (public-domain WEB/KJV/ASV/BBE/YLT, no key), cached on-device. To move to
+**Study reader text:** the public-domain KJV is bundled in the app (`data/kjv`), so the Study reader and verse search
+work offline. Other translations need licensing and are out of scope.
+
+**Bible text (the older `(main)/bible` reader):** `bible-api.com` (public-domain WEB/KJV/ASV/BBE/YLT, no key), cached on-device. To move to
 ESV/NIV once licensed, replace `fetchFromProvider` in `services/bibleAPI.ts`.
 
 **Quests tab sheep mood:** the shipped `apps/mobile/assets/rive/biblemates-sheep.riv` has `mood` and `hop` as

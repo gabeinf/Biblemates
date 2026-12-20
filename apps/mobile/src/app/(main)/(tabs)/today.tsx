@@ -11,7 +11,9 @@ import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
 import { useCircle, useCircleStudy } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
+import { useReadingView } from '../../../hooks/use-reading-state'
 import { useTodayState } from '../../../hooks/use-today-state'
+import { todaysReading } from '../../../lib/reading-state'
 import { currentDay } from '../../../lib/study-day'
 import {
   PATH,
@@ -57,7 +59,19 @@ export default function Today() {
     }, []),
   )
 
-  const reading = cs.data ? currentDay(cs.data) : undefined
+  // The active reading plan's passage is today's read goal; without one (or once the plan is finished) it is the circle's study day.
+  const studyDay = cs.data ? currentDay(cs.data) : undefined
+  const plan = todaysReading(useReadingView(), new Date())
+  const planBook = plan?.passage?.bookId
+  const planChapter = plan?.passage?.chapter
+  const planMinutes = plan?.plan.minutes
+  const reading = useMemo(
+    () =>
+      planBook && planChapter && planMinutes
+        ? { book_id: planBook, chapter: planChapter, read_minutes: planMinutes }
+        : studyDay,
+    [planBook, planChapter, planMinutes, studyDay],
+  )
   const goals = useMemo(() => goalsFor(reading), [reading])
   // The Bible reader finishes the read goal when it shows today's reading.
   useEffect(() => {
