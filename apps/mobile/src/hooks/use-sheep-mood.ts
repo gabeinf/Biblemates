@@ -17,17 +17,17 @@ export const MOOD_PLAYS = {
 } as const satisfies Record<string, readonly MoodStep[]>
 
 /**
- * The main sheep's mood. `play` runs a sequence and then returns to idle. Starting a new sequence cancels the
+ * The main sheep's mood. `play` runs a sequence and then returns to `rest` (idle unless a screen has its own resting mood). Starting a new sequence cancels the
  * pending reset, so a mood can never get stuck.
  */
-export function useSheepMood(initial: SheepMood = 'idle') {
+export function useSheepMood(initial: SheepMood = 'idle', rest: SheepMood = 'idle') {
   const [mood, setMood] = useState<SheepMood>(initial)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const play = useCallback((steps: readonly MoodStep[]) => {
     clearTimeout(timer.current)
     const run = (i: number) => {
-      if (i >= steps.length) return setMood('idle')
+      if (i >= steps.length) return setMood(rest)
       setMood(steps[i].mood)
       timer.current = setTimeout(() => run(i + 1), steps[i].ms)
     }

@@ -19,6 +19,7 @@ call() { # call <user suffix> <sql>
 }
 OUT="$(mktemp -d)"
 for i in $(seq 1 10); do
+  for u in 1 2; do call $u "select public.complete_reading(current_date, 'JHN', 3)" > "$OUT/read-$u-$i" & done
   for u in 1 2; do call $u "select public.light_circle_fire(current_date) ->> 'inserted'" > "$OUT/light-$u-$i" & done
   call $((i % 2 + 1)) "select public.pray_for_request('00000000-0000-0000-0000-00000000e001') ->> 'inserted'" > "$OUT/pray-$i" &
 done
@@ -28,5 +29,8 @@ prayers="$($Q -t -A -c "select count(*) from public.encouragements where prayer_
 first1="$(cat "$OUT"/light-1-* | grep -c true || true)"
 first2="$(cat "$OUT"/light-2-* | grep -c true || true)"
 pray_true="$(cat "$OUT"/pray-* | grep -c true || true)"
+paid="$($Q -t -A -c "select count(*) from public.seed_ledger where reason = 'study'")"
+read_paid="$(cat "$OUT"/read-* | grep -c '^15$' || true)"
+echo "reading payments=$paid (want 2), calls that paid 15: $read_paid (want 2)"
 echo "fire rows=$rows (want 2), inserted=true per member: $first1 / $first2 (want 1 / 1), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
-[ "$rows" = 2 ] && [ "$first1" = 1 ] && [ "$first2" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ]
+[ "$rows" = 2 ] && [ "$first1" = 1 ] && [ "$first2" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]

@@ -13,7 +13,7 @@ const finished = (completed: boolean) => {
 }
 
 export const questEvents = {
-  /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx. */
+  /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx, and from the Study reader on "Done reading". */
   chapterRead: (bookId: string, chapter: number) => finished(readChapter(bookId, chapter)),
 
   /** Real. A day question was answered. Called from useCreateReflection (guided ReflectStep and /reflect?mode=day). */

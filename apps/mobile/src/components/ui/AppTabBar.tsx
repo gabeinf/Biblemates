@@ -29,7 +29,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const claimable = useQuestBadge()
   useFonts({ Rubik_500Medium })
   if (hidden) return null
-  const current = state.routes[state.index]?.name
+  // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.
+  const route0 = state.routes[state.index]?.name
+  const current = route0 === 'plan' ? 'study' : route0
   const skin = override ?? TAB_SKINS[current ?? ''] ?? null
 
   return (
@@ -51,7 +53,8 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
         const selected = current === name
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
-          if (!selected && !e.defaultPrevented) {
+          // Plan detail lights Study but is not the Study screen: pressing Study there goes back to it.
+          if ((!selected || route0 === 'plan') && !e.defaultPrevented) {
             haptic.tap()
             navigateToTab(route.key)
           }

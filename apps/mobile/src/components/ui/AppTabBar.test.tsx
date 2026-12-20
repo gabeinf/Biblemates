@@ -10,10 +10,10 @@ jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockClaim
 
 const NAMES = ['pasture', 'quests', 'today', 'circle', 'study']
 const LABELS = ['Pasture', 'Quests', 'Today', 'Circle', 'Study']
-function setup(index = 2) {
+function setup(index = 2, names: string[] = NAMES) {
   const navigate = jest.fn()
   const props = {
-    state: { index, routes: NAMES.map((name) => ({ key: `${name}-k`, name })) },
+    state: { index, routes: names.map((name) => ({ key: `${name}-k`, name })) },
     emitter: { emit: () => ({ defaultPrevented: false }) },
     navigateToTab: navigate,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
@@ -35,7 +35,13 @@ describe('AppTabBar', () => {
     await render(setup(2).ui)
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(LABELS)
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, false, true, false, false])
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+    ])
   })
 
   it('navigates on press, and does nothing for the selected tab', async () => {
@@ -62,6 +68,25 @@ describe('AppTabBar', () => {
   ])('tab %i tints the bar %s', async (index, bg) => {
     await render(setup(index).ui)
     expect(barStyle()).toMatchObject({ backgroundColor: bg, borderTopColor: 'transparent' })
+  })
+
+  it('keeps Study lit and tinted on the hidden plan detail tab', async () => {
+    await render(setup(5, [...NAMES, 'plan']).ui)
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityState.selected)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
+    expect(barStyle()).toMatchObject({ backgroundColor: '#BFD8EBF2' })
+  })
+
+  it('pressing Study on Plan detail goes back to Study', async () => {
+    const { navigate, ui } = setup(5, [...NAMES, 'plan'])
+    await render(ui)
+    await fireEvent.press(screen.getByLabelText('Study'))
+    expect(navigate).toHaveBeenCalledWith('study-k')
   })
 
   it('a screen override beats the default tint', async () => {

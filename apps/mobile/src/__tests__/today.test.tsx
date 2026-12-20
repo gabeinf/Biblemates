@@ -2,7 +2,20 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Today from '../app/(main)/(tabs)/today'
-import { bindTodayStore, chapterRead, getTodayState, pickWeather } from '../lib/today-store'
+import {
+  bindTodayStore,
+  chapterRead,
+  completeTodayGoal,
+  getTodayState,
+  pickWeather,
+} from '../lib/today-store'
+import { emptyBase } from '../lib/reading-state'
+import {
+  applyServerReading,
+  bindReadingStore,
+  finishReading,
+  startReadingPlan,
+} from '../lib/reading-store'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({
@@ -143,5 +156,51 @@ describe('Today screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }))
     expect(mockPush).toHaveBeenCalledWith('/profile')
     expect(screen.getByLabelText('Goal settings, not available yet')).toBeTruthy()
+  })
+})
+
+describe('Today screen with a reading plan', () => {
+  const circleDay = {
+    id: 'cs1',
+    started_on: '2000-01-01',
+    study: {
+      total_days: 7,
+      days: [{ day_number: 7, book_id: 'JHN', chapter: 3, read_minutes: 5 }],
+    },
+  }
+  beforeEach(() => {
+    mockStudy.data = circleDay
+    bindReadingStore(null)
+    bindReadingStore('u1')
+    startReadingPlan('psalms-30')
+    applyServerReading({
+      ...emptyBase(),
+      plans: { 'psalms-30': { active: true, startedOn: '2026-12-09', completed: [1, 2, 3, 4, 5] } },
+    })
+  })
+
+  it('makes the plan day the read goal, ahead of the circle study', async () => {
+    await render(<Today />)
+    expect(screen.getByText('Read Psalm 23')).toBeTruthy()
+    expect(screen.getByText('Morning · 3 min')).toBeTruthy()
+    expect(screen.queryByText('Read John 3')).toBeNull()
+  })
+
+  it('ticks when the plan day is finished and keeps showing that reading, not tomorrow’s', async () => {
+    await render(<Today />)
+    expect(goal(/Read Psalm 23/)).not.toBeChecked()
+    await act(async () => {
+      expect(finishReading('PSA', 23).finished).toMatchObject({ day: 6 }) // what the Reader does on "Done reading"
+      completeTodayGoal('read')
+    })
+    expect(goal(/Read Psalm 23/)).toBeChecked()
+    expect(screen.queryByText('Read Psalm 24')).toBeNull()
+  })
+
+  it('falls back to the circle study once there is no plan', async () => {
+    bindReadingStore(null)
+    bindReadingStore('u2')
+    await render(<Today />)
+    expect(screen.getByText('Read John 3')).toBeTruthy()
   })
 })
