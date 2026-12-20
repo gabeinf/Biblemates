@@ -112,9 +112,9 @@ export function ProfileSheet({
       <Box x={16} y={22} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
         <View
           style={{
-            width: 44 * u,
-            height: 44 * u,
-            borderRadius: 22 * u,
+            width: 49 * u,
+            height: 49 * u,
+            borderRadius: 24.5 * u,
             backgroundColor: sc.avatarBg,
             borderWidth: 2.5 * u,
             borderColor: qc.gold,
@@ -224,7 +224,7 @@ export function ProfileSheet({
                       {r.value}
                     </Txt>
                   )}
-                  {r.onPress && <Chev size={10 * u} />}
+                  <Chev size={10 * u} />
                 </View>
               </Pressable>
             </Fragment>

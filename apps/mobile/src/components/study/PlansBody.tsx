@@ -113,9 +113,9 @@ export function PlansBody({
             </Txt>
           </Box>
           <Box x={66} y={52}>
-            <Progress testID="continue-progress" w={128} h={7} pct={(card.count / total) * 100} />
+            <Progress testID="continue-progress" w={100} h={7} pct={(card.count / total) * 100} />
           </Box>
-          <Box x={200} y={49}>
+          <Box x={172} y={49}>
             <Txt testID="continue-count" size={8.5} weight={500} color={qc.pillText}>
               {card.count} / {total}
             </Txt>
@@ -172,7 +172,7 @@ export function PlansBody({
           showsHorizontalScrollIndicator={false}
           snapToInterval={150 * u}
           decelerationRate="fast"
-          contentContainerStyle={{ paddingHorizontal: 12 * u, paddingBottom: 4 * u, gap: 8 * u }}
+          contentContainerStyle={{ paddingRight: 12 * u, paddingBottom: 4 * u, gap: 8 * u }}
         >
           {PLANS.map((plan) => {
             const p = view.plans[plan.id]
@@ -296,12 +296,24 @@ export function PlansBody({
                     borderRadius: 11 * u,
                     backgroundColor:
                       d.state === 'done' ? sc.green : d.state === 'today' ? qc.white : sc.track,
-                    borderWidth: d.state === 'today' ? 2.5 * u : 0,
-                    borderColor: qc.gold,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
+                  {d.state === 'today' && (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: -2.5 * u,
+                        top: -2.5 * u,
+                        width: 27 * u,
+                        height: 27 * u,
+                        borderRadius: 13.5 * u,
+                        borderWidth: 2.5 * u,
+                        borderColor: qc.gold,
+                      }}
+                    />
+                  )}
                   {d.state === 'done' && <Check size={11 * u} />}
                 </View>
                 <Txt size={7.5} weight={700} color={sc.day}>

@@ -7,6 +7,7 @@ import {
   dropReadingOp,
   getBoundReadingUser,
   getReadingState,
+  getSettledCount,
   notifyReading,
   settleReadingOp,
 } from '../lib/reading-store'
@@ -65,8 +66,11 @@ export function useReadingSync(userId: string | null) {
   const pull = useCallback(async () => {
     if (!userId) return
     try {
+      const settled = getSettledCount()
       const base = await fetchReadingServer()
-      if (getBoundReadingUser() === userId) applyServerReading(base)
+      // An op that settled while the request was in flight may be missing from these rows: the next pull has it.
+      if (getBoundReadingUser() === userId && getSettledCount() === settled)
+        applyServerReading(base)
     } catch {
       // offline or not reachable: the device's own state is still correct
     }

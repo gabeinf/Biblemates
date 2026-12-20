@@ -1,7 +1,7 @@
 -- pgTAP, run by scripts/db-test.sh. Study tab: one 15-seed payment per user, day and chapter; plan days validated and
 -- marked once; reading days count toward the streak; clients cannot write the tables or the ledger directly.
 begin;
-select plan(27);
+select plan(30);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000f1'),
@@ -25,9 +25,11 @@ select is(public.complete_reading(current_date - 1, 'JHN', 3), 0, 'its offline r
 -- validation
 select throws_ok($$select public.complete_reading(null, 'JHN', 3)$$, 'bad day', 'null day is rejected');
 select throws_ok($$select public.complete_reading(current_date + 2, 'JHN', 3)$$, 'bad day', 'a day two ahead is rejected');
-select throws_ok($$select public.complete_reading(current_date - 8, 'JHN', 3)$$, 'bad day', 'a day more than a week back is rejected');
+select throws_ok($$select public.complete_reading(current_date - 3, 'JHN', 3)$$, 'bad day', 'a day more than two back is rejected');
 select throws_ok($$select public.complete_reading(current_date, 'john', 3)$$, 'bad chapter', 'a bad book id is rejected');
 select throws_ok($$select public.complete_reading(current_date, 'JHN', 0)$$, 'bad chapter', 'chapter 0 is rejected');
+select throws_ok($$select public.complete_reading(current_date, 'AAA', 1)$$, 'bad chapter', 'a book that does not exist is rejected');
+select throws_ok($$select public.complete_reading(current_date, 'JHN', 22)$$, 'bad chapter', 'a chapter past the end of the book is rejected');
 
 -- plan days: the passage must be the plan day's chapter; the day is marked once
 select throws_ok($$select public.complete_reading(current_date, 'PSA', 22, 'psalms-30', 6)$$, 'bad plan day', 'a chapter that is not that plan day is rejected');
@@ -53,6 +55,9 @@ select throws_ok(
   $$insert into public.reading_log (user_id, day, book_id, chapter) values ('00000000-0000-0000-0000-0000000000f1', current_date, 'GEN', 1)$$,
   '42501', null, 'direct insert into the reading log is denied');
 
+-- at most 20 chapters a day are paid
+select is((select sum(public.complete_reading(current_date - 2, 'PSA', n)) from generate_series(1, 25) n)::int, 300, 'only the first 20 chapters of a day pay');
+
 -- another user sees and affects only their own rows
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select is((select count(*)::int from public.reading_log), 0, 'another user does not see my reading');
@@ -61,11 +66,11 @@ select is(public.complete_reading(current_date, 'JHN', 3), 15, 'another user rea
 reset role;
 select is(
   (select sum(amount)::int from public.seed_ledger where reason = 'study' and user_id = '00000000-0000-0000-0000-0000000000f1'),
-  75, 'ledger holds exactly five payments for the first user');
+  375, 'ledger holds the five payments and the twenty capped ones for the first user');
 
 -- streak: reading days count like finished study days (current_streak only answers for the caller)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select is(public.current_streak('00000000-0000-0000-0000-0000000000f1', current_date), 2, 'reading today and yesterday is a 2-day streak');
+select is(public.current_streak('00000000-0000-0000-0000-0000000000f1', current_date), 3, 'reading today, yesterday and the day before is a 3-day streak');
 
 select * from finish();
 rollback;

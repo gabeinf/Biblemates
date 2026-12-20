@@ -6,13 +6,91 @@
 -- offline replay pays nothing the second time. There are no insert/update/delete policies on the new tables except
 -- verse_notes (the user's own private text), on purpose.
 -- shortcut: the client reports that a chapter was read (reading happens on the device). The server validates who, the
--- day, the plan day and pays once per day and chapter, so a modified client can collect 15 seeds for every chapter it
--- names each day. Upgrade to a server-side reading check (time on page) if that shows in the ledger.
+-- day, the book and chapter, the plan day and pays once per day and chapter, for at most 20 chapters a day, so a
+-- modified client can collect 300 seeds a day. Upgrade to a server-side reading check (time on page) if that shows.
 -- The amounts mirror apps/mobile/src/lib/reading-state.ts (SEEDS_PER_READING); a Jest test keeps them in sync.
 
 alter table public.seed_ledger drop constraint if exists seed_ledger_reason_check;
 alter table public.seed_ledger add constraint seed_ledger_reason_check
   check (reason in ('day', 'reflection', 'spend', 'quest', 'goal', 'study'));
+
+-- The 66 books and their chapter counts (mirrors apps/mobile/src/constants/books.ts; a Jest test keeps them in sync),
+-- so complete_reading can refuse a book or chapter that does not exist.
+create table if not exists public.bible_books (
+  book_id text primary key,
+  chapters int not null
+);
+alter table public.bible_books enable row level security;
+drop policy if exists bible_books_read on public.bible_books;
+create policy bible_books_read on public.bible_books for select using (true);
+insert into public.bible_books (book_id, chapters) values
+  ('GEN', 50),
+  ('EXO', 40),
+  ('LEV', 27),
+  ('NUM', 36),
+  ('DEU', 34),
+  ('JOS', 24),
+  ('JDG', 21),
+  ('RUT', 4),
+  ('1SA', 31),
+  ('2SA', 24),
+  ('1KI', 22),
+  ('2KI', 25),
+  ('1CH', 29),
+  ('2CH', 36),
+  ('EZR', 10),
+  ('NEH', 13),
+  ('EST', 10),
+  ('JOB', 42),
+  ('PSA', 150),
+  ('PRO', 31),
+  ('ECC', 12),
+  ('SNG', 8),
+  ('ISA', 66),
+  ('JER', 52),
+  ('LAM', 5),
+  ('EZK', 48),
+  ('DAN', 12),
+  ('HOS', 14),
+  ('JOL', 3),
+  ('AMO', 9),
+  ('OBA', 1),
+  ('JON', 4),
+  ('MIC', 7),
+  ('NAM', 3),
+  ('HAB', 3),
+  ('ZEP', 3),
+  ('HAG', 2),
+  ('ZEC', 14),
+  ('MAL', 4),
+  ('MAT', 28),
+  ('MRK', 16),
+  ('LUK', 24),
+  ('JHN', 21),
+  ('ACT', 28),
+  ('ROM', 16),
+  ('1CO', 16),
+  ('2CO', 13),
+  ('GAL', 6),
+  ('EPH', 6),
+  ('PHP', 4),
+  ('COL', 4),
+  ('1TH', 5),
+  ('2TH', 3),
+  ('1TI', 6),
+  ('2TI', 4),
+  ('TIT', 3),
+  ('PHM', 1),
+  ('HEB', 13),
+  ('JAS', 5),
+  ('1PE', 5),
+  ('2PE', 3),
+  ('1JN', 5),
+  ('2JN', 1),
+  ('3JN', 1),
+  ('JUD', 1),
+  ('REV', 22)
+on conflict do nothing;
 
 -- Which chapter each day of each bundled plan reads. Mirrors apps/mobile/src/lib/plans.ts; a Jest test keeps them in sync.
 create table if not exists public.reading_plan_days (
@@ -161,8 +239,12 @@ declare
   logged boolean;
 begin
   if uid is null then raise exception 'not allowed'; end if;
-  if p_day is null or p_day < current_date - 7 or p_day > current_date + 1 then raise exception 'bad day'; end if;
-  if p_book is null or p_book !~ '^[0-9A-Z]{3}$' or p_chapter is null or p_chapter < 1 or p_chapter > 150 then raise exception 'bad chapter'; end if;
+  -- Two days back covers a reading finished offline over a weekend and replayed late; any wider and a reading could
+  -- be back-dated to repair a streak without the paid freeze.
+  if p_day is null or p_day < current_date - 2 or p_day > current_date + 1 then raise exception 'bad day'; end if;
+  if p_chapter is null or p_chapter < 1 or not exists (select 1 from bible_books where book_id = p_book and chapters >= p_chapter) then
+    raise exception 'bad chapter';
+  end if;
   if p_plan is not null and not exists (
     select 1 from reading_plan_days where plan_id = p_plan and day_number = p_plan_day and book_id = p_book and chapter = p_chapter
   ) then raise exception 'bad plan day'; end if;
@@ -180,7 +262,8 @@ begin
       (select coalesce(array_agg(distinct x order by x), '{}') from unnest(reading_plan_progress.completed_days || p_plan_day) x);
   end if;
 
-  if not logged then return 0; end if;
+  -- Pays for the first 20 chapters a day: far more than anyone reads, and a ceiling on what a modified client can mint.
+  if not logged or (select count(*) from reading_log where user_id = uid and day = p_day) > 20 then return 0; end if;
   insert into seed_ledger (user_id, amount, reason, ref)
   values (uid, 15, 'study', 'read:' || p_day || ':' || p_book || ':' || p_chapter)
   on conflict (user_id, reason, ref) do nothing;

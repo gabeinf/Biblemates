@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
@@ -44,7 +44,7 @@ export default function PlanDetail() {
     Rubik_700Bold,
     Rubik_800ExtraBold_Italic,
   })
-  const [now] = useState(() => new Date())
+  const now = new Date() // read each render: the tab stays mounted past midnight
 
   const back = useCallback(() => router.navigate('/study'), [router])
   const open = useCallback(
@@ -172,7 +172,9 @@ export default function PlanDetail() {
             </View>
           </Box>
           <Box x={0} y={46} w={299} rise={1} pointerEvents="none" style={{ alignItems: 'center' }}>
-            <OutlinedTitle size={21}>{plan.title.toUpperCase()}</OutlinedTitle>
+            <View style={{ alignSelf: 'center' }}>
+              <OutlinedTitle size={21}>{plan.title.toUpperCase()}</OutlinedTitle>
+            </View>
           </Box>
           <Box x={16} y={96} w={150} rise={2}>
             <Txt
@@ -222,7 +224,7 @@ export default function PlanDetail() {
                   testID="today-label"
                   size={7.5}
                   weight={700}
-                  color={doneCard ? sc.doneText : sc.indigo}
+                  color={sc.indigo}
                   style={{ letterSpacing: 7.5 * u * 0.07 }}
                 >
                   {label}
@@ -286,8 +288,8 @@ export default function PlanDetail() {
                 y2={(days.length * 40 - 28) * u}
                 stroke={sc.dot}
                 strokeWidth={3 * u}
-                strokeLinecap="round"
-                strokeDasharray={`0.1 ${6 * u}`}
+                strokeLinecap="butt"
+                strokeDasharray={`${3 * u} ${3 * u}`}
               />
             </Svg>
             {days.map((n, i) => {
@@ -311,11 +313,11 @@ export default function PlanDetail() {
                   <View
                     style={{
                       position: 'absolute',
-                      left: 11 * u,
-                      top: 7 * u,
-                      width: 20 * u,
-                      height: 20 * u,
-                      borderRadius: 10 * u,
+                      left: 8.5 * u,
+                      top: 4.5 * u,
+                      width: 25 * u,
+                      height: 25 * u,
+                      borderRadius: 12.5 * u,
                       backgroundColor: s === 'd' ? sc.green : qc.white,
                       borderWidth: 2.5 * u,
                       borderColor: s === 'd' ? sc.green : s === 't' ? qc.gold : sc.node,
@@ -325,6 +327,19 @@ export default function PlanDetail() {
                   >
                     {s === 'd' && <Check size={10 * u} />}
                   </View>
+                  {s ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: 44 * u,
+                        right: 0,
+                        top: 2 * u,
+                        height: 34 * u,
+                        borderRadius: 12 * u,
+                        backgroundColor: qc.cardEdge,
+                      }}
+                    />
+                  ) : null}
                   <View
                     style={{
                       position: 'absolute',

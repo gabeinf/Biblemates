@@ -151,18 +151,18 @@ export function StudyScene({ width, height }: { width: number; height: number })
       importantForAccessibility="no-hide-descendants"
     >
       <Defs>
-        <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id="studySky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset={0} stopColor={sc.scene.skyTop} />
           <Stop offset={0.6} stopColor={sc.scene.skyMid} />
           <Stop offset={1} stopColor={sc.scene.skyLow} />
         </LinearGradient>
-        <RadialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+        <RadialGradient id="studyGlow" cx="0.5" cy="0.5" r="0.5">
           <Stop offset={0} stopColor={sc.scene.glow} stopOpacity={0.9} />
           <Stop offset={1} stopColor={sc.scene.glow} stopOpacity={0} />
         </RadialGradient>
       </Defs>
-      <Rect width={299} height={190} fill="url(#sky)" />
-      <Circle cx={214} cy={40} r={34} fill="url(#glow)" />
+      <Rect width={299} height={190} fill="url(#studySky)" />
+      <Circle cx={214} cy={40} r={34} fill="url(#studyGlow)" />
       <Circle cx={214} cy={40} r={15} fill={sc.scene.glow} />
       <G fill={sc.scene.cloud} opacity={0.85}>
         <Ellipse cx={120} cy={46} rx={22} ry={7} />

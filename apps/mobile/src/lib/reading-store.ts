@@ -76,6 +76,12 @@ export const noteVerse = (book: string, chapter: number, verse: number, body: st
   commit(setNote(state, book, chapter, verse, body))
 export const chooseTextSize = (size: TextSize) => commit(setTextSize(state, size))
 
-export const settleReadingOp = (id: string) => commit(settleOp(state, id))
+let settledCount = 0
+/** How many ops have settled so far: a pull that started before the latest one must not replace the base (it may predate it). */
+export const getSettledCount = () => settledCount
+export function settleReadingOp(id: string) {
+  settledCount++
+  commit(settleOp(state, id))
+}
 export const dropReadingOp = (id: string) => commit(dropOp(state, id))
 export const applyServerReading = (base: Base) => commit(mergeServer(state, base))

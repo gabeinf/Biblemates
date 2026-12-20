@@ -136,6 +136,8 @@ describe('reading service', () => {
       'bad chapter',
       'not allowed',
       'violates check constraint',
+      'violates not-null constraint',
+      'invalid input syntax for type integer: "2.5"',
     ])
       expect(isPermanentReadingError(new Error(m))).toBe(true)
     for (const m of [
@@ -143,6 +145,7 @@ describe('reading service', () => {
       'Network request failed',
       'Could not find the function public.complete_reading',
       'JWT expired',
+      'duplicate key value violates unique constraint "reading_plan_one_active"',
     ])
       expect(isPermanentReadingError(new Error(m))).toBe(false)
     expect(isPermanentReadingError('bad day')).toBe(false)

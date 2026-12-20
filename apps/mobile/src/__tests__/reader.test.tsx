@@ -108,6 +108,16 @@ describe('Reader: the page', () => {
     expect(screen.getByText('We couldn’t find that passage.')).toBeTruthy()
   })
 
+  it('ignores a bad link instead of queueing it: "2.5" is chapter 1, "abc" selects nothing', async () => {
+    mockParams = { book: 'PSA', chapter: '2.5', verse: 'abc' }
+    await render(<Reader />)
+    expect(screen.getByTestId('reader-title')).toHaveTextContent('Psalm 1')
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Done reading'))
+    expect(getReadingState().outbox).toEqual([expect.objectContaining({ t: 'read', chapter: 1 })])
+    expect(getReadingState().recent).toEqual(['PSA:1'])
+  })
+
   it('remembers the chapter as a recent one', async () => {
     await render(<Reader />)
     expect(getReadingState().recent).toEqual(['PSA:23'])

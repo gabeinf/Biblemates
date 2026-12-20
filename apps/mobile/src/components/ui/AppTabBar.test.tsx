@@ -35,7 +35,13 @@ describe('AppTabBar', () => {
     await render(setup(2).ui)
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(LABELS)
-    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([false, false, true, false, false])
+    expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+    ])
   })
 
   it('navigates on press, and does nothing for the selected tab', async () => {
@@ -74,6 +80,13 @@ describe('AppTabBar', () => {
       true,
     ])
     expect(barStyle()).toMatchObject({ backgroundColor: '#BFD8EBF2' })
+  })
+
+  it('pressing Study on Plan detail goes back to Study', async () => {
+    const { navigate, ui } = setup(5, [...NAMES, 'plan'])
+    await render(ui)
+    await fireEvent.press(screen.getByLabelText('Study'))
+    expect(navigate).toHaveBeenCalledWith('study-k')
   })
 
   it('a screen override beats the default tint', async () => {

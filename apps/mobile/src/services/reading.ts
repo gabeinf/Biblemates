@@ -100,4 +100,6 @@ export async function fetchReadingServer(now = new Date()): Promise<Base> {
  */
 export const isPermanentReadingError = (e: unknown) =>
   e instanceof Error &&
-  /bad plan|bad day|bad chapter|not allowed|check constraint|violates/.test(e.message)
+  /bad plan|bad day|bad chapter|not allowed|check constraint|violates (check|not-null)|invalid input syntax|out of range/.test(
+    e.message,
+  )

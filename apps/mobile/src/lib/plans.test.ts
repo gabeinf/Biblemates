@@ -56,6 +56,11 @@ describe('bundled plans', () => {
     ).toBeNull()
   })
 
+  it('matches the server table of books and chapter counts (bible_books in the migration)', () => {
+    for (const b of BOOKS) expect(sql).toContain(`('${b.id}', ${b.chapters})`)
+    expect(sql.match(/^\s+\('[0-9A-Z]{3}', \d+\)/gm)).toHaveLength(66)
+  })
+
   it('matches the server table day for day (reading_plan_days in the migration)', () => {
     for (const p of PLANS)
       p.days.forEach((d, i) =>

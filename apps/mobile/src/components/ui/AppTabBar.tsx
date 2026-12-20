@@ -53,7 +53,8 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
         const selected = current === name
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
-          if (!selected && !e.defaultPrevented) {
+          // Plan detail lights Study but is not the Study screen: pressing Study there goes back to it.
+          if ((!selected || route0 === 'plan') && !e.defaultPrevented) {
             haptic.tap()
             navigateToTab(route.key)
           }

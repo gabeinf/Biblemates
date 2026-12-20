@@ -87,6 +87,22 @@ describe('useReadingSync', () => {
     expect(getReadingState().outbox).toHaveLength(1)
   })
 
+  it('does not let a pull that started before an op settled replace the base', async () => {
+    let release: (b: ReturnType<typeof emptyBase>) => void = () => undefined
+    mockFetch.mockReturnValueOnce(new Promise((r) => (release = r))) // the first pull hangs
+    mockFetch.mockResolvedValue(emptyBase())
+    mockSend.mockResolvedValue(undefined)
+    await renderHook(() => useReadingSync('u1'))
+    await act(async () => {
+      highlightVerse('PSA', 23, 4, '#CDE7FA') // sent and settled while the pull is in flight
+    })
+    await waitFor(() =>
+      expect(getReadingState().base.highlights).toEqual({ 'PSA:23:4': '#CDE7FA' }),
+    )
+    await act(async () => release(emptyBase())) // the stale rows arrive without it
+    expect(getReadingState().base.highlights).toEqual({ 'PSA:23:4': '#CDE7FA' })
+  })
+
   it('does nothing without a signed-in user', async () => {
     bindReadingStore(null)
     await renderHook(() => useReadingSync(null))

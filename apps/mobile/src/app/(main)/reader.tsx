@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, Share, Text, View, type ScrollViewInstance } from 'react-native'
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
@@ -54,6 +62,9 @@ const SHORT: Record<string, string> = {
   'sermon-5': 'Sermon',
 }
 
+/** A whole number from a route param; anything else ("2.5", "abc", nothing) is 0. A bad link must never reach the outbox. */
+const int = (s: string | undefined) => (s && /^\d{1,3}$/.test(s) ? Number(s) : 0)
+
 const chapterLabel = (bookId: string, chapter: number) => passageLabel({ bookId, chapter })
 
 /** The Reader: one chapter of the KJV, tap a verse to highlight, note or share it, "Done reading" for the seeds. No tab bar. */
@@ -78,13 +89,11 @@ export default function Reader() {
   const view = useReadingView()
   const toast = useToast()
   const { mood, play } = useSheepMood('thinking', 'thinking')
-  const [selected, setSelected] = useState<number | null>(
-    params.verse ? Number(params.verse) : null,
-  )
+  const [selected, setSelected] = useState<number | null>(int(params.verse) || null)
   const [sizeSheet, setSizeSheet] = useState(false)
   const [noting, setNoting] = useState<number | null>(null)
   const scroll = useRef<ScrollViewInstance>(null)
-  const [now] = useState(() => new Date())
+  const now = new Date() // read each render: a reader left open past midnight moves to the new day
 
   const bookId = params.book && /^[0-9A-Z]{3}$/.test(params.book) ? params.book : 'PSA'
   const book = useMemo(() => {
@@ -94,9 +103,9 @@ export default function Reader() {
       return null
     }
   }, [bookId])
-  const chapter = Math.min(Math.max(Number(params.chapter) || 1, 1), book?.chapters ?? 1)
-  const vs = Number(params.vs) || 0
-  const ve = Number(params.ve) || 0
+  const chapter = Math.min(Math.max(int(params.chapter) || 1, 1), book?.chapters ?? 1)
+  const vs = int(params.vs)
+  const ve = int(params.ve)
   const all = useMemo(() => (book ? getChapterText(bookId, chapter) : []), [book, bookId, chapter])
   const verses = vs ? all.filter((v) => v.verse >= vs && v.verse <= ve) : all
   const title = book
@@ -110,7 +119,7 @@ export default function Reader() {
   // A search result opens at its verse: jump to roughly where it sits (verses flow as one paragraph, so by text length).
   const onContent = useCallback(
     (_w: number, h: number) => {
-      const target = Number(params.verse)
+      const target = int(params.verse)
       if (!target || !verses.length) return
       const before = verses.filter((v) => v.verse < target).reduce((n, v) => n + v.text.length, 0)
       const total = verses.reduce((n, v) => n + v.text.length, 0)
@@ -202,7 +211,7 @@ export default function Reader() {
       </View>
     )
 
-  const dockH = DOCK * u + Math.max(insets.bottom, 8 * u)
+  const dockH = DOCK * u + Math.max(insets.bottom, 26 * u)
   const noteVerseText = noting != null ? (view.notes[verseKey(bookId, chapter, noting)] ?? '') : ''
 
   return (
@@ -235,8 +244,8 @@ export default function Reader() {
             {title}
           </Txt>
         </Box>
-        <Box x={199} y={18} h={22} rise={0}>
-          <Slab w={50} h={22} radius={11} bg={qc.white} edge={sc.edge14} lift={2}>
+        <Box x={213} y={18} h={22} rise={0}>
+          <Slab w={36} h={22} radius={11} bg={qc.white} edge={sc.edge14} lift={2}>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <Txt testID="reader-translation" size={9} weight={700} color={sc.indigo}>
                 KJV
@@ -284,7 +293,7 @@ export default function Reader() {
           contentContainerStyle={{
             paddingHorizontal: 22 * u,
             paddingTop: 12 * u,
-            paddingBottom: 90 * u,
+            paddingBottom: 110 * u,
             gap: 14 * u,
           }}
         >
@@ -294,6 +303,7 @@ export default function Reader() {
               fontSize: fs * u,
               lineHeight: lh * u,
               color: sc.verse,
+              minHeight: 352 * u, // the hint and the chapter links sit where the reference puts them on a short chapter
             }}
           >
             {verses.map((v) => {
@@ -304,7 +314,7 @@ export default function Reader() {
                   key={v.verse}
                   testID={`verse-${v.verse}`}
                   onPress={() => select(v.verse)}
-                  accessibilityRole="button"
+                  accessibilityRole={Platform.OS === 'web' ? 'link' : 'button'}
                   accessibilityLabel={`Verse ${v.verse}${c ? ', highlighted' : ''}${view.notes[verseKey(bookId, chapter, v.verse)] ? ', has a note' : ''}. ${v.text}`}
                   accessibilityState={{ selected: on }}
                   style={{
@@ -313,9 +323,10 @@ export default function Reader() {
                     textDecorationColor: qc.gold,
                   }}
                 >
-                  <Text style={{ fontFamily: rubik[700], fontSize: 10 * u, color: sc.verseNum }}>
+                  <Text style={{ fontFamily: rubik[700], fontSize: 12 * u, color: sc.verseNum }}>
                     {sup(v.verse)}
                   </Text>
+                  {'\u200A'}
                   {v.text}{' '}
                 </Text>
               )
@@ -378,7 +389,7 @@ export default function Reader() {
               position: 'absolute',
               left: 0,
               right: 0,
-              bottom: dockH + 12 * u,
+              bottom: dockH + 47 * u,
               alignItems: 'center',
               zIndex: 5,
             }}
@@ -466,7 +477,7 @@ export default function Reader() {
               done={done}
               onPress={onDone}
             >
-              {!done && (
+              {done ? undefined : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
                   <Txt size={11} weight={600} color={qc.white}>
                     Done reading
