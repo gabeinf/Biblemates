@@ -8,7 +8,9 @@ import {
   newlyLit,
   withCheered,
   withLit,
+  withNudged,
   withPrayed,
+  SHEEP_SLOTS,
   type CircleTonight,
   type TonightMember,
 } from './circle-fire'
@@ -19,6 +21,7 @@ const member = (i: number, lit: boolean): TonightMember => ({
   joinedAt: '2026-12-01T00:00:00Z',
   lit,
   litAt: lit ? '2026-12-19T19:40:00Z' : null,
+  nudged: false,
 })
 const circle = (size: number, lit: number): TonightMember[] =>
   Array.from({ length: size }, (_, i) => member(i, i < lit))
@@ -110,5 +113,23 @@ describe('optimistic updates', () => {
     const after = circle(3, 1).map((m, i) => (i === 1 ? { ...m, lit: true } : m))
     expect(newlyLit(before, after).map((m) => m.userId)).toEqual(['u1'])
     expect(newlyLit(before, before)).toEqual([])
+  })
+})
+
+describe('withNudged', () => {
+  it('locks only the nudged member, without touching anyone else', () => {
+    const t = { members: circle(3, 1) } as CircleTonight
+    const next = withNudged(t, 'u2')
+    expect(next.members.map((m) => m.nudged)).toEqual([false, false, true])
+    expect(next.members[0]).toBe(t.members[0])
+  })
+})
+
+describe('SHEEP_SLOTS', () => {
+  it('has one slot per member for a circle of 1 to 6, you first and the back row smaller', () => {
+    for (let n = 1; n <= 6; n++) {
+      expect(SHEEP_SLOTS[n]).toHaveLength(n)
+      if (n > 2) expect(SHEEP_SLOTS[n][n - 1][2]).toBeLessThan(SHEEP_SLOTS[n][0][2])
+    }
   })
 })

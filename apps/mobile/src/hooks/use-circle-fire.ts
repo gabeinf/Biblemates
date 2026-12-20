@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppState } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { withCheered, withLit, withPrayed, type CircleTonight } from '../lib/circle-fire'
+import {
+  withCheered,
+  withLit,
+  withNudged,
+  withPrayed,
+  type CircleTonight,
+} from '../lib/circle-fire'
 import { getBoundQuestUser } from '../lib/quest-store'
 import { questEvents } from '../lib/quest-events'
 import { dayKey, msUntilMidnight } from '../lib/quests'
@@ -30,6 +36,39 @@ export function useLocalDay(): string {
     }
   }, [day])
   return day
+}
+
+const autoLit = new Set<string>() // `${userId}|${day}`: one auto-light call per user and local day
+
+/**
+ * "Logged in for the day" is lighting the fire: on the first foreground of each local day (and at midnight while open)
+ * the signed-in member's fire is lit once. The server call is idempotent, so a restart or a second device is harmless;
+ * a failed call (offline) is tried again on the next foreground. It fires the same quest event as a tap.
+ */
+export function useAutoLightFire(userId: string | null, enabled: boolean) {
+  const qc = useQueryClient()
+  const day = useLocalDay()
+  useEffect(() => {
+    if (!enabled || !userId) return
+    const attempt = () => {
+      const d = dayKey(new Date())
+      const k = `${userId}|${d}`
+      if (autoLit.has(k)) return
+      autoLit.add(k)
+      lightCircleFire(d).then(
+        () => {
+          if (getBoundQuestUser() === userId) questEvents.circleFireLit()
+          qc.invalidateQueries({ queryKey: circleKey(userId, d) })
+        },
+        (e) => {
+          if (!isPermanentCircleError(e)) autoLit.delete(k)
+        },
+      )
+    }
+    attempt()
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && attempt())
+    return () => sub.remove()
+  }, [enabled, userId, day, qc])
 }
 
 /** Tonight's fire, members, the wall and the cheer card, in one server read. */
@@ -86,6 +125,7 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
   })
   const bleat = useMutation({
     mutationFn: (to: string) => bleatCircleMember(to, day),
+    onMutate: (to: string) => optimistic((t) => withNudged(t, to)),
     onError: rollback('bleat'),
     onSettled: settle,
   })

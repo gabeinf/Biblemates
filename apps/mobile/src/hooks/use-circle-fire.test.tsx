@@ -37,7 +37,14 @@ jest.mock('../services/circle-fire', () => ({
 
 import { bindQuestStore, getQuestState } from '../lib/quest-store'
 import type { CircleTonight } from '../lib/circle-fire'
-import { circleKey, useCircleFire, useCircleTonight, useLocalDay } from './use-circle-fire'
+import { dayKey } from '../lib/quests'
+import {
+  circleKey,
+  useAutoLightFire,
+  useCircleFire,
+  useCircleTonight,
+  useLocalDay,
+} from './use-circle-fire'
 
 const DAY = '2026-12-19'
 const tonight = (over: Partial<CircleTonight> = {}): CircleTonight => ({
@@ -50,6 +57,7 @@ const tonight = (over: Partial<CircleTonight> = {}): CircleTonight => ({
     joinedAt: '2026-12-01T00:00:00Z',
     lit: i === 1,
     litAt: i === 1 ? '2026-12-19T19:00:00Z' : null,
+    nudged: false,
   })),
   prayer: {
     id: 'p1',
@@ -227,6 +235,82 @@ describe('pray and cheer', () => {
     await act(async () => result.current.fire.bleat('u3'))
     expect(mockBleat).toHaveBeenCalledWith('u3', DAY)
     expect(getQuestState().done).toEqual([])
+  })
+})
+
+describe('nudge a sleeping friend', () => {
+  const nudged = (id: string) =>
+    client.getQueryData<CircleTonight>(circleKey('u1', DAY))?.members.find((m) => m.userId === id)
+      ?.nudged
+
+  it('shows "Nudge sent" at once and keeps it when the server agrees', async () => {
+    const call = deferred<{ inserted: boolean }>()
+    mockBleat.mockReturnValue(call.promise)
+    const { result } = await mount()
+    expect(nudged('u3')).toBe(false)
+    await act(async () => result.current.fire.bleat('u3'))
+    await waitFor(() => expect(nudged('u3')).toBe(true))
+    expect(nudged('u1')).toBe(false)
+    mockGet.mockResolvedValue(
+      tonight({
+        members: tonight().members.map((m) => (m.userId === 'u3' ? { ...m, nudged: true } : m)),
+      }),
+    )
+    await act(async () => call.resolve({ inserted: true }))
+    await waitFor(() => expect(nudged('u3')).toBe(true))
+  })
+
+  it('rolls the lock back when the nudge fails', async () => {
+    const onFailure = jest.fn()
+    mockBleat.mockRejectedValue(new Error('Failed to fetch'))
+    const { result } = await mount(onFailure)
+    await act(async () => result.current.fire.bleat('u3'))
+    await waitFor(() =>
+      expect(onFailure).toHaveBeenCalledWith({ action: 'bleat', permanent: false }),
+    )
+    expect(nudged('u3')).toBe(false)
+  })
+})
+
+describe('auto-light on the first foreground of the day', () => {
+  const today = () => dayKey(new Date())
+  const mountAuto = (user: string, enabled = true) => {
+    bindQuestStore(null)
+    bindQuestStore(user)
+    return renderHook(() => useAutoLightFire(user, enabled), { wrapper })
+  }
+
+  it('lights the fire once for the day, feeds the fire quest, and not again on later foregrounds', async () => {
+    mockLight.mockResolvedValue({ inserted: true })
+    await mountAuto('auto1')
+    await waitFor(() => expect(getQuestState().fireNights).toHaveLength(1))
+    expect(mockLight).toHaveBeenCalledTimes(1)
+    expect(mockLight).toHaveBeenCalledWith(today())
+    await act(async () => mockAppState('active'))
+    expect(mockLight).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing without a circle', async () => {
+    await mountAuto('auto2', false)
+    await act(async () => mockAppState('active'))
+    expect(mockLight).not.toHaveBeenCalled()
+  })
+
+  it('tries again on the next foreground after an offline failure, but not after a refusal', async () => {
+    mockLight
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValue({ inserted: true })
+    await mountAuto('auto3')
+    await waitFor(() => expect(mockLight).toHaveBeenCalledTimes(1))
+    await act(async () => mockAppState('active'))
+    await waitFor(() => expect(mockLight).toHaveBeenCalledTimes(2))
+
+    mockLight.mockReset()
+    mockLight.mockRejectedValue(new Error('not allowed'))
+    await mountAuto('auto4')
+    await waitFor(() => expect(mockLight).toHaveBeenCalledTimes(1))
+    await act(async () => mockAppState('active'))
+    expect(mockLight).toHaveBeenCalledTimes(1)
   })
 })
 

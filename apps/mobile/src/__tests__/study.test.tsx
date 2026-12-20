@@ -120,6 +120,14 @@ describe('Study: Plans', () => {
     expect(screen.getByLabelText('255 seeds')).toBeTruthy() // +15 before the server confirms
   })
 
+  it('starts the first plan card where the "Your plans" heading starts, with the same gap on the right', async () => {
+    await render(<Study />)
+    const heading = Object.assign({}, ...[screen.getByTestId('plans-heading').props.style].flat(3))
+    const list = screen.getByTestId('plans-list').props.contentContainerStyle
+    expect(list.paddingLeft).toBe(heading.left)
+    expect(list.paddingRight).toBe(heading.left)
+  })
+
   it('opens a plan from its card', async () => {
     onDaySix()
     await render(<Study />)

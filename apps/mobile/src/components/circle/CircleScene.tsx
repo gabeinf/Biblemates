@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, {
   Easing,
@@ -22,7 +22,12 @@ import Svg, {
   Stop,
 } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { SHEEP_SLOTS, type TonightMember } from '../../lib/circle-fire'
+import type { SheepMood } from '../../lib/rive-contract'
+import { sceneTint } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
+import { LambView } from '../ui/LambView'
+import { Box, EASE_IN_OUT, Txt } from '../quests/parts'
 
 /** The dusk scene (reference y 0..262): sky, stars, hills, ground, glow and the logs under the fire. */
 export function DuskScene({ width, height }: { width: number; height: number }) {
@@ -152,5 +157,70 @@ export function Campfire({ bonfire }: { bonfire: boolean }) {
         <Flame key={i} f={f} bonfire={bonfire} />
       ))}
     </View>
+  )
+}
+
+/** A sleeper's floating "z z" (the lab's `zz9`): drifts up and fades, forever. Still when motion is reduced. */
+function Zz({ x, y }: { x: number; y: number }) {
+  const reduce = useReducedMotion()
+  const p = useSharedValue(0)
+  useEffect(() => {
+    if (!reduce)
+      p.value = withRepeat(withTiming(1, { duration: 2400, easing: EASE_IN_OUT }), -1, true)
+  }, [reduce, p])
+  const style = useAnimatedStyle(() => ({
+    opacity: reduce ? 1 : interpolate(p.value, [0, 1], [0.45, 1]),
+    transform: [{ translateY: reduce ? 0 : interpolate(p.value, [0, 1], [2, -4]) }],
+  }))
+  return (
+    <Box x={x} y={y} pointerEvents="none" testID="zz">
+      <Animated.View style={style}>
+        <Txt size={11} weight={700} color={cc.zz}>
+          z z
+        </Txt>
+      </Animated.View>
+    </Box>
+  )
+}
+
+/**
+ * One sheep per member, at most six, you first (the main Rive sheep, `mood`). A member who has not lit tonight's fire
+ * sleeps (sleepy, darker, "z z"), you included, so you wake when you light it. Back-row sheep draw first.
+ * Before the circle has loaded it is just you, awake.
+ */
+export function Flock({
+  members,
+  youId,
+  mood,
+}: {
+  members: readonly TonightMember[]
+  youId: string
+  mood: SheepMood
+}) {
+  const u = useDesignScale()
+  const n = Math.min(6, Math.max(1, members.length))
+  const slots = SHEEP_SLOTS[n]
+  return (
+    <>
+      {slots
+        .map((slot, i) => ({ slot, i, m: members[i] }))
+        .reverse()
+        .map(({ slot: [x, y, w, h], i, m }) => {
+          const asleep = !!m && !m.lit
+          return (
+            <Fragment key={m?.userId ?? 'you'}>
+              <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>
+                <LambView
+                  view="front"
+                  size={w * u}
+                  mood={asleep ? 'sleepy' : i === 0 ? mood : 'happy'}
+                  tint={sceneTint(i, asleep)}
+                />
+              </Box>
+              {asleep && <Zz x={x + w * 0.58} y={y + h * 0.12} />}
+            </Fragment>
+          )
+        })}
+    </>
   )
 }

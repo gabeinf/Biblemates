@@ -7,6 +7,15 @@ const { readFileSync } = jest.requireActual('fs') as {
 }
 const sql = readFileSync('../../supabase/migrations/20261219140000_study_reading.sql', 'utf8')
 
+describe('push titles', () => {
+  it('the push function names every bundled plan by its title', () => {
+    const fn = readFileSync('../../supabase/functions/push/index.ts', 'utf8')
+    const block = fn.slice(fn.indexOf('PLAN_TITLES'), fn.indexOf('};', fn.indexOf('PLAN_TITLES')))
+    const titles = [...block.matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]])
+    expect(titles).toEqual(PLANS.map((p) => [p.id, p.title]))
+  })
+})
+
 describe('bundled plans', () => {
   it('ships the four plans with the day counts the lab shows', () => {
     expect(PLANS.map((p) => [p.id, p.days.length])).toEqual([

@@ -1,16 +1,17 @@
 import { Pressable, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { firstName, type TonightMember } from '../../lib/circle-fire'
-import { MEMBER_TINTS } from '../../lib/sheep-tint'
+import { MEMBER_TINTS, TINT_ORDER } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { Box, Txt } from '../quests/parts'
 import { SheepHead, Tick } from './parts'
 
-/** The lab's head tints by member position (You 0, Rachel 2, Gideon 1, Naomi 4, Ezra 3, Lydia 0); members have no stored tint. */
-const TINT_ORDER = [0, 2, 1, 4, 3, 0] as const
 export const memberTint = (index: number) => MEMBER_TINTS[TINT_ORDER[index % TINT_ORDER.length]]
 
-/** The members row: lit shepherds wear a gold ring and a green tick, sleeping ones a gray ring and a "z". */
+/**
+ * The members row, centred (gap 5 at six, 14 below): lit shepherds wear a gold ring and a green tick, sleeping ones a
+ * gray ring and a "z". A sleeping friend you already nudged tonight reads "Nudge sent" and can't be pressed again.
+ */
 export function MembersRow({
   members,
   youId,
@@ -23,30 +24,38 @@ export function MembersRow({
   const u = useDesignScale()
   return (
     <Box
-      x={12}
+      x={0}
       y={320}
-      w={275}
+      w={299}
       h={56}
       rise={3}
       testID="members-row"
-      style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'center',
+        gap: (members.length < 6 ? 14 : 5) * u,
+      }}
     >
       {members.map((m, i) => {
         const you = m.userId === youId
         const name = you ? 'You' : firstName(m.displayName)
+        const sent = !m.lit && !you && m.nudged
         const label = m.lit
           ? `${name}, lit the fire`
           : you
             ? 'You, asleep. Light the fire'
-            : `${name}, asleep. Send a bleat`
+            : sent
+              ? `${name}, nudge sent`
+              : `${name}, asleep. Send a nudge`
         return (
           <Pressable
             key={m.userId}
             testID={`member-${i}`}
             onPress={() => onPress(m)}
+            disabled={sent}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ selected: m.lit }}
+            accessibilityState={{ selected: m.lit, disabled: sent }}
             style={{ width: 41 * u, alignItems: 'center', gap: 3 * u }}
           >
             <View testID={`member-${i}-av`} style={{ width: 36 * u, height: 36 * u }}>
@@ -124,12 +133,14 @@ export function MembersRow({
             </View>
             <Txt
               testID={`member-${i}-name`}
-              size={8.5}
-              weight={600}
-              color={cc.name}
+              size={sent ? 8 : 8.5}
+              weight={sent ? 700 : 600}
+              color={sent ? cc.nudgeSent : cc.name}
               numberOfLines={1}
+              // wider than the 41-wide column (and centred) so "Nudge sent" is not cut at six members
+              style={{ width: 60 * u, textAlign: 'center' }}
             >
-              {name}
+              {sent ? 'Nudge sent' : name}
             </Txt>
           </Pressable>
         )

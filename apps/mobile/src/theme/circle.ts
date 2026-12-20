@@ -36,6 +36,8 @@ export const cc = {
   zBadge: '#8A7A5C',
   tick: '#5DAE48',
   name: '#5A4A2E',
+  nudgeSent: '#A8742C',
+  zz: '#FFE9A8',
   // buttons and tags
   tag: '#E0483E',
   pray: '#5DAE48',

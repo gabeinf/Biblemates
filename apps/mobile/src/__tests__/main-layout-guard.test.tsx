@@ -29,7 +29,9 @@ jest.mock('expo-router', () => {
         mockGroups.push({
           guard: p.guard,
           redirectTo: p.redirectTo,
-          names: Children.toArray(p.children).map((c) => (c as ReactElement<ScreenProps>).props.name),
+          names: Children.toArray(p.children).map(
+            (c) => (c as ReactElement<ScreenProps>).props.name,
+          ),
         })
       } else {
         mockLoose.push((child as ReactElement<ScreenProps>).props.name)
@@ -50,12 +52,29 @@ jest.mock('../hooks/use-reading-sync', () => ({ useReadingSync: jest.fn() }))
 jest.mock('../hooks/use-session-sync', () => ({ useSessionSync: jest.fn() }))
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
 jest.mock('../hooks/use-notification-routing', () => ({ useNotificationRouting: jest.fn() }))
-jest.mock('../services/notifications', () => ({ registerForPush: () => Promise.resolve() }))
+const mockRegister = jest.fn((_u: string) => Promise.resolve())
+const mockSyncTz = jest.fn((_u: string) => Promise.resolve())
+const mockAutoLight = jest.fn()
+jest.mock('../services/notifications', () => ({
+  registerForPush: (u: string) => mockRegister(u),
+  syncTimezone: (u: string) => mockSyncTz(u),
+}))
+jest.mock('../hooks/use-circle-fire', () => ({
+  useAutoLightFire: (u: string | null, enabled: boolean) => mockAutoLight(u, enabled),
+}))
+jest.mock('../hooks/use-push-priming', () => ({
+  usePushPriming: () => ({ asking: false, answer: jest.fn() }),
+}))
+jest.mock('../components/PushPrimingSheet', () => ({ PushPrimingSheet: () => null }))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../hooks/queries', () => ({
   prefetchLaunchData: () => Promise.resolve(),
   useCircleRealtime: jest.fn(),
-  useMyCircle: () => ({ isPending: false, isError: false, data: mockHasCircle ? { id: 'c1' } : null }),
+  useMyCircle: () => ({
+    isPending: false,
+    isError: false,
+    data: mockHasCircle ? { id: 'c1' } : null,
+  }),
 }))
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
@@ -66,16 +85,31 @@ describe('(main) layout guards', () => {
   beforeEach(() => {
     mockGroups = []
     mockLoose = []
+    jest.clearAllMocks()
   })
 
-  it.each([true, false])('keeps circle-only screens behind the circle guard (circle: %s)', async (has) => {
-    mockHasCircle = has
-    await render(<MainLayout />)
-    const g = withCircle(mockGroups)
-    expect(g.guard).toBe(has)
-    expect(g.names).toEqual(expect.arrayContaining(['(tabs)', 'seeds', 'streak', 'bible']))
-    expect(g.names).not.toContain('profile')
-  })
+  it.each([true, false])(
+    'registers push and syncs the time zone for every signed-in user; the fire auto-lights only with a circle (circle: %s)',
+    async (has) => {
+      mockHasCircle = has
+      await render(<MainLayout />)
+      expect(mockRegister).toHaveBeenCalledWith('u1')
+      expect(mockSyncTz).toHaveBeenCalledWith('u1')
+      expect(mockAutoLight).toHaveBeenLastCalledWith('u1', has)
+    },
+  )
+
+  it.each([true, false])(
+    'keeps circle-only screens behind the circle guard (circle: %s)',
+    async (has) => {
+      mockHasCircle = has
+      await render(<MainLayout />)
+      const g = withCircle(mockGroups)
+      expect(g.guard).toBe(has)
+      expect(g.names).toEqual(expect.arrayContaining(['(tabs)', 'seeds', 'streak', 'bible']))
+      expect(g.names).not.toContain('profile')
+    },
+  )
 
   it('sends a circle-less user to circle-setup, and a circle member to Today', async () => {
     mockHasCircle = false

@@ -7,7 +7,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
 import { prefetchLaunchData, useCircleRealtime, useMyCircle } from '../../hooks/queries'
-import { registerForPush } from '../../services/notifications'
+import { registerForPush, syncTimezone } from '../../services/notifications'
+import { PushPrimingSheet } from '../../components/PushPrimingSheet'
+import { usePushPriming } from '../../hooks/use-push-priming'
+import { useAutoLightFire } from '../../hooks/use-circle-fire'
 import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
@@ -33,11 +36,16 @@ export default function MainLayout() {
   useReadingSync(userId)
   useSessionSync(userId)
 
-  // Refresh the push token once the user is in a circle. The permission prompt itself comes after the first completed day (celebrate).
+  useAutoLightFire(userId, hasCircle)
+  const priming = usePushPriming(userId)
+
+  // Refresh the push token once signed in (a no-op until the OS permission is granted: the prompt itself comes after
+  // the user's first finished day or session) and keep the server's time zone current for streak days and reminders.
   useEffect(() => {
-    if (userId && hasCircle)
-      registerForPush(userId).catch((e) => console.warn('push registration', e))
-  }, [userId, hasCircle])
+    if (!userId) return
+    registerForPush(userId).catch((e) => console.warn('push registration', e))
+    syncTimezone(userId).catch((e) => console.warn('timezone sync', e))
+  }, [userId])
 
   // Launch warm-up: keep the splash up while Home's data and the last Bible
   // chapter load, so the first screen paints complete. Capped so a slow
@@ -71,6 +79,7 @@ export default function MainLayout() {
   return (
     <View style={{ flex: 1 }}>
       <OfflineNotice topInset />
+      <PushPrimingSheet visible={priming.asking} onAnswer={priming.answer} />
       <Stack
         screenOptions={{
           headerShown: false,
