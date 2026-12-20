@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { useFonts } from 'expo-font'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { control, space, useTheme } from '../../theme'
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
+import { control, useTheme } from '../../theme'
 import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
-import { TAB_LABEL_FONT, TAB_SKINS } from '../../theme/tab-bar'
+import { TAB, TAB_BADGE_FONT, TAB_LABEL_FONT, TAB_SKINS, tabScale } from '../../theme/tab-bar'
 import { useQuestBadge } from '../../hooks/use-quest-state'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
@@ -26,8 +27,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const theme = useTheme()
   const hidden = useTabBarHidden()
   const override = useTabBarTint()
-  const claimable = useQuestBadge()
-  useFonts({ Rubik_500Medium })
+  const left = useQuestBadge()
+  useFonts({ Rubik_500Medium, Rubik_700Bold })
+  const k = tabScale(useWindowDimensions().width)
   if (hidden) return null
   // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.
   const route0 = state.routes[state.index]?.name
@@ -41,6 +43,10 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
       style={[
         styles.bar,
         {
+          height: TAB.content * k + insets.bottom,
+          paddingTop: TAB.padTop * k,
+          paddingHorizontal: TAB.padSide * k,
+          borderTopWidth: skin ? 0 : 1,
           backgroundColor: skin?.bg ?? theme.surface,
           borderTopColor: skin ? 'transparent' : theme.border,
           paddingBottom: insets.bottom,
@@ -51,6 +57,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
         const route = state.routes.find((r) => r.name === name)
         if (!route) return null
         const selected = current === name
+        const badge = name === 'quests' && !selected && left > 0
         const press = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
           // Plan detail lights Study but is not the Study screen: pressing Study there goes back to it.
@@ -64,27 +71,59 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
             key={name}
             onPress={press}
             accessibilityRole="tab"
-            accessibilityLabel={label}
+            accessibilityLabel={badge ? `${label}, ${left} daily ${left === 1 ? 'quest' : 'quests'} left` : label}
             accessibilityState={{ selected }}
-            style={[styles.item, selected && { backgroundColor: skin?.active ?? theme.primaryTint }]}
+            style={[
+              styles.item,
+              {
+                height: TAB.button * k,
+                borderRadius: TAB.radius * k,
+                gap: TAB.gap * k,
+              },
+              selected && { backgroundColor: skin?.active ?? theme.primaryTint },
+            ]}
           >
-            <View>
-              <TabIcon name={name} />
-              {name === 'quests' && !selected && claimable > 0 && (
-                <View
-                  testID="quests-badge"
-                  accessibilityLabel={`${claimable} crate${claimable === 1 ? '' : 's'} ready`}
-                  style={styles.badge}
+            <TabIcon name={name} width={TAB.iconW * k} height={TAB.iconH * k} />
+            {badge && (
+              <View
+                testID="quests-badge"
+                style={{
+                  position: 'absolute',
+                  top: TAB.badgeTop * k,
+                  right: TAB.badgeRight * k,
+                  width: TAB.badge * k,
+                  height: TAB.badge * k,
+                  borderRadius: TAB.badgeRadius * k,
+                  backgroundColor: qc.red,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <AppText
+                  variant="tab"
+                  style={{
+                    fontFamily: TAB_BADGE_FONT,
+                    fontSize: TAB.badgeText * k,
+                    lineHeight: TAB.badgeTextLine * k,
+                    letterSpacing: 0,
+                    color: qc.white,
+                  }}
+                  maxFontSizeMultiplier={1}
                 >
-                  <AppText variant="tab" style={styles.badgeText} maxFontSizeMultiplier={1}>
-                    {claimable}
-                  </AppText>
-                </View>
-              )}
-            </View>
+                  {left > 9 ? '9+' : left}
+                </AppText>
+              </View>
+            )}
             <AppText
               variant="tab"
-              style={[styles.label, { color: skin?.label ?? (selected ? theme.primary : theme.textSecondary) }]}
+              style={[
+                styles.label,
+                {
+                  fontSize: TAB.label * k,
+                  lineHeight: TAB.labelLine * k,
+                  color: skin?.label ?? (selected ? theme.primary : theme.textSecondary),
+                },
+              ]}
               maxFontSizeMultiplier={DT_CAP}
             >
               {label}
@@ -96,37 +135,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   )
 }
 
-// Handoff metrics: bar 81 tall (inset included), padding 4 4 0, buttons 53 high, radius 12, gap 3, label 8.5 / 500.
+// Sizes that scale with the screen live in TAB (theme/tab-bar.ts) and are applied inline above.
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    minHeight: 81,
-    paddingTop: space.xxs,
-    paddingHorizontal: space.xxs,
-    borderTopWidth: 1,
-  },
-  item: {
-    flex: 1,
-    height: 53,
-    minHeight: control.minTouch,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  label: { fontFamily: TAB_LABEL_FONT, fontSize: 8.5, lineHeight: 10, letterSpacing: 0 },
-  // Quests reference: red 14 x 14 badge, radius 5, hanging off the icon's top right (spec: top 3 / right 5 of a 58px button).
-  badge: {
-    position: 'absolute',
-    top: -3,
-    right: -9,
-    width: 14,
-    height: 14,
-    borderRadius: 5,
-    backgroundColor: qc.red,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: qc.white, fontSize: 9, lineHeight: 12 },
+  bar: { flexDirection: 'row', alignItems: 'flex-start' },
+  item: { flex: 1, minHeight: control.minTouch, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: TAB_LABEL_FONT, letterSpacing: 0 },
 })
