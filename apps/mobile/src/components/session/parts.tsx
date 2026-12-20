@@ -118,6 +118,7 @@ export function TextLink({
   color,
   testID,
   opacity = 1,
+  underline = true,
 }: {
   label: string
   onPress: () => void
@@ -125,6 +126,7 @@ export function TextLink({
   color: string
   testID?: string
   opacity?: number
+  underline?: boolean
 }) {
   const u = useDesignScale()
   return (
@@ -142,7 +144,12 @@ export function TextLink({
         ...WEB_NO_SELECT,
       }}
     >
-      <Txt size={size} weight={600} color={color} style={{ textDecorationLine: 'underline' }}>
+      <Txt
+        size={size}
+        weight={600}
+        color={color}
+        style={{ textDecorationLine: underline ? 'underline' : 'none' }}
+      >
         {label}
       </Txt>
     </Pressable>

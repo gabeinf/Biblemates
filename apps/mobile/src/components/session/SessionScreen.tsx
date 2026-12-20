@@ -197,6 +197,8 @@ export function SessionScreen({ id }: { id: SessionId }) {
     const planLine = info.plan
       ? `${planShortName(info.plan.plan)} day ${info.plan.day} is checked off too. `
       : ''
+    // The server streak counts today only once the completion is synced: a first session adds the day until then.
+    const days = (Number(streak) || 0) + (info.first ? 1 : 0)
     const d: DoneInfo = {
       headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
       line:
@@ -208,7 +210,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
       sprouts: sd.sprouts,
       seeds: SEEDS_PER_SESSION + (info.readPaid ? SEEDS_PER_READING : 0),
       streak: streakTile(info.first),
-      streakDays: `${streak + (info.first ? 1 : 0)} ${streak + (info.first ? 1 : 0) === 1 ? 'day' : 'days'}`,
+      streakDays: `${days} ${days === 1 ? 'day' : 'days'}`,
       left: whatsLeft(script.from, {
         goalsDone,
         goalsTotal: goals.length,
@@ -497,6 +499,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
             label="Save and leave"
             size={11}
             color={ss.leave}
+            underline={false}
             onPress={leave}
           />
         </Box>

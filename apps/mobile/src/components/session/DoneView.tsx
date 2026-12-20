@@ -66,7 +66,13 @@ export function DoneView({ d }: { d: DoneInfo }) {
   const strip = sproutStrip(d.sprouts)
   return (
     <>
-      <Box testID="done-headline" x={0} y={176} w={299} style={{ alignItems: 'center' }}>
+      <Box
+        testID="done-headline"
+        x={0}
+        y={176}
+        w={299}
+        style={{ flexDirection: 'row', justifyContent: 'center' }}
+      >
         <OutlinedTitle size={21}>{d.headline.toUpperCase()}</OutlinedTitle>
       </Box>
       <Box x={24} y={212} w={251}>

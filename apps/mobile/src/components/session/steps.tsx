@@ -53,6 +53,10 @@ import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { TextLink, WEB_NO_SELECT } from './parts'
 
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+/** A verse number raised like the reference's `<sup>` (React Native cannot shift a nested Text off the baseline). */
+const sup = (n: number) => [...String(n)].map((d) => SUP[+d]).join('')
+
 export type StepApi = {
   /** What the dock button shows and does now. */
   dock: (d: {
@@ -128,8 +132,8 @@ export function CardsView({
           <Txt size={13} weight={400} lineHeight={20} color={ss.creamInk}>
             {c.verses.map((v) => (
               <Fragment key={v.verse}>
-                <Txt size={7.5} weight={700} color={ss.goldNum}>
-                  {v.verse}{' '}
+                <Txt size={9} weight={700} color={ss.goldNum}>
+                  {sup(v.verse)}
                 </Txt>
                 {v.text}{' '}
               </Fragment>
@@ -238,7 +242,7 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
                 borderRadius: 13 * u,
                 paddingVertical: 8 * u,
                 paddingHorizontal: 10 * u,
-                minHeight: 44 * u,
+                minHeight: 34 * u, // 44 px on a 390-wide phone
                 borderColor: lit ? tone : ss.hair,
                 backgroundColor: right ? ss.okBg : wrong ? ss.noBg : lit ? ss.white : ss.field,
                 ...WEB_NO_SELECT,
