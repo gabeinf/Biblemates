@@ -12,6 +12,8 @@ export type TonightMember = {
   joinedAt: string
   lit: boolean
   litAt: string | null
+  /** The caller already nudged this member tonight (server answer, so it survives a restart). */
+  nudged: boolean
 }
 export type PrayerCard = {
   id: string
@@ -82,6 +84,11 @@ export const withLit = (t: CircleTonight, userId: string, nowIso: string): Circl
   ),
 })
 
+export const withNudged = (t: CircleTonight, userId: string): CircleTonight => ({
+  ...t,
+  members: t.members.map((m) => (m.userId === userId ? { ...m, nudged: true } : m)),
+})
+
 export const withPrayed = (t: CircleTonight, requestId: string, userId: string): CircleTonight =>
   t.prayer?.id === requestId && !t.prayer.prayerUserIds.includes(userId)
     ? {
@@ -108,7 +115,7 @@ export const newlyLit = (before: readonly TonightMember[], after: readonly Tonig
 export const CIRCLE_PLAYS = {
   /** Tapped a lit member, or someone else lit and it is not the sixth. */
   happy: [{ mood: 'happy', ms: 1500 }],
-  /** Bleated a sleeper. */
+  /** Nudged a sleeper. */
   bleat: [{ mood: 'excited', ms: 1600 }],
   /** I prayed. */
   prayed: [{ mood: 'proud', ms: 2600 }],
@@ -118,9 +125,47 @@ export const CIRCLE_PLAYS = {
   bonfire: [{ mood: 'celebrate', ms: 3200 }],
 } as const satisfies Record<string, readonly MoodStep[]>
 
+/**
+ * Where each sheep stands (x, y, w, h in reference px) for a circle of 1..6, you first. The back row is smaller
+ * (Design Lab v4.7, circle-wire.js `SL`).
+ */
+export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, number, number])[]> = {
+  1: [[98, 126, 104, 100]],
+  2: [
+    [8, 128, 104, 100],
+    [188, 130, 100, 98],
+  ],
+  3: [
+    [8, 128, 104, 100],
+    [188, 130, 100, 98],
+    [100, 108, 82, 80],
+  ],
+  4: [
+    [8, 128, 104, 100],
+    [188, 130, 100, 98],
+    [52, 108, 70, 68],
+    [176, 110, 70, 68],
+  ],
+  5: [
+    [10, 134, 92, 90],
+    [196, 136, 90, 88],
+    [28, 106, 62, 60],
+    [118, 98, 64, 62],
+    [208, 108, 62, 60],
+  ],
+  6: [
+    [10, 134, 92, 90],
+    [196, 136, 90, 88],
+    [8, 104, 58, 56],
+    [76, 98, 60, 58],
+    [160, 98, 60, 58],
+    [232, 106, 58, 56],
+  ],
+}
+
 /** Toast copy (the reference's). */
 export const TOAST = {
-  bleat: (name: string) => `Bleat sent to ${name}`,
+  nudge: (name: string) => `Nudge sent to ${name}`,
   litBy: (name: string) => `${name} lit the fire`,
   litNow: (name: string) => `${name} lit the fire!`,
   prayed: (author: string) => `${author} will see you prayed`,

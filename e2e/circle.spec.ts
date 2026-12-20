@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn, pageErrors } from './support/signed-in'
 
-test('light the fire, pray, finish the Circle quest, claim the crate, and it all survives a reload', async ({
+test('opening the app lights your fire, then pray, finish the Circle quest, claim the crate, and it all survives a reload', async ({
   page,
 }) => {
   await signIn(page, { circle: { lit: [1, 2, 3] } }) // Rachel, Gideon and Naomi have lit; you have not
@@ -31,16 +31,10 @@ test('light the fire, pray, finish the Circle quest, claim the crate, and it all
       )
   })
 
-  // Circle: 3 of 6, you asleep.
+  // Circle: opening the app lit your fire (the first foreground of the day), so it is 4 of 6 and you are awake.
   await page.goto('/circle', { waitUntil: 'networkidle' })
-  await expect(page.getByText('3 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('4 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('chip-text')).toHaveText('Day 12 together')
-  await expect(page.getByRole('button', { name: 'You, asleep. Light the fire' })).toBeVisible()
-
-  // Light the fire: you light, the card counts 4, the toast names the time.
-  await page.getByRole('button', { name: 'You, asleep. Light the fire' }).click()
-  await expect(page.getByText('4 of 6 shepherds have lit it')).toBeVisible()
-  await expect(page.getByTestId('toast')).toContainText('You lit the fire at')
   await expect(page.getByRole('button', { name: 'You, lit the fire' })).toBeVisible()
 
   // Pray: the button turns to its done state with the seeds, and the count goes up.
@@ -80,21 +74,28 @@ test('light the fire, pray, finish the Circle quest, claim the crate, and it all
   expect(pageErrors.get(page) ?? []).toEqual([])
 })
 
-test('the sixth fire makes a bonfire night', async ({ page }) => {
+test('your fire, lit for you on open, is the sixth and makes a bonfire night', async ({ page }) => {
   await signIn(page, { circle: { lit: [1, 2, 3, 4, 5] } }) // everyone but you
   await page.goto('/circle', { waitUntil: 'networkidle' })
-  await expect(page.getByText('5 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('button', { name: 'You, asleep. Light the fire' }).click()
   await expect(page.getByText('Bonfire night')).toBeVisible()
   await expect(page.getByText('Everyone is here. Bonfire!')).toBeVisible()
   expect(pageErrors.get(page) ?? []).toEqual([])
 })
 
-test('a bleat goes to a sleeper and lights nobody', async ({ page }) => {
+test('a nudge goes to a sleeper, locks that avatar for the day, and lights nobody', async ({
+  page,
+}) => {
   await signIn(page, { circle: { lit: [0, 1, 2, 3] } })
   await page.goto('/circle', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Lydia, asleep. Send a bleat' }).click()
-  await expect(page.getByTestId('toast')).toContainText('Bleat sent to Lydia')
+  await page.getByRole('button', { name: 'Lydia, asleep. Send a nudge' }).click()
+  await expect(page.getByTestId('toast')).toContainText('Nudge sent to Lydia')
+  await expect(page.getByRole('button', { name: 'Lydia, nudge sent' })).toBeVisible()
+  await expect(page.getByTestId('member-5-name')).toHaveText('Nudge sent')
+  // the lock is the server's, so it survives a reload
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(page.getByRole('button', { name: 'Lydia, nudge sent' })).toBeVisible({
+    timeout: 20_000,
+  })
   await expect(page.getByText('4 of 6 shepherds have lit it')).toBeVisible()
   await page.getByRole('button', { name: 'Gideon, lit the fire' }).click()
   await expect(page.getByTestId('toast')).toContainText('Gideon lit the fire')
@@ -114,7 +115,7 @@ test('a server without the Circle functions keeps the scene, says so, and Try ag
   await page.screenshot({ path: 'artifacts/circle/e2e-circle-error.png' })
 
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText('3 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('4 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('circle-error')).toHaveCount(0)
   expect(pageErrors.get(page) ?? []).toEqual([])
 })

@@ -29,6 +29,8 @@ describe('notificationRoute', () => {
   it('passes allow-listed screens through', () => {
     expect(notificationRoute('/guided')).toBe('/guided')
     expect(notificationRoute('/study')).toBe('/study')
+    expect(notificationRoute('/circle')).toBe('/circle')
+    expect(notificationRoute('/quests')).toBe('/quests')
   })
 
   it('falls back to /today for unknown, non-string or missing urls', () => {

@@ -10,6 +10,8 @@ const ALLOWED = [
   '/streak',
   '/seeds',
   '/profile',
+  '/circle',
+  '/quests',
 ] as const
 
 export type NotificationRoute = (typeof ALLOWED)[number]

@@ -104,6 +104,7 @@ export function createCircleBackend(opts: {
           joinedAt: `2026-12-0${i + 1}T00:00:00Z`,
           lit: !!l,
           litAt: l?.at ?? null,
+          nudged: bleats.has(`${opts.caller}|${m.id}|${day}`),
         }
       }),
       prayer: card && {

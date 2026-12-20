@@ -37,6 +37,8 @@ type State = {
   prayed: boolean
   cheered: boolean
   toast?: string
+  /** Who the caller has nudged (their name reads "Nudge sent"). */
+  nudged?: string
   who: [string, string]
   newTag: string
 }
@@ -58,7 +60,8 @@ const STATES: State[] = [
     litCount: 4,
     prayed: false,
     cheered: false,
-    toast: 'Bleat sent to Ezra',
+    toast: 'Nudge sent to Ezra',
+    nudged: 'Ezra',
     who: ['Rachel · 3 prayed', 'Gideon · 5 cheers'],
     newTag: '2 new',
   },
@@ -142,9 +145,13 @@ function wants(s: State): Want[] {
       ff: F[800],
     },
     { id: 'panel', x: 0, y: 246, w: 299, bg: hex('#F3E7CF'), radius: 16 },
-    { id: 'sheep-main', x: 8, y: 128, w: 104, h: 100 },
-    { id: 'sheep-friend', x: 188, y: 130, w: 100, h: 98 },
-    { id: 'sheep-sleeper', x: 100, y: 108, w: 82, h: 80 },
+    // six members: one sheep each (Design Lab v4.7 SL[6]); the lit ones are awake, the rest sleep
+    { id: 'sheep-main', x: 10, y: 134, w: 92, h: 90 },
+    { id: 'sheep-1', x: 196, y: 136, w: 90, h: 88 },
+    { id: 'sheep-2', x: 8, y: 104, w: 58, h: 56 },
+    { id: 'sheep-3', x: 76, y: 98, w: 60, h: 58 },
+    { id: 'sheep-4', x: 160, y: 98, w: 60, h: 58 },
+    { id: 'sheep-5', x: 232, y: 106, w: 58, h: 56 },
     {
       id: 'fire-card',
       x: 12,
@@ -177,9 +184,20 @@ function wants(s: State): Want[] {
     { id: 'pips', x: 219, y: 270, w: 58 },
   ]
   NAMES.forEach((n, i) => {
+    // centred row, gap 5 at six members; a nudged sleeper's name reads "Nudge sent" (gold, 8px bold)
+    const sent = s.nudged === n
     out.push(
-      { id: `member-${i}-av`, x: 14.5 + i * 46.8, y: 320, w: 36, h: 36, radius: 'pill' },
-      { id: `member-${i}-name`, y: 359, fs: 8.5, color: hex('#5A4A2E'), text: n, ff: F[600] },
+      { id: `member-${i}-av`, x: 16.5 + i * 46, y: 320, w: 36, h: 36, radius: 'pill' },
+      sent
+        ? {
+            id: `member-${i}-name`,
+            y: 359,
+            fs: 8,
+            color: hex('#A8742C'),
+            text: 'Nudge sent',
+            ff: F[700],
+          }
+        : { id: `member-${i}-name`, y: 359, fs: 8.5, color: hex('#5A4A2E'), text: n, ff: F[600] },
     )
   })
   out.push(
@@ -514,7 +532,7 @@ if (PHASE)
           const steps: Record<string, () => Promise<void>> = {
             '01-initial': async () => undefined,
             '02-bleat': () =>
-              page.getByRole('button', { name: 'Ezra, asleep. Send a bleat' }).click(),
+              page.getByRole('button', { name: 'Ezra, asleep. Send a nudge' }).click(),
             '03-5of6': async () => {
               backend!.lightFor(4, today)
               await refetch()

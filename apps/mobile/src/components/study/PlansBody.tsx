@@ -145,6 +145,7 @@ export function PlansBody({
       </Box>
 
       <Box
+        testID="plans-heading"
         x={14}
         y={312}
         w={271}
@@ -168,11 +169,17 @@ export function PlansBody({
 
       <Box x={0} y={330} w={299} h={122} rise={5}>
         <ScrollView
+          testID="plans-list"
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={150 * u}
           decelerationRate="fast"
-          contentContainerStyle={{ paddingRight: 12 * u, paddingBottom: 4 * u, gap: 8 * u }}
+          contentContainerStyle={{
+            paddingLeft: 14 * u,
+            paddingRight: 14 * u,
+            paddingBottom: 4 * u,
+            gap: 8 * u,
+          }}
         >
           {PLANS.map((plan) => {
             const p = view.plans[plan.id]

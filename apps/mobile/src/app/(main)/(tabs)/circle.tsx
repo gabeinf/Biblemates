@@ -10,12 +10,11 @@ import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OfflineNotice } from '../../../components/OfflineNotice'
 import { TabErrorBoundary } from '../../../components/TabError'
-import { Campfire, DuskScene } from '../../../components/circle/CircleScene'
+import { Campfire, DuskScene, Flock } from '../../../components/circle/CircleScene'
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
 import { CircleStatus, CircleToast } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
-import { LambView } from '../../../components/ui/LambView'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
 import { Box, OutlinedTitle, Txt } from '../../../components/quests/parts'
@@ -42,7 +41,6 @@ import {
   type TonightMember,
 } from '../../../lib/circle-fire'
 import { setTabBarTint } from '../../../lib/tab-bar'
-import { SHEEP_TINTS } from '../../../lib/sheep-tint'
 import { SEEDS_PER_QUEST } from '../../../lib/quests'
 import { cc } from '../../../theme/circle'
 
@@ -126,10 +124,10 @@ export default function CircleTab() {
         play(
           isBonfire(withLit(data, userId, '').members) ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy,
         )
-      } else {
+      } else if (!m.nudged) {
         haptic.tap()
         fire.bleat(m.userId)
-        say(TOAST.bleat(firstName(m.displayName)))
+        say(TOAST.nudge(firstName(m.displayName)))
         play(CIRCLE_PLAYS.bleat)
       }
     },
@@ -186,15 +184,7 @@ export default function CircleTab() {
             <DuskScene width={299 * u} height={262 * u} />
           </Box>
           <Campfire bonfire={bonfire} />
-          <Box testID="sheep-main" x={8} y={128} w={104} h={100}>
-            <LambView view="front" size={104 * u} mood={mood} />
-          </Box>
-          <Box testID="sheep-friend" x={188} y={130} w={100} h={98}>
-            <LambView view="front" size={100 * u} mood="happy" tint={SHEEP_TINTS.friend} />
-          </Box>
-          <Box testID="sheep-sleeper" x={100} y={108} w={82} h={80}>
-            <LambView view="front" size={82 * u} mood="sleepy" tint={SHEEP_TINTS.sleeper} />
-          </Box>
+          <Flock members={members} youId={userId} mood={mood} />
           <Box x={0} y={20} w={299} rise={0} style={{ alignItems: 'center' }}>
             <View
               testID="chip"

@@ -83,6 +83,16 @@ supabase functions deploy daily-reminder --no-verify-jwt
 
 Then open `supabase/setup-notifications.sql` in the Supabase SQL editor, replace `<PROJECT_REF>` and `<FUNCTION_SECRET>`, and run it once (it is safe to re-run). Do not commit the filled-in copy.
 
+Pushes sent: a member joins your circle, a member finishes a reading plan, you get a nudge (at most 3 nudge pushes per person per local day; the 4th is stored, not pushed). All open the Circle tab. Nothing needs the webhook beyond the `activity` trigger above: the new events are `activity` rows written by database triggers.
+
+**Push checklist (do this once per Supabase project, and after any change to `push`):**
+
+1. `supabase secrets list` shows `FUNCTION_SECRET`.
+2. `supabase functions deploy push --no-verify-jwt` and `supabase functions deploy daily-reminder --no-verify-jwt` ran after the latest merge.
+3. In the SQL editor, `select tgname from pg_trigger where tgname = 'trg_notify_activity'` returns a row, and `select prosrc from pg_proc where proname = 'notify_activity'` contains the real project URL and the real secret (not `<PROJECT_REF>` or `<FUNCTION_SECRET>`).
+4. Sign in on a physical device (simulators get no token), say Yes to the push prompt, then `select count(*) from push_tokens` is above 0.
+5. From a second account in the same circle, send a nudge to that device, then `select status_code from net._http_response order by created desc limit 3` shows 200, and the push lands on the device and opens Circle.
+
 ## 6. Pre-flight
 
 - All five EAS variables exist (`eas env:list --environment production`). The build guard (section 7) fails the build if one is missing or a dev value.

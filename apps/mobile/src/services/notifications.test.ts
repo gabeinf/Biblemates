@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { answerPushPriming, registerForPush, shouldPrimePush } from './notifications'
+import { answerPushPriming, registerForPush, shouldPrimePush, syncTimezone } from './notifications'
 
 const mockStore = new Map<string, string>()
 const mockPerms = { status: 'undetermined', canAskAgain: true }
@@ -22,13 +22,15 @@ jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { expoConfig: {}, easConfig: {} },
 }))
-jest.mock('../lib/supabase', () => ({ supabase: { from: () => ({ upsert: async () => ({}) }) } }))
+const mockUpsert = jest.fn(async (..._a: unknown[]) => ({ error: null }))
+jest.mock('../lib/supabase', () => ({ supabase: { from: () => ({ upsert: mockUpsert }) } }))
 
 beforeEach(() => {
   mockStore.clear()
   mockPerms.status = 'undetermined'
   mockPerms.canAskAgain = true
   mockRequest.mockClear()
+  mockUpsert.mockClear()
 })
 
 describe('push priming', () => {
@@ -60,5 +62,25 @@ describe('push priming', () => {
   it('launch registration never asks the OS', async () => {
     await registerForPush('u1')
     expect(mockRequest).not.toHaveBeenCalled()
+  })
+})
+
+describe('syncTimezone', () => {
+  it('saves the device time zone with no permission (undetermined or denied)', async () => {
+    for (const status of ['undetermined', 'denied']) {
+      mockPerms.status = status
+      mockUpsert.mockClear()
+      await syncTimezone('u1')
+      expect(mockUpsert).toHaveBeenCalledWith({
+        user_id: 'u1',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      })
+      expect(mockRequest).not.toHaveBeenCalled()
+    }
+  })
+
+  it('throws the server error so the caller can log it', async () => {
+    mockUpsert.mockResolvedValueOnce({ error: { message: 'nope' } } as never)
+    await expect(syncTimezone('u1')).rejects.toThrow('nope')
   })
 })

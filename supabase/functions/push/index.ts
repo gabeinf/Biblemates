@@ -8,10 +8,28 @@ type Activity = {
   circle_id: string;
   actor_id: string;
   target_user_id: string | null;
-  kind: "joined" | "completed_reading" | "shared_reflection" | "prayer_request" | "encouraged" | "milestone";
+  kind:
+    | "joined"
+    | "completed_reading"
+    | "shared_reflection"
+    | "prayer_request"
+    | "encouraged"
+    | "milestone"
+    | "nudge"
+    | "plan_completed";
   subject_id: string | null;
   meta: Record<string, unknown>;
 };
+
+// Mirrors apps/mobile/src/lib/plans.ts (a Jest test keeps the ids and titles in sync).
+const PLAN_TITLES: Record<string, string> = {
+  "psalms-30": "Psalms in 30 days",
+  "luke-24": "Gospel of Luke",
+  "proverbs-7": "Proverbs for a week",
+  "sermon-5": "Sermon on the Mount",
+};
+// A nudge push is capped per recipient per local day; further nudges are stored but not pushed.
+const NUDGE_PUSHES_PER_DAY = 3;
 
 function compose(a: Activity, actor: string): { title?: string; body: string } | null {
   switch (a.kind) {
@@ -28,9 +46,16 @@ function compose(a: Activity, actor: string): { title?: string; body: string } |
         ? { body: `${actor} is praying for you today.` }
         : { body: `${actor} was encouraged by your reflection ❤️` };
     case "joined":
-      return { body: `${actor} joined your circle. Say hello!` };
+      return { title: "Biblemates", body: `${actor} joined your circle. Say hello!` };
     case "milestone":
       return { title: "Milestone 🎉", body: `Your circle completed ${a.meta?.study_title ?? "a study"} together!` };
+    case "nudge":
+      return { title: "Biblemates", body: `${actor} nudged you. Your fire is waiting.` };
+    case "plan_completed":
+      return {
+        title: "Biblemates",
+        body: `${actor} finished ${PLAN_TITLES[String(a.meta?.plan_id)] ?? "a reading plan"}. Cheer them on!`,
+      };
     default:
       return null;
   }
@@ -58,17 +83,27 @@ Deno.serve(async (req) => {
   }
   if (!recipients.length) return new Response("no recipients");
 
-  const prefKey = a.kind === "encouraged" ? "encouragements" : "circle_activity";
+  const prefKey = a.kind === "encouraged" || a.kind === "nudge" ? "encouragements" : "circle_activity";
   const { data: prefs } = await admin
     .from("notification_prefs")
     .select("user_id, circle_activity, encouragements, quiet_start, quiet_end, timezone")
     .in("user_id", recipients);
 
+  let nudgesToday: string[] = [];
+  if (a.kind === "nudge") {
+    const { data } = await admin.from("activity").select("created_at").eq("kind", "nudge")
+      .eq("target_user_id", a.target_user_id).gte("created_at", new Date(Date.now() - 36 * 3600_000).toISOString());
+    nudgesToday = (data ?? []).map((r) => r.created_at as string);
+  }
+  const overNudgeCap = (tz: string) =>
+    nudgesToday.filter((t) => localNow(tz, new Date(t)).date === localNow(tz).date).length > NUDGE_PUSHES_PER_DAY;
+
   const allowed = new Set(
     recipients.filter((id) => {
       const p = prefs?.find((x) => x.user_id === id);
-      if (!p) return true; // default on
+      if (!p) return a.kind !== "nudge" || !overNudgeCap("America/New_York"); // default on
       if (!p[prefKey]) return false;
+      if (a.kind === "nudge" && overNudgeCap(p.timezone)) return false;
       return !inQuietHours(localNow(p.timezone).hour, p.quiet_start, p.quiet_end);
     }),
   );
@@ -80,7 +115,7 @@ Deno.serve(async (req) => {
     sound: "default",
     title: message.title,
     body: message.body,
-    data: { kind: a.kind, subjectId: a.subject_id, url: a.kind === "prayer_request" || a.kind === "encouraged" ? "/home" : "/study" },
+    data: { kind: a.kind, subjectId: a.subject_id, url: "/circle" },
   }));
 
   await sendExpoPush(admin, messages);

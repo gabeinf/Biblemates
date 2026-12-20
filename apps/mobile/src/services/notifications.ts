@@ -17,6 +17,12 @@ Notifications.setNotificationHandler({
 
 export const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'America/New_York';
 
+/** The streak day, reminders and quiet hours follow this zone, so save it on every signed-in launch (no permission needed). */
+export async function syncTimezone(userId: string) {
+  const { error } = await supabase.from('notification_prefs').upsert({ user_id: userId, timezone: deviceTimezone() });
+  if (error) throw new Error(error.message);
+}
+
 /** OS notification permission, for the prefs card. */
 export async function getPushPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
   return (await Notifications.getPermissionsAsync()).status
