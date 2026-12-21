@@ -168,15 +168,14 @@ export default function Today() {
           </Pressable>
         </Box>
         {welcome && (
-          <Say
-            line={`Day 1, ${welcome.name}. Welcome to the flock! Your first goal is already done.`}
-            x={40}
-            y={30}
-            w={219}
-            h={70}
-            tail="down"
-            center
-          />
+          // The bubble sits on its bottom edge, so a longer line grows upward and never over the sheep.
+          <Box x={40} y={30} w={219} h={70} style={{ justifyContent: 'flex-end' }}>
+            <Say
+              line={`Day 1, ${welcome.name}. Welcome to the flock! Your first goal is already done.`}
+              tail="down"
+              center
+            />
+          </Box>
         )}
         <Box testID="sheep-main" x={82} y={102} w={135} h={130}>
           <LambView view="front" size={135 * u} mood={mood} />

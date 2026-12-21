@@ -1,19 +1,20 @@
+import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useMyLook } from '../../lib/look-store'
 import type { SheepMood } from '../../lib/rive-contract'
-import { Box } from '../quests/parts'
 import { LambView } from '../ui/LambView'
 
 /**
- * The player's sheep with a mood, placed in reference px. `size` is the art's height; the Rive sheep keeps idling and
- * blinking between moods, and reduce-motion or a failed load shows the still sheep.
+ * The player's sheep with a mood. `size` is the art's height in reference px; the Rive sheep keeps idling and
+ * blinking between moods, and reduce-motion or a failed load shows the still sheep. The sheep is not tappable here:
+ * the .riv's own tap listener would hop, and the onboarding sheep only plays the moods its screen sets.
  */
-export function Sheep({ x, y, size, mood }: { x: number; y: number; size: number; mood: SheepMood }) {
+export function Sheep({ size, mood }: { size: number; mood: SheepMood }) {
   const u = useDesignScale()
   const look = useMyLook()
   return (
-    <Box testID="sheep" x={x} y={y} w={size} h={size}>
+    <View testID="sheep" pointerEvents="none" style={{ width: size * u, height: size * u }}>
       <LambView view="front" size={size * u} mood={mood} look={look} />
-    </Box>
+    </View>
   )
 }

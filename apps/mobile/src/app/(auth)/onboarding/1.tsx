@@ -1,9 +1,9 @@
 /**
  * 1 · Peek. The sheep pops up over the hill and says hello. Then "Hi, Woolly!", or a way out for people who already have
- * an account or an invite code. See docs/specs/onboarding.md → "1 · Peek".
+ * an account. See docs/specs/onboarding.md → "1 · Peek".
  */
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import Animated, {
   Easing,
@@ -12,17 +12,16 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { FrontHill, Meadow } from '../../../components/onboarding/Meadow'
+import { Meadow } from '../../../components/onboarding/Meadow'
 import { Say } from '../../../components/onboarding/Say'
+import { Screen, useVScale } from '../../../components/onboarding/Screen'
 import { Sheep } from '../../../components/onboarding/Sheep'
-import { Stage } from '../../../components/onboarding/Stage'
 import { useScript } from '../../../components/onboarding/useScript'
-import { Box, OutlinedTitle } from '../../../components/quests/parts'
+import { OutlinedTitle } from '../../../components/quests/parts'
 import { DockButton, TextLink } from '../../../components/session/parts'
 import { haptic } from '../../../components/ui/haptics'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { stepHref } from '../../../lib/onboarding-flow'
 import type { SheepMood } from '../../../lib/rive-contract'
 import { ss } from '../../../theme/session'
 
@@ -31,6 +30,7 @@ const HIDDEN = 168
 
 export default function Peek() {
   const u = useDesignScale()
+  const v = useVScale()
   const reduce = useReducedMotion()
   const router = useRouter()
   const { goNext } = useOnboardingNav()
@@ -60,37 +60,36 @@ export default function Peek() {
   })
 
   return (
-    <Stage bg={<Meadow />}>
-      <Box x={0} y={34} w={299} style={{ alignItems: 'center' }}>
+    <Screen
+      bg={<Meadow />}
+      hill
+      scroll={false}
+      footer={
+        <>
+          <View style={{ opacity: ready ? 1 : 0 }} pointerEvents={ready ? 'auto' : 'none'}>
+            <DockButton testID="hi" label="Hi, Woolly!" ready={ready} onPress={() => goNext()} />
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <TextLink
+              testID="have-account"
+              label="I already have an account"
+              size={11}
+              color={ss.stepInk}
+              onPress={() => router.push('/sign-in')}
+            />
+          </View>
+        </>
+      }
+    >
+      <View style={{ alignItems: 'center', paddingTop: 26 * u }}>
         <OutlinedTitle size={27} center>BIBLEMATES</OutlinedTitle>
-      </Box>
-      <Animated.View style={[StyleSheet.absoluteFill, lift]} pointerEvents="box-none">
-        <Sheep x={54} y={262} size={190} mood={mood} />
-      </Animated.View>
-      <FrontHill />
-      <Say line={line} x={44} y={136} w={211} h={116} tail="down" center size={14} lineHeight={18} />
-
-      <Box x={18} w={263} style={{ bottom: 10 * u }}>
-        <View style={{ opacity: ready ? 1 : 0 }} pointerEvents={ready ? 'auto' : 'none'}>
-          <DockButton testID="hi" label="Hi, Woolly!" ready={ready} onPress={() => goNext()} />
-        </View>
-        <View style={{ marginTop: 10 * u, alignItems: 'center' }}>
-          <TextLink
-            testID="have-account"
-            label="I already have an account"
-            size={11}
-            color={ss.stepInk}
-            onPress={() => router.push('/sign-in')}
-          />
-          <TextLink
-            testID="have-code"
-            label="I have an invite code"
-            size={11}
-            color={ss.stepInk}
-            onPress={() => router.push(stepHref('join'))}
-          />
-        </View>
-      </Box>
-    </Stage>
+      </View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 26 * u }}>
+        <Say line={line} tail="down" center size={14} lineHeight={18} />
+        <Animated.View style={lift}>
+          <Sheep size={190 * v} mood={mood} />
+        </Animated.View>
+      </View>
+    </Screen>
   )
 }

@@ -3,18 +3,18 @@
  * See docs/specs/onboarding.md → "5 · Lesson: say it back".
  */
 import { useState } from 'react'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { HoldRing } from '../../../components/onboarding/HoldRing'
 import { LessonHeader } from '../../../components/onboarding/LessonHeader'
-import { Say } from '../../../components/onboarding/Say'
+import { Say, SheepSays } from '../../../components/onboarding/Say'
+import { Screen } from '../../../components/onboarding/Screen'
 import { Sheep } from '../../../components/onboarding/Sheep'
-import { Stage } from '../../../components/onboarding/Stage'
 import { useScript } from '../../../components/onboarding/useScript'
 import { VerseCard } from '../../../components/onboarding/VerseCard'
-import { Box, Txt } from '../../../components/quests/parts'
+import { Txt } from '../../../components/quests/parts'
 import { haptic } from '../../../components/ui/haptics'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { getDraft } from '../../../lib/onboarding-draft'
 import { lessonExitHref } from '../../../lib/onboarding-flow'
 import { LESSON_REF } from '../../../lib/onboarding-lesson'
 import type { SheepMood } from '../../../lib/rive-contract'
@@ -33,21 +33,19 @@ export default function LessonSay() {
   const at = useScript(() => undefined)
 
   return (
-    <Stage>
-      <LessonHeader n={3} onClose={() => router.dismissTo(lessonExitHref(getDraft().path))} />
-      <Sheep x={6} y={50} size={92} mood={mood} />
-      <Say line={line} x={100} y={62} w={182} />
-      <VerseCard y={164} h={118}>
+    <Screen header={<LessonHeader n={3} onClose={() => router.dismissTo(lessonExitHref())} />} gap={14}>
+      <SheepSays sheep={<Sheep size={92} mood={mood} />}>
+        <Say line={line} />
+      </SheepSays>
+      <VerseCard>
         <Txt size={15} weight={600} lineHeight={23} color={oc.verseInk} style={{ textAlign: 'center' }}>
           “For God so loved the world, that he gave his only begotten Son…”
         </Txt>
-        <Box x={0} w={271} style={{ bottom: 10 * u, alignItems: 'center' }}>
-          <Txt size={9} weight={700} color={oc.credit} style={{ letterSpacing: 0.8 * u }}>
-            {LESSON_REF}
-          </Txt>
-        </Box>
+        <Txt size={9} weight={700} color={oc.credit} style={{ letterSpacing: 0.8 * u, textAlign: 'center' }}>
+          {LESSON_REF}
+        </Txt>
       </VerseCard>
-      <Box x={74.5} y={303} w={150}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 * u }}>
         <HoldRing
           onStart={() => {
             setMood('sleepy')
@@ -65,12 +63,10 @@ export default function LessonSay() {
             at(1400, () => goNext())
           }}
         />
-      </Box>
-      <Box x={20} y={456} w={259}>
         <Txt size={10.5} weight={600} color={oc.hint} style={{ textAlign: 'center' }}>
           Keep holding while you say it, out loud or in your heart.
         </Txt>
-      </Box>
-    </Stage>
+      </View>
+    </Screen>
   )
 }

@@ -27,11 +27,11 @@ function onboardingRoutes(): { path: string; name: string }[] {
   return found.sort((a, b) => a.n - b.n)
 }
 
-// Named (non-numbered) onboarding steps. The join branch opens through its deep link so
-// the screenshot shows the code prefilled.
-const NAMED_ROUTES = [{ path: '/onboarding/join?code=f3a9c1', name: 'onboarding-join' }]
-
-const routes = [{ path: '/', name: 'smoke-root' }, ...onboardingRoutes(), ...NAMED_ROUTES]
+// Steps 1 to 14 are found on disk.
+const routes = [
+  { path: '/', name: 'smoke-root' },
+  ...onboardingRoutes(),
+]
 
 // Steps that move on by themselves after a moment (none: every step waits for a tap).
 // The page clock is frozen once they render so the screenshot shows the step itself.
@@ -149,6 +149,127 @@ test('the first lesson runs from the sneak peek to the +5 seeds, signed out', as
   await expect(page.getByLabel('Plus 5 seeds')).toBeVisible()
   await page.getByRole('button', { name: 'Make my sheep' }).click()
   await expect(page.getByText('MAKE YOUR SHEEP').first()).toBeVisible({ timeout: 10_000 })
+})
+
+// The circle steps, signed out: start a circle, name it, skip the contacts, and arrive at the sign-up with the circle on it.
+test('the create path runs from the circle fork to the sign-up', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/onboarding/8', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Start a circle' }).click()
+  await page.getByLabel('Circle name').fill('The Sunday Crew')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('Find friends in your contacts')).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('link', { name: 'Skip for now' }).click()
+  await expect(page.getByText('Save your progress').first()).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('The Sunday Crew').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Continue with email' }).click()
+  await expect(page.getByLabel('What should your circle call you?')).toBeVisible()
+})
+
+// ---------------------------------------------------------------------------------------------
+// Layout: every onboarding step fits every phone. The primary button is on screen, with at least 16 pt of air under it
+// (the footer's least bottom padding), and nothing is drawn over it. The footer is pinned, so this holds on short screens
+// too. A real bottom inset (the home indicator) cannot be simulated in the web build, so max(inset, 16) is checked at
+// 34 and 0 in src/__tests__/onboarding-layout.test.tsx.
+// ---------------------------------------------------------------------------------------------
+const PHONES = [
+  { name: 'iPhone SE', width: 375, height: 667 },
+  { name: 'iPhone 15', width: 393, height: 852 },
+  { name: 'small Android', width: 360, height: 640 },
+]
+/** The accessible name of each step's primary button. */
+const PRIMARY: Record<number, string> = {
+  1: 'Hi, Woolly!',
+  2: 'Try one with me',
+  3: 'I read it',
+  4: 'Next',
+  5: 'Tap to say it back',
+  6: 'Make my sheep',
+  7: 'That’s me!',
+  8: 'Start a circle',
+  9: 'Next',
+  10: 'Continue',
+  11: 'Join circle',
+  12: 'Continue with email',
+  13: 'Share invite link',
+  14: 'Continue',
+}
+
+const inset = 0 // see the note above
+for (const phone of PHONES) {
+  test(`every onboarding step fits ${phone.name} (${phone.width}x${phone.height})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize({ width: phone.width, height: phone.height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const [step, label] of Object.entries(PRIMARY)) {
+      await page.goto(`/onboarding/${step}`, { waitUntil: 'networkidle' })
+      const button = page.getByRole('button', { name: label, exact: true }).first()
+      await expect(button, `step ${step} has its primary button`).toBeVisible({ timeout: 15_000 })
+      const where = `step ${step} on ${phone.name}, inset ${inset}`
+      // The footer settles a moment after the page loads.
+      await expect
+        .poll(async () => phone.height - (await button.boundingBox().then((b) => b!.y + b!.height)), {
+          message: `${where}: at least 12 pt (and the inset) under the button`,
+          timeout: 5_000,
+        })
+        .toBeGreaterThanOrEqual(Math.max(inset, 16) - 1)
+      const box = (await button.boundingBox())!
+      expect(box.y, `${where}: button starts on screen`).toBeGreaterThanOrEqual(0)
+      expect(box.x, `${where}: button is not cut off at the side`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `${where}: button is not cut off at the side`).toBeLessThanOrEqual(phone.width)
+
+      // Nothing covers the button: its centre hits the button itself, and no other control overlaps it.
+      const covered = await button.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        const overlaps = [...document.querySelectorAll('button, [role="button"], input, a, [role="link"]')]
+          .filter((o) => o !== el && !el.contains(o) && !o.contains(el))
+          .filter((o) => {
+            const b = o.getBoundingClientRect()
+            if (!(b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom - 1 && b.bottom > r.top + 1)) return false
+            // Only what is really drawn there counts: a tile scrolled out of its panel is clipped, not overlapping.
+            const x = (Math.max(b.left, r.left) + Math.min(b.right, r.right)) / 2
+            const y = (Math.max(b.top, r.top) + Math.min(b.bottom, r.bottom)) / 2
+            const hit = document.elementFromPoint(x, y)
+            return !!hit && (o === hit || o.contains(hit))
+          })
+          .map((o) => o.getAttribute('aria-label') ?? o.textContent ?? o.tagName)
+        return { onTop: !!top && (el === top || el.contains(top)), overlaps }
+      })
+      expect(covered.onTop, `${where}: the button is the top element at its centre`).toBe(true)
+      expect(covered.overlaps, `${where}: no control overlaps the button`).toEqual([])
+    }
+  })
+}
+
+// The code step with a code from a shared link in it: the circle is looked up (here faked) and shown as a green chip.
+test('a shared link’s code is looked up and the found circle is shown', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/rest/v1/rpc/preview_circle', (route) =>
+    route.fulfill({ json: [{ name: 'Sunday Crew', members: 3 }] }),
+  )
+  await page.goto('/onboarding/11?code=f3a9c1', { waitUntil: 'networkidle' })
+  await expect(page.getByText('Found: Sunday Crew · 3 sheep')).toBeVisible({ timeout: 15_000 })
+  await page.screenshot({ path: 'artifacts/screenshots/onboarding-11-found.png', animations: 'disabled' })
+  await expect(page.getByRole('button', { name: 'Join circle' })).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+// The sheep creator: the tile grid sits right under the tabs and scrolls inside its own panel, clear of the button.
+test('the creator’s tiles start under the tabs and the last row clears the button', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/onboarding/7', { waitUntil: 'networkidle' })
+  const tabs = (await page.getByRole('tab', { name: 'Wool' }).boundingBox())!
+  const first = (await page.getByRole('button', { name: 'Cream', exact: true }).boundingBox())!
+  const done = (await page.getByRole('button', { name: 'That’s me!' }).boundingBox())!
+  const gender = (await page.getByRole('button', { name: 'Gender' }).boundingBox())!
+  expect(gender.x + gender.width, 'the Gender button is not cut off at the right edge').toBeLessThanOrEqual(375)
+  expect(first.y, 'tiles are top-aligned right under the tabs').toBeLessThan(tabs.y + tabs.height + 40)
+  expect(first.y + first.height, 'the first row is above the button').toBeLessThan(done.y)
+  const last = page.getByRole('button', { name: 'Mocha', exact: true })
+  await last.scrollIntoViewIfNeeded()
+  const lastBox = (await last.boundingBox())!
+  expect(lastBox.y + lastBox.height, 'the last row clears the button after scrolling').toBeLessThanOrEqual(done.y)
 })
 
 // ---------------------------------------------------------------------------------------------

@@ -2,6 +2,8 @@ import { Stack, useRouter } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
 import { showCelebration } from '../../lib/celebrations'
 import { useCallback, useEffect, useState } from 'react'
+import { useEntitlementGate } from '../../hooks/use-entitlement'
+import { setOnboardingTail } from '../../lib/onboarding-tail'
 import { View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthContext } from '../../hooks/use-auth-context'
@@ -27,6 +29,13 @@ export default function MainLayout() {
   const hasCircle = !!circle.data
 
   const router = useRouter()
+  // The app opens only once a trial has started or a purchase went through (fail-open cases excepted, see lib/purchases).
+  const gate = useEntitlementGate(userId)
+  useEffect(() => {
+    if (gate !== 'trial') return
+    setOnboardingTail(true) // keeps the onboarding screens reachable while signed in
+    router.replace('/onboarding/14')
+  }, [gate, router])
   // Everyone finished the study: celebrate once, wherever they are in the app.
   const onMilestone = useCallback(() => showCelebration(router, 'study'), [router])
   useCircleRealtime(circle.data?.id, onMilestone)
@@ -71,10 +80,10 @@ export default function MainLayout() {
   }, [launched, circle.isPending, circleId, qc])
 
   useEffect(() => {
-    if (launched) markAppReady()
-  }, [launched])
+    if (launched && gate !== 'checking') markAppReady()
+  }, [launched, gate])
 
-  if (!launched) return null // splash is still covering the screen
+  if (!launched || gate !== 'allow') return null // the splash is still covering the screen, or the trial screen is opening
   if (circle.isError)
     return <ErrorState message={circle.error.message} onRetry={() => circle.refetch()} />
 

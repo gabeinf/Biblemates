@@ -17,6 +17,8 @@ export const termsUrl = () =>
 export const privacyUrl = () => process.env.EXPO_PUBLIC_PRIVACY_URL || null
 
 export const paywallConfigured = () => !!apiKey() && !!privacyUrl()
+/** The trial gate can only work with a RevenueCat key; without one the app opens (CI, web, dev builds). */
+export const purchasesConfigured = () => !!apiKey()
 
 let configured = false
 function sdk() {
@@ -166,5 +168,65 @@ export function watchCustomerInfo(listener: (info: CustomerInfo | null) => void)
   Purchases.addCustomerInfoUpdateListener(listener)
   return () => {
     Purchases.removeCustomerInfoUpdateListener(listener)
+  }
+}
+
+// --- The trial gate (onboarding step 14, and the (main) layout's guard). ---
+
+/** `open` = the gate cannot work (no key, or RevenueCat failed): let the player in rather than lock them out. */
+export type Entitlement = 'active' | 'none' | 'open'
+const entitlementOf = (info: CustomerInfo): Entitlement =>
+  Object.keys(info.entitlements.active).length ? 'active' : 'none'
+
+/** The current entitlement, then every change. Waits for the sign-in to reach RevenueCat first, so a returning subscriber is not seen as anonymous. */
+export function watchEntitlement(userId: string | null, listener: (e: Entitlement) => void) {
+  if (!enabled()) {
+    listener('open')
+    return () => {}
+  }
+  let live = true
+  const Purchases = sdk()
+  const onInfo = (info: CustomerInfo) => live && listener(entitlementOf(info))
+  syncPurchasesUser(userId)
+    .catch((e) => console.warn('RevenueCat sign-in failed', e))
+    .then(() => Purchases.getCustomerInfo())
+    .then(onInfo)
+    .catch((e) => {
+      console.warn('RevenueCat entitlement unavailable', e)
+      if (live) listener('open')
+    })
+  Purchases.addCustomerInfoUpdateListener(onInfo)
+  return () => {
+    live = false
+    Purchases.removeCustomerInfoUpdateListener(onInfo)
+  }
+}
+
+/** What step 14 has to show. `open`: no key, nothing to sell, let them in. `active`: already subscribed. `failed`: the store would not answer. */
+export type TrialOffer =
+  | { state: 'open' }
+  | { state: 'active' }
+  | { state: 'failed' }
+  | { state: 'ready'; pkg: PurchasesPackage; introEligible: string[] }
+
+/** The one yearly package (or the first one the offering has) and whether this player may still have its intro offer. */
+export async function loadTrialOffer(userId: string | null): Promise<TrialOffer> {
+  if (!enabled()) return { state: 'open' }
+  try {
+    await syncPurchasesUser(userId)
+    const Purchases = sdk()
+    const [offerings, info] = await Promise.all([Purchases.getOfferings(), Purchases.getCustomerInfo()])
+    if (Object.keys(info.entitlements.active).length) return { state: 'active' }
+    const pkg = offerings.current?.annual ?? offerings.current?.availablePackages[0]
+    if (!pkg) return { state: 'failed' }
+    // Unknown eligibility counts as ineligible: better no trial wording than a wrong promise.
+    const status = await Purchases.checkTrialOrIntroductoryPriceEligibility([pkg.product.identifier]).catch(
+      () => ({}) as Record<string, { status: number }>,
+    )
+    const ok = status[pkg.product.identifier]?.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+    return { state: 'ready', pkg, introEligible: ok ? [pkg.product.identifier] : [] }
+  } catch (e) {
+    console.warn('trial offering unavailable', e)
+    return { state: 'failed' }
   }
 }

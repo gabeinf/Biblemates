@@ -6,16 +6,15 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { LessonHeader } from '../../../components/onboarding/LessonHeader'
-import { Say } from '../../../components/onboarding/Say'
+import { Say, SheepSays } from '../../../components/onboarding/Say'
+import { Screen } from '../../../components/onboarding/Screen'
 import { Sheep } from '../../../components/onboarding/Sheep'
-import { Stage } from '../../../components/onboarding/Stage'
 import { useScript } from '../../../components/onboarding/useScript'
 import { RefPill, VerseCard } from '../../../components/onboarding/VerseCard'
-import { Box, Txt } from '../../../components/quests/parts'
+import { Txt } from '../../../components/quests/parts'
 import { DockButton } from '../../../components/session/parts'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { getDraft } from '../../../lib/onboarding-draft'
 import { lessonExitHref } from '../../../lib/onboarding-flow'
 import { LESSON_VERSION, READ_FIRST_MS, READ_STEP_MS, VERSE_LINES } from '../../../lib/onboarding-lesson'
 import type { SheepMood } from '../../../lib/rive-contract'
@@ -66,29 +65,27 @@ export default function LessonRead() {
   })
 
   return (
-    <Stage>
-      <LessonHeader n={1} onClose={() => router.dismissTo(lessonExitHref(getDraft().path))} />
-      <Sheep x={6} y={50} size={92} mood={mood} />
-      <Say line={line} x={100} y={60} w={182} />
-      <VerseCard y={164} h={272}>
+    <Screen
+      header={<LessonHeader n={1} onClose={() => router.dismissTo(lessonExitHref())} />}
+      gap={14}
+      footer={<DockButton testID="read" label="I read it" ready={ready} onPress={() => goNext()} />}
+    >
+      <SheepSays sheep={<Sheep size={92} mood={mood} />}>
+        <Say line={line} />
+      </SheepSays>
+      <VerseCard>
         <RefPill />
-        <View style={{ marginTop: 14 * u }} testID="verse">
+        <View testID="verse">
           {VERSE_LINES.map((l, i) => (
             <Line key={l} on={i < shown}>
               {l}
             </Line>
           ))}
         </View>
-        <Box x={18} w={235} style={{ bottom: 14 * u }}>
-          <Txt size={9} weight={700} color={oc.credit} style={{ letterSpacing: 0.8 * u }}>
-            {LESSON_VERSION}
-          </Txt>
-        </Box>
+        <Txt size={9} weight={700} color={oc.credit} style={{ letterSpacing: 0.8 * u }}>
+          {LESSON_VERSION}
+        </Txt>
       </VerseCard>
-      <Box x={18} w={263} style={{ bottom: 26 * u }}>
-        <DockButton testID="read" label="I read it" ready={ready} onPress={() => goNext()} />
-      </Box>
-    </Stage>
+    </Screen>
   )
 }
-

@@ -85,12 +85,11 @@ describe('1 · Peek', () => {
     expect(mockPush).toHaveBeenCalledWith('/onboarding/2', undefined)
   })
 
-  it('has a way out for people with an account or an invite code, right away', async () => {
+  it('has a way out for people who already have an account, right away', async () => {
     await render(<Peek />)
     await fireEvent.press(screen.getByText('I already have an account'))
     expect(mockPush).toHaveBeenCalledWith('/sign-in')
-    await fireEvent.press(screen.getByText('I have an invite code'))
-    expect(mockPush).toHaveBeenCalledWith('/onboarding/join')
+    expect(screen.queryByText('I have an invite code')).toBeNull() // the code has its own step now (8, then 11)
   })
 
   it('stops its timers when the screen goes away', async () => {

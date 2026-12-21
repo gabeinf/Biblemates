@@ -1,28 +1,28 @@
 /**
- * 7 · Make your sheep. Wool, face and cheeks, the gender button and a required name.
+ * 7 · Make your sheep. A fresh creator always starts as Woolly (cream wool, tan face, pink cheeks, no accessories, no
+ * lashes) with an empty name; only wool, face and cheeks change, and a name is required.
  * See docs/specs/onboarding.md → "7 · Make your sheep".
  */
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SheepCreator } from '../../../components/SheepCreator'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { setMyLook, useMyLook } from '../../../lib/look-store'
+import { setMyLook } from '../../../lib/look-store'
+import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
+
+/** The look made earlier in this session, so back from step 8 keeps it. A new session starts from Woolly again. */
+let chosen: SheepLook | null = null
+const WOOLLY: SheepLook = { ...DEFAULT_LOOK, name: '' }
 
 export default function YourSheep() {
   const { goNext } = useOnboardingNav()
-  const look = useMyLook()
-  const insets = useSafeAreaInsets()
   return (
-    // The layout's header already took the safe area; the creator would add it a second time.
-    <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0, bottom: 0 }}>
-      <SheepCreator
-        onboarding
-        // A fresh install has the default name; the player must type their own.
-        initial={look.name === 'Woolly' ? { ...look, name: '' } : look}
-        onDone={(next) => {
-          setMyLook(next) // saved on the device now, synced to the profile once the account exists (step 8)
-          goNext()
-        }}
-      />
-    </SafeAreaInsetsContext.Provider>
+    <SheepCreator
+      onboarding
+      initial={chosen ?? WOOLLY}
+      onDone={(next) => {
+        chosen = next
+        setMyLook(next) // saved on the device now, synced to the profile once the account exists (step 12)
+        goNext()
+      }}
+    />
   )
 }

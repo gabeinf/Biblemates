@@ -50,3 +50,11 @@ export async function getActivity(circleId: string, limit = 20): Promise<Activit
   );
 }
 
+
+/** What a joiner sees before signing up: the circle behind an invite code. `null` when no circle has it. Read-only; works signed out. */
+export async function previewCircle(code: string): Promise<{ name: string; members: number } | null> {
+  const { data, error } = await supabase.rpc('preview_circle', { code: code.trim().toUpperCase() });
+  if (error) throw new Error(error.message);
+  const row = (Array.isArray(data) ? data[0] : data) as { name: string; members: number } | null | undefined;
+  return row ? { name: row.name, members: Number(row.members) } : null;
+}

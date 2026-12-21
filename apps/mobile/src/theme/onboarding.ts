@@ -2,6 +2,8 @@
  * Onboarding palette, from the design lab's second phone (onboarding.js). The first screens are drawn on their own
  * meadow, so these do not follow ACTIVE_PALETTE. The green button, ink and card colors come from `sc` and `ss`.
  */
+import { Platform } from 'react-native'
+
 export const oc = {
   /** The lesson screens' background. */
   paper: '#FFF7E4',
@@ -15,6 +17,26 @@ export const oc = {
   hillNear: '#6FB04F',
   hillFront: '#5F9F45',
   grass: '#4F8C38',
+  /** The circle steps' text, fields and rows. */
+  ink: '#3A3226',
+  sub: '#7A7260',
+  label: '#A39A82',
+  field: '#E7DFCC',
+  fieldEdge: '#E1D8C2',
+  backBg: '#EFE6D2',
+  backInk: '#8A7A5C',
+  chipGreen: '#EAF5DC',
+  chipGreenInk: '#3E6B2E',
+  appleBg: '#1B1B1B',
+  appleEdge: '#000000',
+  tintGreen: '#E9F5DC',
+  tintGold: '#FFF1CC',
+  tintBlue: '#E5F0FB',
+  inkGreen: '#3E8A2E',
+  inkGold: '#B07A00',
+  inkBlue: '#3B86C8',
+  avatars: ['#E57045', '#6C7BD9', '#5DAE48', '#F29A4A', '#C06CB5', '#4FA7C9', '#D9697A', '#8A7A5C'],
+  gold: '#F6C443',
   /** "BIBLEMATES" / "LESSON DONE!" outline. */
   outline: '#3C6E8E',
   refBg: '#FFE9A8',
@@ -59,3 +81,6 @@ export const oc = {
   shadowDeep: '#0003',
   confetti: ['#5DAE48', '#F6C443', '#F29A4A', '#6C7BD9', '#E57045'],
 } as const
+
+/** The invite code's monospace face. */
+export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' })

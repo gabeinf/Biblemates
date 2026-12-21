@@ -106,6 +106,18 @@ export function randomLook(look: SheepLook, rnd: () => number = Math.random): Sh
   )
 }
 
+/** The onboarding creator's Surprise me: only wool, face (the four onboarding skins) and cheeks change. Hat, glasses, neck, ring and the typed name stay. */
+export function randomOnboardingLook(look: SheepLook, rnd: () => number = Math.random): SheepLook {
+  const one = <T>(l: readonly T[]) => l[Math.floor(rnd() * l.length)]
+  const blush = one(BLUSHES)
+  return {
+    ...look,
+    wool: one(WOOLS).id,
+    skin: one(ONBOARDING_SKINS),
+    blush: look.lashes && blush === 'none' ? 'pink' : blush,
+  }
+}
+
 // ---------------------------------------------------------------- colours for the Rive file
 type Rgb = [number, number, number]
 const toRgb = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb
