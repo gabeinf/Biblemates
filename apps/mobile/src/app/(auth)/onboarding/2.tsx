@@ -66,7 +66,7 @@ export default function SneakPeek() {
   }
 
   return (
-    <Stage header bg={<Meadow />}>
+    <Stage header min={480} bg={<Meadow />}>
       <Sheep x={4} y={6} size={104} mood={mood} />
       <Say line={line} x={112} y={20} w={172} />
       <Box x={0} y={128} w={299} h={CARD_H_BOX}>

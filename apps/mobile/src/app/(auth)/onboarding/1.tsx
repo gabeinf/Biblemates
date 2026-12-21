@@ -62,7 +62,7 @@ export default function Peek() {
   return (
     <Stage bg={<Meadow />}>
       <Box x={0} y={34} w={299} style={{ alignItems: 'center' }}>
-        <OutlinedTitle size={27}>BIBLEMATES</OutlinedTitle>
+        <OutlinedTitle size={27} center>BIBLEMATES</OutlinedTitle>
       </Box>
       <Animated.View style={[StyleSheet.absoluteFill, lift]} pointerEvents="box-none">
         <Sheep x={54} y={262} size={190} mood={mood} />

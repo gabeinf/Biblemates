@@ -58,7 +58,7 @@ export default function LessonDone() {
     <Stage bg={<Meadow />}>
       <Confetti />
       <Box x={0} y={44} w={299} style={{ alignItems: 'center' }}>
-        <OutlinedTitle size={28}>LESSON DONE!</OutlinedTitle>
+        <OutlinedTitle size={28} center>LESSON DONE!</OutlinedTitle>
       </Box>
       <Box x={0} y={94} w={299} style={{ alignItems: 'center' }}>
         <Animated.View

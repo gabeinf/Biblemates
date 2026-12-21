@@ -41,7 +41,8 @@ const AUTO_ADVANCE_SETTLE_MS = 1000
 
 // Steps whose button arrives on a timer: wait for it, so the screenshot shows the finished screen.
 const READY: Record<string, (page: Page) => Promise<unknown>> = {
-  '/onboarding/1': (page) => expect(page.getByRole('button', { name: 'Hi, Woolly!' })).toBeVisible({ timeout: 15_000 }),
+  '/onboarding/1': (page) =>
+    expect(page.getByRole('button', { name: 'Hi, Woolly!' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 }),
   '/onboarding/3': (page) =>
     expect(page.getByRole('button', { name: 'I read it' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 }),
 }

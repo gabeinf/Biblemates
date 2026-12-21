@@ -161,7 +161,7 @@ export default function LessonBlanks() {
       <LessonHeader n={2} onClose={() => router.dismissTo(lessonExitHref(getDraft().path))} />
       <Sheep x={6} y={50} size={92} mood={mood} />
       <Say line={line} x={100} y={62} w={182} />
-      <VerseCard y={164} h={210}>
+      <VerseCard y={164} h={250}>
         <RefPill />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 12 * u }} testID="sentence">
           {BLANK_TEXT.flatMap((text, k) => [
@@ -178,7 +178,7 @@ export default function LessonBlanks() {
         </View>
       </VerseCard>
       {!done && (
-        <Box x={14} y={392} w={271} style={{ flexDirection: 'row', gap: 8 * u }}>
+        <Box x={14} y={424} w={271} style={{ flexDirection: 'row', gap: 8 * u }}>
           {BLANKS[now].opts.map((o) => (
             <Chip
               key={`${now}-${o}`}
