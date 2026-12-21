@@ -1,0 +1,43 @@
+<Artboard width="200" height="200" name="glasses-heart" id="0:1091">
+    <Shape x="100" y="100" name="path">
+        <PointsPath name="Path">
+            <CubicDetachedVertex x="-8" y="1" outRotation="-0.463647" outDistance="5.96285"/>
+            <CubicDetachedVertex x="8" y="1" inRotation="-2.67795" inDistance="5.96285"/>
+        </PointsPath>
+        <Stroke thickness="3" cap="round" name="Stroke">
+            <SolidColor colorValue="FF2B1B12" name="Color"/>
+        </Stroke>
+    </Shape>
+    <Node x="120" y="107" scaleX="0.8" scaleY="0.8" name="Transform">
+        <Shape x="0" y="0" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="0" y="12" inRotation="-0.531724" inDistance="19.7231" outRotation="-2.60987" outDistance="19.7231"/>
+                <CubicAsymmetricVertex x="-6" y="-12" rotation="0" inDistance="9" outDistance="4"/>
+                <CubicDetachedVertex x="0" y="-6" inRotation="-1.5708" inDistance="3" outRotation="-1.5708" outDistance="3"/>
+                <CubicAsymmetricVertex x="6" y="-12" rotation="0" inDistance="4" outDistance="9"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFF06A8A" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.9" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+    <Node x="80" y="107" scaleX="0.8" scaleY="0.8" name="Transform">
+        <Shape x="0" y="0" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="0" y="12" inRotation="-0.531724" inDistance="19.7231" outRotation="-2.60987" outDistance="19.7231"/>
+                <CubicAsymmetricVertex x="-6" y="-12" rotation="0" inDistance="9" outDistance="4"/>
+                <CubicDetachedVertex x="0" y="-6" inRotation="-1.5708" inDistance="3" outRotation="-1.5708" outDistance="3"/>
+                <CubicAsymmetricVertex x="6" y="-12" rotation="0" inDistance="4" outDistance="9"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFF06A8A" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.9" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

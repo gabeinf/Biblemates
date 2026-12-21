@@ -299,6 +299,23 @@ Copy in quotes is a draft. Tweak it freely, but keep the meaning.
 - [ ] Return key submits.
 - [ ] Front lamb (placeholder slot) above the title; it collapses with the keyboard's own animation so it never crowds the field or button.
 
+## 20 · Your sheep
+
+- **Purpose:** make your sheep before the commitment: it is the face the circle sees (Today, Circle, avatars).
+- **Layout:** headerless, full-screen creator (`components/SheepCreator.tsx`, onboarding mode): the Rive sheep in its
+  backdrop ring, Surprise me and the **Gender** button either side, a name field, then Wool, Face and Cheeks tiles.
+- **Inputs:** wool (10 colours), face (tan, caramel, cocoa, rose; never stone or snow), cheeks (none, pink, coral), gender
+  (boy / girl: lashes, shorter proportions, rosy cheeks), sheep name (required, max 14).
+- **Buttons:** primary "That's me!" (disabled until there is a name) → 14. No close button.
+- **Persistence:** the look is saved on the device at once (`lib/look-store.ts`) and written to `profiles.sheep_look` by
+  `useLookSync` once the account exists (step 19).
+
+**Acceptance**
+
+- [ ] Only Wool, Face (four skins) and Cheeks are offered; hats, glasses, neck and backdrop live in the app's creator.
+- [ ] A pick changes the sheep at once while it keeps idling and blinking.
+- [ ] "That's me!" stays disabled until the sheep has a name.
+
 ## 14 · Commitment
 
 - **Purpose:** a small ritual where they sign a commitment to show up for their circle.

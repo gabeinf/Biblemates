@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 /** A step in the onboarding flow: numbered screens 1–19 plus the join-with-code branch. */
-export const OnboardingStepIdSchema = z.union([z.number().int().min(1).max(19), z.literal('join')])
+export const OnboardingStepIdSchema = z.union([z.number().int().min(1).max(20), z.literal('join')])
 export type OnboardingStepId = z.infer<typeof OnboardingStepIdSchema>
 
 /**

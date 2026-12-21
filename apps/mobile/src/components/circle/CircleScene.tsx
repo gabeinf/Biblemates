@@ -27,6 +27,7 @@ import type { SheepMood } from '../../lib/rive-contract'
 import { sceneTint } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { LambView } from '../ui/LambView'
+import type { SheepLook } from '../../lib/sheepLook'
 import { Box, EASE_IN_OUT, Txt } from '../quests/parts'
 
 /** The dusk scene (reference y 0..262): sky, stars, hills, ground, glow and the logs under the fire. */
@@ -192,10 +193,13 @@ export function Flock({
   members,
   youId,
   mood,
+  looks,
 }: {
   members: readonly TonightMember[]
   youId: string
   mood: SheepMood
+  /** Each member's own sheep look by user id; a member without one keeps the tinted default. */
+  looks?: Readonly<Record<string, SheepLook>>
 }) {
   const u = useDesignScale()
   const n = Math.min(6, Math.max(1, members.length))
@@ -207,6 +211,7 @@ export function Flock({
         .reverse()
         .map(({ slot: [x, y, w, h], i, m }) => {
           const asleep = !!m && !m.lit
+          const look = m ? looks?.[m.userId] : undefined
           return (
             <Fragment key={m?.userId ?? 'you'}>
               <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>
@@ -214,7 +219,8 @@ export function Flock({
                   view="front"
                   size={w * u}
                   mood={asleep ? 'sleepy' : i === 0 ? mood : 'happy'}
-                  tint={sceneTint(i, asleep)}
+                  look={look}
+                  tint={look ? undefined : sceneTint(i, asleep)}
                 />
               </Box>
               {asleep && <Zz x={x + w * 0.58} y={y + h * 0.12} />}

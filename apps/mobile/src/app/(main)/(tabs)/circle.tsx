@@ -13,6 +13,7 @@ import { TabErrorBoundary } from '../../../components/TabError'
 import { Campfire, DuskScene, Flock } from '../../../components/circle/CircleScene'
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
+import { useLooks, useMyLook } from '../../../hooks/use-my-look'
 import { CircleStatus, CircleToast } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { haptic } from '../../../components/ui/haptics'
@@ -154,6 +155,10 @@ export default function CircleTab() {
     [fire, quests.done, userId, say, play],
   )
 
+  const mine = useMyLook()
+  const others = useLooks((data?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
+  const looks = { ...others, [userId]: mine }
+
   // Text measured with a fallback font would clip once Rubik arrives, so draw nothing but the sky until it has.
   if (!fontsOk && !fontError)
     return <View testID="circle-fonts" style={{ flex: 1, backgroundColor: cc.skyTop }} />
@@ -184,7 +189,7 @@ export default function CircleTab() {
             <DuskScene width={299 * u} height={262 * u} />
           </Box>
           <Campfire bonfire={bonfire} />
-          <Flock members={members} youId={userId} mood={mood} />
+          <Flock members={members} youId={userId} mood={mood} looks={looks} />
           <Box x={0} y={20} w={299} rise={0} style={{ alignItems: 'center' }}>
             <View
               testID="chip"
@@ -228,7 +233,7 @@ export default function CircleTab() {
           {data ? (
             <>
               <FireCard members={members} />
-              <MembersRow members={members} youId={userId} onPress={onMember} />
+              <MembersRow members={members} youId={userId} onPress={onMember} looks={looks} />
               {prayer && (
                 <PrayerWallCard
                   top={WALL_TOP}

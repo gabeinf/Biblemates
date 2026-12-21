@@ -83,12 +83,14 @@ day toward the streak and, for a prayer, posts "praying for you" to the Circle. 
 device and in `guided_session_progress`, and end at local midnight. `read` also finishes the Study plan day (and the reader's
 "Done reading" finishes `read`). Sound and haptics are no-op `feedback()` calls in `lib/session-feedback.ts`.
 
-**Quests tab sheep mood:** the shipped `apps/mobile/assets/rive/biblemates-sheep.riv` has `mood` and `hop` as
-state-machine inputs and no ViewModel. The `@rive-app/react-native` 0.5 runtime drives only ViewModel properties
-(its input setter is deprecated and throws), so `setSheepMood` is a quiet no-op and the sheep stays on its idle loop.
-The Quests screen already sends the right moods; they start playing when the artist's `.riv` gets a ViewModel number
-property named `mood` (same 14 values as `SHEEP_MOODS`). The Rive CLI is installed but cannot patch a binary `.riv`
-in place, so this is not fixed here.
+**Custom sheep:** `apps/mobile/assets/rive/sheep.riv` is the one Rive sheep (artboard `Sheep` 400x480: 80 units of headroom
+for tall hats). ViewModel `Sheep`: number `mood` (0-13), enums `hat`, `glasses`, `neck`, boolean `lashes` (lashes + the
+shorter girl proportions) and colour properties `tint_<hex>` (wool, swirls, face, ear and leg tones, cheeks), which
+`lib/sheepLook.ts` fills from `profiles.sheep_look` (`supabase/sheep_look.sql`, run by hand). Accessories ride the Head and
+Body bones; lashes are derived from each eye pose, so they follow blink, wink, look and every mood. The source pipeline
+is `rive/sheep/` (accessory art, placement table, build patch) over the `biblemates-sheep-vm` project; contact sheets are in
+`rive/checks/`. The file is 1.9 MB (target 600 KB not met: the size is the keyed face geometry of 14 moods, not images).
+Static art (web, reduce-motion) draws `SheepAvatar` from the same look.
 
 **Scripture chat (`apps/server`):** Fastify + Socket.IO (runs on your laptop in dev; any container host in production, see below).
 The whole ASV is chunked (3–5 verses), embedded with OpenAI `text-embedding-3-small` and stored in

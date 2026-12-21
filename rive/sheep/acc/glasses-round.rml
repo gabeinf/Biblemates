@@ -1,0 +1,31 @@
+<Artboard width="200" height="200" name="glasses-round" id="0:1092">
+    <Node name="Group">
+        <Shape x="100" y="104" name="path">
+            <PointsPath name="Path">
+                <CubicDetachedVertex x="-8.5" y="1" outRotation="-0.439842" outDistance="6.26276"/>
+                <CubicDetachedVertex x="8.5" y="1" inRotation="-2.70175" inDistance="6.26276"/>
+            </PointsPath>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="120" y="107" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="23" height="23" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="55FFFFFF" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="80" y="107" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="23" height="23" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="55FFFFFF" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

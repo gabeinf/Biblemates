@@ -1,0 +1,54 @@
+<Artboard width="200" height="200" name="hat-headcloth" id="0:1098">
+    <Node x="0" y="-10" name="Group">
+    </Node>
+    <Node x="0" y="-22" name="Group">
+        <Shape x="100" y="58" name="ellipse">
+            <Ellipse originX="0.5" originY="0.5" width="72" height="16" name="Path"/>
+            <Stroke thickness="5" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="142.286" y="110" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="3.71428" y="-20" outRotation="1.19029" outDistance="14.3604"/>
+                <CubicDetachedVertex x="5.71428" y="20" inRotation="-1.27934" inDistance="13.9204"/>
+                <CubicDetachedVertex x="-6.28572" y="16" outRotation="-1.32582" outDistance="10.9949"/>
+                <CubicDetachedVertex x="-8.28572" y="-14" inRotation="1.1659" inDistance="10.1544"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFE9DCB8" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="66.5" name="path">
+            <PointsPath name="Path">
+                <CubicDetachedVertex x="-40" y="-2.5" outRotation="-0.336675" outDistance="28.2528"/>
+                <CubicDetachedVertex x="40" y="-2.5" inRotation="-2.80492" inDistance="28.2528"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <CubicDetachedVertex x="-42" y="9.5" outRotation="-0.321751" outDistance="29.5146"/>
+                <CubicDetachedVertex x="42" y="9.5" inRotation="-2.81984" inDistance="29.5146"/>
+            </PointsPath>
+            <Stroke thickness="5" name="Stroke">
+                <SolidColor colorValue="FFB98B4E" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="68" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-46" y="22" outRotation="-1.5708" outDistance="32"/>
+                <CubicDetachedVertex x="0" y="-28" inRotation="3.09814" inDistance="30.6956" outRotation="0.0434508" outDistance="30.6956"/>
+                <CubicDetachedVertex x="46" y="22" inRotation="-1.5708" inDistance="32"/>
+                <CubicDetachedVertex x="34" y="28" outRotation="-2.41861" outDistance="30.2288"/>
+                <CubicDetachedVertex x="-34" y="28" inRotation="-0.722979" inDistance="30.2288"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFE9DCB8" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

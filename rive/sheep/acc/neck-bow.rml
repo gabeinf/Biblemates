@@ -1,0 +1,41 @@
+<Artboard width="200" height="200" name="neck-bow" id="0:1103">
+    <Node x="0" y="-10" name="Group">
+        <Shape x="100" y="160" name="rect">
+            <Rectangle originX="0.5" originY="0.5" width="16" height="20" cornerRadiusTL="5" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF5663C0" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="115" y="160" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="-15" y="0"/>
+                <StraightVertex x="15" y="-16"/>
+                <StraightVertex x="15" y="16"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF6C7BD9" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="85" y="160" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="15" y="0"/>
+                <StraightVertex x="-15" y="-16"/>
+                <StraightVertex x="-15" y="16"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF6C7BD9" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+    <Node x="0" y="-22" name="Group">
+    </Node>
+</Artboard>

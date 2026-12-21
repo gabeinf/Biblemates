@@ -12,7 +12,7 @@ import { TINT_HEXES } from './sheep-tint'
 const { readFileSync } = jest.requireActual('node:fs') as {
   readFileSync: (path: string) => { toString: (encoding: string) => string }
 }
-const sheepRiv = readFileSync('assets/rive/biblemates-sheep-v2.riv').toString('latin1')
+const sheepRiv = readFileSync('assets/rive/sheep.riv').toString('latin1')
 
 describe('rive contract', () => {
   it('maps the 14 sheep moods to mood values 0-13 in order', () => {
@@ -28,8 +28,8 @@ describe('rive contract', () => {
   })
 
   it('has every sheep input and artboard name inside the shipped .riv', () => {
-    const { artboard, stateMachine, numbers, triggers } = RIVE_CONTRACT.lamb
-    for (const name of [artboard, stateMachine, ...numbers, ...triggers]) {
+    const { artboard, stateMachine, numbers, triggers, booleans, enums } = RIVE_CONTRACT.lamb
+    for (const name of [artboard, stateMachine, ...numbers, ...triggers, ...booleans, ...enums]) {
       expect(sheepRiv.includes(name)).toBe(true)
     }
   })

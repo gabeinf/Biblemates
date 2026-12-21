@@ -47,6 +47,7 @@ jest.mock('../lib/splash', () => ({ markAppReady: jest.fn() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
 jest.mock('../lib/online', () => ({ useOnlineProbe: jest.fn() }))
 jest.mock('../hooks/use-quests', () => ({ useQuestSync: jest.fn() }))
+jest.mock('../hooks/use-my-look', () => ({ useLookSync: jest.fn() }))
 jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))
 jest.mock('../hooks/use-reading-sync', () => ({ useReadingSync: jest.fn() }))
 jest.mock('../hooks/use-session-sync', () => ({ useSessionSync: jest.fn() }))
@@ -121,6 +122,6 @@ describe('(main) layout guards', () => {
   it('lets everyone reach account settings', async () => {
     mockHasCircle = false
     await render(<MainLayout />)
-    expect(mockLoose).toEqual(['profile', 'edit-profile'])
+    expect(mockLoose).toEqual(['profile', 'sheep-creator', 'edit-profile'])
   })
 })

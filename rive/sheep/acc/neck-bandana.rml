@@ -1,0 +1,45 @@
+<Artboard width="200" height="200" name="neck-bandana" id="0:1101">
+    <Node x="0" y="-10" name="Group">
+        <Node name="Group">
+            <Shape x="100" y="152" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="4.8" height="4.8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="100" y="172" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="6" height="6" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="114" y="158" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="6" height="6" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="86" y="158" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="6" height="6" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Shape x="100" y="173" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-42" y="-27" outRotation="0.519146" outDistance="32.249"/>
+                <CubicDetachedVertex x="42" y="-27" inRotation="2.62245" inDistance="32.249"/>
+                <StraightVertex x="0" y="27"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFE57045" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+    <Node x="0" y="-22" name="Group">
+    </Node>
+</Artboard>

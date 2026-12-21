@@ -7,7 +7,7 @@ import type { OnboardingDraft, OnboardingStepId } from '@biblemates/shared'
 type Path = NonNullable<OnboardingDraft['path']>
 
 const CREATE: readonly OnboardingStepId[] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 14, 15, 16, 17, 18, 19,
 ]
 // Joiners skip goal + stakes (10–12, set by the circle's creator) and invite (15).
 const JOIN: readonly OnboardingStepId[] = [
@@ -22,6 +22,7 @@ const JOIN: readonly OnboardingStepId[] = [
   9,
   'join',
   13,
+  20,
   14,
   16,
   17,
@@ -30,7 +31,7 @@ const JOIN: readonly OnboardingStepId[] = [
 ]
 
 /** Steps 01 and 02 draw their own full-screen layout: no back button or progress bar. */
-const HEADERLESS: readonly OnboardingStepId[] = [1, 2]
+const HEADERLESS: readonly OnboardingStepId[] = [1, 2, 20]
 
 export function stepsFor(path: Path | undefined): readonly OnboardingStepId[] {
   return path === 'join' ? JOIN : CREATE

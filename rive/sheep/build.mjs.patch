@@ -1,0 +1,152 @@
+--- /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs.orig	2026-12-20 19:11:40
++++ /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs	2026-12-20 19:19:23
+@@ -6,6 +6,7 @@
+ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+ import { sampleAnchors } from './rebuild/geom.mjs'
+ import { existsSync } from 'node:fs'
++import { makeAccessories } from './accessories.mjs'
+ import { loadAuthored, toPart, loadPoses, applyPose, toAnchor, POSES_FILE } from './geometry.mjs'
+ 
+ const STAGE = process.env.STAGE || 'anim'
+@@ -15,6 +16,24 @@
+ // Authored geometry (geometry/neutral.json) overrides the traced reference per part. GEO=0 renders the traced baseline.
+ const AUTH = process.env.GEO === '0' ? {} : loadAuthored()
+ const FX = process.env.GEO === '0' ? {} : JSON.parse(readFileSync(new URL('../geometry/neutral.json', import.meta.url))).fx ?? {}
++// ---- lashes (girl): one tapered flick per eye at its outer top corner, DERIVED from the eye's own geometry in every pose, so it keeps
++// its attachment through blink (Eyes bone squashes it with the eye), wink, look and each mood's eye shape. Shape: lab sheepart.js lashAt().
++const LASH_K = +(process.env.LASH_K ?? 1.35)
++const lashAnchors = (eyeAnchors, side) => { // eyeAnchors: expanded anchors of one eye (ids T,TR,R,BR,B,BL,L,TL); side 'L' | 'R'
++  const P = eyeAnchors.map((a) => a.p), cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length
++  const corner = eyeAnchors.find((a) => a.id === (side === 'L' ? 'TL' : 'TR')).p, w = Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0]))
++  const m = side === 'L' ? 1 : -1, sc = 1.2 * 0.9 * LASH_K * Math.min(1.25, Math.max(0.55, w / 13.4))
++  const bx = corner[0] + (cx - corner[0]) * 0.12, by = corner[1] + (cy - corner[1]) * 0.12 // base starts just inside the outline: no gap
++  const X = (u, v) => [bx + m * u * sc, by + v * sc], d = (a, b) => [m * (a[0] - b[0]) * sc, (a[1] - b[1]) * sc]
++  const A = [0, 0.3], T = [-5.4, -3.1], C = [0.4, -1.4]
++  return [
++    { id: 'a', p: X(...A), corner: true, in: [0, 0], out: d([-2, 0.1], A) },
++    { id: 't', p: X(...T), corner: true, in: d([-3.8, -0.9], T), out: d([-3.4, -2.7], T) },
++    { id: 'c', p: X(...C), corner: true, in: d([-1.6, -2.2], C), out: [0, 0] },
++  ]
++}
++const toExp = (g) => toPart(g).path
++if (AUTH.eyeL && AUTH.eyeR) for (const side of ['L', 'R']) AUTH['lash' + side] = { w: 0, base: '1c130e', simple: true, path: lashAnchors(toExp(AUTH['eye' + side]), side) }
+ for (const [n, g] of Object.entries(AUTH)) PARTS[n] = { ...PARTS[n], ...toPart(g) }
+ // Body cream details: the trace left ragged edge slivers and a two-strand neck band. Keep the swirl marks, drop the rest, and author one clean band that hugs the face's lower contour.
+ if (AUTH.face && !AUTH.body?.details?.some((d) => d.loops.some((l) => l.a[0]?.id === 'n0'))) { // (authored as body wool loop n0.. once poses had to move it)
+@@ -29,6 +48,11 @@
+   d.loops = [...d.loops.filter((l) => { const [w, h] = bb(l); return w * h >= 100 && w < 60 }), { a: loop }]
+ }
+ const POSES = existsSync(POSES_FILE) && process.env.GEO !== '0' ? loadPoses() : null
++if (POSES && AUTH.lashL) for (const pose of Object.values(POSES.poses)) for (const side of ['L', 'R']) {
++  const e = pose['eye' + side]; if (!e) continue
++  const A = lashAnchors(toExp(applyPose(AUTH['eye' + side], e)), side)
++  pose['lash' + side] = { outline: Object.fromEntries(A.map((a) => [a.id, a])) }
++}
+ const segLen = (a, b) => { let L = 0, q = a.p; for (let k = 1; k <= 24; k++) { const t = k / 24, u = 1 - t, r = [0, 1].map((i) => u ** 3 * a.p[i] + 3 * u * u * t * a.o[i] + 3 * u * t * t * b.i[i] + t ** 3 * b.p[i]); L += Math.hypot(r[0] - q[0], r[1] - q[1]); q = r } return L }
+ // near front leg: its top edge (L7 -> L0 -> L1) is never stroked. Standing, it is under the fleece anyway; charging, the leg is drawn
+ // in front of the fleece and its sides run up into the wool like the reference (no line across the top).
+@@ -36,8 +60,10 @@
+ const TRIM = AUTH.legL ? { legL: { neutral: trimOf(PARTS.legL.path) } } : {}
+ const VERTS = {} // 'part|outline' | 'part|detailId|loopIdx' -> [[vertex ids of copy 1], [copy 2], ...]  (outline, clip, fill and detail copies keyed together)
+ const rig = JSON.parse(readFileSync('/Users/gabeinf/Desktop/biblemates-motion-lab-v2/assets/rig.json')).idle
+-const S = 1.35 * Z, AW = 400 * Z, AH = 400 * Z
+-const G = rig.body_pivot, CX = 200 * Z, GY = 370 * Z
++// YOFF: empty headroom above the original 400x400 artboard so tall hats (party, crown) are not clipped at a jump's apex. Everything below shifts down by it.
++const YOFF = +(process.env.YOFF ?? 80) * Z
++const S = 1.35 * Z, AW = 400 * Z, AH = 400 * Z + YOFF
++const G = rig.body_pivot, CX = 200 * Z, GY = 370 * Z + YOFF
+ const Tp = ([x, y]) => [(x - G[0]) * S + CX, (y - G[1]) * S + GY]
+ const f4 = (v) => (Math.abs(v) < 1e-6 ? 0 : +v.toFixed(4))
+ let nid = 10
+@@ -74,12 +100,14 @@
+   addBone(n + '1', n + 'Link', e.R, ang(e.R, M), e.len * 0.5)
+   addBone(n + '2', n + '1', M, ang(e.R, M), e.len * 0.5)
+ }
++const ACC = makeAccessories({ id, ids, ind, f4, S, Tp, BONES, VM_ID, CX, GY })
++ids.capOutline = id(); ids.bodyOutline = id()
+ const boneXml = (name) => {
+   const b = BONES[name], kids = Object.values(BONES).filter((c) => c.parent === name)
+   const rel = b.parent ? norm(b.wa - BONES[b.parent].wa) : b.wa
+   ids[name] = id()
+   const tag = b.parent ? 'Bone' : 'RootBone', pos = b.parent ? '' : ` x="${f4(Tp(b.origin)[0])}" y="${f4(Tp(b.origin)[1])}"`
+-  const inner = kids.map((c) => boneXml(c.name)).join('')
++  const inner = kids.map((c) => boneXml(c.name)).join('') + Object.entries(ACC.slots).filter(([, v]) => v.bone === name).map(([, v]) => v.xml(ids[v.above + 'Outline'])).join('')
+   return `<${tag}${pos} length="${f4(b.len * S)}" rotation="${f4(rel)}" name="${name}" id="${ids[name]}"${inner ? `>\n${ind(inner, 4)}</${tag}>\n` : '/>\n'}`
+ }
+ const bonesXml = ['Body', 'Head'].map(boneXml).join('')
+@@ -96,7 +124,7 @@
+ const WEIGHTS = {
+   body: () => [['Body', 1]], legL: () => [['Body', 1]], legR: () => [['Body', 1]], legBL: () => [['Body', 1]], legBR: () => [['Body', 1]],
+   face: () => [['Head', 1]], mouth: () => [['Head', 1]], cheekL: () => [['Head', 1]], cheekR: () => [['Head', 1]],
+-  eyeL: () => [['Eyes', 1]], eyeR: () => [['Eyes', 1]], eyeLHi: () => [['Eyes', 1]], eyeRHi: () => [['Eyes', 1]],
++  eyeL: () => [['Eyes', 1]], eyeR: () => [['Eyes', 1]], lashL: () => [['Eyes', 1]], lashR: () => [['Eyes', 1]], eyeLHi: () => [['Eyes', 1]], eyeRHi: () => [['Eyes', 1]],
+   tongue: () => [['Head', 1]], tear: () => [['Head', 1]],
+   // cap: follows the Head bone along the fringe it shares with the face, the Cap bone toward the crown
+   cap: (p) => { const s = sm((p[1] - 66) / 30); return s >= 1 ? [['Head', 1]] : s <= 0 ? [['Cap', 1]] : [['Head', s], ['Cap', 1 - s]] },
+@@ -153,7 +181,7 @@
+   if (hit) ids.hit = fillId
+   return out.join('')
+ }
+-const ORDER_TOP_FIRST = ['cap', 'tear', 'cheekL', 'cheekR', 'tongue', 'mouth', 'eyeLHi', 'eyeRHi', 'eyeL', 'eyeR', 'face', 'earR', 'earL', 'body', 'legR', 'legL', 'legBR', 'legBL']
++const ORDER_TOP_FIRST = ['cap', 'tear', 'cheekL', 'cheekR', 'tongue', 'mouth', 'lashes', 'eyeLHi', 'eyeRHi', 'eyeL', 'eyeR', 'face', 'earR', 'earL', 'body', 'legR', 'legL', 'legBR', 'legBL']
+ const skinOn = STAGE !== 'static'
+ ids.root = ids.Root = id(); ids.shadow = ids.Shadow = id()
+ // ground shadow: a unit circle squashed by a node (Rive radial gradients are circles)
+@@ -188,12 +216,12 @@
+ const fxOn = STAGE === 'anim' && !process.env.ONLY
+ // parts whose stacking changes between poses: a group with DrawRules; drawTargetId is keyed per mood (back = tree order, front = over `front`)
+ const REORDER = { earL: { back: 'body', front: 'face' }, legL: { back: 'legBR', front: 'body' } }
+-for (const n of ['face', 'body', 'legBR']) ids[n + 'Outline'] = id()
++for (const n of ['face', 'body', 'legBR']) ids[n + 'Outline'] ||= id()
+ for (const n of Object.keys(REORDER)) { ids[n + 'Group'] = id(); ids[n + 'Back'] = id(); ids[n + 'Front'] = id() }
+ const regroup = (n, inner) => `<Node name="${n}Group" id="${ids[n + 'Group']}">\n    <DrawRules drawTargetId="${ids[n + 'Back']}" name="Order" id="${(ids[n + 'Rules'] = id())}">\n        <DrawTarget drawableId="${ids[REORDER[n].back + 'Outline']}" placementValue="before" name="Back" id="${ids[n + 'Back']}"/>\n        <DrawTarget drawableId="${ids[REORDER[n].front + 'Outline']}" placementValue="before" name="Front" id="${ids[n + 'Front']}"/>\n    </DrawRules>\n${ind(inner, 4)}</Node>\n`
+-const partOrNode = (n) => (n === 'tear' ? node('Tear', 0, 0, STAGE === 'anim' ? 0 : 1, partXml(n, skinOn)) : REORDER[n] && skinOn ? regroup(n, partXml(n, skinOn)) : partXml(n, skinOn))
++const partOrNode = (n) => (n === 'lashes' ? (AUTH.lashL ? `<Node name="Lashes" opacity="0" id="${id()}">\n    ${ACC.lashBind}\n${ind(partXml('lashL', skinOn) + partXml('lashR', skinOn), 4)}</Node>\n` : '') : n === 'tear' ? node('Tear', 0, 0, STAGE === 'anim' ? 0 : 1, partXml(n, skinOn)) : REORDER[n] && skinOn ? regroup(n, partXml(n, skinOn)) : partXml(n, skinOn))
+ const shapes = (fxOn ? ['ticks', 'burst', 'sparkles', 'zzz', 'exclaim', 'question', 'speed'].filter((n) => FX[n]).map((n) => fxXml(n, FX[n])).join('') + confXml() : '') +
+-  ORDER_TOP_FIRST.filter((n) => AUTH[n] || PARTS[n]).filter((n) => !process.env.ONLY || process.env.ONLY.split(',').includes(n)).map(partOrNode).join('')
++  ORDER_TOP_FIRST.filter((n) => n === 'lashes' || AUTH[n] || PARTS[n]).filter((n) => !process.env.ONLY || process.env.ONLY.split(',').includes(n)).map(partOrNode).join('')
+ const wallXml = fxOn && FX.wall ? fxXml('wall', FX.wall) : ''
+ const rootNode = `<Node name="Root" id="${ids.root}">\n${ind(shapes + bonesBlock, 4)}</Node>\n`
+ 
+@@ -267,6 +295,7 @@
+   if (target === 'Shadow') return { x: SHC[0], y: SHC[1], scaleX: 1, scaleY: 0.146 }[prop]
+   if (prop === 'drawTargetId') return ids[target.replace('Rules', 'Back')]
+   if (target.endsWith('Trim')) return TRIM[target.slice(0, -4)].neutral[prop === 'start' ? 0 : 1]
++  if (/Pose$/.test(target) && ids[target]) return { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, opacity: 1 }[prop]
+   const n = NODES[target]; if (!n) throw new Error('no default for ' + target)
+   return { x: n.x, y: n.y, rotation: 0, scaleX: 1, scaleY: 1, opacity: n.opacity ?? 0 }[prop]
+ }
+@@ -379,7 +408,14 @@
+ }
+ 
+ // build every mood's channels, then fill each mood's missing channels with constants
+-const built = STAGE !== "anim" ? [] : [...MOODS, ...TRANS].map((m) => ({ ...m, chans: m.ch(m.len), tl: typeof m.face === 'string' ? [[0, m.face, 'hold'], [m.len, m.face]] : m.face }))
++// The 3/4 charge is an independent drawing (head lower and forward, face turned), not a bone pose, so the accessories ride the same offset:
++// weight 1 in d_charge, 0.5 in the turn breakdowns. Offsets in artboard units about the bone pivot; glasses squeeze with the turned face.
++const CHARGE = { hatPose: { x: -8, y: 54, rotation: rad(6) }, glassesPose: { x: 32, y: 60, scaleX: 0.85 }, neckPose: { x: 18, y: 34 } }
++const pw = (pn) => (/(^|\+)d_charge/.test(pn) ? 1 : /d_(un)?turn/.test(pn) ? 0.5 : 0)
++const accPoseChans = (tl) => { const o = {}; if (!tl.some(([, pn]) => pw(pn))) return o
++  for (const [t, d] of Object.entries(CHARGE)) for (const [p, v] of Object.entries(d)) o[`${t}|${p}`] = tl.map(([f, pn, e]) => [f, DEF(t, p) + pw(pn) * (v - DEF(t, p)), e])
++  return o }
++const built = STAGE !== "anim" ? [] : [...MOODS, ...TRANS].map((m) => { const tl = typeof m.face === 'string' ? [[0, m.face, 'hold'], [m.len, m.face]] : m.face; return { ...m, chans: { ...m.ch(m.len), ...accPoseChans(tl) }, tl } })
+ const UNION = new Set(built.flatMap((m) => Object.keys(m.chans)).filter((k) => !/^C\d/.test(k)))
+ for (const n of Object.keys(NODES)) if (!/^C\d/.test(n)) UNION.add(n + '|opacity')
+ const vk = vertexKeysMulti(built.map((m) => m.tl))
+@@ -460,12 +496,16 @@
+     <Artboard viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}"${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
+         <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+         <Fill name="Background"><SolidColor colorValue="${process.env.BG === 'none' ? '00000000' : /^[0-9a-f]{6}$/i.test(process.env.BG || '') ? 'FF' + process.env.BG.toUpperCase() : process.env.BG ? 'FFFFFFFF' : 'FFF2EDE7'}" name="Color"/></Fill>
+-${ind(wallXml + rootNode + shadow, 8)}${anim ? `        ${ind(sm_, 4).trimStart()}\n        ${ind(idle + hop, 4).trimStart()}` : STAGE === 'pose' ? `        ${ind(poseAnim + poseSm, 4).trimStart()}` : ''}    </Artboard>
++${ind(ACC.girl(wallXml + rootNode + shadow), 8)}${anim ? `        ${ind(sm_, 4).trimStart()}\n        ${ind(idle + hop, 4).trimStart()}` : STAGE === 'pose' ? `        ${ind(poseAnim + poseSm, 4).trimStart()}` : ''}    </Artboard>
++${ACC.enums}
++${ACC.converters}
+     <ViewModel defaultInstanceId="${VM_INST}" name="Sheep" id="${VM_ID}">
+         <ViewModelPropertyNumber name="mood" id="${VM_MOOD}"/>
++${ACC.props}
+ ${[...TINTS].map(([h, pid]) => `        <ViewModelPropertyColor name="tint_${h}" id="${pid}"/>`).join('\n')}
+         <ViewModelInstance exports="true" name="Default" id="${VM_INST}">
+             <ViewModelInstanceNumber propertyValue="${START}" viewModelPropertyId="${VM_MOOD}"/>
++${ACC.values}
+ ${[...TINTS].map(([h, pid]) => `            <ViewModelInstanceColor propertyValue="${argb(h)}" viewModelPropertyId="${pid}"/>`).join('\n')}
+         </ViewModelInstance>
+     </ViewModel>
