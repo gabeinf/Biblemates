@@ -14,7 +14,8 @@
       "usesAppleSignIn": true,
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSContactsUsageDescription": "Biblemates shows your contacts so you can pick friends to invite. Contacts are never uploaded."
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
@@ -41,6 +42,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": ["READ_CONTACTS"],
       "package": "com.gabeinf.biblemates"
     },
     "web": {
@@ -50,6 +52,12 @@
       "expo-router",
       "expo-status-bar",
       "expo-sqlite",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Biblemates shows your contacts so you can pick friends to invite. Contacts are never uploaded."
+        }
+      ],
       [
         "expo-secure-store",
         {

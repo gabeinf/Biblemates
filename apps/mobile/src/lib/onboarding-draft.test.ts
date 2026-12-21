@@ -32,36 +32,36 @@ describe('mergeDraft', () => {
 
   it('removes fields set to undefined', () => {
     expect(
-      mergeDraft({ path: 'join', inviteCode: 'ABC123' }, { path: 'solo', inviteCode: undefined }),
+      mergeDraft({ path: 'join', inviteCode: 'ABC123' }, { path: 'create', inviteCode: undefined }),
     ).toEqual({
-      path: 'solo',
+      path: 'create',
     })
   })
 })
 
 describe('draft store', () => {
   it('keeps answers while the app is open', () => {
-    updateDraft({ step: 7, displayName: 'Ana' })
-    updateDraft({ step: 8 })
-    expect(getDraft()).toEqual({ step: 8, displayName: 'Ana' })
+    updateDraft({ circleName: 'The Flock', displayName: 'Ana' })
+    updateDraft({ daysPerWeek: 7 })
+    expect(getDraft()).toEqual({ circleName: 'The Flock', daysPerWeek: 7, displayName: 'Ana' })
   })
 
   it('starts over when the app is closed and reopened', () => {
-    updateDraft({ step: 7, displayName: 'Ana' })
+    updateDraft({ circleName: 'The Flock', displayName: 'Ana' })
     resetDraftCacheForTests() // simulate the app being killed and reopened
     expect(getDraft()).toEqual({})
   })
 
   it('never writes to storage, and deletes a draft an older build saved', () => {
-    store.set('onboarding:draft', JSON.stringify({ step: 7 }))
+    store.set('onboarding:draft', JSON.stringify({ path: 'create' }))
     expect(getDraft()).toEqual({})
     expect(store.has('onboarding:draft')).toBe(false)
-    updateDraft({ step: 8 })
+    updateDraft({ friends: [{ id: '1', name: 'Ruth', phone: '555' }] })
     expect(store.size).toBe(0)
   })
 
   it('clearDraft wipes the draft', () => {
-    updateDraft({ step: 12 })
+    updateDraft({ path: 'join' })
     clearDraft()
     expect(getDraft()).toEqual({})
   })

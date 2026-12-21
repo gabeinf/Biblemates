@@ -13,6 +13,7 @@ import AnimatedSplash from '../components/AnimatedSplash'
 import { markAppReady } from '../lib/splash'
 import { SuperwallRoot } from '../lib/superwall'
 import { initAnalytics } from '../lib/analytics'
+import { useOnboardingTail } from '../lib/onboarding-tail'
 
 initAnalytics()
 SplashScreen.preventAutoHideAsync()
@@ -30,6 +31,8 @@ AppState.addEventListener('change', (state) => focusManager.setFocused(state ===
 
 function RootNavigator() {
   const { isLoggedIn, isLoading } = useAuthContext()
+  // Steps 13 and 14 of onboarding happen signed in, so the auth screens stay reachable while the tail is open.
+  const onboardingTail = useOnboardingTail()
 
   const [fontsLoaded, fontError] = useFonts({
     Nunito_600SemiBold: require('../../assets/fonts/Nunito_600SemiBold.ttf'),
@@ -55,10 +58,10 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {/* Once signed in, leave onboarding for /today. Without redirectTo, expo-router
-          falls back to "/", which only (auth)/index serves, so it's unmatched.
-          With no circle yet, (main)'s own guard sends /today on to /circle-setup. */}
-      <Stack.Protected guard={!isLoggedIn} redirectTo="/today">
+      {/* Once signed in, leave onboarding for /today (unless the account was made a moment ago: sending the invites and
+          the trial are still ahead). Without redirectTo, expo-router falls back to "/", which only (auth)/index serves,
+          so it's unmatched. With no circle yet, (main)'s own guard sends /today on to /circle-setup. */}
+      <Stack.Protected guard={!isLoggedIn || onboardingTail} redirectTo="/today">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
 

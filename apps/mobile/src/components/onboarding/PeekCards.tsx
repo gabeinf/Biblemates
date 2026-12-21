@@ -43,7 +43,19 @@ export const PEEK = [
 /** The opening line of the sneak peek, before any card is swiped. */
 export const PEEK_INTRO = 'Here’s a sneak peek at what we’ll do each day.'
 
-function Goal({ color, title, sub, y, icon }: { color: string; title: string; sub: string; y: number; icon: 'book' | 'pray' | 'heart' }) {
+function Goal({
+  color,
+  title,
+  sub,
+  y,
+  icon,
+}: {
+  color: string
+  title: string
+  sub: string
+  y: number
+  icon: 'book' | 'pray' | 'heart'
+}) {
   const u = useDesignScale()
   return (
     <Box x={10} y={y} w={221} h={42}>
@@ -60,15 +72,47 @@ function Goal({ color, title, sub, y, icon }: { color: string; title: string; su
           overflow: 'hidden',
         }}
       >
-        <View style={{ position: 'absolute', left: 0, top: 9 * u, bottom: 9 * u, width: 4 * u, backgroundColor: color, borderTopRightRadius: 4 * u, borderBottomRightRadius: 4 * u }} />
-        <View style={{ width: 26 * u, height: 26 * u, borderRadius: 9 * u, backgroundColor: ss.field, alignItems: 'center', justifyContent: 'center' }}>
-          {icon === 'book' ? <Book size={17 * u} /> : icon === 'pray' ? <Pray size={17 * u} /> : <Heart size={17 * u} />}
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 9 * u,
+            bottom: 9 * u,
+            width: 4 * u,
+            backgroundColor: color,
+            borderTopRightRadius: 4 * u,
+            borderBottomRightRadius: 4 * u,
+          }}
+        />
+        <View
+          style={{
+            width: 26 * u,
+            height: 26 * u,
+            borderRadius: 9 * u,
+            backgroundColor: ss.field,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {icon === 'book' ? (
+            <Book size={17 * u} />
+          ) : icon === 'pray' ? (
+            <Pray size={17 * u} />
+          ) : (
+            <Heart size={17 * u} />
+          )}
         </View>
         <View style={{ flex: 1 }}>
-          <Txt size={10.5} weight={600} color={ss.ink}>{title}</Txt>
-          <Txt size={8} weight={500} color={oc.cardPathSub}>{sub}</Txt>
+          <Txt size={10.5} weight={600} color={ss.ink}>
+            {title}
+          </Txt>
+          <Txt size={8} weight={500} color={oc.cardPathSub}>
+            {sub}
+          </Txt>
         </View>
-        <Txt size={9.5} weight={600} color={ss.muted}>5</Txt>
+        <Txt size={9.5} weight={600} color={ss.muted}>
+          5
+        </Txt>
         <SeedIcon size={11 * u} />
       </View>
     </Box>
@@ -79,7 +123,9 @@ function PathArt() {
   return (
     <View style={{ flex: 1, backgroundColor: oc.cardPath }}>
       <Box x={10} y={8}>
-        <Txt size={11} weight={700} color={ss.white}>Today’s Path</Txt>
+        <Txt size={11} weight={700} color={ss.white}>
+          Today’s Path
+        </Txt>
       </Box>
       <Goal color={oc.goalRead} title="Read Psalm 23" sub="Morning · 3 min" y={32} icon="book" />
       <Goal color={oc.goalPray} title="Pray for a friend" sub="Midday · 1 min" y={78} icon="pray" />
@@ -100,13 +146,28 @@ function FireArt() {
   const u = useDesignScale()
   return (
     <View style={{ flex: 1 }}>
-      <LinearGradient colors={[oc.duskTop, oc.duskMid, oc.duskBottom]} locations={[0, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-      <Svg width={CARD_W * u} height={170 * u} viewBox="0 0 241 170" style={{ position: 'absolute' }}>
+      <LinearGradient
+        colors={[oc.duskTop, oc.duskMid, oc.duskBottom]}
+        locations={[0, 0.6, 1]}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      />
+      <Svg
+        width={CARD_W * u}
+        height={170 * u}
+        viewBox="0 0 241 170"
+        style={{ position: 'absolute' }}
+      >
         <Path d="M0 120Q60 98 120 114T241 106V170H0Z" fill={oc.duskHill} />
         <G transform="translate(120 138)">
           <Ellipse cy={4} rx={22} ry={5} fill={oc.shadowDeep} />
-          <Path d="M0-40C4-26 16-22 16-10a16 16 0 0 1-32 0c0-8 4-12 8-16 1 5 3 7 5 8C-3-24-5-32 0-40z" fill={oc.flame} />
-          <Path d="M0-24C2-17 9-14 9-6a9 9 0 0 1-18 0c0-5 3-7 5-10 .5 3 1 4 2 4.5C-1-14-2-18 0-24z" fill={oc.flameCore} />
+          <Path
+            d="M0-40C4-26 16-22 16-10a16 16 0 0 1-32 0c0-8 4-12 8-16 1 5 3 7 5 8C-3-24-5-32 0-40z"
+            fill={oc.flame}
+          />
+          <Path
+            d="M0-24C2-17 9-14 9-6a9 9 0 0 1-18 0c0-5 3-7 5-10 .5 3 1 4 2 4.5C-1-14-2-18 0-24z"
+            fill={oc.flameCore}
+          />
         </G>
         <G fill={oc.star}>
           <Circle cx={30} cy={22} r={1.6} />
@@ -114,9 +175,26 @@ function FireArt() {
           <Circle cx={150} cy={14} r={1.4} />
         </G>
       </Svg>
-      <Box x={0} y={50} w={CARD_W} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u }}>
+      <Box
+        x={0}
+        y={50}
+        w={CARD_W}
+        style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u }}
+      >
         {FRIENDS.map((f) => (
-          <View key={f.name} style={{ width: 34 * u, height: 34 * u, borderRadius: 34 * u, borderWidth: 2.5 * u, borderColor: oc.goalRead, alignItems: 'center', justifyContent: 'center', backgroundColor: ss.white }}>
+          <View
+            key={f.name}
+            style={{
+              width: 34 * u,
+              height: 34 * u,
+              borderRadius: 34 * u,
+              borderWidth: 2.5 * u,
+              borderColor: oc.goalRead,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: ss.white,
+            }}
+          >
             <SheepAvatar look={f} size={26 * u} />
           </View>
         ))}
@@ -153,12 +231,24 @@ export function PeekCard({ i }: { i: 0 | 1 | 2 }) {
   return (
     <View
       testID={`peek-card-${c.id}`}
-      style={{ width: CARD_W * u, height: CARD_H * u, borderRadius: 20 * u, backgroundColor: ss.white, overflow: 'hidden' }}
+      style={{
+        width: CARD_W * u,
+        height: CARD_H * u,
+        borderRadius: 20 * u,
+        backgroundColor: ss.white,
+        overflow: 'hidden',
+      }}
     >
-      <View style={{ height: 170 * u }}>{i === 0 ? <PathArt /> : i === 1 ? <FireArt /> : <PastureArt />}</View>
+      <View style={{ height: 170 * u }}>
+        {i === 0 ? <PathArt /> : i === 1 ? <FireArt /> : <PastureArt />}
+      </View>
       <View style={{ paddingHorizontal: 14 * u, paddingTop: 12 * u, gap: 4 * u }}>
-        <Txt size={14} weight={700} color={ss.ink}>{c.title}</Txt>
-        <Txt size={10.5} weight={500} lineHeight={14} color={ss.muted}>{c.body}</Txt>
+        <Txt size={14} weight={700} color={ss.ink}>
+          {c.title}
+        </Txt>
+        <Txt size={10.5} weight={500} lineHeight={14} color={ss.muted}>
+          {c.body}
+        </Txt>
       </View>
     </View>
   )

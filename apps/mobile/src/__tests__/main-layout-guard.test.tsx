@@ -6,6 +6,9 @@ import MainLayout from '../app/(main)/_layout'
 
 type Group = { guard: boolean; redirectTo?: string; names: string[] }
 let mockHasCircle = false
+let mockGate: 'checking' | 'allow' | 'trial' = 'allow'
+const mockReplace = jest.fn()
+const mockTail = jest.fn()
 let mockGroups: Group[] = []
 let mockLoose: string[] = []
 
@@ -41,9 +44,12 @@ jest.mock('expo-router', () => {
   }
   Stack.Screen = Screen
   Stack.Protected = Protected
-  return { Stack, useRouter: () => ({}) }
+  return { Stack, useRouter: () => ({ replace: mockReplace }) }
 })
-jest.mock('../lib/splash', () => ({ markAppReady: jest.fn() }))
+jest.mock('../hooks/use-entitlement', () => ({ useEntitlementGate: () => mockGate }))
+jest.mock('../lib/onboarding-tail', () => ({ setOnboardingTail: (v: boolean) => mockTail(v) }))
+const mockReady = jest.fn()
+jest.mock('../lib/splash', () => ({ markAppReady: () => mockReady() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
 jest.mock('../lib/online', () => ({ useOnlineProbe: jest.fn() }))
 jest.mock('../hooks/use-quests', () => ({ useQuestSync: jest.fn() }))
@@ -86,6 +92,7 @@ describe('(main) layout guards', () => {
   beforeEach(() => {
     mockGroups = []
     mockLoose = []
+    mockGate = 'allow'
     jest.clearAllMocks()
   })
 
@@ -127,5 +134,32 @@ describe('(main) layout guards', () => {
     mockHasCircle = false
     await render(<MainLayout />)
     expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'season-event', 'profile', 'sheep-creator', 'edit-profile'])
+  })
+
+  describe('the trial gate', () => {
+    it('an entitled player (a trial or a purchase) reaches the app', async () => {
+      mockGate = 'allow'
+      await render(<MainLayout />)
+      expect(mockGroups.length).toBeGreaterThan(0)
+      expect(mockReplace).not.toHaveBeenCalled()
+      expect(mockReady).toHaveBeenCalled()
+    })
+
+    it('a signed-in player without an entitlement is sent to the trial (step 14), and the app does not render', async () => {
+      mockGate = 'trial'
+      await render(<MainLayout />)
+      expect(mockTail).toHaveBeenCalledWith(true) // the onboarding screens must stay reachable while signed in
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/14')
+      expect(mockGroups).toEqual([])
+      expect(mockLoose).toEqual([])
+    })
+
+    it('waits for the store before showing anything, and keeps the splash up', async () => {
+      mockGate = 'checking'
+      await render(<MainLayout />)
+      expect(mockReplace).not.toHaveBeenCalled()
+      expect(mockGroups).toEqual([])
+      expect(mockReady).not.toHaveBeenCalled()
+    })
   })
 })

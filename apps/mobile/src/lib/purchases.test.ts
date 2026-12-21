@@ -271,3 +271,69 @@ describe('watchCustomerInfo', () => {
     expect(mockSdk.removeCustomerInfoUpdateListener).toHaveBeenCalledWith(listener)
   })
 })
+
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+describe('watchEntitlement (the trial gate)', () => {
+  it('fails open without a key, and never touches the SDK', () => {
+    delete process.env.EXPO_PUBLIC_REVENUECAT_API_KEY
+    const listener = jest.fn()
+    load().watchEntitlement('u1', listener)
+    expect(listener).toHaveBeenCalledWith('open')
+    expect(mockSdk.configure).not.toHaveBeenCalled()
+  })
+
+  it('no active entitlement is none; an active one (trial or paid) is active', async () => {
+    configure()
+    const listener = jest.fn()
+    load().watchEntitlement('u1', listener)
+    await flush()
+    expect(mockSdk.logIn).toHaveBeenCalledWith('u1') // the sign-in reaches RevenueCat first
+    expect(listener).toHaveBeenLastCalledWith('none')
+    const onInfo = mockSdk.addCustomerInfoUpdateListener.mock.calls[0][0] as (i: unknown) => void
+    onInfo({ entitlements: { active: { pro: {} } } })
+    expect(listener).toHaveBeenLastCalledWith('active')
+  })
+
+  it('fails open when RevenueCat errors', async () => {
+    configure()
+    mockSdk.getCustomerInfo.mockRejectedValue(new Error('offline'))
+    const listener = jest.fn()
+    load().watchEntitlement('u1', listener)
+    await flush()
+    expect(listener).toHaveBeenLastCalledWith('open')
+  })
+})
+
+describe('loadTrialOffer (step 14)', () => {
+  const yearly = { identifier: '$rc_annual', product: { identifier: 'yearly.product' } }
+
+  it('is open without a key', async () => {
+    delete process.env.EXPO_PUBLIC_REVENUECAT_API_KEY
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'open' })
+  })
+
+  it('is active for someone who already has the entitlement', async () => {
+    configure()
+    mockSdk.getOfferings.mockResolvedValue({ current: { annual: yearly, availablePackages: [yearly] } })
+    mockSdk.getCustomerInfo.mockResolvedValue({ entitlements: { active: { pro: {} } } })
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'active' })
+  })
+
+  it('offers the yearly package, and the intro only when the store says they are eligible', async () => {
+    configure()
+    mockSdk.getOfferings.mockResolvedValue({ current: { annual: yearly, availablePackages: [pkgA, yearly] } })
+    mockSdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ 'yearly.product': { status: 2 } })
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'ready', pkg: yearly, introEligible: ['yearly.product'] })
+    mockSdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ 'yearly.product': { status: 1 } })
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'ready', pkg: yearly, introEligible: [] })
+  })
+
+  it('fails when there is no offering or the store errors', async () => {
+    configure()
+    mockSdk.getOfferings.mockResolvedValue({ current: null })
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'failed' })
+    mockSdk.getOfferings.mockRejectedValue(new Error('offline'))
+    expect(await load().loadTrialOffer('u1')).toEqual({ state: 'failed' })
+  })
+})

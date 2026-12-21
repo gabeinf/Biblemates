@@ -74,7 +74,9 @@ export function HoldRing({
   const label = done ? 'Amen' : reduce ? 'Tap and\nsay it' : 'Hold and\nsay it'
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width: 150 * u, height: 150 * u, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{ width: 150 * u, height: 150 * u, alignItems: 'center', justifyContent: 'center' }}
+      >
         <Svg
           width={150 * u}
           height={150 * u}
@@ -112,7 +114,9 @@ export function HoldRing({
             onPressIn={reduce ? undefined : start}
             onPressOut={reduce ? undefined : stop}
             accessibilityRole="button"
-            accessibilityLabel={done ? 'Amen' : reduce ? 'Tap to say it back' : 'Hold to say it back'}
+            accessibilityLabel={
+              done ? 'Amen' : reduce ? 'Tap to say it back' : 'Hold to say it back'
+            }
             accessibilityState={{ disabled: done }}
             style={{
               flex: 1,
@@ -137,7 +141,13 @@ export function HoldRing({
         </View>
       </View>
       {!done && !reduce && (
-        <TextLink testID="tap-instead" label="Tap instead" onPress={finish} size={9.5} color={ss.muted} />
+        <TextLink
+          testID="tap-instead"
+          label="Tap instead"
+          onPress={finish}
+          size={9.5}
+          color={ss.muted}
+        />
       )}
     </View>
   )

@@ -35,7 +35,9 @@ function Leaf({ i }: { i: number }) {
     ],
   }))
   return (
-    <Animated.View style={[{ position: 'absolute', top: -30 * u, left: ((i * 37) % 290) * u }, anim]}>
+    <Animated.View
+      style={[{ position: 'absolute', top: -30 * u, left: ((i * 37) % 290) * u }, anim]}
+    >
       <Svg width={14 * u} height={14 * u} viewBox="0 0 24 24">
         <Path d="M12 20C6 18 4 12 4 6c7 0 10 4 8 14z" fill={oc.confetti[i % 5]} />
       </Svg>
@@ -48,7 +50,11 @@ export function Confetti() {
   const reduce = useReducedMotion()
   if (reduce) return null
   return (
-    <View testID="confetti" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
+    <View
+      testID="confetti"
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      pointerEvents="none"
+    >
       {Array.from({ length: LEAVES }, (_, i) => (
         <Leaf key={i} i={i} />
       ))}

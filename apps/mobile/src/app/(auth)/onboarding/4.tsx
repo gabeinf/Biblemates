@@ -12,16 +12,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { LessonHeader } from '../../../components/onboarding/LessonHeader'
-import { Say } from '../../../components/onboarding/Say'
+import { Say, SheepSays } from '../../../components/onboarding/Say'
+import { Screen } from '../../../components/onboarding/Screen'
 import { Sheep } from '../../../components/onboarding/Sheep'
-import { Stage } from '../../../components/onboarding/Stage'
 import { useScript } from '../../../components/onboarding/useScript'
 import { RefPill, VerseCard } from '../../../components/onboarding/VerseCard'
-import { Box, Txt } from '../../../components/quests/parts'
+import { Txt } from '../../../components/quests/parts'
 import { DockButton, WEB_NO_SELECT } from '../../../components/session/parts'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { getDraft } from '../../../lib/onboarding-draft'
 import { lessonExitHref } from '../../../lib/onboarding-flow'
 import { feedback } from '../../../lib/session-feedback'
 import {
@@ -157,13 +156,17 @@ export default function LessonBlanks() {
   }
 
   return (
-    <Stage>
-      <LessonHeader n={2} onClose={() => router.dismissTo(lessonExitHref(getDraft().path))} />
-      <Sheep x={6} y={50} size={92} mood={mood} />
-      <Say line={line} x={100} y={62} w={182} />
-      <VerseCard y={164} h={250}>
+    <Screen
+      header={<LessonHeader n={2} onClose={() => router.dismissTo(lessonExitHref())} />}
+      gap={14}
+      footer={<DockButton testID="next" label="Next" ready={done} onPress={() => goNext()} />}
+    >
+      <SheepSays sheep={<Sheep size={92} mood={mood} />}>
+        <Say line={line} />
+      </SheepSays>
+      <VerseCard>
         <RefPill />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 12 * u }} testID="sentence">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' }} testID="sentence">
           {BLANK_TEXT.flatMap((text, k) => [
             ...text
               .split(/(\s+)/)
@@ -178,7 +181,7 @@ export default function LessonBlanks() {
         </View>
       </VerseCard>
       {!done && (
-        <Box x={14} y={424} w={271} style={{ flexDirection: 'row', gap: 8 * u }}>
+        <View style={{ flexDirection: 'row', gap: 8 * u }}>
           {BLANKS[now].opts.map((o) => (
             <Chip
               key={`${now}-${o}`}
@@ -188,11 +191,8 @@ export default function LessonBlanks() {
               onPress={() => tap(o)}
             />
           ))}
-        </Box>
+        </View>
       )}
-      <Box x={18} w={263} style={{ bottom: 26 * u }}>
-        <DockButton testID="next" label="Next" ready={done} onPress={() => goNext()} />
-      </Box>
-    </Stage>
+    </Screen>
   )
 }
