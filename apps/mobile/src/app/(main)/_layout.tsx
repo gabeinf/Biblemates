@@ -96,14 +96,20 @@ export default function MainLayout() {
           <Stack.Screen name="circle-setup" />
         </Stack.Protected>
 
+        {/* The tabs and the guided sessions work without a circle (a player who signed up alone); the Circle tab offers one. Only screens that read the circle stay behind the guard. */}
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="session" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="reader" />
+        <Stack.Screen name="seeds" />
+        <Stack.Screen name="streak" />
+        <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen
+          name="season-event"
+          options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }}
+        />
+
         <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
-          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="bible" />
-          <Stack.Screen name="reader" />
-          {/* No swipe-back: leaving goes through the "Leave for now?" sheet so progress is saved. */}
-          <Stack.Screen name="session" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="seeds" />
-          <Stack.Screen name="streak" />
           <Stack.Screen
             name="reflect"
             options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }}
@@ -116,7 +122,6 @@ export default function MainLayout() {
             name="verse-reflections"
             options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }}
           />
-          <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen
             name="guided"
             options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
@@ -124,10 +129,6 @@ export default function MainLayout() {
           <Stack.Screen
             name="celebrate"
             options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="season-event"
-            options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }}
           />
           <Stack.Screen
             name="chat"

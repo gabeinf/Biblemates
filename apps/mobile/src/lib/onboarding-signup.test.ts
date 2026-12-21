@@ -3,31 +3,22 @@ import { OnboardingDraftSchema } from '@biblemates/shared'
 import { onboardingPayload, signInWithAppleToken, signUpErrorMessage } from './onboarding-signup'
 
 const draft = OnboardingDraftSchema.parse({
-  path: 'create',
-  intent: 'peace',
-  daysPerWeek: 5,
-  stakes: { kind: 'preset', label: 'Coffee' },
+  path: 'solo',
+  displayName: 'Ana',
   inviteCode: 'ABC123',
-  source: { id: 'friend' },
+  seeds: 5,
 })
 
 describe('onboardingPayload', () => {
-  it('sends goal and stakes when creating a circle', () => {
-    expect(onboardingPayload(draft)).toEqual({
-      path: 'create',
-      daysPerWeek: 5,
-      stakes: { kind: 'preset', label: 'Coffee' },
-      intent: 'peace',
-      source: { id: 'friend' },
-    })
+  it('starts a solo account with no circle', () => {
+    expect(onboardingPayload(draft)).toEqual({ path: 'solo' })
+    expect(onboardingPayload({ seeds: 5 })).toEqual({ path: 'solo' })
   })
 
-  it('sends the invite code, not goal or stakes, when joining', () => {
+  it('sends only the invite code when joining', () => {
     expect(onboardingPayload({ ...draft, path: 'join' })).toEqual({
       path: 'join',
       inviteCode: 'ABC123',
-      intent: 'peace',
-      source: { id: 'friend' },
     })
   })
 })
@@ -64,7 +55,7 @@ describe('signInWithAppleToken', () => {
     expect(c.scratch.rpc).toHaveBeenCalledTimes(1)
     expect(c.scratch.rpc).toHaveBeenCalledWith('complete_onboarding', {
       answers: onboardingPayload(draft),
-      display: null,
+      display: 'Ana',
     })
     expect(c.main.auth.setSession).toHaveBeenCalledWith(session)
   })

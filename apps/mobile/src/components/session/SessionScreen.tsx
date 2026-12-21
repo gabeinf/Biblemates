@@ -10,7 +10,7 @@ import Svg, { Path } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { useCircle, useMembers, usePrayerRequests, useStreak } from '../../hooks/queries'
+import { useMembers, useMyCircle, usePrayerRequests, useStreak } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
@@ -75,10 +75,10 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const reduce = useReducedMotion()
   const script = getScript(id)
   const total = script.steps.length
-  const circle = useCircle()
+  const circle = useMyCircle().data // none yet for a player who has not made or joined a circle
   const { userId } = useAuthContext()
-  const members = useMembers(circle.id)
-  const prayers = usePrayerRequests(circle.id)
+  const members = useMembers(circle?.id)
+  const prayers = usePrayerRequests(circle?.id)
   const sessions = useSessionState()
   const today = useTodayState()
   const streak = useStreak([])

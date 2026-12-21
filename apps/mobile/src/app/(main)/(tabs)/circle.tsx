@@ -26,6 +26,8 @@ import {
   type WriteFailure,
 } from '../../../hooks/use-circle-fire'
 import { useUserId } from '../../../hooks/use-auth-context'
+import { useMyCircle } from '../../../hooks/queries'
+import { NoCircle } from '../../../components/circle/NoCircle'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useQuestState } from '../../../hooks/use-quest-state'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
@@ -54,7 +56,13 @@ const PRAYER_SLOT = 100
 
 type Pinned = { card: PrayerCard; seeds: number }
 
+/** Everything below needs a circle: the tab shows `NoCircle` until the player has one. */
 export default function CircleTab() {
+  const circle = useMyCircle()
+  return circle.data ? <CircleScreen /> : <NoCircle />
+}
+
+function CircleScreen() {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
   const focused = useIsFocused()

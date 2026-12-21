@@ -7,6 +7,7 @@ import {
   arcPoint,
   chooseWeather,
   completeGoal,
+  markDone,
   emptyToday,
   goalMoodPlay,
   goalsFor,
@@ -221,5 +222,20 @@ describe('server constants', () => {
     const sql: string = require('fs').readFileSync('../../supabase/migrations/20261219130000_daily_goals.sql', 'utf8')
     expect(sql).toContain(`values (uid, ${GOAL_SEEDS}, 'goal'`)
     expect(sql).toContain(`return ${GOAL_SEEDS};`)
+  })
+})
+
+describe('markDone', () => {
+  const day = new Date(2026, 11, 21, 9)
+  it('checks a goal off without queueing anything for the server', () => {
+    const s = markDone(emptyToday(day), 'read', day)
+    expect(s.done).toEqual(['read'])
+    expect(s.pending).toEqual([])
+  })
+
+  it('is idempotent and leaves the other goals alone', () => {
+    const once = markDone(emptyToday(day), 'read', day)
+    expect(markDone(once, 'read', day)).toBe(once)
+    expect(markDone(once, 'pray', day).done).toEqual(['read', 'pray'])
   })
 })

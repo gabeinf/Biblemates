@@ -67,8 +67,13 @@ export function useCircle() {
   return data
 }
 
-export function useMembers(circleId: string) {
-  return useQuery({ queryKey: qk.members(circleId), queryFn: () => circles.getMembers(circleId) })
+/** `circleId` is undefined for a player with no circle yet: the query then stays idle. */
+export function useMembers(circleId: string | undefined) {
+  return useQuery({
+    queryKey: qk.members(circleId ?? ''),
+    queryFn: () => circles.getMembers(circleId!),
+    enabled: !!circleId,
+  })
 }
 
 export function useActivity(circleId: string) {
@@ -166,10 +171,11 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
 
 // ---------------------------------------------------------------- study
 
-export function useCircleStudy(circleId: string) {
+export function useCircleStudy(circleId: string | undefined) {
   return useQuery({
-    queryKey: qk.circleStudy(circleId),
-    queryFn: () => study.getActiveCircleStudy(circleId),
+    queryKey: qk.circleStudy(circleId ?? ''),
+    queryFn: () => study.getActiveCircleStudy(circleId!),
+    enabled: !!circleId,
   })
 }
 
@@ -344,10 +350,11 @@ export function useEncourage() {
   })
 }
 
-export function usePrayerRequests(circleId: string) {
+export function usePrayerRequests(circleId: string | undefined) {
   return useQuery({
-    queryKey: qk.prayers(circleId),
-    queryFn: () => refl.getPrayerRequests(circleId),
+    queryKey: qk.prayers(circleId ?? ''),
+    queryFn: () => refl.getPrayerRequests(circleId!),
+    enabled: !!circleId,
   })
 }
 

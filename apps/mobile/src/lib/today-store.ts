@@ -6,6 +6,7 @@ import {
   chooseWeather,
   completeGoal,
   emptyToday,
+  markDone,
   mergeServer,
   parseToday,
   readCompletes,
@@ -61,6 +62,9 @@ export function completeTodayGoal(key: GoalKey, now = new Date()): boolean {
   commit(r.state)
   return r.completed
 }
+
+/** Checks a goal off on this device without telling the server (see `markDone`). */
+export const markGoalDone = (key: GoalKey, now = new Date()) => commit(markDone(state, key, now))
 
 export const pickWeather = (weather: number, now = new Date()) => commit(chooseWeather(state, weather, now))
 export const settlePendingGoal = (g: PendingGoal) => commit(settleGoal(state, g))

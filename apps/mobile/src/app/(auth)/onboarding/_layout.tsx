@@ -1,10 +1,17 @@
 import { useEffect } from 'react'
 import { Stack, useRouter } from 'expo-router'
+import { useFonts } from 'expo-font'
+import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
+import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
+import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
+import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
+import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { BackHandler, Platform, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import ProgressBar from '../../../components/ProgressBar'
 import { BackButton } from '../../../components/onboarding'
-import { markLaunchHandled, useCurrentStep, useOnboardingNav } from '../../../hooks/use-onboarding'
+import { useCurrentStep, useOnboardingNav } from '../../../hooks/use-onboarding'
 import { useOnboardingDraft } from '../../../lib/onboarding-draft'
 import { hasHeader, progress } from '../../../lib/onboarding-flow'
 import { colors, spacing } from '../../../theme/tokens'
@@ -15,17 +22,23 @@ export default function OnboardingLayout() {
   const { goBack } = useOnboardingNav()
   const router = useRouter()
 
-  useEffect(markLaunchHandled, [])
+  // The sheep screens are drawn in Rubik, which the app's root layout does not load.
+  const [fontsReady, fontError] = useFonts({
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    Rubik_800ExtraBold,
+    Rubik_800ExtraBold_Italic,
+  })
 
   // Android back: let the stack pop when it can; with no history (a deep
   // link) go to the previous step like the header button, instead of leaving the app.
   useEffect(() => {
     if (Platform.OS !== 'android') return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      // The splash moves on by itself; back there would leave mid-launch.
-      if (step === 1) return true
-      // The hook (02) is where the flow starts, so back leaves the app as usual.
-      if (step === 2) return false
+      // The peek (1) is where the flow starts, so back leaves the app as usual.
+      if (step === 1) return false
       if (router.canGoBack()) return false
       goBack()
       return true
@@ -34,6 +47,7 @@ export default function OnboardingLayout() {
   }, [router, goBack, step])
 
   const showHeader = step !== null && hasHeader(step)
+  if (!fontsReady && !fontError) return <View style={styles.screen} />
 
   return (
     <SafeAreaView style={styles.screen} edges={showHeader ? undefined : ['left', 'right']}>

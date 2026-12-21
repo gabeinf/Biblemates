@@ -1,54 +1,76 @@
 /**
- * 05 · Voices. Reassurance from people reading with their circle.
- * See docs/specs/onboarding.md → "05 · Voices (social proof)".
+ * 5 · Lesson 3/3: say it back. Hold the ring for 1.5 s; letting go drains it; it ends on "Amen".
+ * See docs/specs/onboarding.md → "5 · Lesson: say it back".
  */
-import { StyleSheet, Text, View } from 'react-native'
-import { Button } from '../../../components/ui'
-import { FadeIn } from '../../../components/onboarding'
-import { StepHeading, StepScreen } from '../../../components/onboarding-step'
-import { Stars, TestimonialCard } from '../../../components/onboarding-testimonial'
+import { useState } from 'react'
+import { useRouter } from 'expo-router'
+import { HoldRing } from '../../../components/onboarding/HoldRing'
+import { LessonHeader } from '../../../components/onboarding/LessonHeader'
+import { Say } from '../../../components/onboarding/Say'
+import { Sheep } from '../../../components/onboarding/Sheep'
+import { Stage } from '../../../components/onboarding/Stage'
+import { useScript } from '../../../components/onboarding/useScript'
+import { VerseCard } from '../../../components/onboarding/VerseCard'
+import { Box, Txt } from '../../../components/quests/parts'
+import { haptic } from '../../../components/ui/haptics'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { SAMPLE_TESTIMONIALS, TESTIMONIALS } from '../../../lib/testimonials'
-import { colors, spacing, typography } from '../../../theme/tokens'
+import { getDraft } from '../../../lib/onboarding-draft'
+import { lessonExitHref } from '../../../lib/onboarding-flow'
+import { LESSON_REF } from '../../../lib/onboarding-lesson'
+import type { SheepMood } from '../../../lib/rive-contract'
+import { feedback } from '../../../lib/session-feedback'
+import { oc } from '../../../theme/onboarding'
+import { useDesignScale } from '../../../hooks/use-design-scale'
 
-export default function Voices() {
+const HELLO = 'Close your eyes. I’ll keep watch, baa.'
+
+export default function LessonSay() {
+  const u = useDesignScale()
+  const router = useRouter()
   const { goNext } = useOnboardingNav()
+  const [line, setLine] = useState(HELLO)
+  const [mood, setMood] = useState<SheepMood>('sleepy')
+  const at = useScript(() => undefined)
 
   return (
-    <StepScreen fade footer={<Button label="Continue" size="lg" onPress={() => goNext()} />}>
-      <FadeIn style={styles.intro}>
-        <Stars size={22} />
-        <StepHeading
-          title="Not alone in this"
-          subtitle="What changes when a few friends read alongside you."
-          align="center"
+    <Stage>
+      <LessonHeader n={3} onClose={() => router.dismissTo(lessonExitHref(getDraft().path))} />
+      <Sheep x={6} y={50} size={92} mood={mood} />
+      <Say line={line} x={100} y={62} w={182} />
+      <VerseCard y={164} h={118}>
+        <Txt size={15} weight={600} lineHeight={23} color={oc.verseInk} style={{ textAlign: 'center' }}>
+          “For God so loved the world, that he gave his only begotten Son…”
+        </Txt>
+        <Box x={0} w={271} style={{ bottom: 10 * u, alignItems: 'center' }}>
+          <Txt size={9} weight={700} color={oc.credit} style={{ letterSpacing: 0.8 * u }}>
+            {LESSON_REF}
+          </Txt>
+        </Box>
+      </VerseCard>
+      <Box x={74.5} y={303} w={150}>
+        <HoldRing
+          onStart={() => {
+            setMood('sleepy')
+            setLine(HELLO)
+          }}
+          onRelease={() => {
+            setMood('curious')
+            setLine('Keep holding. I’m right here.')
+          }}
+          onDone={() => {
+            feedback('hold-complete')
+            haptic.success()
+            setMood('proud')
+            setLine('Beautiful. That’s a whole lesson!')
+            at(1400, () => goNext())
+          }}
         />
-      </FadeIn>
-
-      <FadeIn delay={120} style={styles.list}>
-        {SAMPLE_TESTIMONIALS ? (
-          <View style={styles.note}>
-            <Text style={styles.noteText}>
-              Sample stories for now. Real ones, shared with permission, are on the way.
-            </Text>
-          </View>
-        ) : null}
-        {TESTIMONIALS.map((t) => (
-          <TestimonialCard key={t.id} testimonial={t} />
-        ))}
-      </FadeIn>
-    </StepScreen>
+      </Box>
+      <Box x={20} y={456} w={259}>
+        <Txt size={10.5} weight={600} color={oc.hint} style={{ textAlign: 'center' }}>
+          Keep holding while you say it, out loud or in your heart.
+        </Txt>
+      </Box>
+    </Stage>
   )
 }
-
-const styles = StyleSheet.create({
-  intro: { alignItems: 'center', gap: spacing.sm },
-  list: { gap: spacing.sm },
-  note: { paddingHorizontal: spacing.md },
-  noteText: {
-    fontFamily: typography.fontFamily.body,
-    fontSize: typography.fontSize.caption,
-    color: colors.muted,
-    textAlign: 'center',
-  },
-})

@@ -9,7 +9,7 @@ import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
 import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
 import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
-import { useCircle, useCircleStudy } from '../../../hooks/queries'
+import { useCircleStudy, useMyCircle } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useReadingView } from '../../../hooks/use-reading-state'
@@ -26,7 +26,9 @@ import {
   stepFor,
   weatherMoodPlay,
 } from '../../../lib/today-goals'
-import { pickWeather, setReadTarget } from '../../../lib/today-store'
+import { markGoalDone, pickWeather, setReadTarget } from '../../../lib/today-store'
+import { clearWelcome, useWelcome } from '../../../lib/welcome-store'
+import { Say } from '../../../components/onboarding/Say'
 import { SESSION_FOR_GOAL, stepCount } from '../../../lib/session-scripts'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { HomeSkeleton } from '../../../components/Skeleton'
@@ -44,13 +46,15 @@ import { tc } from '../../../theme/today'
 export { TabErrorBoundary as ErrorBoundary }
 
 const GOAL_TOPS = [408, 462, 516]
+const WELCOME_MS = 9000
 
 export default function Today() {
   const u = useDesignScale()
   const router = useRouter()
   const focused = useIsFocused()
-  const circle = useCircle()
-  const cs = useCircleStudy(circle.id)
+  // A player who has not made or joined a circle yet still has Today: the study day just isn't there.
+  const circle = useMyCircle().data
+  const cs = useCircleStudy(circle?.id)
   const state = useTodayState()
   const sessions = useSessionState()
   const reduceMotion = useReducedMotion()
@@ -111,6 +115,15 @@ export default function Today() {
     seen.current = doneCount
   }, [focused, doneCount, step, play])
 
+  // Just signed up: the lesson already earned the first goal, and the sheep says hello for a few seconds.
+  const welcome = useWelcome()
+  useEffect(() => {
+    if (!welcome) return
+    markGoalDone('read')
+    const t = setTimeout(clearWelcome, WELCOME_MS)
+    return () => clearTimeout(t)
+  }, [welcome])
+
   // The weather message replaces the path message until the next goal change.
   const [picked, setPicked] = useState<{ k: number; at: number } | null>(null)
   const weatherMsg = picked && picked.at === doneCount ? picked.k : null
@@ -130,7 +143,7 @@ export default function Today() {
 
   if (cs.isError && cs.data === undefined) return <TabError onRetry={() => cs.refetch()} />
   // Text is measured once: laying it out before Rubik is ready clips the first words, so wait for the font.
-  if (cs.isPending || (!fontsReady && !fontError)) return <HomeSkeleton />
+  if ((circle && cs.isPending) || (!fontsReady && !fontError)) return <HomeSkeleton />
 
   return (
     <View style={{ flex: 1, backgroundColor: tc.meadow }}>
@@ -154,6 +167,17 @@ export default function Today() {
             <MenuBars width={23 * u} height={17 * u} />
           </Pressable>
         </Box>
+        {welcome && (
+          <Say
+            line={`Day 1, ${welcome.name}. Welcome to the flock! Your first goal is already done.`}
+            x={40}
+            y={30}
+            w={219}
+            h={70}
+            tail="down"
+            center
+          />
+        )}
         <Box testID="sheep-main" x={82} y={102} w={135} h={130}>
           <LambView view="front" size={135 * u} mood={mood} />
         </Box>

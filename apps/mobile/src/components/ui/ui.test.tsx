@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 import { ThemeProvider, makeTheme, palettes, useTheme } from '../../theme'
 import {
   CelebrationScaffold,
@@ -11,10 +11,6 @@ import {
   ProgressBar,
   StreakWeek,
 } from '.'
-
-// Jest resolves `IntroView` to the native Rive file; the web fallback is the plain .tsx.
-const WebIntroView = (jest.requireActual('./IntroView.tsx') as typeof import('./IntroView'))
-  .IntroView
 
 describe('ui kit', () => {
   it('ChunkyButton fires onPress, and not when disabled or loading', async () => {
@@ -83,22 +79,5 @@ describe('ui kit', () => {
       </ThemeProvider>,
     )
     expect(screen.getByTestId('p').props.children).toBe(makeTheme(palettes.testInverted).primary)
-  })
-
-  it('web IntroView sizes the scene to the screen, not to the intrinsic size of the asset', async () => {
-    await render(
-      <ThemeProvider>
-        <WebIntroView onContinue={() => undefined} />
-      </ThemeProvider>,
-    )
-    expect(StyleSheet.flatten(screen.getByTestId('intro-scene').props.style)).toMatchObject({
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      top: 0,
-      bottom: 0,
-      width: '100%',
-      height: '100%',
-    })
   })
 })

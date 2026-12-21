@@ -1,18 +1,16 @@
 /**
- * Step 19 helpers: what the sign-up call carries, and which providers are switched on.
+ * Step 8 helpers: what the sign-up call carries, and which providers are switched on.
  * The answers ride in the auth user's metadata, and `handle_new_user` (see the
  * 20261119000000 migration) applies them in the same transaction as the account.
  */
 import { Platform } from 'react-native'
 import type { OnboardingDraft } from '@biblemates/shared'
 
-/** The answers the database writes: profile, circle (create or join), goal, stakes, intent, source. */
+/** The answers the database writes: a joiner's circle, or a solo account with no circle (the lesson's seeds go in either way). */
 export function onboardingPayload(draft: OnboardingDraft) {
-  const { path, inviteCode, daysPerWeek, stakes, intent, source } = draft
-  // A joiner's goal and stakes belong to the circle's creator, so they aren't sent.
-  return path === 'join'
-    ? { path, inviteCode, intent, source }
-    : { path, daysPerWeek, stakes, intent, source }
+  return draft.path === 'join'
+    ? { path: 'join' as const, inviteCode: draft.inviteCode }
+    : { path: 'solo' as const }
 }
 
 /** Apple sign-in is iOS-only (native sheet); Google is not wired yet (needs OAuth client IDs). */
@@ -46,7 +44,7 @@ type Main = { auth: { setSession(s: Session): Promise<{ error: Err }> } }
 
 /**
  * Provider sign-in. The session is created on a scratch client first, so the app's auth guard
- * doesn't move the user off step 19 mid-write: the draft is applied in one RPC, and only then
+ * doesn't move the user off step 8 mid-write: the draft is applied in one RPC, and only then
  * is the session handed to the real client. A failed write leaves the user here to retry.
  */
 export async function signInWithAppleToken(

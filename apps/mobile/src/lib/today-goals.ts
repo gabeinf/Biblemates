@@ -157,6 +157,15 @@ export function completeGoal(s: TodayState, key: GoalKey, now: Date) {
   }
 }
 
+/**
+ * Checks a goal off on this device only: nothing is queued for the server, so it pays no seeds. Used for the first goal
+ * the onboarding lesson already earned (its 5 seeds are written by sign-up). One-way and idempotent.
+ */
+export function markDone(s: TodayState, key: GoalKey, now: Date): TodayState {
+  const cur = rolloverToday(s, now)
+  return cur.done.includes(key) ? cur : { ...cur, done: [...cur.done, key] }
+}
+
 /** The server has the completion (or refuses it for good): stop retrying. */
 export const settleGoal = (s: TodayState, g: PendingGoal): TodayState => ({
   ...s,

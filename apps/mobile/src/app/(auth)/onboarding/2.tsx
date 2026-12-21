@@ -1,155 +1,107 @@
 /**
- * 02 · Hook. Names the problem: a group starts a reading plan together, then drifts apart.
- * See docs/specs/onboarding.md → "02 · Hook".
+ * 2 · Sneak peek. Three swipeable cards (Today's Path, the circle's fire, the pasture) with the sheep commenting on each.
+ * The deck nudges left on load to show it swipes. See docs/specs/onboarding.md → "2 · Sneak peek".
  */
-import { useRouter } from 'expo-router'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Avatar, Button } from '../../../components/ui'
-import { FadeIn, SwitchLink } from '../../../components/onboarding'
+import { useRef, useState } from 'react'
+import { ScrollView, View } from 'react-native'
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated'
+import { Meadow } from '../../../components/onboarding/Meadow'
+import { CARD_GAP, CARD_W, PEEK, PEEK_INTRO, PeekCard } from '../../../components/onboarding/PeekCards'
+import { Say } from '../../../components/onboarding/Say'
+import { Sheep } from '../../../components/onboarding/Sheep'
+import { Stage } from '../../../components/onboarding/Stage'
+import { useScript } from '../../../components/onboarding/useScript'
+import { Box } from '../../../components/quests/parts'
+import { DockButton } from '../../../components/session/parts'
+import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { HOOK_READERS, HOOK_WEEKS, type HookWeek } from '../../../lib/onboarding-flow'
-import { colors, radii, spacing, typography } from '../../../theme/tokens'
+import type { SheepMood } from '../../../lib/rive-contract'
+import { oc } from '../../../theme/onboarding'
+import { sc } from '../../../theme/study'
 
-/** One week of the plan: each reader's seven days, read (gold) or missed (empty). */
-function WeekPanel({ week }: { week: HookWeek }) {
-  const read = week.days.flat().filter(Boolean).length
-  const total = week.days.flat().length
-  return (
-    <View
-      style={styles.panel}
-      accessible
-      accessibilityLabel={`${week.label}: ${read} of ${total} readings done`}
-    >
-      <Text style={[styles.panelLabel, !week.together && styles.panelLabelFaded]}>
-        {week.label}
-      </Text>
-      <View style={styles.rows}>
-        {HOOK_READERS.map((name, r) => (
-          <View
-            key={name}
-            style={[
-              styles.row,
-              // Week 3: the readers drift out of line, each on their own.
-              !week.together && { marginLeft: DRIFT[r] },
-            ]}
-          >
-            <Avatar name={name} size={AVATAR} dim={!week.together} />
-            <View style={styles.days}>
-              {week.days[r].map((done, d) => (
-                <View key={d} style={[styles.day, done ? styles.dayDone : styles.dayMissed]} />
-              ))}
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
-  )
-}
+/** How far the deck slides to show there is more (reference px), and when it does it again. */
+const NUDGE = 46
+const NUDGES_MS = [1000, 4200]
 
-export default function Hook() {
-  const router = useRouter()
+export default function SneakPeek() {
+  const u = useDesignScale()
+  const reduce = useReducedMotion()
   const { goNext } = useOnboardingNav()
+  const [i, setI] = useState(0)
+  const [line, setLine] = useState(PEEK_INTRO)
+  const [mood, setMood] = useState<SheepMood>('curious')
+  const touched = useRef(false)
+  const slide = useSharedValue(0)
+  const nudgeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.get() * u }] }))
+  const step = (CARD_W + CARD_GAP) * u
+
+  useScript((at) => {
+    NUDGES_MS.forEach((ms) =>
+      at(ms, () => {
+        if (touched.current || reduce) return // an untouched deck only
+        slide.set(
+          withSequence(
+            withTiming(-NUDGE, { duration: 340, easing: Easing.bezier(0.3, 0.7, 0.3, 1) }),
+            withTiming(6, { duration: 220 }),
+            withTiming(0, { duration: 340 }),
+          ),
+        )
+      }),
+    )
+  })
+
+  const onScroll = (x: number) => {
+    const next = Math.max(0, Math.min(PEEK.length - 1, Math.round(x / step)))
+    if (next === i) return
+    setI(next)
+    setLine(PEEK[next].say)
+    setMood(PEEK[next].mood)
+  }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <FadeIn>
-          <View style={styles.card}>
-            {HOOK_WEEKS.map((week, i) => (
-              <View key={week.label} style={styles.panelWrap}>
-                {i > 0 ? <View style={styles.divider} /> : null}
-                <WeekPanel week={week} />
-              </View>
+    <Stage header min={480} bg={<Meadow />}>
+      <Sheep x={4} y={6} size={104} mood={mood} />
+      <Say line={line} x={112} y={20} w={172} />
+      <Box x={0} y={128} w={299} h={CARD_H_BOX}>
+        <ScrollView
+          testID="peek-deck"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={step}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          onScrollBeginDrag={() => (touched.current = true)}
+          onScroll={(e) => onScroll(e.nativeEvent.contentOffset.x)}
+          contentContainerStyle={{ paddingHorizontal: 29 * u, paddingBottom: 4 * u }}
+        >
+          <Animated.View style={[{ flexDirection: 'row', gap: CARD_GAP * u }, nudgeStyle]}>
+            {PEEK.map((c, k) => (
+              <PeekCard key={c.id} i={k as 0 | 1 | 2} />
             ))}
-          </View>
-        </FadeIn>
-
-        <FadeIn delay={120} style={styles.copy}>
-          <Text style={styles.headline} accessibilityRole="header">
-            {'We all start the plan together…\n'}
-            <Text style={styles.headlineMuted}>and quietly drift apart.</Text>
-          </Text>
-          <Text style={styles.body}>
-            Weeks get full and the reading slips, but you still want to grow, and to grow alongside
-            your people.
-          </Text>
-        </FadeIn>
-      </ScrollView>
-
-      <FadeIn delay={240} style={styles.footer}>
-        <Button label="That’s us" size="lg" onPress={() => goNext()} />
-        <SwitchLink
-          prompt="Already have an account?"
-          action="Sign in"
-          onPress={() => router.push('/sign-in')}
-        />
-      </FadeIn>
-    </SafeAreaView>
+          </Animated.View>
+        </ScrollView>
+      </Box>
+      <Box x={0} y={128 + CARD_H_BOX + 8} w={299} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u }}>
+        {PEEK.map((c, k) => (
+          <View
+            key={c.id}
+            testID={k === i ? 'dot-on' : 'dot'}
+            style={{ width: (k === i ? 20 : 7) * u, height: 7 * u, borderRadius: 99, backgroundColor: k === i ? sc.green : oc.dot }}
+          />
+        ))}
+      </Box>
+      <Box x={18} w={263} style={{ bottom: 20 * u }}>
+        <DockButton testID="try" label="Try one with me" ready onPress={() => goNext()} />
+      </Box>
+    </Stage>
   )
 }
 
-const AVATAR = 18
-const DAY = 9
-/** How far each reader drifts sideways in week 3. Kept small so 375pt never clips. */
-const DRIFT = [0, spacing.xs, spacing.xxs]
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  // Insets come from the native SafeAreaView (measured at first layout), not the JS hook,
-  // which reads 0 on the first frame and left the content pinned to the top (#93).
-  screen: { flex: 1, backgroundColor: colors.paper, paddingTop: spacing.lg },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.xl },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.sm,
-  },
-  panelWrap: { flex: 1, flexDirection: 'row' },
-  divider: {
-    width: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginHorizontal: spacing.xs,
-  },
-  panel: { flex: 1, alignItems: 'center', gap: spacing.md },
-  panelLabel: {
-    fontFamily: typography.fontFamily.display,
-    fontSize: typography.fontSize.subTitle,
-    color: colors.Ink,
-  },
-  panelLabelFaded: { color: colors.muted },
-  rows: { gap: spacing.sm, alignSelf: 'stretch', alignItems: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  days: { flexDirection: 'row', gap: spacing.xxs },
-  day: { width: DAY, height: DAY, borderRadius: radii.full },
-  dayDone: { backgroundColor: colors.Gold },
-  dayMissed: { borderWidth: 1, borderColor: colors.inactive },
-  copy: { gap: spacing.md },
-  headline: {
-    fontFamily: typography.fontFamily.display,
-    fontSize: typography.fontSize.title,
-    lineHeight: Math.round(typography.fontSize.title * 1.15),
-    color: colors.Ink,
-  },
-  headlineMuted: { color: colors.muted },
-  body: {
-    fontFamily: typography.fontFamily.body,
-    fontSize: typography.fontSize.bodySmall,
-    lineHeight: Math.round(typography.fontSize.bodySmall * 1.5),
-    color: colors.muted,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    gap: spacing.sm,
-  },
-})
+const CARD_H_BOX = 320

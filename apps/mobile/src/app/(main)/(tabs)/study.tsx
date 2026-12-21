@@ -15,7 +15,7 @@ import { PlansBody } from '../../../components/study/PlansBody'
 import { StudyHeader } from '../../../components/study/StudyHeader'
 import { BrowseSheet, ChapterSheet, ProfileSheet } from '../../../components/study/Sheets'
 import { SegmentedControl } from '../../../components/quests/SegmentedControl'
-import { useCircle, useMembers, usePrefs } from '../../../hooks/queries'
+import { useMembers, useMyCircle, usePrefs } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingState, useReadingView } from '../../../hooks/use-reading-state'
@@ -53,8 +53,7 @@ export default function Study() {
   const view = useReadingView()
   const stats = useStudyStats()
   const starter = usePlanStarter()
-  const circle = useCircle()
-  const members = useMembers(circle.id)
+  const members = useMembers(useMyCircle().data?.id)
   const prefs = usePrefs().data
   const now = new Date() // read each render: the day rolls over with the next state change or tab switch
 

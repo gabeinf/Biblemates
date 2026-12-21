@@ -34,7 +34,7 @@ const mockMembers = {
   ] as unknown[],
 }
 jest.mock('../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1' }),
+  useMyCircle: () => ({ data: { id: 'c1' } }),
   useMembers: () => mockMembers,
   usePrayerRequests: () => ({
     data: [{ user_id: 'r', body: 'Exam this week', answered_at: null, created_at: '2026-12-18' }],

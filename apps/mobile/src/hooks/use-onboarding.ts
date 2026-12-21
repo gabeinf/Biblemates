@@ -35,19 +35,3 @@ export function useOnboardingNav() {
 
   return { step, goNext, goBack }
 }
-
-let launchHandled = false
-
-/**
- * True until "/" has been shown once in this app session, so the first visit opens the
- * splash (01), which opens the hook (02). After that, "/" shows the welcome screen.
- * A pure read, safe to call while rendering; `markLaunchHandled` records the visit.
- */
-export function isLaunchPending(): boolean {
-  return !launchHandled
-}
-
-/** Called once "/" or any step has shown, so later visits to "/" skip the splash. */
-export function markLaunchHandled() {
-  launchHandled = true
-}

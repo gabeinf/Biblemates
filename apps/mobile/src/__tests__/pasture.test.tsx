@@ -8,7 +8,7 @@ const mockRefetchMembers = jest.fn(async () => {})
 let mockMembersError = false
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group' }),
-  useMyCircle: () => ({ refetch: mockRefetchCircle }),
+  useMyCircle: () => ({ data: { id: 'c1', name: 'Grace Group' }, refetch: mockRefetchCircle }),
   useMembers: () => ({
     data: mockMembersError ? undefined : [{ user_id: 'u1' }, { user_id: 'u2' }, { user_id: 'u3' }],
     isError: mockMembersError,

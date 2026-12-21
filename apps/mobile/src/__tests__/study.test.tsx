@@ -35,7 +35,7 @@ jest.mock('../components/ui/LambView', () => ({
 const yesterday = (n: number) => dayKey(new Date(Date.now() - n * 86_400_000))
 jest.mock('../hooks/queries', () => ({
   qk: { seeds: ['seeds'] },
-  useCircle: () => ({ id: 'c1' }),
+  useMyCircle: () => ({ data: { id: 'c1' } }),
   useMembers: () => ({ data: [{}, {}, {}, {}] }),
   usePrefs: () => ({ data: { daily_reminder: true, reminder_hour: 8 } }),
   useSeedBalance: () => ({ data: 240 }),
