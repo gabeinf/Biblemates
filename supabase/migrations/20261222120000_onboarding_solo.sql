@@ -71,6 +71,6 @@ begin
   insert into public.notification_prefs (user_id) values (new.id) on conflict do nothing;
 
   -- Raising aborts the sign-up, so the app can show the error and keep the user on step 8.
-  if d is not null then perform public.apply_onboarding(new.id, d, null); end if;
+  if d is not null then perform public.apply_onboarding(new.id, d, display); end if;
   return new;
 end $$;

@@ -108,8 +108,17 @@ describe('8 · Save your progress', () => {
       options: { data: { display_name: 'Ruth', onboarding: { path: 'solo' } } },
     })
     await waitFor(() => expect(getDraft()).toEqual({}))
-    expect(getWelcome()).toEqual({ name: 'Ruth' })
+    expect(getWelcome()).toBeNull() // no session yet (email confirmation): nobody to greet on Today
     expect(screen.getByText('Check your inbox.')).toBeTruthy()
+  })
+
+  it('with a session already (confirmation off) the player is welcomed on Today', async () => {
+    mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
+    await render(<SaveProgress />)
+    await fillName('Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByText('Create account'))
+    await waitFor(() => expect(getWelcome()).toEqual({ name: 'Ruth' }))
   })
 
   it('stays on the screen with the error, and keeps the draft, when sign-up fails', async () => {

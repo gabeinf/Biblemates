@@ -79,7 +79,7 @@ jest.mock('../hooks/queries', () => ({
 }))
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
-const withCircle = (g: Group[]) => g.find((x) => x.names.includes('seeds'))!
+const withCircle = (g: Group[]) => g.find((x) => x.names.includes('bible'))!
 const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
 
 describe('(main) layout guards', () => {
@@ -107,11 +107,12 @@ describe('(main) layout guards', () => {
       await render(<MainLayout />)
       const g = withCircle(mockGroups)
       expect(g.guard).toBe(has)
-      expect(g.names).toEqual(expect.arrayContaining(['seeds', 'streak', 'bible']))
+      expect(g.names).toEqual(expect.arrayContaining(['bible', 'reflect', 'prayer', 'guided']))
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      expect(g.names).not.toContain('session')
+      for (const n of ['session', 'reader', 'seeds', 'streak', 'paywall', 'season-event'])
+        expect(g.names).not.toContain(n)
     },
   )
 
@@ -125,6 +126,6 @@ describe('(main) layout guards', () => {
   it('lets a circle-less user reach the tabs, the guided sessions and account settings', async () => {
     mockHasCircle = false
     await render(<MainLayout />)
-    expect(mockLoose).toEqual(['(tabs)', 'session', 'profile', 'sheep-creator', 'edit-profile'])
+    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'season-event', 'profile', 'sheep-creator', 'edit-profile'])
   })
 })

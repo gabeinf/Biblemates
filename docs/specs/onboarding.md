@@ -247,5 +247,5 @@ The join branch skips only the sneak peek (2). The circle is joined at sign-up (
 1. **Rating ask and referral source:** dropped from onboarding. Re-add them in the app (after the first week, in Settings).
 2. **Circle setup:** days per week, stakes and invite-your-circle are no longer asked in onboarding. The Circle tab and
    `circle-setup` only take a circle name today (an invite code is shown elsewhere in the app); decide where the rest lives.
-3. **Solo players:** the tabs and guided sessions work without a circle; the Bible reader, reflections, prayer and the seeds and
-   streak screens still need one and send the player to circle-setup.
+3. **Solo players:** the tabs, guided sessions, Bible reader, seeds, streak and paywall work without a circle; the Bible
+   screen’s reflections, prayer, celebrate and guided Together step still need one and send the player to circle-setup.

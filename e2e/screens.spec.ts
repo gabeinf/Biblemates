@@ -227,7 +227,7 @@ for (const { path, name, ready } of SCREENS) {
 }
 
 // Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
-// circle-only screens send them to circle-setup.
+// screens that need a circle (the Bible reader's reflections, prayer) send them to circle-setup.
 test('a player with no circle sees Today, and the Circle tab offers to start or join one', async ({ page }) => {
   await signIn(page, { noCircle: true })
   await page.goto('/today', { waitUntil: 'networkidle' })
@@ -250,10 +250,4 @@ test('circle-setup lets a signed-in user with no circle reach the join/create se
   await page.getByRole('button', { name: 'Join circle' }).click()
   await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
   await expect(page.getByText('Pasture', { exact: true }).first()).toBeVisible({ timeout: 15_000 }) // the tab bar
-})
-
-test('a user with no circle who opens /seeds is sent to circle-setup', async ({ page }) => {
-  await signIn(page, { noCircle: true })
-  await page.goto('/seeds', { waitUntil: 'networkidle' })
-  await expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 })
 })
