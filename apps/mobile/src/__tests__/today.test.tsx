@@ -10,6 +10,7 @@ import {
   pickWeather,
 } from '../lib/today-store'
 import { bindSessionStore, leaveSession } from '../lib/session-store'
+import { clearWelcome, getWelcome, setWelcome } from '../lib/welcome-store'
 import { emptyBase } from '../lib/reading-state'
 import {
   applyServerReading,
@@ -52,12 +53,15 @@ const mockStudy: { data: unknown; isPending: boolean; isError: boolean } = {
   isPending: false,
   isError: false,
 }
+let mockCircle: unknown = { id: 'c1' }
 jest.mock('../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1' }),
+  useMyCircle: () => ({ data: mockCircle }),
   useCircleStudy: () => ({ ...mockStudy, refetch: () => undefined }),
 }))
 
 beforeEach(() => {
+  mockCircle = { id: 'c1' }
+  clearWelcome()
   jest.useFakeTimers()
   jest.clearAllMocks()
   mockStudy.isPending = false
@@ -267,5 +271,34 @@ describe('Today screen with a reading plan', () => {
     bindReadingStore('u2')
     await render(<Today />)
     expect(screen.getByText('Read John 3')).toBeTruthy()
+  })
+})
+
+describe('Today after onboarding', () => {
+  it('greets the new player: Day 1, the first goal already done (locally, no seeds queued), then the bubble leaves', async () => {
+    setWelcome('Ana')
+    await render(<Today />)
+    expect(screen.getByLabelText(/Day 1, Ana\. Welcome to the flock!/)).toBeTruthy()
+    await act(async () => void jest.advanceTimersByTime(700))
+    expect(getTodayState().done).toEqual(['read'])
+    expect(getTodayState().pending).toEqual([]) // the lesson's 5 seeds were written at sign-up
+    expect(screen.getByText('2 goals left for today!')).toBeTruthy()
+    await act(async () => void jest.advanceTimersByTime(9000))
+    expect(getWelcome()).toBeNull()
+    expect(screen.queryByLabelText(/Welcome to the flock/)).toBeNull()
+  })
+
+  it('shows nothing special on an ordinary visit', async () => {
+    await render(<Today />)
+    expect(screen.queryByLabelText(/Welcome to the flock/)).toBeNull()
+    expect(getTodayState().done).toEqual([])
+  })
+
+  it('works for a player with no circle yet: the goals, without a study to read', async () => {
+    mockCircle = null
+    mockStudy.isPending = true // a disabled query is "pending" forever; Today must not wait on it
+    await render(<Today />)
+    expect(screen.getByText('Today’s Path')).toBeTruthy()
+    expect(screen.getByText('Pray for a friend')).toBeTruthy()
   })
 })

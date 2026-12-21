@@ -1,6 +1,6 @@
 /**
  * J · Join with code. An invited member enters their circle's code (or pastes the link).
- * The code is only format-checked here; join_circle runs after sign-up in 19.
+ * The code is only format-checked here; the circle is joined at sign-up, in step 8.
  * See docs/specs/onboarding.md → "J · Join with code".
  */
 import { useState } from 'react'

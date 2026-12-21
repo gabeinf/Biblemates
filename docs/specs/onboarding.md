@@ -1,462 +1,195 @@
 # Onboarding spec
 
-What "done" means for each onboarding screen. Reference images live in
-`design/reference/onboarding/NN-*.png` and show **structure only**. All copy below is
-our own, and nothing here (brand, wording, illustrations, colors) comes from the references.
-
-Copy in quotes is a draft. Tweak it freely, but keep the meaning.
+What "done" means for each onboarding screen. Eight screens, about 90 seconds, **value before sign-up**: a sheep
+talks you through one real verse, you make a sheep of your own, and only then does anything ask for an account.
+Visual reference: the design lab's second phone (https://claude.ai/artifact/1QhDtMkgmgBhZ2pY34ReR9). The screens use the
+live Rive sheep (`LambView`) and the real creator (`SheepCreator`, onboarding mode). Copy in quotes is final unless it
+does not fit.
 
 ## Flow at a glance
 
 ```
-01 splash → 02 hook ─┬─ "Sign in" ───────────────────────────────→ /sign-in (existing)
-                     └→ 03 intent → 04 proof → 05 voices → 06 rhythm → 07 stakes teaser
-                        → 08 together → 09 fork ─┬─ "I have a code" → J join-code ─┐
-                                                 └→ 10 days → 11 rules → 12 stakes │
-                        ┌────────────────────────────────────────────────────────────┘
-                        → 13 name → 14 commitment → 15 invite* → 16 rating → 17 notifications
-                        → 18 source → 19 save progress → (main)/(tabs)
-* 15 invite is skipped on the join-code path: they're already in a circle.
+1 peek ─┬─ "I already have an account" ──────────────────→ /sign-in (existing)
+        ├─ "I have an invite code" → J join-code ─────────────────────────┐
+        └─ "Hi, Woolly!" → 2 sneak peek                                   │
+                              └→ 3 lesson: read ←─────────────────────────┘
+                                 → 4 lesson: blanks → 5 lesson: say it → 6 lesson done
+                                 → 7 make your sheep → 8 save your progress → /today
 ```
+
+The join branch skips only the sneak peek (2). The circle is joined at sign-up (8), as before.
 
 ## Shared rules (apply to every screen)
 
 - **Route:** step `N` lives at `apps/mobile/src/app/(auth)/onboarding/<N>.tsx` → `/onboarding/<N>`.
   The join branch is `/onboarding/join`.
-- **Chrome:** steps 03–19 show the shared header: back button on the left and a progress bar
-  that fills by step index. 01 and 02 have no header.
-- **Primary button:** one full-width primary button pinned to the bottom safe area. It is
-  disabled until the step's required input is valid.
-- **State:** each step reads and writes the onboarding draft store (see wiring). Going back
-  never loses an answer.
-- **Theme:** colors, spacing and type come only from `theme/tokens.ts`. Reuse `components/`
-  (`Button`, `StepScreen`, `StepHeading`, `ChoiceRow`, `TextField`, `FadeIn`, `BackButton`, `ProgressBar`)
-  before adding new ones. Check `components/ui.tsx` and `components/onboarding*.tsx` first.
-- **A11y:** every tappable has an accessible label and a hit area of at least 44pt.
-  Selection cards expose `accessibilityState.selected`.
+- **Chrome:** 1 and 3–6 draw their own header (the peek has none; the lesson has a × and three pips) and
+  have no back button. 2, 7, 8 and J show the shared header: back button and a progress bar along the user's path.
+- **Sheep:** the Rive sheep with a mood (`SheepMood`; peek 9, happy 1, celebrate 3, sad 4, proud 8, thinking 11,
+  curious 12, encouraging 13). Reduce-motion and a failed Rive load show the still sheep; every screen works without
+  the animation.
+- **Timers:** a screen's timed script (`components/onboarding/useScript.ts`) stops when the screen loses focus.
+- **Feedback:** sound and haptics are no-op hook points (`lib/session-feedback.ts`, `haptic`), as in the guided sessions.
+- **Layout:** the lab's 299-wide frame scaled to the screen (`useDesignScale`, `Box`, `Txt`); a footer button anchors to the
+  bottom. Colors come from `theme/onboarding.ts` and the session/study palettes, never hard-coded in a screen.
+- **State:** the lesson runs signed out and keeps its state (the 5 starter seeds, the name) in the in-memory draft. The
+  sheep look is saved on the device by `look-store` and synced after sign-up.
+- **A11y:** every tappable has an accessible label and a hit area of at least 44pt. Speech is a live region.
 - **Screenshot:** `e2e/screens.spec.ts` captures each step as `artifacts/screenshots/onboarding-NN.png`.
 
 ---
 
-## 01 · Intro
+## 1 · Peek
 
-- **Purpose:** brand moment, then "Meet your first lamb". Replaces the verse splash (rework S2).
-- **Layout:** full-bleed golden-hour pasture, the lamb landed on the hill, a bottom sheet with a
-  title, one line of body and a primary Continue. Native plays the Rive `Intro` artboard
-  (`IntroView.native.tsx`); web, and native if the Rive file fails to load, show the static
-  `IntroStatic` with the same props.
-- **Inputs:** none.
-- **Buttons:** primary "Continue" → 02. No auto-advance.
-- **Leads to:** a signed-in user goes straight to `(main)/(tabs)` (root guard). Everyone else
-  sees this, then 02. Onboarding never resumes: closing the app starts it over.
+- **Purpose:** the first second speaks to you. The sheep pops up over the hill.
+- **Layout:** dawn meadow, "BIBLEMATES" title, the sheep rising from behind the front hill (mood 9, then happy), a speech
+  bubble above it, the button at the foot with two small links below.
+- **Copy:** "…psst." → "Baa! Over here!" → "I’m Woolly, your little shepherd’s helper. Welcome to Biblemates!"
+- **Buttons:** "Hi, Woolly!" (appears with the third line) → 2. Links (always there): "I already have an account" →
+  `/sign-in`; "I have an invite code" → J.
+- **Leads to:** a signed-in user goes straight to `/today` (root guard). Onboarding never resumes.
 
 **Acceptance**
 
-- [ ] Shows a brand-colored backdrop until fonts and session have loaded.
-- [ ] Continue goes to `/onboarding/2` and nothing advances without a tap.
-- [ ] No back button or progress bar.
-- [ ] Artwork is original and themed through tokens. No reference imagery.
+- [ ] The three lines play in order and "Hi, Woolly!" is hidden until the third.
+- [ ] Both links work from the first moment.
+- [ ] Reduce-motion: the sheep is already up, nothing slides.
+- [ ] Leaving the screen stops its timers.
 
-## 02 · Hook
+## 2 · Sneak peek
 
-- **Purpose:** name the problem: groups start reading together and drift apart.
-- **Layout:** illustration card at the top: a two-panel "week 1 vs. week 3" scene. Two-line
-  headline, with the second line in a muted tone. Supporting paragraph. Primary button
-  and a sign-in link at the bottom.
-- **Copy (draft):** "We all start the plan together… / and quietly drift apart." Body: "Weeks get
-  full and the reading slips, but you still want to grow, and to grow alongside your people."
-- **Inputs:** none.
-- **Buttons:** primary "That's us" → 03. Link "Already have an account? Sign in" → `/sign-in`.
-- **Leads to:** 03, or sign-in.
+- **Purpose:** show the app's value in three cards before asking anything.
+- **Layout:** the sheep and a bubble on top, a horizontally swipeable deck (Today’s Path, "Your circle, around one fire",
+  "A pasture that grows with you"), page dots, the button.
+- **Behaviour:** the sheep comments on each card as it comes into view (curious, happy, excited). On load the deck nudge-bounces
+  left (46 px) and, if untouched, once more at about 4 s.
+- **Buttons:** "Try one with me" → 3.
 
 **Acceptance**
 
-- [ ] Headline uses two tones, both from tokens.
-- [ ] Illustration is original, with two panels and a clear before/after contrast.
-- [ ] Primary button goes to `/onboarding/3`.
-- [ ] Sign-in link goes to the existing sign-in screen.
-- [ ] No header (no back button, no progress).
-- [ ] Layout holds from a 375pt to a 430pt wide screen without clipping.
+- [ ] Swiping changes the dots, the sheep’s line and its mood.
+- [ ] The nudge plays twice at most and never after the user touched the deck.
 
-## 03 · Intent
+## 3 · Lesson 1/3: read
 
-- **Purpose:** learn why they came, to personalize the first study and later copy.
-- **Layout:** serif headline, a short verse quote with its reference in small text, then 6–7
-  selectable rows (icon, label, radio on the right). Primary button at the bottom.
-- **Copy (draft):** "What's drawing you here?" Options: "I want a steady reading habit",
-  "I want to feel closer to God", "I'm carrying something heavy", "Our marriage needs it",
-  "I want peace in a busy season", "The Bible is hard for me to follow", "Something else".
-- **Inputs:** single select (required).
-- **Buttons:** "Continue" (disabled until a row is selected) → 04.
+- **Copy:** "Let’s try a tiny lesson together. This is the most famous verse, baa." John 3:16 (KJV) fades in line by line.
+  Sheep mood 13, thinking at line 2, proud at the end ("Read it slowly. Ready? Now you try a few words.").
+- **Header:** × (back to the screen before the lesson) and pips 1 of 3.
+- **Buttons:** "I read it", enabled after the last line → 4.
 
 **Acceptance**
 
-- [ ] Exactly one row can be selected, and tapping another row moves the selection.
-- [ ] Selected row shows a filled check and an accent border/background.
-- [ ] Continue is disabled with nothing selected.
-- [ ] Choice is saved to the draft as `intent`.
-- [ ] List scrolls if it overflows. Button stays pinned.
-- [ ] Rows expose `selected` state to screen readers.
+- [ ] The five lines fade in about 1.25 s apart; the button is off until the fifth.
+- [ ] × leaves the lesson.
 
-## 04 · Consistency proof
+## 4 · Lesson 2/3: blanks
 
-- **Purpose:** show that reading with others outlasts reading alone.
-- **Layout:** two-tone headline. A chart card with two curves over ~12 weeks: "With your circle"
-  stays high and "On your own" drops off. Each curve has an end label. A stat line and a
-  caption sit below. The primary button is at the bottom.
-- **Copy (draft):** "Read together, / keep going." Chart labels "With your circle" / "On your own".
-  The stat must be real or clearly illustrative. Don't invent a percentage (open question).
-- **Inputs:** none.
-- **Buttons:** "Show me how" → 05.
+- **Layout:** the verse with two blanks and three words under it, asked one at a time ("loved", then "believeth").
+- **Behaviour:** a wrong word shakes red and the sheep is sad (4); the right one celebrates (3), fills the blank and moves
+  on. After both: "Now say it back to Him." Rules and copy live in `lib/onboarding-lesson.ts`.
+- **Buttons:** "Next", enabled when both blanks are right → 5.
 
 **Acceptance**
 
-- [ ] Chart draws with an animated stroke on enter (static under Reduce Motion).
-- [ ] Both curves are labeled, and colors come from tokens.
-- [ ] No unverifiable statistic ships. Use a placeholder flagged in code or a sourced number.
-- [ ] Chart is built from native views or an existing dependency (ask before adding an SVG lib).
-- [ ] Back returns to 03 with the selection intact.
-- [ ] Progress bar advances.
+- [ ] A wrong word changes nothing; the first answer is not offered for the second blank.
+- [ ] Empty blanks keep their width (non-breaking space); the one being asked is highlighted.
 
-## 05 · Voices (social proof)
+## 5 · Lesson 3/3: say it back
 
-- **Purpose:** reassurance from real people.
-- **Layout:** star row, headline, subhead, then a vertically scrolling list of testimonial cards
-  (avatar initial, title, stars, 2–4 line quote). The list fades under a pinned primary button.
-- **Inputs:** none.
-- **Buttons:** "Continue" → 06.
+- **Layout:** the first words of the verse and a ring button: hold it for 1.5 s to say it back, out loud or in your heart.
+- **Behaviour:** releasing early drains the ring ("Keep holding. I’m right here."). Completing shows "Amen", the sheep is
+  proud (8) and the flow moves on by itself after a moment. "Tap instead" and reduce-motion give a one-tap way to finish.
 
 **Acceptance**
 
-- [ ] Testimonials come from a single data file, not inline JSX. Ship placeholders
-      until real, consented quotes exist (open question).
-- [ ] No user counts or claims we can't back up.
-- [ ] List scrolls under a pinned button with a fade mask at the bottom.
-- [ ] Cards use the shared card style, and the avatar uses `Avatar`.
-- [ ] Stars are decorative and hidden from screen readers. The card reads as "title, quote".
+- [ ] Hold 1.5 s completes; releasing before that drains it.
+- [ ] Ends on "Amen" and goes to 6 without another tap.
 
-## 06 · Rhythm explainer
+## 6 · Lesson done
 
-- **Purpose:** introduce the shared weekly reading goal.
-- **Layout:** headline and subhead, then a card with a Mon–Sun grid showing two rows
-  ("You", "Your circle"). Some days are checked. A footnote sits inside the card.
-- **Copy (draft):** "Pick a weekly rhythm together" / "Choose how many days a week you'll read."
-- **Inputs:** none (illustrative).
-- **Buttons:** "Continue" → 07.
+- **Layout:** meadow, falling leaves (none with reduce-motion), "LESSON DONE!", a "+5 seeds" pill, the sheep celebrating, a pot
+  with the first sprout growing.
+- **Data:** writes `seeds: 5` to the in-memory draft. The seeds are paid at sign-up (see 8).
+- **Buttons:** "Make my sheep" → 7.
 
 **Acceptance**
 
-- [ ] Grid shows 7 day columns and 2 labeled rows.
-- [ ] Checks animate in one after another (static under Reduce Motion).
-- [ ] Day initials are locale-aware or at least come from a single constant.
-- [ ] Card footnote explains that progress updates when a day's reading is marked done.
-- [ ] Grid is not interactive and has no tap feedback.
+- [ ] The draft holds 5 seeds; coming back to the screen never makes it 10.
 
-## 07 · Stakes teaser
+## 7 · Make your sheep
 
-- **Purpose:** introduce friendly weekly stakes.
-- **Layout:** an accent "This week's stakes" card with a big value ("Coffee on me") and a small
-  "who owes whom" visual. Under it, a carousel-dot row cycles through example stakes
-  (auto-advance). Headline and subhead sit below.
-- **Copy (draft):** "Add a little friendly stakes" / "Something small keeps everyone showing up."
-- **Inputs:** none.
-- **Buttons:** "Continue" → 08.
-
-**Acceptance**
-
-- [ ] Card cycles through at least 3 example stakes about every 2s.
-- [ ] Auto-cycling pauses under Reduce Motion.
-- [ ] Examples come from the same list 12 uses.
-- [ ] Card color is an accent token, not hard-coded.
-- [ ] Stakes stay wholesome: no gambling language (see open questions).
-
-## 08 · Together preview
-
-- **Purpose:** show what the app looks like when the circle is active.
-- **Layout:** fanned stack of 2–3 preview cards (a reflection or verse highlight from a member,
-  using our own art). A "This week" card shows a progress bar per member and a streak chip.
-  Headline and subhead sit below.
-- **Copy (draft):** "Watch each other show up" / "It's easier to keep going when you're not alone."
-- **Inputs:** none.
-- **Buttons:** "Continue" → 09.
-
-**Acceptance**
-
-- [ ] "This week" card reuses existing progress and avatar components where possible.
-- [ ] Shows at least 2 members with counts like "3/3" and a streak chip.
-- [ ] Preview cards use sample content, with no real user photos.
-- [ ] Subtle entrance animation that respects Reduce Motion.
-- [ ] Fits on a 667pt-tall screen without overlapping the button.
-
-## 09 · Payoff + fork
-
-- **Purpose:** close the story ("…and keep going") and split creators from joiners.
-- **Layout:** the "after" version of 02's illustration (both panels positive). Short label.
-  Two-tone closing line. Two stacked buttons.
-- **Copy (draft):** "We all start the plan together… / and keep going."
-- **Inputs:** none.
-- **Buttons:** secondary (outline) "I have an invite code" → `/onboarding/join`.
-  Primary "Start a circle plan" → 10.
-
-**Acceptance**
-
-- [ ] Illustration mirrors 02's composition so the contrast reads.
-- [ ] Two buttons: outline secondary above, filled primary below.
-- [ ] Draft records `path: 'create' | 'join'`.
-- [ ] Each button routes to the right next step.
-- [ ] Back from 10 or join returns here.
-
-## J · Join with code (branch, no reference image)
-
-- **Purpose:** let an invited member join an existing circle.
-- **Layout:** headline, a 6-character code field (auto-uppercase, monospace), helper text, and
-  a primary button. Pasting a full invite link pulls the code out of it.
-- **Inputs:** invite code (6 chars, required).
-- **Buttons:** "Join circle" → check the code format (6 hex characters, as `circles.invite_code` makes them) and save the code to the draft → 13. The circle itself is looked up when `join_circle` runs in 19.
-- **Note:** the actual `join_circle` RPC runs after sign-up in 19. Before auth we only show a
-  preview lookup if one exists. Otherwise we validate the format and defer.
-
-**Acceptance**
-
-- [ ] Field auto-uppercases, accepts paste, and caps at 6 characters.
-- [ ] Pasting an invite link fills in just the code.
-- [ ] Invalid format shows an inline error, and the button stays disabled.
-- [ ] Code is saved to the draft. Steps 10–12 and 15 are skipped on this path.
-- [ ] After sign-up (19), `join_circle(code)` runs. If it fails, the error shows and the user can retry.
-- [ ] Deep link `/onboarding/join?code=XXXXXX` prefills the field.
-
-## 10 · Days per week
-
-- **Purpose:** set the weekly reading goal.
-- **Layout:** centred question and a vertical wheel picker (1–7) with the selected row framed
-  between hairlines and a "days" suffix. Primary button, plus a "you can change this later" note.
-- **Copy (draft):** "How many days a week will you read?"
-- **Inputs:** integer 1–7, default 3.
-- **Buttons:** "Continue" → 11.
-
-**Acceptance**
-
-- [ ] Picker snaps to values 1–7 and defaults to 3.
-- [ ] Suffix reads "day" for 1 and "days" otherwise.
-- [ ] Works with touch, mouse wheel (web) and screen-reader adjust actions.
-- [ ] Saved to the draft as `daysPerWeek`.
-- [ ] "You can change this later" note sits under the button.
-- [ ] Built without a new dependency, or the dependency is approved first.
-
-## 11 · Stakes rules
-
-- **Purpose:** explain how stakes resolve each week.
-- **Layout:** headline and subhead, then three outcome cards. Each card has a title, a colored
-  one-line result, and a pair of You/Circle status badges (✓ or ✕).
-- **Copy (draft):** "Both hit the goal → nobody owes." "One falls short → they owe the stakes."
-  "Everyone misses → call it even and start fresh."
-- **Inputs:** none.
-- **Buttons:** "Choose your stakes" → 12.
-
-**Acceptance**
-
-- [ ] Three cards in that order, each with two labeled badges.
-- [ ] Success, warning and neutral colors come from tokens.
-- [ ] Badges carry text labels for screen readers ("You: hit", "Circle: missed").
-- [ ] Copy covers groups of more than 2 (open question: rules for 3+ members).
-- [ ] Button label differs from "Continue" and routes to 12.
-
-## 12 · Stakes picker
-
-- **Purpose:** choose this circle's weekly stakes.
-- **Layout:** headline and subhead, then a 2-column grid of preset tiles (icon and label). The
-  selected tile shows an accent border, a check and an edit pencil. Below the grid is a
-  "Make your own" row (plus icon, title, example hint, chevron). Primary button and a "change later" note.
-- **Presets (draft):** "Coffee on me", "I cook dinner", "Pray for you by name", "Handwritten note".
-- **Inputs:** single select, or a custom text (max 40 chars).
-- **Buttons:** "Continue" → 13. "Make your own" opens an inline sheet with a text field.
-
-**Acceptance**
-
-- [ ] Exactly one preset or custom value is selected, and Continue is disabled otherwise.
-- [ ] Custom sheet validates 1–40 chars and then shows up as the selected tile.
-- [ ] Pencil on the selected tile lets the user edit its label.
-- [ ] Saved to the draft as `stakes: { kind: 'preset' | 'custom', label }`.
-- [ ] Grid wraps cleanly on narrow screens.
-- [ ] Presets are shared with 07's teaser.
-
-## 13 · Name
-
-- **Purpose:** what the circle calls them.
-- **Layout:** centred question, small hint, a single underlined text field with centred text,
-  and a compact pill button directly under the field so it stays above the keyboard.
-- **Copy (draft):** "What should your circle call you?" Hint: "A first name or nickname is perfect."
-- **Inputs:** display name, 1–30 chars, trimmed.
-- **Buttons:** "Continue" → 14. The keyboard's return key also submits.
-
-**Acceptance**
-
-- [ ] Field autofocuses and the keyboard opens on enter.
-- [ ] Button is disabled while the trimmed value is empty.
-- [ ] Button stays visible above the keyboard on iOS and Android.
-- [ ] `autoCapitalize="words"` and `textContentType="givenName"`.
-- [ ] Saved to the draft as `displayName`, and later written to `profiles` in 19.
-- [ ] Return key submits.
-- [ ] Front lamb (placeholder slot) above the title; it collapses with the keyboard's own animation so it never crowds the field or button.
-
-## 20 · Your sheep
-
-- **Purpose:** make your sheep before the commitment: it is the face the circle sees (Today, Circle, avatars).
-- **Layout:** headerless, full-screen creator (`components/SheepCreator.tsx`, onboarding mode): the Rive sheep in its
+- **Purpose:** make your sheep: it is the face the circle sees (Today, Circle, avatars).
+- **Layout:** the shared header, then the full creator (`components/SheepCreator.tsx`, onboarding mode): the Rive sheep in its
   backdrop ring, Surprise me and the **Gender** button either side, a name field, then Wool, Face and Cheeks tiles.
 - **Inputs:** wool (10 colours), face (tan, caramel, cocoa, rose; never stone or snow), cheeks (none, pink, coral), gender
   (boy / girl: lashes, shorter proportions, rosy cheeks), sheep name (required, max 14).
-- **Buttons:** primary "That's me!" (disabled until there is a name) → 14. No close button.
+- **Buttons:** "That’s me!" (disabled until there is a name) → 8. No close button.
 - **Persistence:** the look is saved on the device at once (`lib/look-store.ts`) and written to `profiles.sheep_look` by
-  `useLookSync` once the account exists (step 19).
+  `useLookSync` once the account exists.
 
 **Acceptance**
 
-- [ ] Only Wool, Face (four skins) and Cheeks are offered; hats, glasses, neck and backdrop live in the app's creator.
-- [ ] A pick changes the sheep at once while it keeps idling and blinking.
-- [ ] "That's me!" stays disabled until the sheep has a name.
+- [ ] Only Wool, Face (four skins) and Cheeks are offered; hats, glasses, neck and backdrop live in the app’s creator.
+- [ ] A pick changes the sheep at once while it keeps idling and blinking; the girl variant shows lashes.
+- [ ] "That’s me!" stays disabled until the sheep has a name.
 
-## 14 · Commitment
+## 8 · Save your progress (sign up)
 
-- **Purpose:** a small ritual where they sign a commitment to show up for their circle.
-- **Layout:** headline and subhead, a rounded signature pad, a "Clear" link under it, a
-  primary button with a trailing arrow, and a small caption.
-- **Success state:** on finish the screen blurs, a circular check badge scales in with a soft
-  glow, and then the flow advances (reference `IMG_2199`).
-- **Copy (draft):** "Make it official" / "A promise to show up, for them and for you." Button "I'm in".
-- **Inputs:** signature strokes (required, at least 1 stroke of reasonable length).
-- **Buttons:** "Clear" resets the pad. "I'm in" → success animation → 15 (or 16 on join).
-
-**Acceptance**
-
-- [ ] Pad captures strokes smoothly using gesture-handler and reanimated (already installed).
-- [ ] Button is disabled until a stroke of meaningful length exists.
-- [ ] "Clear" empties the pad and disables the button.
-- [ ] Success overlay shows for about 900ms and then routes on.
-- [ ] Haptic tick on success (where supported).
-- [ ] The pad doesn't scroll the page while drawing.
-- [ ] Signature is not uploaded. We only store `committedAt` in the draft.
-
-## 15 · Invite your circle
-
-- **Purpose:** get at least one other person in. The app only works with others.
-- **Layout:** headline and subhead. The OS share sheet opens automatically over the screen with
-  a prefilled message containing the invite link and code. When the sheet closes, the screen
-  shows the code, a "Share again" button, a "Copy code" button and "Continue".
-- **Copy (draft):** "Biblemates is better together" / "Invite your circle now."
-- **Inputs:** none.
-- **Buttons:** "Share invite" (re-open the sheet), "Copy code", and "Continue" → 16.
-- **Note:** a circle and code need an account. Generate a provisional code locally, or create
-  the circle after 19 and send the invite then (open question).
+- **Purpose:** create the account. No circle is asked for.
+- **Layout:** a top-right "Have an invite code?" chip (hidden when a code was entered earlier), the heading "Save your progress",
+  the field "What should your circle call you?" (this is `displayName`; the sheep name stays the sheep’s), "Continue with Apple",
+  "Continue with email" (email and password), and a privacy note.
+- **Buttons:** each provider → auth → one write → `/today`, which shows Day 1, the first goal done, the player’s own sheep and the
+  sheep’s welcome bubble (`lib/welcome-store.ts`).
+- **Data:** the payload is `{ path: 'solo' }`, or `{ path: 'join', inviteCode }` (a code from J or the chip). The database
+  (migration `20261222120000_onboarding_solo`) creates the profile and no circle for `solo`, joins the circle for `join`, and
+  grants the lesson’s 5 seeds once (ledger reason `session`, ref `onboarding-lesson`).
 
 **Acceptance**
 
-- [ ] Share sheet opens on enter with a prefilled message and link.
-- [ ] Code is visible on screen after the sheet closes.
-- [ ] "Copy code" uses `expo-clipboard` and shows a confirmation.
-- [ ] Continue works whether or not they shared. Sharing is never a hard gate.
-- [ ] Draft records `invitedAt` when the share completes.
-- [ ] Skipped on the join path.
-
-## 16 · Rating ask
-
-- **Purpose:** a warm, personal request for a store rating.
-- **Layout:** headline, two short lines from the team in a personal voice, a circular original
-  illustration, and the primary button. The native review prompt appears on tap.
-- **Inputs:** none.
-- **Buttons:** "Continue" triggers the native review request (where available) → 17.
-
-**Acceptance**
-
-- [ ] Native review prompt is requested at most once per install.
-- [ ] Web and unsupported platforms skip the prompt and still advance.
-- [ ] Copy is our own team's voice with no borrowed story.
-- [ ] Illustration is original.
-- [ ] Needs `expo-store-review`, so ask before adding it.
-
-## 17 · Notifications
-
-- **Purpose:** pre-prompt before the OS permission dialog.
-- **Layout:** headline and subhead. The OS permission dialog shows centred on the screen, with
-  a pointing hint toward "Allow".
-- **Copy (draft):** "Know when your circle reads" / "Small nudges that keep you in step."
-- **Inputs:** OS permission choice.
-- **Buttons:** on enter, request permission through `expo-notifications`. Either answer → 18.
-
-**Acceptance**
-
-- [ ] Permission is requested once on enter. If already granted or denied, skip straight to 18.
-- [ ] Allow and Don't Allow both advance.
-- [ ] Result saved to the draft. The push token registers after sign-up in 19.
-- [ ] Web shows the screen with a "Continue" button and no prompt.
-- [ ] Pointer hint animates gently and respects Reduce Motion.
-
-## 18 · Referral source
-
-- **Purpose:** attribution.
-- **Layout:** headline and small subhead, then 6 selectable rows (icon, label, radio). The row
-  order is shuffled per user, with "Other" always last. Primary button is disabled until a row is
-  chosen (empty state: reference `IMG_2198`).
-- **Options (draft):** "Church or small group", "Friend or family", "Instagram", "TikTok",
-  "App Store search", "Other".
-- **Inputs:** single select (required). "Other" shows an optional free-text field.
-- **Buttons:** "Continue" → 19.
-
-**Acceptance**
-
-- [ ] Order is randomized once per session, with "Other" pinned last.
-- [ ] Single select with accent selected state, and Continue disabled until chosen.
-- [ ] "Other" reveals an optional text field (max 60 chars).
-- [ ] Saved to the draft as `source`.
-- [ ] Brand icons only where we're licensed. Otherwise use generic icons.
-
-## 19 · Save progress (sign up)
-
-- **Purpose:** create the account and commit everything from the draft.
-- **Layout:** a top-right "Have an invite code?" chip (opens the join field inline if they skipped
-  it), a centred headline, stacked "Continue with Apple" / "Continue with Google" / "Continue with
-  email" buttons, and a privacy note at the bottom.
-- **Copy (draft):** "Save your plan" / "Your data stays private."
-- **Inputs:** auth choice, with email and password on the email path (reuse step-2 form logic).
-- **Buttons:** each provider → auth → write the draft (profile name, circle create or join,
-  goal, stakes, intent, source, push token) → `(main)/(tabs)`.
-
-**Acceptance**
-
+- [ ] The name is required before either provider works.
 - [ ] Email path reuses the existing validation (`isEmail`, `MIN_PASSWORD`) and Supabase auth.
-- [ ] Apple and Google buttons render, and a provider not configured yet is hidden behind a flag.
-- [ ] On success, the draft is written in one service call, and a failure leaves the user on this screen with an error.
-- [ ] Join path runs `join_circle`. Create path creates the circle with goal and stakes.
-- [ ] The draft is cleared after a successful write.
-- [ ] Invite-code chip works when no code was entered earlier.
-- [ ] Lands on `(main)/(tabs)` with the circle visible.
+- [ ] A failure leaves the user here with an error and the draft intact; success clears the draft.
+- [ ] Solo: no circle, 5 seeds. Join: the circle is joined and the seeds paid. The join error (wrong code) shows and can be retried.
+- [ ] Lands on Today with Day 1, the first goal done (on this device only: no extra seeds), the player’s sheep and the welcome bubble.
 
-Note: the draft lives in memory only (see "Flow wiring + persistence"), so it must be written
-in the same app session as sign-up. If email confirmation sends the user out of the app, or a
-web OAuth redirect reloads the page, the draft is gone. #23 must handle this (for example,
-write the draft during `signUp`, or skip email confirmation for this flow).
+## J · Join with code (branch)
+
+- **Purpose:** let an invited member join an existing circle. Reached from the peek’s "I have an invite code" link.
+- **Layout:** headline, a code field (auto-uppercase, monospace), helper text, and a primary button. Pasting a full invite link
+  pulls the code out of it.
+- **Buttons:** "Join circle" → check the code format (6 to 12 hex characters, as `circles.invite_code` makes them), save
+  `{ path: 'join', inviteCode }` to the draft → 3 (the lesson). The circle itself is joined when sign-up runs in 8.
+
+**Acceptance**
+
+- [ ] Field auto-uppercases, accepts paste, and caps at 12 characters.
+- [ ] Pasting an invite link fills in just the code.
+- [ ] Invalid format shows an inline error, and the button stays disabled.
+- [ ] After sign-up (8) the circle is joined; a failure shows the error and the user can retry.
+- [ ] Deep link `/onboarding/join?code=XXXXXX` prefills the field.
 
 ---
 
 ## Flow wiring + persistence
 
 - **Purpose:** make the steps one flow. Answers last for the app session only.
-- **Scope:** route migration from `(onboarding)/step-N` to `onboarding/<N>`, shared header with
-  step-indexed progress, a typed onboarding draft (Zod schema in `packages/shared`) held in
-  memory, branch handling (create vs. join), and the final write in 19. The draft is not
-  saved to disk: closing the app mid-flow starts onboarding over at 01.
+- **Scope:** `OnboardingStepIdSchema` (1 to 8 and `join`), a typed onboarding draft (Zod schema in `packages/shared`) held in
+  memory, path handling (solo vs. join), and the final write in 8. The draft is not saved to disk: closing the app mid-flow
+  starts onboarding over at 1.
+- **Moved out of onboarding:** circle creation (the Circle tab and `(main)/circle-setup`), notifications (`PushPrimingSheet`,
+  offered after the first finished session or reading), the rating ask and the referral source (to be re-added in the app).
 
 **Acceptance**
 
 - [ ] Draft type comes from the schema in `packages/shared`.
-- [ ] Killing the app mid-flow and reopening starts over at 01 → 02 with an empty draft.
-      ("Starts over" is about app launch. Opening a step URL directly, by deep link or web reload,
-      shows that step with an empty draft.)
-- [ ] Progress bar is computed from the active path, so the join path's progress stays monotonic.
+- [ ] Killing the app mid-flow and reopening starts over at 1 with an empty draft.
+- [ ] Progress bar is computed from the active path.
 - [ ] Back navigation works from every step, and Android hardware back matches.
-- [ ] Old `step-1`/`step-2` routes are removed, with no dead links (`index.tsx`, sign-in links).
-- [ ] Unit tests cover draft reducers and next-step resolution for both paths.
+- [ ] Unit tests cover next-step resolution for both paths, the lesson’s blanks, and the sign-up payloads.
 - [ ] `e2e/screens.spec.ts` captures every numbered step.
+
+---
 
 ## Paywall placement
 
@@ -503,24 +236,16 @@ write the draft during `signUp`, or skip email confirmation for this flow).
 
 ## Reference images not numbered
 
-| File           | What it is                                     | Why it isn't numbered                                  |
-| -------------- | ---------------------------------------------- | ------------------------------------------------------ |
-| `IMG_2197.PNG` | Notifications pre-prompt                       | Duplicate of 17 with a stray keyboard                  |
-| `IMG_2198.PNG` | Referral source, nothing selected              | Empty-state variant of 18                              |
-| `IMG_2199.PNG` | Commitment success overlay                     | Success state of 14                                    |
-| `IMG_2206.PNG` | Welcome with Apple/Google/email and a carousel | Alternative to 02 + 19 (sign up first instead of last) |
-| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar          | Post-onboarding app, not a step                        |
-| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read        | Post-onboarding app, not a step                        |
-| `IMG_2212.PNG` | Paywall                                        | See "Paywall placement"                                |
+| File           | What it is                                | Why it isn't numbered                    |
+| -------------- | ----------------------------------------- | ---------------------------------------- |
+| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar     | Post-onboarding app, not a step          |
+| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read   | Post-onboarding app, not a step          |
+| `IMG_2212.PNG` | Paywall                                   | See "Paywall placement"                  |
 
 ## Open questions
 
-1. **Stakes for a Bible app:** keep friendly stakes (coffee, dinner, prayer, note) or swap them for
-   something gentler like "encourage them by name"? Avoid money and gambling framing either way.
-2. **Circles of 3+:** the references assume two partners. How do the 11 rules read for a circle of 5?
-3. **Stats and testimonials (04, 05):** do we have real numbers or consented quotes? Until then,
-   these ship as obvious placeholders.
-4. **Invite before account (15):** create the circle server-side earlier (anonymous auth), or
-   move invite after 19?
-5. **New dependencies to approve:** `expo-store-review` (16), `expo-apple-authentication` (19),
-   possibly an SVG lib for 04 and the 14 pad, and an IAP SDK (paywall).
+1. **Rating ask and referral source:** dropped from onboarding. Re-add them in the app (after the first week, in Settings).
+2. **Circle setup:** days per week, stakes and invite-your-circle are no longer asked in onboarding. The Circle tab and
+   `circle-setup` only take a circle name today (an invite code is shown elsewhere in the app); decide where the rest lives.
+3. **Solo players:** the tabs and guided sessions work without a circle; the Bible reader, reflections, prayer and the seeds and
+   streak screens still need one and send the player to circle-setup.

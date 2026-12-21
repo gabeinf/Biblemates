@@ -24,30 +24,30 @@ beforeEach(() => {
 
 describe('mergeDraft', () => {
   it('adds fields without touching the others', () => {
-    expect(mergeDraft({ intent: 'peace' }, { daysPerWeek: 3 })).toEqual({
-      intent: 'peace',
-      daysPerWeek: 3,
+    expect(mergeDraft({ displayName: 'Ana' }, { seeds: 5 })).toEqual({
+      displayName: 'Ana',
+      seeds: 5,
     })
   })
 
   it('removes fields set to undefined', () => {
     expect(
-      mergeDraft({ path: 'join', inviteCode: 'ABC123' }, { path: 'create', inviteCode: undefined }),
+      mergeDraft({ path: 'join', inviteCode: 'ABC123' }, { path: 'solo', inviteCode: undefined }),
     ).toEqual({
-      path: 'create',
+      path: 'solo',
     })
   })
 })
 
 describe('draft store', () => {
   it('keeps answers while the app is open', () => {
-    updateDraft({ step: 7, intent: 'habit' })
+    updateDraft({ step: 7, displayName: 'Ana' })
     updateDraft({ step: 8 })
-    expect(getDraft()).toEqual({ step: 8, intent: 'habit' })
+    expect(getDraft()).toEqual({ step: 8, displayName: 'Ana' })
   })
 
   it('starts over when the app is closed and reopened', () => {
-    updateDraft({ step: 7, intent: 'habit' })
+    updateDraft({ step: 7, displayName: 'Ana' })
     resetDraftCacheForTests() // simulate the app being killed and reopened
     expect(getDraft()).toEqual({})
   })
@@ -56,7 +56,7 @@ describe('draft store', () => {
     store.set('onboarding:draft', JSON.stringify({ step: 7 }))
     expect(getDraft()).toEqual({})
     expect(store.has('onboarding:draft')).toBe(false)
-    updateDraft({ step: 9 })
+    updateDraft({ step: 8 })
     expect(store.size).toBe(0)
   })
 

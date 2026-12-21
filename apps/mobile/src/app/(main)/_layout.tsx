@@ -96,12 +96,13 @@ export default function MainLayout() {
           <Stack.Screen name="circle-setup" />
         </Stack.Protected>
 
+        {/* The tabs and the guided sessions work without a circle (a player who signed up alone); the Circle tab offers one. */}
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="session" options={{ gestureEnabled: false }} />
+
         <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
-          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="bible" />
           <Stack.Screen name="reader" />
-          {/* No swipe-back: leaving goes through the "Leave for now?" sheet so progress is saved. */}
-          <Stack.Screen name="session" options={{ gestureEnabled: false }} />
           <Stack.Screen name="seeds" />
           <Stack.Screen name="streak" />
           <Stack.Screen

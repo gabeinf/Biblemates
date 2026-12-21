@@ -33,11 +33,18 @@ const NAMED_ROUTES = [{ path: '/onboarding/join?code=f3a9c1', name: 'onboarding-
 
 const routes = [{ path: '/', name: 'smoke-root' }, ...onboardingRoutes(), ...NAMED_ROUTES]
 
-// Steps that move on by themselves after a moment (none today: the intro waits for Continue).
+// Steps that move on by themselves after a moment (none: every step waits for a tap).
 // The page clock is frozen once they render so the screenshot shows the step itself.
 const AUTO_ADVANCE = new Set<string>()
 // Long enough for the native-splash overlay to fade out, and shorter than the step's own timer.
 const AUTO_ADVANCE_SETTLE_MS = 1000
+
+// Steps whose button arrives on a timer: wait for it, so the screenshot shows the finished screen.
+const READY: Record<string, (page: Page) => Promise<unknown>> = {
+  '/onboarding/1': (page) => expect(page.getByRole('button', { name: 'Hi, Woolly!' })).toBeVisible({ timeout: 15_000 }),
+  '/onboarding/3': (page) =>
+    expect(page.getByRole('button', { name: 'I read it' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 }),
+}
 
 for (const route of routes) {
   test(`${route.path} renders`, async ({ page }) => {
@@ -52,23 +59,18 @@ for (const route of routes) {
       if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname)
     })
 
+    // The sheep's screens loop animations (falling leaves) that never settle; they are checked with reduced motion.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const autoAdvance = AUTO_ADVANCE.has(route.path)
     if (autoAdvance) await page.clock.install()
 
     await page.goto(route.path, { waitUntil: 'networkidle' })
 
     if (route.path === '/') {
-      // A cold launch shows the intro first; Continue sends a new user to the hook (02).
+      // A signed-out visit to "/" starts onboarding with the sheep's peek.
       await expect
-        .poll(() => visited, { message: 'launch never showed the intro' })
+        .poll(() => visited, { message: 'the root never opened the peek' })
         .toContain('/onboarding/1')
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await expect
-        .poll(() => new URL(page.url()).pathname, {
-          message: 'Continue never moved on',
-          timeout: 10_000,
-        })
-        .toBe('/onboarding/2')
     }
 
     if (autoAdvance) {
@@ -80,6 +82,8 @@ for (const route of routes) {
         route.path,
       )
     }
+
+    await READY[route.path]?.(page)
 
     // Wait for real content (fonts + auth gate resolve first), or bail early on an error.
     await expect
@@ -121,41 +125,29 @@ for (const route of routes) {
   })
 }
 
-// Spec 08: "Fits on a 667pt-tall screen without overlapping the button." The body
-// scrolls, so the button can't be covered; this checks it doesn't need to scroll at all.
-test('/onboarding/8 fits a 375×667 screen without scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 })
-  await page.goto('/onboarding/8', { waitUntil: 'networkidle' })
-  await page.getByText('Watch each other show up').waitFor()
-  const overflow = await page.evaluate(() =>
-    [...document.querySelectorAll('div')]
-      .filter(
-        (d) => ['auto', 'scroll'].includes(getComputedStyle(d).overflowY) && d.clientHeight > 100,
-      )
-      .map((d) => d.scrollHeight - d.clientHeight),
-  )
-  expect(overflow.length, 'no scroll container found').toBeGreaterThan(0)
-  expect(Math.max(...overflow), 'content overflows by this many px').toBeLessThanOrEqual(0)
-})
+// The lesson, signed out: read John 3:16, fill both blanks (a wrong word first), say it back, land on the finish.
+test('the first lesson runs from the sneak peek to the +5 seeds, signed out', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/onboarding/2', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Try one with me' }).click()
 
-// Spec 14: a real drag on the pad unlocks "I'm in"; "Clear" locks it again.
-test('/onboarding/14 unlocks on a drawn stroke and Clear resets it', async ({ page }) => {
-  await page.goto('/onboarding/14', { waitUntil: 'networkidle' })
-  const pad = page.getByLabel('Signature pad. Draw your signature with one finger.')
-  const button = page.getByRole('button', { name: 'I’m in →' })
-  await pad.waitFor()
-  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  const read = page.getByRole('button', { name: 'I read it' })
+  await expect(read).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 })
+  await read.click()
 
-  const box = (await pad.boundingBox())!
-  await page.mouse.move(box.x + 30, box.y + 80)
-  await page.mouse.down()
-  await page.mouse.move(box.x + 120, box.y + 40, { steps: 8 })
-  await page.mouse.move(box.x + 220, box.y + 110, { steps: 8 })
-  await page.mouse.up()
-  await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+  await page.getByRole('button', { name: 'feared' }).click() // wrong: nothing fills in
+  await expect(page.getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true')
+  await page.getByRole('button', { name: 'loved' }).click()
+  await page.getByRole('button', { name: 'believeth' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
 
-  await page.getByRole('button', { name: 'Clear signature' }).click()
-  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  // With reduced motion there is no ring to hold: one tap says it.
+  await page.getByRole('button', { name: 'Tap to say it back' }).click()
+  await expect(page.getByText('Amen')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'LESSON DONE!' })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByLabel('Plus 5 seeds')).toBeVisible()
+  await page.getByRole('button', { name: 'Make my sheep' }).click()
+  await expect(page.getByText('MAKE YOUR SHEEP').first()).toBeVisible({ timeout: 10_000 })
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -233,10 +225,19 @@ for (const { path, name, ready } of SCREENS) {
   })
 }
 
-// Signed in but no circle yet: land on circle-setup (never on Seeds), and reach account settings from there.
-test('a signed-in user with no circle lands on circle-setup and can reach the join/create section', async ({ page }) => {
+// Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
+// circle-only screens send them to circle-setup.
+test('a player with no circle sees Today, and the Circle tab offers to start or join one', async ({ page }) => {
   await signIn(page, { noCircle: true })
   await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'today-solo', () => expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }))
+  await page.goto('/circle', { waitUntil: 'networkidle' })
+  await shoot(page, 'circle-none', () => expect(page.getByText('Walk with a circle')).toBeVisible({ timeout: 15_000 }))
+})
+
+test('circle-setup lets a signed-in user with no circle reach the join/create section', async ({ page }) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/circle-setup', { waitUntil: 'networkidle' })
   await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
