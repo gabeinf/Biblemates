@@ -1,0 +1,20 @@
+<Artboard width="200" height="200" name="hat-halo" id="0:1097">
+    <Node x="0" y="-10" name="Group">
+    </Node>
+    <Node x="0" y="-22" name="Group">
+        <Node x="0" y="-1" name="Transform">
+            <Shape x="100" y="46" name="ellipse">
+                <Ellipse originX="0.5" originY="0.5" width="64" height="18" name="Path"/>
+                <Stroke thickness="3" name="Stroke">
+                    <SolidColor colorValue="FFFFF3B8" name="Color"/>
+                </Stroke>
+            </Shape>
+        </Node>
+        <Shape x="100" y="46" name="ellipse">
+            <Ellipse originX="0.5" originY="0.5" width="64" height="18" name="Path"/>
+            <Stroke thickness="8" name="Stroke">
+                <SolidColor colorValue="FFF6C443" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

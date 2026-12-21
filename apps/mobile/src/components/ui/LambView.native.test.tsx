@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import { failure } from '../../../jest.rive'
+import { failure, vmValues } from '../../../jest.rive'
+import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { LambView } from './LambView.native'
 
 let mockReduce = false
@@ -17,6 +18,16 @@ describe('native LambView', () => {
     failure.error = null
     await render(<LambView view="front" />)
     expect(screen.getByTestId('rive-view')).toBeTruthy()
+  })
+
+  it('writes an explicit look to the sheep’s view model, and the player’s own look when none is given', async () => {
+    mockReduce = false
+    failure.error = null
+    await render(<LambView view="front" look={{ ...DEFAULT_LOOK, hat: 'crown', lashes: true }} />)
+    expect(vmValues['enum:hat']).toBe('crown')
+    expect(vmValues['boolean:lashes']).toBe(true)
+    await render(<LambView view="front" />)
+    expect(vmValues['enum:hat']).toBe('none')
   })
 
   it.each([

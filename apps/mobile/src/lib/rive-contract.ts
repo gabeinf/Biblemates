@@ -12,17 +12,19 @@ export const RIVE_CONTRACT = {
     triggers: ['skip', 'landed', 'onboardingReady', 'continueTapped'],
   },
   /**
-   * assets/rive/biblemates-sheep-v2.riv (biblemates-sheep.riv, the file without a ViewModel, is kept but unused).
-   * The mood is a number property `mood` on the ViewModel `Sheep` (the native runtime cannot set state-machine inputs),
-   * and the fills are bound to color properties `tint_<hex>` (see sheep-tint.ts). The artboard and machine are both
-   * named Sheep. rive-contract.test.ts checks the names are in the binary.
+   * assets/rive/sheep.riv. The mood is a number property `mood` on the ViewModel `Sheep` (the native runtime cannot set
+   * state-machine inputs), the fills are bound to color properties `tint_<hex>` (see sheep-tint.ts, sheepLook.ts), the
+   * accessories are the enums `hat`, `glasses`, `neck` and `lashes` (boolean) selects lashes + the girl proportions.
+   * The artboard (400x480: 80 of empty headroom for tall hats) and machine are both named Sheep.
+   * rive-contract.test.ts checks the names are in the binary.
    */
   lamb: {
     artboard: 'Sheep',
     stateMachine: 'Sheep',
     viewModel: 'Sheep',
-    booleans: [],
+    booleans: ['lashes'],
     numbers: ['mood'],
+    enums: ['hat', 'glasses', 'neck'],
     /** The file's own click listener on the sheep fires `hop`. */
     triggers: ['hop'],
   },
@@ -66,7 +68,7 @@ export const CHIBI_SHEEP_MOOD = {
 } as const satisfies Record<string, SheepMood>
 
 /**
- * Sets the sheep's `mood` on its ViewModel instance (biblemates-sheep-v2.riv has the property). Returns whether it was
+ * Sets the sheep's `mood` on its ViewModel instance (sheep.riv has the property). Returns whether it was
  * set. A missing instance (still loading) is silent; a missing property or a throw is logged, never swallowed.
  */
 export function setSheepMood(

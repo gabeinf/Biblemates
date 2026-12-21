@@ -28,13 +28,13 @@ function walk(path: 'create' | 'join') {
 describe('onboarding flow', () => {
   it('create path visits every numbered step in order', () => {
     expect(walk('create')).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 14, 15, 16, 17, 18, 19,
     ])
   })
 
   it('join path swaps goal, stakes and invite for the code step', () => {
     const steps = walk('join')
-    expect(steps).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 'join', 13, 14, 16, 17, 18, 19])
+    expect(steps).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 'join', 13, 20, 14, 16, 17, 18, 19])
     expect(steps).not.toEqual(expect.arrayContaining([10, 11, 12, 15]))
   })
 
@@ -62,13 +62,13 @@ describe('onboarding flow', () => {
       fractions.slice(1).forEach((f, i) => expect(f).toBeGreaterThan(fractions[i]))
       expect(fractions.at(-1)).toBe(1)
     }
-    expect(progress('join', 'join')).toMatchObject({ position: 10, total: 16 })
+    expect(progress('join', 'join')).toMatchObject({ position: 10, total: 17 })
   })
 
   it('parses route params and rejects anything else', () => {
     expect(parseStep('3')).toBe(3)
     expect(parseStep('join')).toBe('join')
-    for (const bad of ['0', '20', '3.5', 'abc', '', undefined, ['3']])
+    for (const bad of ['0', '21', '3.5', 'abc', '', undefined, ['3']])
       expect(parseStep(bad)).toBeNull()
   })
 

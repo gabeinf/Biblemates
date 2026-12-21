@@ -1,0 +1,42 @@
+<Artboard width="200" height="200" name="hat-straw" id="0:1100">
+    <Node x="0" y="-10" name="Group">
+    </Node>
+    <Node x="0" y="-22" name="Group">
+        <Shape x="100" y="77" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-32" y="-7" outRotation="0.244979" outDistance="21.9899"/>
+                <CubicDetachedVertex x="32" y="-7" inRotation="2.89661" inDistance="21.9899"/>
+                <CubicDetachedVertex x="32" y="3" outRotation="2.89661" outDistance="21.9899"/>
+                <CubicDetachedVertex x="-32" y="3" inRotation="0.244979" inDistance="21.9899"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFD9534A" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="60" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-32" y="20" outRotation="-1.62075" outDistance="26.7"/>
+                <CubicMirroredVertex x="0" y="-20" rotation="0" distance="22.6667"/>
+                <CubicDetachedVertex x="32" y="20" inRotation="-1.52084" inDistance="26.7"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFF0D283" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="80" name="ellipse">
+            <Ellipse originX="0.5" originY="0.5" width="116" height="26" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFE8C36A" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

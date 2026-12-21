@@ -4,6 +4,8 @@ import { firstName, type TonightMember } from '../../lib/circle-fire'
 import { MEMBER_TINTS, TINT_ORDER } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { Box, Txt } from '../quests/parts'
+import { SheepAvatar } from '../SheepAvatar'
+import type { SheepLook } from '../../lib/sheepLook'
 import { SheepHead, Tick } from './parts'
 
 export const memberTint = (index: number) => MEMBER_TINTS[TINT_ORDER[index % TINT_ORDER.length]]
@@ -16,10 +18,12 @@ export function MembersRow({
   members,
   youId,
   onPress,
+  looks,
 }: {
   members: readonly TonightMember[]
   youId: string
   onPress: (m: TonightMember) => void
+  looks?: Readonly<Record<string, SheepLook>>
 }) {
   const u = useDesignScale()
   return (
@@ -82,10 +86,14 @@ export function MembersRow({
                   opacity: m.lit ? 1 : 0.85,
                 }}
               >
-                <SheepHead
-                  size={26 * u}
-                  tint={m.lit ? memberTint(i) : [...memberTint(i), { grayscale: 0.8 }]}
-                />
+                {looks?.[m.userId] ? (
+                  <SheepAvatar look={looks[m.userId]} size={30 * u} />
+                ) : (
+                  <SheepHead
+                    size={26 * u}
+                    tint={m.lit ? memberTint(i) : [...memberTint(i), { grayscale: 0.8 }]}
+                  />
+                )}
               </View>
               {m.lit ? (
                 <View

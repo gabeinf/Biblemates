@@ -1,5 +1,5 @@
 /**
- * Per-sheep tints for the Rive sheep (biblemates-sheep-v2.riv). The file has one color property per fill color of
+ * Per-sheep tints for the Rive sheep (sheep.riv). The file has one color property per fill color of
  * the sheep (`tint_<base hex>`); a tint is the CSS filter from the Circle reference applied to each base color
  * (the lab tints with CSS filters), written to those properties. Static art (web, reduce-motion) uses the same
  * filter directly.
@@ -13,7 +13,7 @@ export type TintStep =
   | { hueRotate: number }
 export type SheepTint = readonly TintStep[]
 
-/** Base fill colors of biblemates-sheep-v2.riv (ViewModel `Sheep`, color properties `tint_<hex>`). */
+/** Base fill colors of sheep.riv (ViewModel `Sheep`, color properties `tint_<hex>`). */
 export const TINT_HEXES = [
   '1c130e',
   '654633',

@@ -1,0 +1,58 @@
+<Artboard width="200" height="200" name="neck-scarf" id="0:1104">
+    <Node x="0" y="-10" name="Group">
+        <Shape x="101" y="173" name="path">
+            <PointsPath name="Path">
+                <StraightVertex x="-29" y="-11"/>
+                <StraightVertex x="-24" y="2"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-9" y="-3"/>
+                <StraightVertex x="-6" y="11"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="11" y="-3"/>
+                <StraightVertex x="8" y="11"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="29" y="-11"/>
+                <StraightVertex x="24" y="2"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF000000" name="Color"/>
+            </Fill>
+            <Stroke thickness="3" cap="round" name="Stroke">
+                <SolidColor colorValue="FFF5C6BF" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="163.5" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="-46" y="-17.5" outRotation="0.577902" outDistance="36.6121"/>
+                <CubicDetachedVertex x="46" y="-17.5" inRotation="2.56369" inDistance="36.6121"/>
+                <CubicDetachedVertex x="50" y="2.5" outRotation="2.60117" outDistance="38.873"/>
+                <CubicDetachedVertex x="-50" y="2.5" inRotation="0.540419" inDistance="38.873"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFD9534A" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="125" y="183.5" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="-1" y="-17.5"/>
+                <StraightVertex x="13" y="12.5"/>
+                <StraightVertex x="-4" y="17.5"/>
+                <StraightVertex x="-13" y="-9.5"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFC0392B" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+    <Node x="0" y="-22" name="Group">
+    </Node>
+</Artboard>

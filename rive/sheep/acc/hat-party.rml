@@ -1,0 +1,44 @@
+<Artboard width="200" height="200" name="hat-party" id="0:1099">
+    <Node x="0" y="-10" name="Group">
+    </Node>
+    <Node x="0" y="-22" name="Group">
+        <Shape x="100" y="14" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="14" height="14" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="102" y="63" name="path">
+            <PointsPath name="Path">
+                <StraightVertex x="-16" y="-11"/>
+                <StraightVertex x="20" y="-3"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-22" y="3"/>
+                <StraightVertex x="22" y="11"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF000000" name="Color"/>
+            </Fill>
+            <Stroke thickness="5" cap="round" name="Stroke">
+                <SolidColor colorValue="FFFFE9A8" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="47" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="0" y="-33"/>
+                <StraightVertex x="30" y="33"/>
+                <StraightVertex x="-30" y="33"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFE57045" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

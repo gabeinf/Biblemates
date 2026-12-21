@@ -15,6 +15,7 @@ import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
+import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
 import { useReadingSync } from '../../hooks/use-reading-sync'
 import { useSessionSync } from '../../hooks/use-session-sync'
@@ -32,6 +33,7 @@ export default function MainLayout() {
   useNotificationRouting()
   useOnlineProbe()
   useQuestSync(userId)
+  useLookSync(userId)
   useTodaySync(userId)
   useReadingSync(userId)
   useSessionSync(userId)
@@ -142,6 +144,7 @@ export default function MainLayout() {
           name="profile"
           options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }}
         />
+        <Stack.Screen name="sheep-creator" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen
           name="edit-profile"
           options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }}

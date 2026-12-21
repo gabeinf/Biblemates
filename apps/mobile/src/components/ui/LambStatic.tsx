@@ -9,8 +9,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import type { SheepMood } from '../../lib/rive-contract'
+import type { SheepLook } from '../../lib/sheepLook'
 import { tintFilter, type SheepTint } from '../../lib/sheep-tint'
 import { motion } from '../../theme'
+import { SheepAvatar } from '../SheepAvatar'
 
 const art = {
   front: require('../../../assets/characters/lamb-front.png'),
@@ -26,6 +28,8 @@ export type LambProps = {
   petRef?: Ref<LambHandle>
   /** Sheep mood for the Rive sheep; the static art ignores it. */
   mood?: SheepMood
+  /** The player's customised look (Rive sheep only; the static art ignores it). */
+  look?: SheepLook
   /** Per-sheep tint: color properties on the Rive sheep, a CSS-style filter on the static art. */
   tint?: SheepTint
   /** Height in pt (width follows the art's aspect). */
@@ -43,6 +47,7 @@ export function LambStatic({
   size = view === 'front' ? 200 : 96,
   style,
   tint,
+  look,
   children,
 }: LambProps) {
   const reduce = useReducedMotion()
@@ -65,7 +70,10 @@ export function LambStatic({
       accessibilityRole="image"
       accessibilityLabel="A lamb"
     >
-      {children ?? (
+      {children ??
+        (look && view === 'front' ? (
+          <SheepAvatar look={look} size={size} />
+        ) : (
         <Image
           source={source}
           style={[
@@ -74,7 +82,7 @@ export function LambStatic({
           ]}
           resizeMode="contain"
         />
-      )}
+        ))}
     </Animated.View>
   )
 }

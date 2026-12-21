@@ -1,0 +1,47 @@
+<Artboard width="200" height="200" name="glasses-sun" id="0:1093">
+    <Shape x="95.5" y="103" opacity="0.6" name="path">
+        <PointsPath name="Path">
+            <StraightVertex x="-23.5" y="0"/>
+            <StraightVertex x="-16.5" y="0"/>
+        </PointsPath>
+        <PointsPath name="Path">
+            <StraightVertex x="16.5" y="0"/>
+            <StraightVertex x="23.5" y="0"/>
+        </PointsPath>
+        <Fill name="Fill">
+            <SolidColor colorValue="FF000000" name="Color"/>
+        </Fill>
+        <Stroke thickness="3" cap="round" name="Stroke">
+            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+        </Stroke>
+    </Shape>
+    <Node name="Group">
+        <Shape x="100" y="103" name="path">
+            <PointsPath name="Path">
+                <StraightVertex x="-7" y="0"/>
+                <StraightVertex x="7" y="0"/>
+            </PointsPath>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="120" y="107" name="rect">
+            <Rectangle originX="0.5" originY="0.5" width="26" height="18" cornerRadiusTL="7" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF2B2B33" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="80" y="107" name="rect">
+            <Rectangle originX="0.5" originY="0.5" width="26" height="18" cornerRadiusTL="7" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF2B2B33" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

@@ -1,0 +1,336 @@
+<Artboard width="200" height="200" name="hat-flowers" id="0:1096">
+    <Node x="0" y="-10" name="Group">
+    </Node>
+    <Node x="0" y="-22" name="Group">
+        <Node x="140" y="84" name="Group">
+            <Shape x="0" y="0" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="8" height="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF6C443" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Node name="Group">
+                <Node rotation="-1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="-2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="-7" name="circle">
+                    <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF2B1B12" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="122" y="70" name="Group">
+            <Shape x="0" y="0" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="8" height="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF6C443" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Node name="Group">
+                <Node rotation="-1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="-2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="-7" name="circle">
+                    <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF2B1B12" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="102" y="66" name="Group">
+            <Shape x="0" y="0" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="8" height="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF6C443" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Node name="Group">
+                <Node rotation="-1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFC9B8F0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="-2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFC9B8F0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFC9B8F0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFC9B8F0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="-7" name="circle">
+                    <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC9B8F0" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF2B1B12" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="82" y="70" name="Group">
+            <Shape x="0" y="0" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="8" height="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF6C443" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Node name="Group">
+                <Node rotation="-1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="-2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="-7" name="circle">
+                    <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF2B1B12" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="64" y="84" name="Group">
+            <Shape x="0" y="0" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="8" height="8" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFF6C443" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Node name="Group">
+                <Node rotation="-1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="-2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="2.51327" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Node rotation="1.25664" name="Transform">
+                    <Shape x="0" y="-7" name="circle">
+                        <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                        </Fill>
+                        <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                            <SolidColor colorValue="FF2B1B12" name="Color"/>
+                        </Stroke>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="-7" name="circle">
+                    <Ellipse originX="0.5" originY="0.5" width="11.2" height="11.2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFF8A8C0" name="Color"/>
+                    </Fill>
+                    <Stroke thickness="2.4" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF2B1B12" name="Color"/>
+                    </Stroke>
+                </Shape>
+            </Node>
+        </Node>
+    </Node>
+</Artboard>
