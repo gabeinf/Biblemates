@@ -11,6 +11,7 @@ const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
   useIsFocused: () => true,
+  useNavigation: () => ({ getParent: () => undefined }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))

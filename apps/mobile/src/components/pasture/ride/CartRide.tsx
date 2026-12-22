@@ -224,6 +224,7 @@ function Trip({
         <Animated.View style={[{ position: 'absolute', left: 135 * u, top: 8 * u }, sheep]}>
           <LambView
             view="front"
+            look="mine"
             size={104 * u}
             mood={town ? 'happy' : undefined}
             shade={night ? 1 - NIGHT : 0}

@@ -15,7 +15,7 @@ export function NudgeSheet({ name, onClose }: { name: string | null; onClose: ()
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
       <Sheet style={{ backgroundColor: theme.surface }}>
         <View style={styles.center}>
-          <LambView view="front" size={120} />
+          <LambView view="front" look="default" size={120} />
           <Ionicons name="heart" size={22} color={theme.love} />
           <AppText variant="headline" style={styles.text}>
             Prayer sent

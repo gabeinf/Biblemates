@@ -17,6 +17,7 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useIsFocused: () => true,
+  useNavigation: () => ({ getParent: () => undefined }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
@@ -124,8 +125,8 @@ describe('Study: Plans', () => {
     await render(<Study />)
     const heading = Object.assign({}, ...[screen.getByTestId('plans-heading').props.style].flat(3))
     const list = screen.getByTestId('plans-list').props.contentContainerStyle
-    expect(list.paddingLeft).toBe(heading.left)
-    expect(list.paddingRight).toBe(heading.left)
+    expect(list.paddingLeft).toBe(heading.marginHorizontal)
+    expect(list.paddingRight).toBe(heading.marginHorizontal)
   })
 
   it('opens a plan from its card', async () => {

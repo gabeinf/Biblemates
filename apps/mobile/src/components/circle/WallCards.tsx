@@ -2,9 +2,10 @@ import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { firstName, type PraiseCard, type PrayerCard } from '../../lib/circle-fire'
 import { cc } from '../../theme/circle'
+import type { SheepLook } from '../../lib/sheepLook'
 import { Box, Rise, Txt } from '../quests/parts'
-import { CardShell, PlateButton, SheepHead } from './parts'
-import { memberTint } from './MembersRow'
+import { SheepPfp } from '../SheepPfp'
+import { CardShell, PlateButton } from './parts'
 
 /** Up to three stacked small heads (17 px, overlapping 5) and the caption beside them. */
 function Who({
@@ -12,7 +13,7 @@ function Who({
   caption,
   testID,
 }: {
-  heads: readonly number[]
+  heads: readonly SheepLook[]
   caption: string
   testID: string
 }) {
@@ -29,9 +30,9 @@ function Who({
       }}
     >
       <View style={{ flexDirection: 'row' }}>
-        {heads.map((t, i) => (
+        {heads.map((look, i) => (
           <View key={i} style={{ marginRight: -5 * u }}>
-            <SheepHead size={17 * u} tint={memberTint(t)} />
+            <SheepPfp look={look} size={17 * u} />
           </View>
         ))}
       </View>
@@ -49,34 +50,29 @@ function Who({
   )
 }
 
-/** Prayer wall card (reference top 384, h 92): the newest request you have not prayed for, and "I prayed". */
+/** Prayer wall card (reference h 92): the newest request you have not prayed for, and "I prayed". */
 export function PrayerWallCard({
-  top,
   rise,
   prayer,
   done,
   seeds,
-  headTints,
+  heads,
   onPray,
 }: {
-  top: number
   rise: number
   prayer: PrayerCard
   done: boolean
   /** Seeds the quest paid for this tap, shown as "+5"; 0 when the daily quest was already done. */
   seeds: number
-  headTints: readonly number[]
+  /** Looks of up to three people who prayed. */
+  heads: readonly SheepLook[]
   onPray: () => void
 }) {
   const u = useDesignScale()
   const author = firstName(prayer.authorName)
   return (
-    <Rise
-      index={rise}
-      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-      pointerEvents="box-none"
-    >
-      <CardShell testID="card-prayer" top={top} height={92}>
+    <Rise index={rise} style={{ marginTop: 8 * u }}>
+      <CardShell testID="card-prayer" height={92}>
         <Box x={12} y={9}>
           <Txt testID="prayer-title" size={11.5} weight={700} color={cc.title}>
             Prayer wall
@@ -113,7 +109,7 @@ export function PrayerWallCard({
         </Box>
         <Who
           testID="prayer-who"
-          heads={headTints}
+          heads={heads}
           caption={`${author} · ${prayer.prayedCount} prayed`}
         />
         <PlateButton
@@ -133,31 +129,25 @@ export function PrayerWallCard({
   )
 }
 
-/** Cheer card (reference top 484, h 72): the newest answered prayer, and "Cheer". */
+/** Cheer card (reference h 72): the newest answered prayer, and "Cheer". */
 export function CheerCard({
-  top,
   rise,
   praise,
   done,
-  headTint,
+  head,
   onCheer,
 }: {
-  top: number
   rise: number
   praise: PraiseCard
   done: boolean
-  headTint: number
+  head: SheepLook
   onCheer: () => void
 }) {
   const u = useDesignScale()
   const author = firstName(praise.authorName)
   return (
-    <Rise
-      index={rise}
-      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-      pointerEvents="box-none"
-    >
-      <CardShell testID="card-cheer" top={top} height={72}>
+    <Rise index={rise} style={{ marginTop: 8 * u }}>
+      <CardShell testID="card-cheer" height={72}>
         <Box x={12} y={11} w={173} h={26}>
           <Txt
             testID="praise-body"
@@ -173,7 +163,7 @@ export function CheerCard({
         </Box>
         <Who
           testID="cheer-who"
-          heads={[headTint]}
+          heads={[head]}
           caption={`${author} · ${praise.cheerCount} cheers`}
         />
         <PlateButton

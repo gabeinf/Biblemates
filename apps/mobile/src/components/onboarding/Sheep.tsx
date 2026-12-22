@@ -1,6 +1,5 @@
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { useMyLook } from '../../lib/look-store'
 import type { SheepMood } from '../../lib/rive-contract'
 import { LambView } from '../ui/LambView'
 
@@ -11,10 +10,9 @@ import { LambView } from '../ui/LambView'
  */
 export function Sheep({ size, mood }: { size: number; mood: SheepMood }) {
   const u = useDesignScale()
-  const look = useMyLook()
   return (
     <View testID="sheep" pointerEvents="none" style={{ width: size * u, height: size * u }}>
-      <LambView view="front" size={size * u} mood={mood} look={look} />
+      <LambView view="front" size={size * u} mood={mood} look="mine" />
     </View>
   )
 }

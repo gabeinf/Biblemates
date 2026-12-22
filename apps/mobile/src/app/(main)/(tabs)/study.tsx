@@ -1,18 +1,18 @@
-import { Fragment, useCallback, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { useCallback, useState } from 'react'
+import { View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
 import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
 import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
 import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TabErrorBoundary } from '../../../components/TabError'
-import { BibleBody } from '../../../components/study/BibleBody'
+import { TabScreen } from '../../../components/TabScreen'
+import { TabStatusBar } from '../../../components/TabStatusBar'
+import { BIBLE_LIST, BibleBody } from '../../../components/study/BibleBody'
 import { PlansBody } from '../../../components/study/PlansBody'
-import { StudyHeader } from '../../../components/study/StudyHeader'
+import { StudyHeader, StudySheep } from '../../../components/study/StudyHeader'
 import { BrowseSheet, ChapterSheet, ProfileSheet } from '../../../components/study/Sheets'
 import { SegmentedControl } from '../../../components/quests/SegmentedControl'
 import { useMembers, useMyCircle, usePrefs } from '../../../hooks/queries'
@@ -32,9 +32,7 @@ export { TabErrorBoundary as ErrorBoundary }
 const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'am' : 'pm'}`
 
 export default function Study() {
-  const u = useDesignScale()
   const router = useRouter()
-  const insets = useSafeAreaInsets()
   const focused = useIsFocused()
   const [fontsReady, fontError] = useFonts({
     Rubik_400Regular,
@@ -43,11 +41,12 @@ export default function Study() {
     Rubik_700Bold,
     Rubik_800ExtraBold_Italic,
   })
+  const u = useDesignScale()
   const [segment, setSegment] = useState(0)
+  const [bibleList, setBibleList] = useState(BIBLE_LIST)
   const [profile, setProfile] = useState(false)
   const [browse, setBrowse] = useState(false)
   const [chapterBook, setChapterBook] = useState<string | null>(null)
-  const [bibleBottom, setBibleBottom] = useState(566)
   const { mood, play } = useSheepMood('curious', 'curious')
   const state = useReadingState()
   const view = useReadingView()
@@ -107,49 +106,47 @@ export default function Study() {
 
   return (
     <View style={{ flex: 1, backgroundColor: sc.panel }} testID="study-screen">
-      {focused && <StatusBar style="dark" />}
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ height: insets.top + (segment === 0 ? 566 : bibleBottom) * u }}
-        showsVerticalScrollIndicator={false}
+      <TabStatusBar focused={focused} style="dark" />
+      <TabScreen
+        headerHeight={190}
+        statusColor={sc.statusBar}
+        panelColor={sc.panel}
+        header={<StudyHeader streak={stats.streak} seeds={stats.seeds} onProfile={onProfile} />}
+        front={<StudySheep mood={mood} />}
+        page={segment}
+        pinned={
+          <View style={{ height: 46 * u }}>
+            <SegmentedControl
+              id="seg"
+              y={12}
+              value={segment}
+              onChange={onSegment}
+              names={['Plans', 'Bible']}
+              colors={{ off: sc.segOff, on: sc.segOn }}
+            />
+          </View>
+        }
       >
-        <View style={{ height: insets.top, backgroundColor: sc.statusBar }} />
-        <View style={{ flex: 1 }}>
-          <StudyHeader
-            mood={mood}
-            streak={stats.streak}
-            seeds={stats.seeds}
-            onProfile={onProfile}
+        {segment === 0 ? (
+          <PlansBody
+            view={view}
+            now={now}
+            onRead={readToday}
+            onStart={startAndRead}
+            onOpenPlan={(id) => router.push({ pathname: '/plan', params: { id } })}
+            onBrowse={() => setBrowse(true)}
           />
-          <SegmentedControl
-            id="seg"
-            value={segment}
-            onChange={onSegment}
-            names={['Plans', 'Bible']}
-            colors={{ off: sc.segOff, on: sc.segOn }}
+        ) : (
+          <BibleBody
+            list={bibleList}
+            onList={setBibleList}
+            recent={state.recent}
+            lastBook={lastBook}
+            onOpenBook={(id) => (getBook(id).chapters === 1 ? open(id, 1) : setChapterBook(id))}
+            onOpenVerse={(book, chapter, verse) => open(book, chapter, { verse })}
           />
-          <Fragment key={segment}>
-            {segment === 0 ? (
-              <PlansBody
-                view={view}
-                now={now}
-                onRead={readToday}
-                onStart={startAndRead}
-                onOpenPlan={(id) => router.push({ pathname: '/plan', params: { id } })}
-                onBrowse={() => setBrowse(true)}
-              />
-            ) : (
-              <BibleBody
-                recent={state.recent}
-                lastBook={lastBook}
-                onOpenBook={(id) => (getBook(id).chapters === 1 ? open(id, 1) : setChapterBook(id))}
-                onOpenVerse={(book, chapter, verse) => open(book, chapter, { verse })}
-                onBottom={setBibleBottom}
-              />
-            )}
-          </Fragment>
-        </View>
-      </ScrollView>
+        )}
+      </TabScreen>
 
       <ProfileSheet
         visible={profile}

@@ -86,6 +86,7 @@ export function Chibi({ mood, message, onSettled, size = 140, sheep }: Props) {
       <Animated.View style={bobStyle}>
         <LambView
           view="front"
+          look="default"
           size={size}
           petRef={lamb}
           mood={sheep ?? CHIBI_SHEEP_MOOD[waiting ? 'waiting' : mood]}

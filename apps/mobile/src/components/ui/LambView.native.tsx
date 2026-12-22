@@ -1,15 +1,15 @@
 import { useReducedMotion } from 'react-native-reanimated'
 import { useEffect } from 'react'
-import { Alignment, Fit, RiveView, useRiveFile, useViewModelInstance } from '@rive-app/react-native'
+import { Alignment, Fit, RiveView, useViewModelInstance } from '@rive-app/react-native'
 import { RIVE_CONTRACT, setSheepMood } from '../../lib/rive-contract'
 import { setSheepTint } from '../../lib/sheep-tint'
-import { applySheepLook } from '../../lib/sheepLook'
+import { useSheepFile } from '../../hooks/use-sheep-file'
+import { DEFAULT_LOOK, applySheepLook } from '../../lib/sheepLook'
 import { useMyLook } from '../../lib/look-store'
 import { LambStatic, type LambProps } from './LambStatic'
 
 /** sheep.riv artboard height / width. */
 const ARTBOARD_RATIO = 1.2
-const file = require('../../../assets/rive/sheep.riv')
 
 /**
  * Native lamb: the Rive sheep (idle loop; the .riv's own tap listener fires `hop`) on the front view.
@@ -18,17 +18,16 @@ const file = require('../../../assets/rive/sheep.riv')
  */
 export function LambView(props: LambProps) {
   const reduce = useReducedMotion()
-  const { riveFile, error } = useRiveFile(file)
-  const { instance } = useViewModelInstance(riveFile, {
+  const { file, failed } = useSheepFile()
+  const { instance } = useViewModelInstance(file, {
     async: true,
     artboardName: RIVE_CONTRACT.lamb.artboard,
   })
   const mine = useMyLook()
-  const { mood, tint, shade } = props
-  // No explicit look and no tint: this is the player's own sheep.
-  const look = props.look ?? (tint ? undefined : mine)
+  const { mood, tint, shade, look: who = 'default' } = props
+  const look = who === 'mine' ? mine : who === 'default' ? DEFAULT_LOOK : who
   useEffect(() => {
-    if (look) applySheepLook(instance, look, shade)
+    applySheepLook(instance, look, shade) // before the tint, which colours the look it sits on
   }, [instance, look, shade])
   useEffect(() => {
     if (mood) setSheepMood(instance, mood)
@@ -36,7 +35,7 @@ export function LambView(props: LambProps) {
   useEffect(() => {
     if (tint) setSheepTint(instance, tint)
   }, [instance, tint])
-  if (props.view !== 'front' || reduce || error || !riveFile) return <LambStatic {...props} />
+  if (props.view !== 'front' || reduce || failed || !file) return <LambStatic {...props} />
   return (
     <LambStatic {...props}>
       {/* The artboard is 400x480: the extra 80 is headroom for tall hats. Keep the sheep where the 400x400 art sat. */}
@@ -46,7 +45,7 @@ export function LambView(props: LambProps) {
           width: props.size ?? 200,
           marginTop: -(props.size ?? 200) * (ARTBOARD_RATIO - 1),
         }}
-        file={riveFile}
+        file={file}
         artboardName={RIVE_CONTRACT.lamb.artboard}
         stateMachineName={RIVE_CONTRACT.lamb.stateMachine}
         fit={Fit.Contain}

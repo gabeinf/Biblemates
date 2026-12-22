@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
-import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
 import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
 import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { TabErrorBoundary } from '../../../components/TabError'
-import { DailyBody } from '../../../components/quests/DailyBody'
+import { TabScreen } from '../../../components/TabScreen'
+import { TabStatusBar } from '../../../components/TabStatusBar'
+import { DailyBody, Harvest } from '../../../components/quests/DailyBody'
 import { QuestsHeader } from '../../../components/quests/Header'
 import { SegmentedControl, type Segment } from '../../../components/quests/SegmentedControl'
 import { SeasonBody } from '../../../components/quests/SeasonBody'
 import { WeeklyBody } from '../../../components/quests/WeeklyBody'
 import { haptic } from '../../../components/ui/haptics'
 import { MOOD_PLAYS, useSheepMood } from '../../../hooks/use-sheep-mood'
-import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useQuestState } from '../../../hooks/use-quest-state'
+import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { markSeasonSeen, openCrate } from '../../../lib/quest-store'
 import { DAILY_TOTAL, doneCount, type DailyQuestId } from '../../../lib/quests'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { qc } from '../../../theme/quests'
 
 export { TabErrorBoundary as ErrorBoundary }
@@ -32,13 +32,10 @@ const SUBTITLE = [
   'Slow and steady wins the pasture.',
   'A story you walk together.',
 ]
-const MINT = qc.mint
-const SKY_TOP = qc.skyTop
 
 export default function Quests() {
   const u = useDesignScale()
   const router = useRouter()
-  const insets = useSafeAreaInsets()
   const focused = useIsFocused()
   const real = useQuestState()
   const sessions = useSessionState()
@@ -102,45 +99,41 @@ export default function Quests() {
   const now = new Date() // read each render: the season countdown refreshes with every state change or tab switch
 
   return (
-    <View style={{ flex: 1, backgroundColor: MINT }}>
-      {focused && <StatusBar style="light" />}
-      <ScrollView
-        contentContainerStyle={{ height: insets.top + 580 * u }}
-        showsVerticalScrollIndicator={false}
+    <>
+      <TabStatusBar focused={focused} style="light" />
+      <TabScreen
+        headerHeight={190}
+        statusColor={qc.skyTop}
+        panelColor={qc.mint}
+        header={<QuestsHeader mood={mood} subtitle={SUBTITLE[segment]} />}
+        page={segment}
+        pinned={
+          <>
+            <View style={{ height: 46 * u }}>
+              <SegmentedControl
+                y={12}
+                value={segment}
+                onChange={onSegment}
+                seasonDot={!state.seasonSeen}
+              />
+            </View>
+            {segment === 0 && <Harvest state={state} onClaim={onClaim} />}
+          </>
+        }
       >
-        <View style={{ height: insets.top, backgroundColor: SKY_TOP }} />
-        <View style={{ flex: 1 }}>
-          <QuestsHeader mood={mood} subtitle={SUBTITLE[segment]} />
-          {/* Panel: the mint sheet over the bottom of the sky. */}
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 160 * u,
-              bottom: 0,
-              borderTopLeftRadius: 16 * u,
-              borderTopRightRadius: 16 * u,
-              backgroundColor: MINT,
-            }}
+        {segment === 0 && (
+          <DailyBody
+            state={state}
+            resume={sessions.progress}
+            onOpenQuest={onOpenQuest}
+            onOpenCircle={() => router.navigate('/circle')}
           />
-          <SegmentedControl value={segment} onChange={onSegment} seasonDot={!state.seasonSeen} />
-          {segment === 0 && (
-            <DailyBody
-              state={state}
-              resume={sessions.progress}
-              onClaim={onClaim}
-              onOpenQuest={onOpenQuest}
-              onOpenCircle={() => router.navigate('/circle')}
-            />
-          )}
-          {segment === 1 && <WeeklyBody state={state} />}
-          {segment === 2 && (
-            <SeasonBody state={state} now={now} onViewEvent={() => router.push('/season-event')} />
-          )}
-        </View>
-      </ScrollView>
-    </View>
+        )}
+        {segment === 1 && <WeeklyBody state={state} />}
+        {segment === 2 && (
+          <SeasonBody state={state} now={now} onViewEvent={() => router.push('/season-event')} />
+        )}
+      </TabScreen>
+    </>
   )
 }

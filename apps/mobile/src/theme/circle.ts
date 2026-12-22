@@ -53,11 +53,6 @@ export const cc = {
   cheerDoneText: '#9A6B00',
   toast: '#3B2A5E',
   // sheep head (icons-and-nav.js `face`)
-  headEar: '#A96F4E',
-  headFace: '#DDA987',
-  headWool: '#FFFDF8',
-  headWoolEdge: '#E8DCCB',
-  headInk: '#2A1C14',
   // tab bar on this screen
   tabBar: '#EADCC0F2',
   tabLabel: '#7A5C2E',

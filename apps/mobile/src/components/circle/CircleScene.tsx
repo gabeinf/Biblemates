@@ -211,7 +211,7 @@ export function Flock({
         .reverse()
         .map(({ slot: [x, y, w, h], i, m }) => {
           const asleep = !!m && !m.lit
-          const look = m ? looks?.[m.userId] : undefined
+          const look = looks?.[m?.userId ?? youId] // your own sheep from the first frame, before the circle has loaded
           return (
             <Fragment key={m?.userId ?? 'you'}>
               <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>

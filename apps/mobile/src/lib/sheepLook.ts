@@ -47,6 +47,8 @@ export const DEFAULT_LOOK: SheepLook = {
   ring: 'sun',
   lashes: false,
 }
+/** Backdrop colour of a look's ring. */
+export const ringColor = (id: SheepLook['ring']) => RINGS.find((r) => r.id === id)!.hex
 export const NAME_MAX = 14
 
 const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T =>

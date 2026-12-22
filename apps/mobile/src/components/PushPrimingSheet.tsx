@@ -21,7 +21,7 @@ export function PushPrimingSheet({
       <Pressable style={styles.scrim} onPress={() => onAnswer(false)} accessibilityLabel="Close" />
       <Sheet style={{ backgroundColor: theme.surface }}>
         <View style={styles.center}>
-          <LambView view="front" size={120} />
+          <LambView view="front" look="default" size={120} />
           <AppText variant="headline" style={styles.text}>
             Want a gentle nudge?
           </AppText>

@@ -19,7 +19,7 @@ export default function CircleSetup() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.body}
       >
-        {mode === 'choose' && <LambView view="front" size={120} style={{ alignSelf: 'center' }} />}
+        {mode === 'choose' && <LambView view="front" look="default" size={120} style={{ alignSelf: 'center' }} />}
         <Eyebrow>Welcome, {firstName(profile?.display_name)}</Eyebrow>
         <Text style={styles.title}>{'Grow together,\nevery day.'}</Text>
         <Muted>

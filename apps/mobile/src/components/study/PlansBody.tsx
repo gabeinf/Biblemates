@@ -2,7 +2,7 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { PLANS, passageLabel, planSubtitle, type Plan } from '../../lib/plans'
 import { activePlanId, todaysReading, weekStrip, type Base } from '../../lib/reading-state'
-import { Box, Slab, Txt } from '../quests/parts'
+import { Box, Rise, Slab, Txt } from '../quests/parts'
 import { Check, Cover, DoneMark, PlanGlyph } from './icons'
 import { GreenButton, Progress, RewardPill } from './parts'
 import { qc } from '../../theme/quests'
@@ -51,7 +51,7 @@ export function continueCard(view: Base, now: Date) {
   }
 }
 
-/** Plans segment: the Continue card, the plan shelf and this week's strip (reference y 210..530). */
+/** Plans segment: the Continue card, the plan shelf and this week's strip, 10 apart. */
 export function PlansBody({
   view,
   now,
@@ -77,8 +77,8 @@ export function PlansBody({
   const active = activePlanId(view)
 
   return (
-    <>
-      <Box x={12} y={210} rise={3}>
+    <View style={{ paddingTop: 4 * u, gap: 10 * u }}>
+      <Rise index={3} style={{ marginLeft: 12 * u }}>
         <Slab
           testID="continue-card"
           w={275}
@@ -142,15 +142,18 @@ export function PlansBody({
             </Box>
           )}
         </Slab>
-      </Box>
+      </Rise>
 
-      <Box
+      <Rise
         testID="plans-heading"
-        x={14}
-        y={312}
-        w={271}
-        rise={4}
-        style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+        index={4}
+        style={{
+          minHeight: 18 * u,
+          marginHorizontal: 14 * u,
+          marginBottom: -10 * u, // the shelf follows without the gap
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+        }}
       >
         <Txt size={11.5} weight={700} color={sc.heading}>
           Your plans
@@ -165,9 +168,9 @@ export function PlansBody({
             Browse all
           </Txt>
         </Pressable>
-      </Box>
+      </Rise>
 
-      <Box x={0} y={330} w={299} h={122} rise={5}>
+      <Rise index={5} style={{ height: 122 * u }}>
         <ScrollView
           testID="plans-list"
           horizontal
@@ -263,9 +266,9 @@ export function PlansBody({
             )
           })}
         </ScrollView>
-      </Box>
+      </Rise>
 
-      <Box x={12} y={462} rise={6}>
+      <Rise index={6} style={{ marginLeft: 12 * u }}>
         <Slab
           testID="week-card"
           w={275}
@@ -332,7 +335,7 @@ export function PlansBody({
             ))}
           </Box>
         </Slab>
-      </Box>
-    </>
+      </Rise>
+    </View>
   )
 }

@@ -13,7 +13,6 @@ import type { SheepLook } from '../../lib/sheepLook'
 import { tintFilter, type SheepTint } from '../../lib/sheep-tint'
 import { motion } from '../../theme'
 import { sheepColors } from '../../theme/sheep'
-import { SheepAvatar } from '../SheepAvatar'
 
 const art = {
   front: require('../../../assets/characters/lamb-front.png'),
@@ -29,8 +28,11 @@ export type LambProps = {
   petRef?: Ref<LambHandle>
   /** Sheep mood for the Rive sheep; the static art ignores it. */
   mood?: SheepMood
-  /** The player's customised look (Rive sheep only; the static art ignores it). */
-  look?: SheepLook
+  /**
+   * Whose sheep it is: `default` (plain Woolly, the default) for mascots and headers, `mine` for the player's own, or a
+   * given look. Rive sheep only: the static art is always plain Woolly.
+   */
+  look?: 'mine' | 'default' | SheepLook
   /** Per-sheep tint: color properties on the Rive sheep, a CSS-style filter on the static art. */
   tint?: SheepTint
   /** How much darker the sheep is, 0 to 1, for a night scene. Only the sheep: a view filter on iOS greys its whole box. */
@@ -51,7 +53,6 @@ export function LambStatic({
   style,
   tint,
   shade,
-  look,
   children,
 }: LambProps) {
   const reduce = useReducedMotion()
@@ -75,30 +76,24 @@ export function LambStatic({
       accessibilityRole="image"
       accessibilityLabel="A lamb"
     >
-      {children ??
-        (look && view === 'front' ? (
-          <SheepAvatar look={look} size={size} />
-        ) : (
-          <>
+      {children ?? (
+        <>
+          <Image
+            source={source}
+            style={[box, tint ? { filter: tintFilter(tint) } : null]}
+            resizeMode="contain"
+          />
+          {/* the sheep's own shape in black */}
+          {!!shade && (
             <Image
+              testID="lamb-shade"
               source={source}
-              style={[box, tint ? { filter: tintFilter(tint) } : null]}
+              style={[box, { position: 'absolute', tintColor: sheepColors.shade, opacity: shade }]}
               resizeMode="contain"
             />
-            {/* the sheep's own shape in black */}
-            {!!shade && (
-              <Image
-                testID="lamb-shade"
-                source={source}
-                style={[
-                  box,
-                  { position: 'absolute', tintColor: sheepColors.shade, opacity: shade },
-                ]}
-                resizeMode="contain"
-              />
-            )}
-          </>
-        ))}
+          )}
+        </>
+      )}
     </Animated.View>
   )
 }

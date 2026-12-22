@@ -1,4 +1,4 @@
-// writes apps/mobile/src/lib/sheep-accessory-art.ts: the lab's accessory SVG (200 box, hat shifted -22, neck -10) per id, for SheepAvatar
+// writes apps/mobile/src/lib/sheep-accessory-art.ts: the lab's accessory SVG (200 box, hat shifted -22, neck -10) per id, for the item pictures in SheepCreator
 import { readFileSync, writeFileSync } from 'node:fs'
 import vm from 'node:vm'
 const src = readFileSync(process.env.HOME + '/Downloads/custom-sheep-t3/lab-source/sheepart.js', 'utf8')

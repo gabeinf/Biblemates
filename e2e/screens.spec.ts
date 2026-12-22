@@ -29,10 +29,7 @@ function onboardingRoutes(): { path: string; name: string }[] {
 }
 
 // Steps 1 to 14 are found on disk.
-const routes = [
-  { path: '/', name: 'smoke-root' },
-  ...onboardingRoutes(),
-]
+const routes = [{ path: '/', name: 'smoke-root' }, ...onboardingRoutes()]
 
 // Steps that move on by themselves after a moment (none: every step waits for a tap).
 // The page clock is frozen once they render so the screenshot shows the step itself.
@@ -43,9 +40,17 @@ const AUTO_ADVANCE_SETTLE_MS = 1000
 // Steps whose button arrives on a timer: wait for it, so the screenshot shows the finished screen.
 const READY: Record<string, (page: Page) => Promise<unknown>> = {
   '/onboarding/1': (page) =>
-    expect(page.getByRole('button', { name: 'Hi, Woolly!' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 }),
+    expect(page.getByRole('button', { name: 'Hi, Woolly!' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+      { timeout: 15_000 },
+    ),
   '/onboarding/3': (page) =>
-    expect(page.getByRole('button', { name: 'I read it' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 15_000 }),
+    expect(page.getByRole('button', { name: 'I read it' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+      { timeout: 15_000 },
+    ),
 }
 
 for (const route of routes) {
@@ -198,7 +203,9 @@ const PRIMARY: Record<number, string> = {
 
 const inset = 0 // see the note above
 for (const phone of PHONES) {
-  test(`every onboarding step fits ${phone.name} (${phone.width}x${phone.height})`, async ({ page }) => {
+  test(`every onboarding step fits ${phone.name} (${phone.width}x${phone.height})`, async ({
+    page,
+  }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width: phone.width, height: phone.height })
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -209,25 +216,40 @@ for (const phone of PHONES) {
       const where = `step ${step} on ${phone.name}, inset ${inset}`
       // The footer settles a moment after the page loads.
       await expect
-        .poll(async () => phone.height - (await button.boundingBox().then((b) => b!.y + b!.height)), {
-          message: `${where}: at least 12 pt (and the inset) under the button`,
-          timeout: 5_000,
-        })
+        .poll(
+          async () => phone.height - (await button.boundingBox().then((b) => b!.y + b!.height)),
+          {
+            message: `${where}: at least 12 pt (and the inset) under the button`,
+            timeout: 5_000,
+          },
+        )
         .toBeGreaterThanOrEqual(Math.max(inset, 16) - 1)
       const box = (await button.boundingBox())!
       expect(box.y, `${where}: button starts on screen`).toBeGreaterThanOrEqual(0)
       expect(box.x, `${where}: button is not cut off at the side`).toBeGreaterThanOrEqual(0)
-      expect(box.x + box.width, `${where}: button is not cut off at the side`).toBeLessThanOrEqual(phone.width)
+      expect(box.x + box.width, `${where}: button is not cut off at the side`).toBeLessThanOrEqual(
+        phone.width,
+      )
 
       // Nothing covers the button: its centre hits the button itself, and no other control overlaps it.
       const covered = await button.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-        const overlaps = [...document.querySelectorAll('button, [role="button"], input, a, [role="link"]')]
+        const overlaps = [
+          ...document.querySelectorAll('button, [role="button"], input, a, [role="link"]'),
+        ]
           .filter((o) => o !== el && !el.contains(o) && !o.contains(el))
           .filter((o) => {
             const b = o.getBoundingClientRect()
-            if (!(b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom - 1 && b.bottom > r.top + 1)) return false
+            if (!(
+              b.width > 0 &&
+              b.height > 0 &&
+              b.left < r.right &&
+              b.right > r.left &&
+              b.top < r.bottom - 1 &&
+              b.bottom > r.top + 1
+            ))
+              return false
             // Only what is really drawn there counts: a tile scrolled out of its panel is clipped, not overlapping.
             const x = (Math.max(b.left, r.left) + Math.min(b.right, r.right)) / 2
             const y = (Math.max(b.top, r.top) + Math.min(b.bottom, r.bottom)) / 2
@@ -251,12 +273,20 @@ test('a shared link’s code is looked up and the found circle is shown', async 
   )
   await page.goto('/onboarding/11?code=f3a9c1', { waitUntil: 'networkidle' })
   await expect(page.getByText('Found: Sunday Crew · 3 sheep')).toBeVisible({ timeout: 15_000 })
-  await page.screenshot({ path: 'artifacts/screenshots/onboarding-11-found.png', animations: 'disabled' })
-  await expect(page.getByRole('button', { name: 'Join circle' })).not.toHaveAttribute('aria-disabled', 'true')
+  await page.screenshot({
+    path: 'artifacts/screenshots/onboarding-11-found.png',
+    animations: 'disabled',
+  })
+  await expect(page.getByRole('button', { name: 'Join circle' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
 })
 
 // The sheep creator: the tile grid sits right under the tabs and scrolls inside its own panel, clear of the button.
-test('the creator’s tiles start under the tabs and the last row clears the button', async ({ page }) => {
+test('the creator’s tiles start under the tabs and the last row clears the button', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/onboarding/7', { waitUntil: 'networkidle' })
@@ -264,13 +294,21 @@ test('the creator’s tiles start under the tabs and the last row clears the but
   const first = (await page.getByRole('button', { name: 'Cream', exact: true }).boundingBox())!
   const done = (await page.getByRole('button', { name: 'That’s me!' }).boundingBox())!
   const gender = (await page.getByRole('button', { name: 'Gender' }).boundingBox())!
-  expect(gender.x + gender.width, 'the Gender button is not cut off at the right edge').toBeLessThanOrEqual(375)
-  expect(first.y, 'tiles are top-aligned right under the tabs').toBeLessThan(tabs.y + tabs.height + 40)
+  expect(
+    gender.x + gender.width,
+    'the Gender button is not cut off at the right edge',
+  ).toBeLessThanOrEqual(375)
+  expect(first.y, 'tiles are top-aligned right under the tabs').toBeLessThan(
+    tabs.y + tabs.height + 40,
+  )
   expect(first.y + first.height, 'the first row is above the button').toBeLessThan(done.y)
   const last = page.getByRole('button', { name: 'Mocha', exact: true })
   await last.scrollIntoViewIfNeeded()
   const lastBox = (await last.boundingBox())!
-  expect(lastBox.y + lastBox.height, 'the last row clears the button after scrolling').toBeLessThanOrEqual(done.y)
+  expect(
+    lastBox.y + lastBox.height,
+    'the last row clears the button after scrolling',
+  ).toBeLessThanOrEqual(done.y)
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -319,7 +357,9 @@ GUIDED.forEach(({ name, text }, step) => {
 test('/today renders', async ({ page }) => {
   await signIn(page)
   await page.goto('/today', { waitUntil: 'networkidle' })
-  await shoot(page, 'today', () => expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }))
+  await shoot(page, 'today', () =>
+    expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }),
+  )
 })
 
 test('/celebrate shows the seeds earned after the congrats', async ({ page }) => {
@@ -337,7 +377,11 @@ const SCREENS = [
   { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText('Open the Word. Walk a plan.') },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
-  { path: '/profile', name: 'profile', ready: (p: Page) => p.getByText('Notifications', { exact: true }) },
+  {
+    path: '/profile',
+    name: 'profile',
+    ready: (p: Page) => p.getByText('Notifications', { exact: true }),
+  },
 ]
 for (const { path, name, ready } of SCREENS) {
   test(`${path} ${name} renders`, async ({ page }) => {
@@ -348,7 +392,9 @@ for (const { path, name, ready } of SCREENS) {
 }
 
 // The Pasture tab on Skia's web build: the world draws, a finger moves it to both ends, and the bar floats over it.
-test('/pasture draws its world, pans between the farm’s ends, and darkens the bar at night', async ({ page }) => {
+test('/pasture draws its world, pans between the farm’s ends, and darkens the bar at night', async ({
+  page,
+}) => {
   // two dozen swipes on software-rendered Skia: 29 s on CI before the animals, against the default 30
   test.setTimeout(60_000)
   const now = at('2026-12-23T23:30:00Z')
@@ -385,23 +431,159 @@ test('/pasture draws its world, pans between the farm’s ends, and darkens the 
   expect(pageErrors.get(page)).toEqual([])
 })
 
-// Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
-// screens that need a circle (the Bible reader's reflections, prayer) send them to circle-setup.
-test('a player with no circle sees Today, and the Circle tab offers to start or join one', async ({ page }) => {
-  await signIn(page, { noCircle: true })
-  await page.goto('/today', { waitUntil: 'networkidle' })
-  await shoot(page, 'today-solo', () => expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }))
-  await page.goto('/circle', { waitUntil: 'networkidle' })
-  await shoot(page, 'circle-none', () => expect(page.getByText('Walk with a circle')).toBeVisible({ timeout: 15_000 }))
+// The four main tabs at a small and a large phone, with a 34 pt home indicator: the still part never moves and leaves at
+// least 150 pt to scroll, the last item clears the tab bar, and short content still fills the screen down to it.
+/** Today stays mounted (inert) behind the other tabs, so look only at the tab in front. */
+const onScreen = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:not([inert] *)`)
+const TABS = [
+  {
+    path: '/today',
+    still: ['menu', 'sheep-main', 'path-card', 'marker', 'heart-strip', 'goals-header'],
+    first: 'goal-read',
+    last: 'goal-love',
+  },
+  {
+    path: '/quests',
+    still: ['chip', 'title', 'sheep-main', 'sheep-friend', 'seg', 'hero'],
+    first: 'card-read-luke-2',
+    last: 'card-circle',
+  },
+  {
+    path: '/circle',
+    still: [
+      'chip',
+      'sheep-main',
+      'sheep-1',
+      'campfire',
+      'fire-card',
+      'members-row',
+      'member-0-name',
+    ],
+    first: 'card-prayer',
+    last: 'card-cheer',
+  },
+  {
+    path: '/study',
+    still: ['chips', 'open-profile', 'sheep-main', 'seg'],
+    first: 'continue-card',
+    last: 'week-card',
+  },
+]
+for (const size of [
+  { width: 375, height: 667 },
+  { width: 393, height: 852 },
+]) {
+  for (const { path, still, first, last } of TABS) {
+    const name = `tab-${path.slice(1)}-${size.width}x${size.height}`
+    test(`${path} keeps its header still and shows its last item at ${size.width}x${size.height}`, async ({
+      page,
+    }) => {
+      await signIn(page, { circle: { lit: [1, 2, 3] } })
+      await page.setViewportSize(size)
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } })
+      await page.goto(path, { waitUntil: 'networkidle' })
+      const box = async (id: string) => (await onScreen(page, id).boundingBox())!
+      const stillBoxes = () => Promise.all(['tab-header', 'panel', ...still].map(box))
+      const scroll = onScreen(page, 'tab-scroll')
+      await shoot(page, `${name}-top`, () =>
+        expect(page.getByTestId(first)).toBeVisible({ timeout: 20_000 }),
+      )
+      const area = await box('tab-scroll')
+      expect(area.height, 'room to scroll').toBeGreaterThanOrEqual(149.5)
+
+      const bar = await box('tab-bar')
+      const panel = await box('panel')
+      expect(panel.y + panel.height, 'the panel reaches the tab bar').toBeCloseTo(bar.y, 0)
+      expect(bar.y + bar.height, 'the tab bar includes the inset').toBeCloseTo(size.height, 0)
+
+      const before = await stillBoxes()
+      const firstBefore = await box(first)
+      await scroll.evaluate((el) => void (el.scrollTop = el.scrollHeight)) // RN Web replaces el.scrollTo
+      await shoot(page, `${name}-bottom`, () => expect(page.getByTestId(last)).toBeVisible())
+      expect(await stillBoxes(), 'nothing in the still part moved').toEqual(before)
+      const scrolled = await scroll.evaluate((el) => el.scrollTop)
+      if (size.height === 667)
+        expect(scrolled, 'the small phone really scrolled').toBeGreaterThan(0)
+      expect((await box(first)).y, 'only the body moved').toBeCloseTo(firstBefore.y - scrolled, 0)
+
+      const end = await box(last)
+      expect(end.y, 'the last item is below the still part').toBeGreaterThanOrEqual(area.y)
+      expect(end.y + end.height, 'the last item clears the tab bar').toBeLessThanOrEqual(
+        bar.y - 23.5,
+      )
+    })
+  }
+}
+
+test('each segment and each tab comes back where it was left', async ({ page }) => {
+  await signIn(page)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/study', { waitUntil: 'networkidle' })
+  const scroll = onScreen(page, 'tab-scroll')
+  const top = () => scroll.evaluate((el) => Math.round(el.scrollTop))
+  const scrollTo = (y: number) => scroll.evaluate((el, v) => void (el.scrollTop = v), y)
+  await page.getByTestId('seg-1').click()
+  await page.getByText('Show all 39 books').click()
+  await scrollTo(300)
+  await expect.poll(top).toBe(300)
+  await page.getByTestId('seg-0').click()
+  await expect.poll(top).toBe(0)
+  await scrollTo(20)
+  await page.getByTestId('seg-1').click()
+  await expect.poll(top).toBe(300)
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await expect(onScreen(page, 'path-card')).toBeVisible()
+  await page.getByRole('tab', { name: 'Study' }).click()
+  await expect.poll(top).toBe(300)
+  await page.getByTestId('seg-0').click()
+  await expect.poll(top).toBe(20)
 })
 
-test('circle-setup lets a signed-in user with no circle reach the join/create section', async ({ page }) => {
+test('a tab with little in it still fills the screen', async ({ page }) => {
+  await signIn(page)
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.goto('/quests', { waitUntil: 'networkidle' })
+  await page.getByTestId('seg-2').click()
+  await shoot(page, 'tab-quests-season-393x852', () =>
+    expect(page.getByTestId('season-card')).toBeVisible(),
+  )
+  const [panel, bar] = [
+    (await onScreen(page, 'panel').boundingBox())!,
+    (await page.getByTestId('tab-bar').boundingBox())!,
+  ]
+  expect(panel.y + panel.height).toBeCloseTo(bar.y, 0)
+})
+
+// Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
+// screens that need a circle (the Bible reader's reflections, prayer) send them to circle-setup.
+test('a player with no circle sees Today, and the Circle tab offers to start or join one', async ({
+  page,
+}) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/today', { waitUntil: 'networkidle' })
+  await shoot(page, 'today-solo', () =>
+    expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 }),
+  )
+  await page.goto('/circle', { waitUntil: 'networkidle' })
+  await shoot(page, 'circle-none', () =>
+    expect(page.getByText('Walk with a circle')).toBeVisible({ timeout: 15_000 }),
+  )
+})
+
+test('circle-setup lets a signed-in user with no circle reach the join/create section', async ({
+  page,
+}) => {
   await signIn(page, { noCircle: true })
   await page.goto('/circle-setup', { waitUntil: 'networkidle' })
-  await shoot(page, 'circle-setup', () => expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }))
+  await shoot(page, 'circle-setup', () =>
+    expect(page.getByText('Grow together,')).toBeVisible({ timeout: 15_000 }),
+  )
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({ timeout: 15_000 }),
+    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    }),
   )
   // Joining here must carry you into the app, not leave you on settings with no way back.
   await page.getByRole('button', { name: 'I have an invite code' }).click()

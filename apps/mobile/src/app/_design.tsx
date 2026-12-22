@@ -83,10 +83,10 @@ function Gallery({ onCelebrate }: { onCelebrate: () => void }) {
       <Section title="Characters (placeholders)">
         <View style={styles.row}>
           <Pressable onPress={() => pet.current?.pet()} accessibilityLabel="Pet the lamb">
-            <LambView view="front" petRef={pet} size={120} />
+            <LambView view="front" look="default" petRef={pet} size={120} />
           </Pressable>
-          <LambView view="side" size={72} />
-          <LambView view="side" walking size={72} />
+          <LambView view="side" look="default" size={72} />
+          <LambView view="side" look="default" walking size={72} />
         </View>
         <View style={{ backgroundColor: theme.bg }}>
           <PastureView lambCount={7} />
@@ -116,7 +116,7 @@ export default function Design() {
     <ThemeProvider palette={name}>
       {celebrating ? (
         <CelebrationScaffold
-          lamb={<LambView view="front" />}
+          lamb={<LambView view="front" look="default" />}
           eyebrow="Day 5 of 7"
           headline="Faithful today!"
           body="John 3:1–21"

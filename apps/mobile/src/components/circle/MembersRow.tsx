@@ -1,14 +1,11 @@
 import { Pressable, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { firstName, type TonightMember } from '../../lib/circle-fire'
-import { MEMBER_TINTS, TINT_ORDER } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
-import { Box, Txt } from '../quests/parts'
-import { SheepAvatar } from '../SheepAvatar'
-import type { SheepLook } from '../../lib/sheepLook'
-import { SheepHead, Tick } from './parts'
-
-export const memberTint = (index: number) => MEMBER_TINTS[TINT_ORDER[index % TINT_ORDER.length]]
+import { DEFAULT_LOOK, type SheepLook } from '../../lib/sheepLook'
+import { Rise, Txt } from '../quests/parts'
+import { SheepPfp } from '../SheepPfp'
+import { Tick } from './parts'
 
 /**
  * The members row, centred (gap 5 at six, 14 below): lit shepherds wear a gold ring and a green tick, sleeping ones a
@@ -19,22 +16,23 @@ export function MembersRow({
   youId,
   onPress,
   looks,
+  gap = 10,
 }: {
   members: readonly TonightMember[]
   youId: string
   onPress: (m: TonightMember) => void
   looks?: Readonly<Record<string, SheepLook>>
+  /** Reference px above the row. */
+  gap?: number
 }) {
   const u = useDesignScale()
   return (
-    <Box
-      x={0}
-      y={320}
-      w={299}
-      h={56}
-      rise={3}
+    <Rise
+      index={3}
       testID="members-row"
       style={{
+        height: 56 * u,
+        marginTop: gap * u,
         flexDirection: 'row',
         justifyContent: 'center',
         gap: (members.length < 6 ? 14 : 5) * u,
@@ -75,25 +73,12 @@ export function MembersRow({
                   backgroundColor: m.lit ? cc.ring : cc.ringAsleep,
                 }}
               />
-              <View
-                style={{
-                  width: 36 * u,
-                  height: 36 * u,
-                  borderRadius: 99,
-                  backgroundColor: cc.white,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: m.lit ? 1 : 0.85,
-                }}
-              >
-                {looks?.[m.userId] ? (
-                  <SheepAvatar look={looks[m.userId]} size={30 * u} />
-                ) : (
-                  <SheepHead
-                    size={26 * u}
-                    tint={m.lit ? memberTint(i) : [...memberTint(i), { grayscale: 0.8 }]}
-                  />
-                )}
+              <View style={{ opacity: m.lit ? 1 : 0.85 }}>
+                <SheepPfp
+                  look={looks?.[m.userId] ?? DEFAULT_LOOK}
+                  size={36 * u}
+                  name={m.displayName ?? undefined}
+                />
               </View>
               {m.lit ? (
                 <View
@@ -153,6 +138,6 @@ export function MembersRow({
           </Pressable>
         )
       })}
-    </Box>
+    </Rise>
   )
 }

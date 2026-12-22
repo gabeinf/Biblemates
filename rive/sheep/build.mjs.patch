@@ -1,5 +1,5 @@
 --- /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs.orig	2026-12-20 19:11:40
-+++ /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs	2026-12-20 19:19:23
++++ /Users/gabeinf/Desktop/biblemates-sheep-vm/tools/build.mjs	2026-12-21 21:48:10
 @@ -6,6 +6,7 @@
  import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
  import { sampleAnchors } from './rebuild/geom.mjs'
@@ -132,13 +132,33 @@
  const UNION = new Set(built.flatMap((m) => Object.keys(m.chans)).filter((k) => !/^C\d/.test(k)))
  for (const n of Object.keys(NODES)) if (!/^C\d/.test(n)) UNION.add(n + '|opacity')
  const vk = vertexKeysMulti(built.map((m) => m.tl))
-@@ -460,12 +496,16 @@
-     <Artboard viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}"${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
+@@ -455,17 +491,35 @@
+   poseAnim = `<LinearAnimation loopValue="oneShot" duration="2" fps="60" name="Pose" id="${pid}">\n${body}    </LinearAnimation>\n`
+   poseSm = `<StateMachine name="Pose" id="${psm}"><StateMachineLayer name="L" id="${id()}"><AnyState x="0" y="0"/><ExitState x="300" y="0"/><EntryState x="0" y="-100"><StateTransition stateToId="${pst}"/></EntryState><AnimationState animationId="${pid}" x="150" y="100" id="${pst}"/></StateMachineLayer></StateMachine>\n`
+   ids.psm = psm
++}
++// Pfp: the avatar. One instance of the Sheep artboard itself, with none of its timelines or its state machine running (rest pose), framed on head and shoulders, reading the same
++// view model, so there is a single source of art. The state machine is empty: the native runtimes only apply data binds through one.
++const PFP = anim && Z === 1
++const pfpXml = () => {
++  const k = +(process.env.PFP_K ?? 0.76), [x, y] = (process.env.PFP_AT ?? '128,128').split(',').map(Number), [fx, fy] = (process.env.PFP_FOCUS ?? '200,238').split(',').map(Number)
++  const ab = id(), sm = id()
++  return `    <Artboard viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}" defaultStateMachineId="${sm}" styleId="0:6" width="256" height="256" name="Pfp" id="${ab}">
++        <LayoutComponentStyle name="Artboard Style" id="0:6"/>
++        <NestedArtboard artboardId="0:2" x="${f4(x - fx * k)}" y="${f4(y - fy * k)}" scaleX="${k}" scaleY="${k}" name="Woolly" id="${id()}"/>
++        <StateMachine name="Pfp" id="${sm}"><StateMachineLayer name="L" id="${id()}"><AnyState x="0" y="0"/><ExitState x="300" y="0"/><EntryState x="0" y="-100"/></StateMachineLayer></StateMachine>
++    </Artboard>
++    <ComponentAsset artboardId="0:2" name="Sheep"/>
++`
+ }
+ const xml = `<Rive version="1" kind="fragment">
+-    <Artboard viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}"${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
++    <Artboard${PFP ? ' isComponent="true"' : ''} viewModelId="${VM_ID}" viewModelInstanceId="${VM_INST}"${anim ? ` defaultStateMachineId="${smId}"` : STAGE === 'pose' ? ` defaultStateMachineId="${ids.psm}"` : ''} styleId="0:5" width="${AW}" height="${AH}" name="Sheep" id="0:2">
          <LayoutComponentStyle name="Artboard Style" id="0:5"/>
          <Fill name="Background"><SolidColor colorValue="${process.env.BG === 'none' ? '00000000' : /^[0-9a-f]{6}$/i.test(process.env.BG || '') ? 'FF' + process.env.BG.toUpperCase() : process.env.BG ? 'FFFFFFFF' : 'FFF2EDE7'}" name="Color"/></Fill>
 -${ind(wallXml + rootNode + shadow, 8)}${anim ? `        ${ind(sm_, 4).trimStart()}\n        ${ind(idle + hop, 4).trimStart()}` : STAGE === 'pose' ? `        ${ind(poseAnim + poseSm, 4).trimStart()}` : ''}    </Artboard>
 +${ind(ACC.girl(wallXml + rootNode + shadow), 8)}${anim ? `        ${ind(sm_, 4).trimStart()}\n        ${ind(idle + hop, 4).trimStart()}` : STAGE === 'pose' ? `        ${ind(poseAnim + poseSm, 4).trimStart()}` : ''}    </Artboard>
-+${ACC.enums}
++${PFP ? pfpXml() : ''}${ACC.enums}
 +${ACC.converters}
      <ViewModel defaultInstanceId="${VM_INST}" name="Sheep" id="${VM_ID}">
          <ViewModelPropertyNumber name="mood" id="${VM_MOOD}"/>

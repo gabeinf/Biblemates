@@ -469,7 +469,7 @@ export default function Reader() {
           }}
         >
           <Box x={16} y={5} w={62} h={60}>
-            <LambView view="front" size={62 * u} mood={mood} />
+            <LambView view="front" look="default" size={62 * u} mood={mood} />
           </Box>
           <Box x={84} y={18}>
             <GreenButton

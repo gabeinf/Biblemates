@@ -10,7 +10,7 @@ import { LambView } from './LambView'
 export function EmptyState({ headline, body, cta, lamb, mood }: { headline: string; body?: string; cta?: { label: string; onPress: () => void }; lamb?: ReactNode; mood?: SheepMood }) {
   return (
     <View style={styles.wrap}>
-      {lamb ?? <LambView view="front" size={140} mood={mood} />}
+      {lamb ?? <LambView view="front" look="default" size={140} mood={mood} />}
       <AppText variant="headline" style={styles.center}>
         {headline}
       </AppText>

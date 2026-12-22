@@ -28,6 +28,19 @@ export const RIVE_CONTRACT = {
     /** The file's own click listener on the sheep fires `hop`. */
     triggers: ['hop'],
   },
+  /**
+   * The avatar, also in sheep.riv: a 256x256 head-and-shoulders crop of the Sheep artboard itself, on the same ViewModel.
+   * Nothing moves in it: its state machine is empty, and only there because the runtimes bind data through one.
+   */
+  pfp: {
+    artboard: 'Pfp',
+    stateMachine: 'Pfp',
+    viewModel: 'Sheep',
+    booleans: ['lashes'],
+    numbers: [],
+    enums: ['hat', 'glasses', 'neck'],
+    triggers: [],
+  },
 } as const
 
 export type Character = keyof typeof RIVE_CONTRACT

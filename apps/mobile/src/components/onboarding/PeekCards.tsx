@@ -7,7 +7,7 @@ import { oc } from '../../theme/onboarding'
 import { ss } from '../../theme/session'
 import { Book, Pray } from '../quests/icons'
 import { Box, Txt } from '../quests/parts'
-import { SheepAvatar } from '../SheepAvatar'
+import { SheepPfp } from '../SheepPfp'
 import { Heart } from '../today/icons'
 import { SeedIcon } from '../ui/SeedIcon'
 
@@ -184,18 +184,9 @@ function FireArt() {
         {FRIENDS.map((f) => (
           <View
             key={f.name}
-            style={{
-              width: 34 * u,
-              height: 34 * u,
-              borderRadius: 34 * u,
-              borderWidth: 2.5 * u,
-              borderColor: oc.goalRead,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: ss.white,
-            }}
+            style={{ borderRadius: 34 * u, borderWidth: 2.5 * u, borderColor: oc.goalRead }}
           >
-            <SheepAvatar look={f} size={26 * u} />
+            <SheepPfp look={f} size={29 * u} ring={ss.white} />
           </View>
         ))}
       </Box>

@@ -280,7 +280,7 @@ export default function Chat() {
         ) : empty ? (
           <View style={styles.welcome}>
             <Animated.View style={[styles.lamb, lambSlot]}>
-              <LambView view="front" size={WELCOME_LAMB} mood="curious" />
+              <LambView view="front" look="default" size={WELCOME_LAMB} mood="curious" />
             </Animated.View>
             <Eyebrow>Scripture for today</Eyebrow>
             <Text style={styles.hero}>How are you feeling?</Text>
