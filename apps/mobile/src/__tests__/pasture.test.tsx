@@ -26,6 +26,7 @@ const mockStored: Record<string, string> = {}
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ getParent: () => undefined }),
 }))
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))

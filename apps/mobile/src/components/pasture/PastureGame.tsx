@@ -25,6 +25,7 @@ import { Guide } from './story/guide'
 import { StoryScene } from './story/StoryScene'
 import { TalkCard } from './story/TalkCard'
 import { Places } from './world/ground/Places'
+import { AnimalLabels } from './world/animals/AnimalLabels'
 import { World } from './world/World'
 
 const TICK_MS = 15_000
@@ -67,8 +68,9 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
     <View style={styles.wait}>
       <World stage={stage} />
       <Places stage={stage} />
+      <AnimalLabels stage={stage} />
       <Guide />
-      <Hud />
+      <Hud focused={focused} />
       {build && <BuildMode build={build} />}
       {room === 'house' && <HouseRoom />}
       {room === 'coop' && <CoopRoom />}
