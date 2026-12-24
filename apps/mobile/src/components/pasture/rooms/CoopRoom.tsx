@@ -118,11 +118,11 @@ export function CoopRoom() {
       from = at(h.walk.value, clock.value),
       p = spot(c, r)
     h.walk.value = { ...h.walk.value, x0: from.x, y0: from.y, ...p, t0: clock.value, ms }
-    Object.assign(h, { flip: c < h.c, mode: 'wk', c, r })
+    Object.assign(h, { flip: c < h.c, mode: light.night ? 'zz' : 'wk', c, r })
     redraw()
     later(ms, () => {
       if (h.c !== c || h.r !== r) return
-      h.mode = light.night ? 'still' : 'gz'
+      h.mode = light.night ? 'zz' : 'gz'
       redraw()
     })
   }
@@ -195,6 +195,7 @@ export function CoopRoom() {
   }
 
   const [flying, setFlying] = useState<{ id: number; i: number } | null>(null)
+  const flights = useRef(0)
   const nest = (i: number) => {
     const h = flock[i]
     if (!h) return tell('An empty nest, ready for somebody.')
@@ -207,8 +208,9 @@ export function CoopRoom() {
           : `${h.n}’s nest. Fed hens lay by morning.`,
       )
     if (!reduce) {
-      setFlying((e) => ({ id: (e?.id ?? 0) + 1, i }))
-      later(1100, () => setFlying(null))
+      const id = ++flights.current
+      setFlying({ id, i })
+      later(1100, () => setFlying((now) => (now?.id === id ? null : now)))
     }
     const left = Object.values(f.st.eggs).reduce<number>((a, b) => a + Number(b), 0)
     tell(
@@ -338,6 +340,12 @@ export function CoopRoom() {
           style={box(nestX(i), 164, 46, 44)}
         />
       ))}
+      {/* as drawn: the trough takes a touch before the hens behind it */}
+      {hens
+        .filter((h) => h.r <= 4)
+        .map((h) => (
+          <HenButton key={h.id} hen={h} onPress={() => talk(h)} />
+        ))}
       <Pressable
         onPress={feed}
         accessibilityRole="button"
@@ -345,9 +353,11 @@ export function CoopRoom() {
         hitSlop={5 * u}
         style={box(104, 330, 128, 34)}
       />
-      {hens.map((h) => (
-        <HenButton key={h.id} hen={h} onPress={() => talk(h)} />
-      ))}
+      {hens
+        .filter((h) => h.r > 4)
+        .map((h) => (
+          <HenButton key={h.id} hen={h} onPress={() => talk(h)} />
+        ))}
       {flying && <Egg key={flying.id} x={nestX(flying.i) + 23} />}
       {hello && (
         <Bubble key={hello.id} {...at(hello.hen.walk.value, clock.value)} text={hello.text} />

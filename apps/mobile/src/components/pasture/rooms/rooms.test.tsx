@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
-import { farm, openFarm, setUi, ui } from '../store'
+import { farm, openFarm, say, setUi, ui } from '../store'
 import { CoopRoom } from './CoopRoom'
 import { HouseRoom } from './HouseRoom'
 
@@ -84,6 +84,17 @@ describe('the coop', () => {
 })
 
 describe('the house', () => {
+  it('drops an old message for what was tapped, and hides under a sheet', async () => {
+    open()
+    await render(<HouseRoom />)
+    await act(() => say('An old message.'))
+    await press('The bookshelf')
+    expect(screen.queryByText('An old message.')).toBeNull()
+    expect(screen.getByText('Psalm 119:105, KJV')).toBeTruthy()
+    await act(() => setUi({ sheet: { k: 'eat' } }))
+    expect(screen.queryByRole('button', { name: 'The bookshelf' })).toBeNull()
+  })
+
   it('answers with a verse, changes the quilt the second time and opens the food from the table', async () => {
     open({ bread: 1 })
     await render(<HouseRoom />)

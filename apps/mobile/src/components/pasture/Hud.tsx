@@ -97,13 +97,15 @@ function Line() {
   const { u, top, bar } = useStage()
   const line = useUi((s) => s.line)
   const town = useUi((s) => s.place) === 'town'
+  const room = useUi((s) => s.room)
   const f = useFarm()
   const step = f.st.intro ? guideStep(f) : null
   useEffect(() => {
     // Android reads the live region by itself
     if (line && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(line.text)
   }, [line])
-  if (!line) return null
+  // a room shows the message in its own card
+  if (!line || room) return null
   const low = town || step?.mat === 'well' || (!!step && f.st.g >= GUIDE_TOWN)
   return (
     <Animated.View

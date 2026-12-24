@@ -31,7 +31,7 @@ import { BigButton } from '../parts/BigButton'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { announce } from '../sheets/common'
 import { useStage } from '../stage'
-import { close, farm, hour, isNight, useUi } from '../store'
+import { close, farm, hour, isNight, setUi, useUi } from '../store'
 import { skyAt } from '../world/ground/sky'
 
 const IN_MS = 480
@@ -183,19 +183,24 @@ export function Room({
     leaving.current = setTimeout(() => close('room'), OUT_MS)
   }
 
-  const said =
-    line?.text ?? [card.title, card.text, card.verse, card.refText].filter(Boolean).join('. ')
-  const first = useRef(true)
+  // a thing's words replace whatever message was up
+  useEffect(() => setUi({ line: null }), [card.id])
+  const said = [card.title, card.text, card.verse, card.refText].filter(Boolean).join('. ')
+  const heard = useRef(card.id)
   useEffect(() => {
     // the screen reader finds the greeting by itself
-    if (!first.current) announce(said)
-    first.current = false
-  }, [said, card.id])
+    if (heard.current !== card.id) announce(said)
+    heard.current = card.id
+  }, [card.id, said])
+  // a tap on a tall card puts it away: on a short phone it covers the things under it
+  const [away, setAway] = useState(-1)
 
   return (
     <View
       style={StyleSheet.absoluteFill}
       accessibilityViewIsModal={!covered}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       onAccessibilityEscape={leave}
     >
       <Animated.View style={[{ position: 'absolute', overflow: 'hidden' }, hole]}>
@@ -256,26 +261,30 @@ export function Room({
           >
             <OutlinedTitle size={27}>{title}</OutlinedTitle>
           </View>
-          <Animated.View
-            key={card.id}
-            entering={card.id ? FadeInDown.duration(320) : undefined}
-            accessibilityLiveRegion="polite"
-            style={{
-              position: 'absolute',
-              left: 12 * u,
-              right: 12 * u,
-              bottom: 24 * u,
-              minHeight: 58 * u,
-              justifyContent: 'center',
-              paddingHorizontal: 16 * u,
-              paddingVertical: 12 * u,
-              borderRadius: 19 * u,
-              backgroundColor: rc.card,
-              boxShadow: `0 ${4 * u}px 0 ${rc.shadow}`,
-            }}
-          >
-            <Words card={line ? { id: card.id, text: line.text } : card} />
-          </Animated.View>
+          {(away !== card.id || !!line) && (
+            <Animated.View
+              key={card.id}
+              entering={card.id ? FadeInDown.duration(320) : undefined}
+              accessibilityLiveRegion="polite"
+              style={{
+                position: 'absolute',
+                left: 12 * u,
+                right: 12 * u,
+                bottom: 24 * u,
+                minHeight: 58 * u,
+                justifyContent: 'center',
+                paddingHorizontal: 16 * u,
+                paddingVertical: 12 * u,
+                borderRadius: 19 * u,
+                backgroundColor: rc.card,
+                boxShadow: `0 ${4 * u}px 0 ${rc.shadow}`,
+              }}
+            >
+              <Pressable accessible={false} disabled={!card.title} onPress={() => setAway(card.id)}>
+                <Words card={line ? { id: card.id, text: line.text } : card} />
+              </Pressable>
+            </Animated.View>
+          )}
         </Animated.View>
       </Animated.View>
     </View>
