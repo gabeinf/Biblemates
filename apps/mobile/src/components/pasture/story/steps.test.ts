@@ -109,6 +109,13 @@ describe('the guided start', () => {
     expect(advance(f)).toEqual({ line: DONE })
   })
 
+  it('gives Barnaby his own words for a step, or what it asks', () => {
+    const f = started()
+    expect(guideStep(f)!.line).toBe('Dead trees give the most. Hold to keep swinging.')
+    f.st.g = 1
+    expect(guideStep(f)!.line).toMatch(/take my pickaxe/)
+  })
+
   it('asks the well for what is missing, and reads the wait at night', () => {
     const f = started()
     f.st.g = 5

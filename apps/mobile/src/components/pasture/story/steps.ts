@@ -210,6 +210,8 @@ export type GuideStep = {
   tool?: Tool
   mat?: 'barn' | 'well'
   note?: () => string
+  /** What Barnaby says about it when asked. */
+  line: string
   /** A tap on the card. */
   tap: () => void
 }
@@ -219,6 +221,7 @@ export function guideStep(f: Farm): GuideStep | null {
   const g = GUIDE[f.st.g]
   if (!g) return null
   const s = read(g.s, f)
+  const line = g.b ? read(g.b, f) : s
   return {
     k: g.k,
     t: g.t,
@@ -229,11 +232,12 @@ export function guideStep(f: Farm): GuideStep | null {
     tool: read(g.tool, f),
     mat: g.mat,
     note: g.note && (() => g.note!(f)),
+    line,
     tap: () => {
       if (g.k === 'sell' && f.st.report) setUi({ scene: { k: 'morning' } })
       else if (g.k === 'night' || g.k === 'sell')
         say(`Good night. Morning comes in ${toDawn()}, and everything here will keep.`, 5200)
-      else say(g.b ? read(g.b, f) : s)
+      else say(line)
     },
   }
 }
