@@ -1,13 +1,18 @@
 /** What a tap on the town or on a building at home does. */
 import { DAYS_TO_BUILD, PA } from '@biblemates/pasture'
 import { farm, run, say, setUi, shut, travel, ui } from '../../store'
-import { KEEPERS, mornings, targetAt, townOf } from './town'
+import { KEEPERS, mornings, spots, type Target, townOf, under } from './town'
 
 export function tapGround(x: number, y: number): boolean {
+  const spot = under(spots(townOf(farm())), x, y)
+  return !!spot && open(spot.target)
+}
+
+/** Does what that place does. False while the farm is being built on. */
+export function open(target: Target): boolean {
+  if (ui().build) return false
   const f = farm(),
-    { st } = f,
-    target = targetAt(townOf(f), x, y)
-  if (target === null) return false
+    { st } = f
   if (target === 'gate') travel(ui().place === 'farm' ? 'town' : 'farm')
   else if (target === 'home')
     setUi(st.barn ? { room: 'house' } : { sheet: { k: 'rebuild', what: 'barn' } })

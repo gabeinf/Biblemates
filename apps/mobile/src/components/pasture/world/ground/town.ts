@@ -231,22 +231,56 @@ export function glows(t: Town, asleep: boolean): [number, number, number, number
 
 export type Target = Shop | 'home' | 'box' | 'well' | 'gate' | { building: number }
 
-/** What a finger on this world point is on. */
-export function targetAt(t: Town, x: number, y: number): Target | null {
-  const in_ = (l: number, top: number, w: number, h: number) =>
-    x >= l && x <= l + w && y >= top && y <= top + h
-  if ([15.9, 18.3].some((c) => in_(c * TW - 36, 206, 72, 72))) return 'gate'
-  if (in_(BX * TW - 4, GY + 2 * TH - 32, 38, 33)) return 'box'
-  if (in_(WL * TW - 6, GY + 2 * TH - 50, 40, 50)) return 'well'
-  if (in_(BN * TW - 4, GY + 2 * TH - 86, 92, 92)) return 'home'
-  const shop = SHOPS.find((k) => in_(FRONTS[k][0], FRONTS[k][1], 92, 96))
-  if (shop) return shop
-  const i = t.bl.findIndex((b) => {
-    const [w, h] = b.z ?? [4, 3],
-      H = heightOf(b)
-    return in_(b.c * TW, GY + (b.r + h) * TH - H + 4, w * TW, H)
-  })
-  return i < 0 ? null : { building: i }
+/** Something to tap: its drawing's id, what it opens, the design's label and its box in the world. */
+export type Spot = {
+  id: string
+  target: Target
+  label: string
+  x: number
+  y: number
+  w: number
+  h: number
+  order: number
+}
+
+/** Every tappable place, the one drawn in front first. */
+export function spots(t: Town): Spot[] {
+  const row = Z.row(0)
+  const at = (
+    id: string,
+    target: Target,
+    label: string,
+    [x, y, w, h]: number[],
+    order = row,
+  ): Spot => ({ id, target, label, x, y, w, h, order })
+  return [
+    ...SHOPS.map((k) => at(k, k, KEEPERS[k][0], [...FRONTS[k], 92, 96])),
+    ...t.bl.map((b, i) => {
+      const [w, h] = b.z ?? [4, 3],
+        H = heightOf(b),
+        name = b.k === 'coop' ? (b.done ? 'Chicken coop' : 'Coop being built') : PA.D[b.k].name
+      return at(
+        `bl${i}`,
+        { building: i },
+        name,
+        [b.c * TW, GY + (b.r + h) * TH - H + 4, w * TW, H],
+        b.k === 'pool' ? Z.flat : Z.row(b.r + h - 1),
+      )
+    }),
+    at('home', 'home', 'Your house', [BN * TW - 4, GY + 2 * TH - 86, 92, 92]),
+    at('box', 'box', 'Market box', [BX * TW - 4, GY + 2 * TH - 32, 38, 33], row + 1),
+    at('well', 'well', 'Well', [WL * TW - 6, GY + 2 * TH - 50, 40, 50]),
+    at('gate-home', 'gate', 'Go home', [15.9 * TW - 36, 206, 72, 72], row + 2),
+    at('gate-town', 'gate', 'Go to town', [18.3 * TW - 36, 206, 72, 72], row + 2),
+  ]
+    .reverse()
+    .sort((a, b) => b.order - a.order)
+}
+
+/** The front-most of `list` under a world point. */
+export function under(list: Spot[], x: number, y: number): Spot | undefined {
+  'worklet'
+  for (const s of list) if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return s
 }
 
 export const mornings = (d: number) =>

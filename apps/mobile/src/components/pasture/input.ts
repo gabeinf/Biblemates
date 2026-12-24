@@ -131,7 +131,7 @@ type Finger = {
   speed: number
   at: number
 }
-const finger = makeMutable<Finger | null>(null)
+export const finger = makeMutable<Finger | null>(null)
 /** Fingers so far. */
 const count = makeMutable(0)
 /** What `press` said about finger `n`, and `slide` later: `slid` when it walked off its last job. */

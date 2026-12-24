@@ -1,13 +1,14 @@
-import { beforeAll, describe, expect, it } from '@jest/globals'
+import { beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { fresh, parseArt, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../../jest.skia'
 import { drawing } from '../../art'
-import { farm, openFarm, ui } from '../../store'
+import { farm, flush, openFarm, setUi, ui } from '../../store'
 import { HILL_FAR, HILL_NEAR } from '../../../../theme/pasture/ground'
 import { landBase, landSvg } from './land'
 import { moonAt, skyAt, sunAt } from './sky'
 import { tapGround } from './taps'
-import { glows, targetAt, things, townOf } from './town'
+import { hello } from './hello'
+import { glows, spots, things, townOf, under } from './town'
 
 beforeAll(loadSkia)
 
@@ -98,7 +99,7 @@ describe('taps', () => {
   const tap = (k: keyof typeof at) => tapGround(at[k][0], at[k][1])
   it('opens a shop by day and remembers the visit', () => {
     open(11)
-    expect(targetAt(town(), ...at.smith)).toBe('smith')
+    expect(under(spots(town()), ...at.smith)!.target).toBe('smith')
     expect(tap('smith')).toBe(true)
     expect(ui().sheet).toEqual({ k: 'shop', shop: 'smith' })
     expect(farm().st.seen.smith).toBe(1)
@@ -120,5 +121,55 @@ describe('taps', () => {
     tap('gate')
     expect(ui().ride).toEqual({ to: 'town' })
     expect(tapGround(900, 500)).toBe(false)
+  })
+})
+
+describe('places', () => {
+  it('names them as the design does', () => {
+    open(11, { bl: [{ k: 'coop', c: 60, r: 5, d: 1, done: 0 }] })
+    expect(spots(town()).map((s) => s.label)).toEqual(
+      expect.arrayContaining([
+        'Barnaby’s seed shop',
+        'Your house',
+        'Market box',
+        'Well',
+        'Coop being built',
+        'Go home',
+        'Go to town',
+      ]),
+    )
+  })
+  it('picks the building drawn in front, whatever the order in the save', () => {
+    const back = { k: 'coop', c: 60, r: 4, d: 3, done: 1 },
+      front = { k: 'coop', c: 60, r: 6, d: 3, done: 1 }
+    for (const bl of [
+      [back, front],
+      [front, back],
+    ]) {
+      open(11, { bl })
+      expect(under(spots(town()), 61 * 28, 330)!.target).toEqual({ building: bl.indexOf(front) })
+    }
+  })
+  it('does nothing while the farm is being built on', () => {
+    open(11)
+    setUi({ build: { mode: 'place', k: 'fence', cat: 0 } })
+    expect(tapGround(150, 220)).toBe(false)
+    expect(ui().sheet).toBeNull()
+  })
+})
+
+describe('the hello line', () => {
+  it('is said once, also after the farm is opened again', () => {
+    jest.useFakeTimers({ now: NOON + 23 * 3600e3 })
+    open(23)
+    hello('late')
+    jest.advanceTimersByTime(700)
+    expect(ui().line!.text).toContain('Nearly everyone is asleep')
+    flush()
+    const saved = JSON.parse(JSON.stringify(farm().st)) as State & { hi9?: string }
+    expect(saved.hi9).toBe(`${saved.day}late`)
+    open(23, saved)
+    expect(hello('late')).toBeUndefined()
+    jest.useRealTimers()
   })
 })

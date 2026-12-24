@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useDerivedValue } from 'react-native-reanimated'
+import { useDerivedValue, type SharedValue } from 'react-native-reanimated'
 import { createPicture, Group, Path, Picture, Skia, vec } from '@shopify/react-native-skia'
 import { drawArt, pose } from '@biblemates/pasture'
 import { air as colors } from '../../../../theme/pasture/ground'
@@ -9,8 +9,16 @@ import { alternate, filtered, keys, nightShop, sparklePath } from './air'
 import type { Thing } from './town'
 
 /** One thing on the land: recorded once, redrawn each frame only while it moves and is in view. */
-export function Sprite({ thing, reduce }: { thing: Thing; reduce: boolean }) {
-  const { x, y, swing, closed, sparkle } = thing
+export function Sprite({
+  thing,
+  reduce,
+  pressed,
+}: {
+  thing: Thing
+  reduce: boolean
+  pressed: SharedValue<string>
+}) {
+  const { id, x, y, swing, closed, sparkle } = thing
   const art = drawing(thing.svg),
     rest = still(thing.svg)
   const motion = useMemo(() => {
@@ -37,11 +45,15 @@ export function Sprite({ thing, reduce }: { thing: Thing; reduce: boolean }) {
       rotate: swing && !reduce ? ((alternate(clock.value, swing.ms) * 8 - 4) * Math.PI) / 180 : 0,
     },
   ])
+  // a scale on the group: the picture is not recorded again
+  const press = useDerivedValue(() => [{ scale: pressed.value === id ? 0.97 : 1 }])
   return (
     <Group zIndex={thing.order}>
       <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
-        <Group transform={[{ translateX: x }, { translateY: y }]} layer={night}>
-          <Picture picture={frame} />
+        <Group origin={vec(x + art.w / 2, y + art.h / 2)} transform={press}>
+          <Group transform={[{ translateX: x }, { translateY: y }]} layer={night}>
+            <Picture picture={frame} />
+          </Group>
         </Group>
         {sparkle && !reduce && <Sparkle x={x + art.w - 2.5} y={y + 2.5} />}
       </Group>

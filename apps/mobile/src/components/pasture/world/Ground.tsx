@@ -14,6 +14,7 @@ import {
 } from '@shopify/react-native-skia'
 import { air as colors, HILL_FAR, HILL_NEAR, MOON, SUN } from '../../../theme/pasture/ground'
 import { still } from '../art'
+import { finger } from '../input'
 import { WORLD, Z, type Stage } from '../stage'
 import { camera, clock, light, onTap, useFarm, useUi } from '../store'
 import {
@@ -35,15 +36,10 @@ import { LAND_HEIGHT, landBase, landSvg } from './ground/land'
 import { moonAt, skyAt, sunAt } from './ground/sky'
 import { Sprite } from './ground/Sprite'
 import { tapGround } from './ground/taps'
-import { chimneys, glows, things, townOf, type Town } from './ground/town'
+import { chimneys, glows, spots, things, under } from './ground/town'
+import { useTown } from './ground/useTown'
 
 const SCREEN = { x: 0, y: -40, width: 299, height: 760 }
-
-/** The farm as plain values: a new object only when something drawn here has changed. */
-function useTown(): Town {
-  const key = useFarm((f) => JSON.stringify(townOf(f)))
-  return useMemo(() => JSON.parse(key) as Town, [key])
-}
 
 /** Behind the world and not moved by the camera: sky, sun, stars, hills (which follow `camera.x` at 0.16 and 0.36). Card 3. */
 export function Sky({ stage }: { stage: Stage }) {
@@ -128,6 +124,18 @@ export function Ground({ stage }: { stage: Stage }) {
     )
   })
   useEffect(() => onTap(20, tapGround), [])
+  // what a resting finger is on shrinks a little, like a button
+  const hits = useMemo(() => spots(town), [town]),
+    building = useUi((s) => !!s.build),
+    { u } = stage
+  const pressed = useDerivedValue(() => {
+    const f = finger.value,
+      // read before the finger: a view that starts to move lets go
+      cx = camera.x.value,
+      cy = camera.y.value
+    if (!f || f.moved || building) return ''
+    return under(hits, f.x / u + cx, f.y / u + cy)?.id ?? ''
+  })
   // the lowest visible point is a phone's height under the camera
   const low = stage.height + stage.pan.max
   return (
@@ -145,7 +153,7 @@ export function Ground({ stage }: { stage: Stage }) {
         <Picture picture={still(land)} />
       </Group>
       {list.map((t) => (
-        <Sprite key={t.id} thing={t} reduce={reduce} />
+        <Sprite key={t.id} thing={t} reduce={reduce} pressed={pressed} />
       ))}
       <Group zIndex={Z.still}>
         <Picture picture={smoke} />
