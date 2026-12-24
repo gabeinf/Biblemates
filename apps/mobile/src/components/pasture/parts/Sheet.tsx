@@ -10,7 +10,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { CLOSE_ICON, stageColors as sc } from '../../../theme/pasture/stage'
 import { useStage } from '../stage'
-import { closeSheet } from '../store'
+import { close } from '../store'
 import { ArtImage } from './ArtImage'
 
 const RISE = {
@@ -19,16 +19,22 @@ const RISE = {
   reduceMotion: ReduceMotion.System,
 }
 
+const CLOSE_AT = { right: 12, top: 14 }
+const closeIt = () => close('sheet')
+
 /**
  * A panel from the bottom over a dim world. Render it always and move `open`: it slides both ways and keeps its content
- * until it is gone. `height` in design px, never taller than the space under the status bar.
+ * until it is gone. All sizes in design px. The bag and the shops have a `light` handle on their colored headers.
  */
 export function Sheet({
   open,
   height,
   label,
   color = sc.sheet,
-  onClose = closeSheet,
+  light,
+  gap = 22,
+  closeAt = CLOSE_AT,
+  onClose = closeIt,
   children,
 }: {
   open: boolean
@@ -36,11 +42,17 @@ export function Sheet({
   /** What a screen reader calls it. */
   label: string
   color?: string
+  /** A white handle, for a dark or colored top. */
+  light?: boolean
+  /** What stays free under the status bar when the phone is too short for `height`. */
+  gap?: number
+  /** The close button, from the right and the top. */
+  closeAt?: { right: number; top: number }
   onClose?: () => void
   children: ReactNode
 }) {
   const { u, ...stage } = useStage()
-  const tall = Math.min(height, stage.height - stage.top - 22) * u
+  const tall = Math.min(height, stage.height - stage.top - gap) * u
   const [there, setThere] = useState(open)
   if (open && !there) setThere(true)
   const up = useSharedValue(0)
@@ -97,7 +109,7 @@ export function Sheet({
             width: 36 * u,
             height: 4 * u,
             borderRadius: 2 * u,
-            backgroundColor: sc.grab,
+            backgroundColor: light ? sc.grabLight : sc.grab,
           }}
         />
         <Pressable
@@ -107,8 +119,8 @@ export function Sheet({
           hitSlop={10 * u}
           style={{
             position: 'absolute',
-            right: 12 * u,
-            top: 14 * u,
+            right: closeAt.right * u,
+            top: closeAt.top * u,
             width: 28 * u,
             height: 28 * u,
             borderRadius: 14 * u,

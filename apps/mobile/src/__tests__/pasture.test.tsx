@@ -1,13 +1,13 @@
 // Screen test for the Pasture tab. Lives outside app/ so expo-router doesn't treat it as a route.
 import type { ComponentProps } from 'react'
-import { StyleSheet } from 'react-native'
+import { AppState, StyleSheet } from 'react-native'
 import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
 import {
-  closeSheet,
+  close,
   farm,
   setUi,
   ui,
@@ -117,6 +117,21 @@ describe('Pasture tab', () => {
     expect(farm().st.coins).toBe(77)
   })
 
+  it('plays a dawn that has passed as soon as the player is back, even offline', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener')
+    await render(<Tab />)
+    await settle()
+    expect(ui().scene).toBeNull()
+    mockOpen.mockRejectedValue(new Error('offline'))
+    const tomorrow = Date.now() + 86_400_000
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => tomorrow)
+    const back = listen.mock.calls.filter(([type]) => type === 'change').at(-1)![1]
+    await act(async () => back('active'))
+    await settle()
+    now.mockRestore()
+    expect(ui().scene).toEqual({ k: 'night' })
+  })
+
   it('floats the tab bar over the world, slides it away under a sheet, and darkens it late', async () => {
     await render(<Tab />)
     await settle()
@@ -124,7 +139,7 @@ describe('Pasture tab', () => {
     expect(bar().props.pointerEvents).toBe('auto')
     await act(async () => setUi({ sheet: { k: 'box' } }))
     expect(bar().props.pointerEvents).toBe('none')
-    await act(async () => closeSheet())
+    await act(async () => close('sheet'))
     expect(bar().props.pointerEvents).toBe('auto')
     await act(async () => setUi({ phase: 'late' }))
     expect(StyleSheet.flatten(bar().props.style).backgroundColor).toBe('#2E4740F2')
@@ -187,9 +202,12 @@ describe('scenes for checking', () => {
       expect(screen.queryByTestId(`slot-${name}`)).toBeNull()
     }
     await act(async () => setUi({ ride: { to: 'town' } }))
+    expect(screen.getByTestId('slot-Off to town')).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
     expect(ui()).toMatchObject({ ride: null, place: 'town' })
     const before = farm().st.day
     await act(async () => setUi({ scene: { k: 'night' } }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
     expect(farm().st.day).toBe(before + 1)
   })
 })

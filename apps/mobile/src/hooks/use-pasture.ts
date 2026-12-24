@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
-import { flush, openFarm, setClock } from '../components/pasture/store'
+import { flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
 import { commitPasture, isPastureRefusal, openPasture } from '../services/pasture'
@@ -42,7 +42,10 @@ export function usePasture(userId: string, focused: boolean) {
       if (replaced || !started.current) start()
       else if (f) setClock(f.clock)
     } catch {
-      if (sync.current === mine) setFailed(true) // offline, or the server is not reachable: play on from the device copy
+      // offline, or the server is not reachable: play on from the device copy, and settle a dawn that has passed
+      if (sync.current !== mine) return
+      setFailed(true)
+      if (started.current) tick()
     }
   }, [start])
 

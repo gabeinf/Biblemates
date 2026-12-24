@@ -6,7 +6,7 @@ import {
   arrive,
   camera,
   clock,
-  closeSheet,
+  close,
   dawn,
   endScene,
   farm,
@@ -182,6 +182,37 @@ describe('the screen', () => {
     expect(ui().scene).toEqual({ k: 'chapter', n: 2 })
   })
 
+  it('opens a second chapter right after the first', () => {
+    open(played({ ch: 1, earned: 5000 }))
+    run((f) => {
+      f.openChapter()
+      f.closeChapter()
+    })
+    endScene()
+    expect(ui().scene).toEqual({ k: 'chapter', n: 3 })
+  })
+
+  it.each([
+    ['a room', () => setUi({ room: 'house' }), () => close('room')],
+    ['build mode', () => setUi({ build: { mode: 'move', k: null, cat: 0 } }), () => close('build')],
+    ['a sheet', () => setUi({ sheet: { k: 'eat' } }), () => close('sheet')],
+    ['a lock', () => lock(true), () => lock(false)],
+  ])('opens what waited once %s closes', (_, enter, leave) => {
+    open(played())
+    enter()
+    run((f) => void (f.st.pend = 3))
+    expect(ui().scene).toBeNull()
+    leave()
+    expect(ui().scene).toEqual({ k: 'chapter', n: 3 })
+  })
+
+  it('puts the coop plan away without asking again', () => {
+    open(played({ plan: 'coop' }))
+    expect(ui().build).toMatchObject({ mode: 'coop' })
+    close('build')
+    expect(ui().build).toBeNull()
+  })
+
   it('hides the tab bar while a tool is held or a sheet is open', () => {
     open(played())
     expect(ui().bar).toBe(true)
@@ -190,7 +221,7 @@ describe('the screen', () => {
     run((f) => void (f.st.tool = 'hand'))
     setUi({ sheet: { k: 'bag' } })
     expect(ui().bar).toBe(false)
-    closeSheet()
+    close('sheet')
     expect(ui().bar).toBe(true)
   })
 

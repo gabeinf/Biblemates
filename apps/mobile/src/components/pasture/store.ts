@@ -15,7 +15,8 @@
  *          room     house coop (a sheet may cover it)  locked  a talk or a milestone owns every touch
  *          scene    a story, talk, chapter, night…     build   placing, moving, putting away, or the coop
  *          ride     the cart is on its way to `to`     bar     the tab bar shows
- *          `closeSheet()`, `endScene()` when done: they also open whatever has been waiting. Close nothing any other way.
+ *          `close('sheet' | 'room' | 'build')` and `endScene()` when done: they also open whatever has been waiting (a dawn,
+ *          a chapter, the sale), and so does `lock(false)`. Close nothing any other way.
  *          `say(text, ms)`, `lock(on)`, `travel(to)` starts a ride, `arrive(to)` when the cart is there.
  * ON THE UI THREAD (shared values, design px or ms; never copy them into React state)
  *          `camera.x`, `camera.y` the world is moved by minus these. `glide(x)` moves the view.
@@ -59,7 +60,7 @@ export type SheetState =
   | { k: 'eat' }
   | { k: 'rebuild'; what: 'barn' | 'well' }
   | { k: 'shop'; shop: ShopKey; seed?: string }
-/** One card of a story. No `art`: Barnaby speaks. `ref` makes it a verse. */
+/** One card of a story. No `art`: Barnaby speaks. `ref` makes it a verse. `gifts`: the row under the words, drawings then text. */
 export type Beat = {
   t: string
   name?: string
@@ -68,6 +69,7 @@ export type Beat = {
   ref?: string
   go?: string
   happy?: boolean
+  gifts?: { art: string[]; text?: string }
 }
 export type SceneState =
   | { k: 'intro' }
@@ -256,6 +258,7 @@ export function say(text: string, ms = 3400) {
 }
 export function lock(on: boolean) {
   setUi(on ? { locked: true, line: null, rail: false } : { locked: false })
+  if (!on) look()
 }
 export function glide(x: number, ms = 900) {
   const [min, max] = camRange(state.place)
@@ -278,11 +281,15 @@ export function dawn(): boolean {
   setUi({ scene: { k: 'night' }, rail: false, line: null })
   return true
 }
-/** Opens the one thing that has waited longest, if nothing is open. `after`: the kind that just closed, never shown twice in a row. */
-export function look(after?: SceneState['k']) {
+/** Opens the one thing that has waited longest, if nothing is open. `after`: what just closed, never shown twice in a row. */
+export function look(after?: SceneState | 'build') {
   if (!free()) return
   const { st } = current
-  const open = (scene: SceneState) => scene.k !== after && (setUi({ scene, line: null }), true)
+  const again = (scene: SceneState) =>
+    typeof after === 'object' &&
+    after.k === scene.k &&
+    !(after.k === 'chapter' && scene.k === 'chapter' && after.n !== scene.n) // one chapter may follow another
+  const open = (scene: SceneState) => !again(scene) && (setUi({ scene, line: null }), true)
   if (!st.intro) return void open({ k: 'intro' })
   if (current.reachChapter()) save(false)
   if (st.pend && open({ k: 'chapter', n: st.pend })) return
@@ -290,13 +297,14 @@ export function look(after?: SceneState['k']) {
   if (st.report && open({ k: 'morning' })) return
   if (st.turned && open({ k: 'season' })) return
   if (st.built && open({ k: 'built' })) return
-  if (st.plan && state.place === 'farm' && after !== 'story')
+  if (st.plan && state.place === 'farm' && after !== 'build')
     return setUi({ build: { mode: 'coop', k: 'coop', cat: 0 } })
   goals()
 }
-export function closeSheet() {
-  setUi({ sheet: null })
-  look()
+export function close(what: 'sheet' | 'room' | 'build') {
+  if (!state[what]) return
+  setUi({ [what]: null })
+  look(what === 'build' ? what : undefined)
 }
 export function endScene() {
   const was = state.scene
@@ -304,7 +312,7 @@ export function endScene() {
   setUi({ scene: null })
   if (was.k === 'night') light.value = hour()
   if (was.k === 'story') was.done?.()
-  look(was.k)
+  look(was)
 }
 
 /** Puts the player there, with the view where that place begins. */
