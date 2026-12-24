@@ -20,7 +20,7 @@ export function Sprite({
   reduce: boolean
   pressed: SharedValue<string>
 }) {
-  const { id, x, y, swing, closed, sparkle } = thing
+  const { id, x, y, swing, closed, sparkle, part } = thing
   const art = drawing(thing.svg),
     plain = still(flat(thing.svg))
   const motion = useMemo(() => {
@@ -61,7 +61,8 @@ export function Sprite({
     },
   ])
   // a scale on the group: the picture is not recorded again
-  const press = useDerivedValue(() => [{ scale: pressed.value === id ? 0.97 : 1 }])
+  const whole = part?.of ?? id
+  const press = useDerivedValue(() => [{ scale: pressed.value === whole ? 0.97 : 1 }])
   // hammered on, then standing up from the ground (sheets/RebuildSheet)
   const raising = useDerivedValue(() => {
     if (building.value !== id) return []
@@ -72,7 +73,10 @@ export function Sprite({
     <Group zIndex={thing.order}>
       <Group origin={vec(x + art.w / 2, y + art.h * 0.95)} transform={raising}>
         <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
-          <Group origin={vec(x + art.w / 2, y + art.h / 2)} transform={press}>
+          <Group
+            origin={part ? vec(part.x, part.y) : vec(x + art.w / 2, y + art.h / 2)}
+            transform={press}
+          >
             <Group transform={[{ translateX: x }, { translateY: y }]}>
               <Picture picture={frame} />
             </Group>

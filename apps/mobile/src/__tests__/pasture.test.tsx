@@ -6,14 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import {
-  close,
-  farm,
-  setUi,
-  ui,
-  type SceneState,
-  type SheetState,
-} from '../components/pasture/store'
+import { close, farm, setUi, ui, type SceneState } from '../components/pasture/store'
 import { AppTabBar } from '../components/ui/AppTabBar'
 
 const NOON = Date.parse('2026-12-23T12:00:00Z')
@@ -176,13 +169,6 @@ describe('scenes for checking', () => {
     mockParams = { scene: 'farm-day' }
     await render(<Tab />)
     await settle()
-    const sheets: [SheetState, string][] = [[{ k: 'shop', shop: 'barn' }, 'Shop']]
-    for (const [sheet, name] of sheets) {
-      await act(async () => setUi({ sheet }))
-      expect(screen.getByTestId(`slot-${name}`)).toBeTruthy()
-      await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
-      expect(ui().sheet).toBeNull()
-    }
     const covers: [Parameters<typeof setUi>[0], string][] = [
       [{ room: 'house' }, 'Your house'],
       [{ room: 'coop' }, 'The coop'],

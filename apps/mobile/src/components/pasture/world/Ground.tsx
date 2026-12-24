@@ -13,7 +13,7 @@ import {
 } from '@shopify/react-native-skia'
 import { air as colors, HILL_FAR, HILL_NEAR, MOON, SUN } from '../../../theme/pasture/ground'
 import { still } from '../art'
-import { finger } from '../input'
+import { finger, resting } from '../input'
 import { WORLD, Z, type Stage } from '../stage'
 import { camera, clock, light, onTap, useFarm, useUi } from '../store'
 import {
@@ -132,7 +132,7 @@ export function Ground({ stage }: { stage: Stage }) {
       // read before the finger: a view that starts to move lets go
       cx = camera.x.value,
       cy = camera.y.value
-    if (!f || f.moved || building) return ''
+    if (!resting.value || !f || building) return ''
     return under(hits, f.x / u + cx, f.y / u + cy)?.id ?? ''
   })
   // the lowest visible point is a phone's height under the camera

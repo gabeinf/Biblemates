@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { renderHook } from '@testing-library/react-native'
 import { GY, key, TH, TW } from '@biblemates/pasture'
-import { lift, press, slide, tapTile, useInput } from './input'
+import { lift, press, resting, slide, tapTile, useInput } from './input'
 import { openScene } from './scenes'
 import { stageOf, tilesBetween } from './stage'
 import { camera, farm, run, setUi, ui } from './store'
@@ -61,6 +61,21 @@ afterEach(() => {
 describe('a finger with a tool', () => {
   beforeEach(async () => {
     await renderHook(() => useInput(stage))
+  })
+
+  it('presses a shop only while it rests, also in a drag that moves no view', () => {
+    const from = on(70, 8) // the tool has a job: the finger works and the view stays
+    down(from)
+    moveTo(by(from, 3))
+    expect(resting.value).toBe(true)
+    moveTo(by(from, 30))
+    expect(resting.value).toBe(false)
+    moveTo(from) // back where it landed: still a drag
+    expect(resting.value).toBe(false)
+    up(from)
+    down(from)
+    up(from)
+    expect(resting.value).toBe(false)
   })
 
   it('works every tile a fast swipe crosses, also those between two samples', () => {

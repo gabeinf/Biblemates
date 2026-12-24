@@ -135,6 +135,8 @@ type Finger = {
   at: number
 }
 export const finger = makeMutable<Finger | null>(null)
+/** True from the touch until it drifts or lifts. `finger` is changed in place, so this is what tells of a drag. */
+export const resting = makeMutable(false)
 /** Fingers so far. */
 const count = makeMutable(0)
 /** What `press` said about finger `n`, and `slide` later: `slid` when it walked off its last job. */
@@ -248,6 +250,7 @@ export function useInput(stage: Stage) {
       two = e.numberOfTouches > 1,
       c = Math.floor((t.x / u + camera.x.value) / TW),
       r = Math.floor((t.y / u + camera.y.value - GY) / TH)
+    resting.value = !two
     finger.value = {
       n,
       id: t.id,
@@ -281,12 +284,14 @@ export function useInput(stage: Stage) {
     f.at = now
     f.x = t.x
     f.y = t.y
+    if (Math.max(Math.abs(f.x - f.x0), Math.abs(f.y - f.y0)) > DRIFT) resting.value = false
     follow(f)
   }
   const up = (taps: boolean) => {
     'worklet'
     const f = finger.value
     finger.value = null
+    resting.value = false
     if (!f) return
     const drift = Math.max(Math.abs(f.x - f.x0), Math.abs(f.y - f.y0)),
       // a view that keeps gliding would carry the tiles away from under the next piece
