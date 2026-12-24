@@ -8,7 +8,7 @@ import { Label } from '../hud/shared'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
 import { useStage } from '../stage'
-import { close, run, travel, useFarm } from '../store'
+import { close, run, travel, ui, useFarm } from '../store'
 import { at, Card, deal, Grid, Heading, Note, Price, Row, useShop } from './kit'
 
 /** The hen being named: a new one of `color`, or hen `id` renamed. */
@@ -142,6 +142,7 @@ function Coop() {
   useEffect(() => {
     if (!going) return
     const t = setTimeout(() => {
+      if (!ui().sheet) return // they shut the door themselves
       close('sheet')
       setTimeout(() => travel('farm'), 260)
     }, 900)

@@ -164,7 +164,11 @@ export function Detail({ k, done }: { k: string; done: () => void }) {
           }}
         >
           <Stepper label="Fewer" sign="−" press={() => setN(Math.max(1, count - 1))} />
-          <View accessible accessibilityLabel={`${count} seeds`} accessibilityLiveRegion="polite">
+          <View
+            accessible
+            accessibilityLabel={`${count} seed${count > 1 ? 's' : ''}`}
+            accessibilityLiveRegion="polite"
+          >
             <Label
               size={15}
               weight={800}

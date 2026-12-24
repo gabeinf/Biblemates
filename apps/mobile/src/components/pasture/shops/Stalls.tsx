@@ -1,5 +1,5 @@
 /** Tubal's tools, Hattie's orders and bread, Lydia's pieces, and our story. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { PA } from '@biblemates/pasture'
 import { shopColors as c, shopIcons, toolBg } from '../../../theme/pasture/shops'
@@ -144,12 +144,14 @@ export function Bakery() {
   )
 }
 
-export function Market({ goBuild }: { goBuild: (k: string) => void }) {
+/** The last piece bought: what build mode starts with. */
+let lastPiece: string | null = null
+
+export function Market({ goBuild }: { goBuild: (k: string | null) => void }) {
   const f = useFarm()
   const shop = useShop()
   const { u } = useStage()
   const [tab, setTab] = useState(0)
-  const last = useRef<string | null>(null)
   const pieces = (PA.PIECES as string[]).filter((k) => PA.D[k].cat === tab)
   return (
     <>
@@ -181,7 +183,7 @@ export function Market({ goBuild }: { goBuild: (k: string) => void }) {
                   onPress={(e) => {
                     const res = deal((farm) => farm.buyPiece(k))
                     if (!res.ok) return shop.talk(res.say!)
-                    last.current = k
+                    lastPiece = k
                     const from = at(e)
                     shop.fly(PA.coin(17), 17, 'chip', from, 2)
                     shop.fly(PA.decor(k, 34), 34, from, undefined, 1, 160)
@@ -226,9 +228,9 @@ export function Market({ goBuild }: { goBuild: (k: string) => void }) {
           style={{ marginTop: 12 * u }}
           onPress={() =>
             goBuild(
-              last.current ??
-                (PA.PIECES as string[]).find((k) => f.st.decor[k]) ??
-                (PA.PIECES as string[])[0],
+              (lastPiece && f.st.decor[lastPiece]
+                ? lastPiece
+                : (PA.PIECES as string[]).find((k) => f.st.decor[k])) ?? null,
             )
           }
         />

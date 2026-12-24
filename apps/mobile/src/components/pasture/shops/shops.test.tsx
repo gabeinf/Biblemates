@@ -134,6 +134,14 @@ describe('naming a hen', () => {
   })
 })
 
+it('closes only the seed detail on a tap outside it', async () => {
+  openScene('seed-detail')
+  await render(<ShopSheet open shop="barn" seed="carrot" />)
+  const [, outside] = screen.getAllByTestId('sheet-dim', { includeHiddenElements: true })
+  await fireEvent.press(outside)
+  expect(screen.getByRole('button', { name: 'Buy Carrot, 20 coins' })).toBeTruthy()
+})
+
 it('opens on the seed it is asked for and tells our story', async () => {
   openScene('seed-detail')
   const view = await render(<ShopSheet open shop="barn" seed="carrot" />)

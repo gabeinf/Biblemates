@@ -117,7 +117,13 @@ function Seed({
       bg={(crop as Crop & { bg: string }).bg}
       faded={!unlocked}
       onPress={open}
-      label={[crop.name, nights, held ? `${held} held` : '', late ? 'Too late to ripen' : '']
+      label={[
+        crop.name,
+        unlocked ? '' : `opens in chapter ${crop.ch}`,
+        nights,
+        held ? `${held} held` : '',
+        late ? 'Too late to ripen' : '',
+      ]
         .filter(Boolean)
         .join(', ')}
       art={<ArtImage svg={PA.plantSvg(k, 3, 60)} size={60} />}

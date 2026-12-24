@@ -54,17 +54,19 @@ export function ShopSheet({ open, shop, seed }: { open: boolean; shop: ShopKey; 
 function useGoBuild() {
   const place = useUi((s) => s.place)
   const ride = useUi((s) => s.ride)
-  const piece = useRef<string | null>(null)
+  const piece = useRef<{ k: string | null } | null>(null)
   useEffect(() => {
-    const k = piece.current
-    if (!k || ride || place !== 'farm') return
+    const held = piece.current
+    if (!held || ride || place !== 'farm') return
     piece.current = null
-    if (!ui().scene && !ui().build) setUi({ build: { mode: 'place', k, cat: PA.D[k].cat ?? 0 } })
+    const { k } = held
+    if (!ui().scene && !ui().build)
+      setUi({ build: { mode: 'place', k, cat: (k && PA.D[k].cat) || 0 } })
   }, [place, ride])
-  return useCallback((k: string) => {
+  return useCallback((k: string | null) => {
     close('sheet')
     setTimeout(() => {
-      piece.current = k
+      piece.current = { k }
       travel('farm')
       if (!ui().ride) piece.current = null
     }, 260)
@@ -96,7 +98,7 @@ function Visit({
   open: boolean
   shop: ShopKey
   seed?: string
-  goBuild: (k: string) => void
+  goBuild: (k: string | null) => void
 }) {
   const stage = useStage()
   const { u, short } = stage

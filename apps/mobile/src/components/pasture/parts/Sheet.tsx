@@ -67,7 +67,7 @@ export function Sheet({
       if (done && !open) scheduleOnRN(setThere, false)
     })
   }, [open, up])
-  const dim = useAnimatedStyle(() => ({ opacity: dims ? up.value * 0.45 : 0 }))
+  const dim = useAnimatedStyle(() => ({ opacity: dims ? up.value * 0.45 : 1 }))
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - up.value) * tall * 1.02 }],
   }))
@@ -81,7 +81,10 @@ export function Sheet({
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       onAccessibilityEscape={onClose}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: sc.dim }, dim]}>
+      {/* clear, never opacity 0: iOS would pass the tap through it */}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { backgroundColor: dims ? sc.dim : 'transparent' }, dim]}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
