@@ -349,6 +349,8 @@ for (const { path, name, ready } of SCREENS) {
 
 // The Pasture tab on Skia's web build: the world draws, a finger moves it to both ends, and the bar floats over it.
 test('/pasture draws its world, pans between the farm’s ends, and darkens the bar at night', async ({ page }) => {
+  // two dozen swipes on software-rendered Skia: 29 s on CI before the animals, against the default 30
+  test.setTimeout(60_000)
   const now = at('2026-12-23T23:30:00Z')
   await signIn(page)
   const db = await fakePasture(page, { rev: 1, state: grownFarm(now), now })

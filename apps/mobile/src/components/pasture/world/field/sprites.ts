@@ -7,7 +7,7 @@ import {
   type SkImage,
   type SkTypeface,
 } from '@shopify/react-native-skia'
-import { drawArt, type Clip, type Compiled } from '@biblemates/pasture'
+import { drawArt, pose, type Clip, type Compiled } from '@biblemates/pasture'
 import { fieldColors as fc } from '../../../../theme/pasture/field'
 import { clip as clipOf, drawing } from '../../art'
 
@@ -113,6 +113,16 @@ export const pieces = (id: string, svg: () => string, clip: string, px: number) 
 
 function cut(a: Compiled, clip: Clip | undefined, px: number): Part[] {
   const moving = new Set((clip?.an ?? []).map((t) => t.n)),
+    // what the clip hides or holds differently for as long as it plays is baked in
+    held = pose(clip && { hide: clip.hide, op: clip.op, tf: clip.tf }, 0),
+    // room for a part that is held outside where it rests
+    pad = clip?.tf ? 6 : 0,
+    ink = {
+      x: a.ink.x - pad,
+      y: a.ink.y - pad,
+      width: a.ink.width + 2 * pad,
+      height: a.ink.height + 2 * pad,
+    },
     k = Math.min(a.w / a.box[2], a.h / a.box[3]),
     fit = [
       k,
@@ -136,14 +146,15 @@ function cut(a: Compiled, clip: Clip | undefined, px: number): Part[] {
     let pre: Mat = fit,
       rest: Mat = fit
     for (const n of chain) {
-      const { m, op } = a.by[n]
+      const m = held[n]?.m ?? a.by[n].m,
+        op = held[n]?.o ?? a.by[n].op
       if (m) rest = mul(rest, m)
       if (moving.has(n)) {
         steps.push({ n, pre, m, o: op })
         pre = [1, 0, 0, 1, 0, 0]
       } else if (m) pre = mul(pre, m)
     }
-    const image = bake(a.ink, px, (c) => drawArt(Skia, c, { ...a, ops }))
+    const image = bake(ink, px, (c) => drawArt(Skia, c, { ...a, ops }, held))
     return chain.length ? { ...image, steps, post: inverse(rest) } : { ...image, steps }
   })
 }
