@@ -89,7 +89,7 @@ export type SceneState =
       color?: string
     }
   | { k: 'night' }
-  | { k: 'morning' }
+  | { k: 'morning'; paid?: boolean }
 export type BuildState = { mode: 'place' | 'move' | 'away' | 'coop'; k: string | null; cat: number }
 export type Ui = {
   place: Place

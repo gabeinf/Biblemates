@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useFrameCallback, useReducedMotion } from 'react-native-reanimated'
 import { useFonts } from 'expo-font'
@@ -43,7 +43,6 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
   const reduce = useReducedMotion()
   const room = useUi((s) => s.room)
   const build = useUi((s) => s.build)
-  const ride = useUi((s) => s.ride)
   const scene = useUi((s) => s.scene)
 
   const beat = useFrameCallback(({ timeSincePreviousFrame }) => {
@@ -76,7 +75,7 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
       {room === 'coop' && <CoopRoom />}
       <Sheets />
       {scene && <Scene scene={scene} />}
-      {ride && <CartRide to={ride.to} />}
+      <Ride />
     </View>
   )
 }
@@ -86,6 +85,16 @@ function Scene({ scene }: { scene: SceneState }) {
   if (scene.k === 'morning') return <GoodMorning />
   if (scene.k === 'talk') return <TalkCard talk={scene} />
   return <StoryScene scene={scene} />
+}
+
+/** The cart stays a moment after it has arrived, to close its circle over the place. */
+function Ride() {
+  const now = useUi((s) => s.ride)
+  const [last, setLast] = useState(now)
+  if (now && now !== last) setLast(now)
+  const gone = useCallback(() => setLast(null), [])
+  if (!last) return null
+  return <CartRide key={last.to} to={last.to} there={!now} onGone={gone} />
 }
 
 /** A sheet stays rendered after it closes, with what it showed last, so it can slide away. */
