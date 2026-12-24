@@ -14,8 +14,7 @@ type Hand = Record<'onTouchesDown' | 'onTouchesMove' | 'onTouchesUp', (e: Event)
 }
 let mockHand: Hand
 jest.mock('react-native-gesture-handler', () => ({
-  useManualGesture: (config: Hand) => (mockHand = config),
-  GestureStateManager: { activate: () => undefined, deactivate: () => undefined },
+  usePanGesture: (config: Hand) => (mockHand = config),
 }))
 /** Set to a list, it holds what the finger sends to the rules, as when the JS thread is busy. */
 let mockLate: (() => void)[] | null = null
@@ -74,6 +73,14 @@ describe('a finger with a tool', () => {
     up(on(75, 12))
     for (let r = 9; r <= 12; r++) expect(farm().at(75, r)?.s).toBe(1)
     expect(camera.x.value).toBe(x) // the view stays
+  })
+
+  it('works the tiles up to where the finger lifts, though no sample told of them', () => {
+    farm().st.t = {}
+    down(on(70, 8))
+    moveTo(on(72, 8))
+    up(on(75, 8))
+    for (let c = 70; c <= 75; c++) expect(farm().at(c, 8)?.s).toBe(1)
   })
 
   it('moves the view when the swipe starts where the tool has no job, and keeps the tool', () => {

@@ -10,11 +10,7 @@ import {
   useReducedMotion,
   withDecay,
 } from 'react-native-reanimated'
-import {
-  GestureStateManager,
-  useManualGesture,
-  type GestureTouchEvent,
-} from 'react-native-gesture-handler'
+import { usePanGesture, type GestureTouchEvent } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { GY, key, TH, TW } from '@biblemates/pasture'
 import { camRange, tileAt, type Stage } from './stage'
@@ -275,7 +271,6 @@ export function useInput(stage: Stage) {
     const f = finger.value,
       t = f && e.changedTouches.find((q) => q.id === f.id)
     if (!f || !t) return
-    GestureStateManager.activate(e.handlerTag)
     const now = Date.now(),
       v = (f.x - t.x) / u / Math.max(4, now - f.at)
     f.speed = f.speed * 0.4 + v * 0.6
@@ -303,14 +298,21 @@ export function useInput(stage: Stage) {
     )
     if (f.pans && f.moved && speed) throwView({ speed, min, max })
   }
-  return useManualGesture({
+  return usePanGesture({
     enabled: !locked,
     onTouchesDown: down,
     onTouchesMove: drag,
     onTouchesUp: (e) => {
       'worklet'
+      const f = finger.value,
+        t = f && e.changedTouches.find((q) => q.id === f.id)
+      if (f && t) {
+        // a fast finger's last stretch comes only with the lift
+        f.x = t.x
+        f.y = t.y
+        follow(f)
+      }
       up(true)
-      if (e.numberOfTouches < 1) GestureStateManager.deactivate(e.handlerTag)
     },
     onTouchesCancel: () => {
       'worklet'
