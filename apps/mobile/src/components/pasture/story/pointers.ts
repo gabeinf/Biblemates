@@ -33,7 +33,8 @@ function ghostSpot(f: Farm, cam: number, was: Tile | null): Tile | null {
   return best
 }
 
-let spot: Tile | null = null
+// kept per farm: another one may have trees there
+const spots = new WeakMap<Farm, Tile | null>()
 
 export function pointers(
   f: Farm,
@@ -47,7 +48,8 @@ export function pointers(
   const tool = typeof g.tool === 'function' ? g.tool(f) : g.tool
   if (tool && st.tool !== tool) return view.rail ? {} : { arrow: { at: 'tool' } }
   if (g.at === 'ghost') {
-    spot = ghostSpot(f, view.cam, spot)
+    const spot = ghostSpot(f, view.cam, spots.get(f) ?? null)
+    spots.set(f, spot)
     return { ghosts: spot ? six(spot).filter(([c, r]) => !f.at(c, r)) : [] }
   }
   if (g.at) {

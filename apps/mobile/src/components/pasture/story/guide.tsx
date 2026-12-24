@@ -63,6 +63,7 @@ export function Guide() {
     const off = onFx((fx) => {
       if (farm().st.g >= 99 || !fx.some((x) => x.t === 'tired')) return
       // after the farm's own "too tired" line
+      clearTimeout(t)
       t = setTimeout(() => {
         run((g) => g.gain(50 - g.st.en))
         say('Barnaby: “You are worn out. Here, half my bread.”', 4200)

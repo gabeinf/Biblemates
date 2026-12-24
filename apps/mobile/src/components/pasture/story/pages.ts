@@ -23,8 +23,8 @@ const barnaby = (t: string, more?: Partial<Beat>): Beat => ({ t, ...more })
 const noa = (t: string, more?: Partial<Beat>): Beat => ({
   t,
   name: 'Noa',
-  art: PA.portrait.beav(),
-  clip: 'portrait/beav/idle',
+  art: PA.portrait.beav(more?.happy ? { cls: 'happy' } : undefined),
+  clip: `portrait/beav/${more?.happy ? 'happy' : 'idle'}`,
   ...more,
 })
 
