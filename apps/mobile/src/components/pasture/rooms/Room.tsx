@@ -22,6 +22,7 @@ import {
   type SkPicture,
 } from '@shopify/react-native-skia'
 import { PA } from '@biblemates/pasture'
+import { VERSE_FONT } from '../../../theme/pasture/story'
 import { BACK_ICON, roomColors as rc } from '../../../theme/pasture/rooms'
 import { rubik } from '../../../theme/pasture/stage'
 import { still } from '../art'
@@ -318,7 +319,7 @@ function Words({ card }: { card: Card }) {
             borderTopColor: rc.rule,
           }}
         >
-          <Text {...words} style={[base, { fontFamily: 'Rubik_600SemiBold_Italic' }]}>
+          <Text {...words} style={[base, { fontFamily: VERSE_FONT }]}>
             {`“${card.verse}”`}
           </Text>
           <Text

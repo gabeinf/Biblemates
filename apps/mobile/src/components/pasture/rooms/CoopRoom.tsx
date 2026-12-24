@@ -24,7 +24,10 @@ import { useStage } from '../stage'
 import { clock, isNight, run, setUi, ui, useFarm } from '../store'
 import { drawDusk, Room, useBackdrop, useRoomLight, type Card } from './Room'
 
-const nestX = (i: number) => 32 + i * 60
+const nestX = (i: number) => {
+  'worklet'
+  return 32 + i * 60
+}
 const START = [
   [4, 2],
   [6, 4],
@@ -273,6 +276,11 @@ export function CoopRoom() {
         }
         nests.forEach((n, i) => still(n, nestX(i), 164))
         still(perch, 30, 246)
+        // the design lays the dusk under the hens and their trough
+        c.restore()
+        drawDusk(c, dark, glow, top, height, t)
+        c.save()
+        c.translate(0, top)
         where.sort((a, b) => a.h.r - b.h.r)
         const hen = ({ x, y, h }: (typeof where)[number]) => {
           'worklet'
@@ -305,7 +313,6 @@ export function CoopRoom() {
         still(trough, 104, 330)
         where.filter((w) => w.h.r > 4).forEach(hen)
         c.restore()
-        drawDusk(c, dark, glow, top, height, t)
       },
       { width: 299 * u, height: height * u },
     )

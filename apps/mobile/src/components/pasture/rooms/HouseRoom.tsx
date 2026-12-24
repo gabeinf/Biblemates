@@ -44,10 +44,7 @@ export function HouseRoom() {
   const reduce = useReducedMotion()
   const f = useFarm()
   const light = useRoomLight()
-  const back = useBackdrop(
-    { rows: 10, bare: 1, wins: [44, 160], wall: WALLS.house },
-    light,
-  )
+  const back = useBackdrop({ rows: 10, bare: 1, wins: [44, 160], wall: WALLS.house }, light)
   const [open, setOpen] = useState(false)
   const [card, setCard] = useState<Card>(() => ({
     id: 0,
@@ -84,6 +81,8 @@ export function HouseRoom() {
         'worklet'
         c.scale(u, u)
         back(c)
+        // the design lays the dusk under the furniture
+        drawDusk(c, dark, glow, top, height, t)
         c.save()
         c.translate(0, top)
         for (const o of things) {
@@ -123,7 +122,6 @@ export function HouseRoom() {
           }
         }
         c.restore()
-        drawDusk(c, dark, glow, top, height, t)
       },
       { width: 299 * u, height: height * u },
     )
