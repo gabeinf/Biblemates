@@ -14,7 +14,7 @@ import { hudColors as c, hudIcons } from '../../../theme/pasture/hud'
 import { ArtImage } from '../parts/ArtImage'
 import { Coin } from '../parts/Coin'
 import { GUIDE_TOWN, useStage } from '../stage'
-import { hour, isNight, mark, say, setUi, travel, useUi } from '../store'
+import { hour, isNight, mark, setUi, travel, useUi } from '../store'
 import type { GuideStep } from '../story/guide'
 import { Label } from './shared'
 import { CHAPTERS, clockText } from './rail'
@@ -213,7 +213,14 @@ function Bar({ k, have, need, delay }: { k: string; have: number; need: number; 
 export function GuideCard({ farm: f, step }: { farm: Farm; step: GuideStep }) {
   const { u, top } = useStage()
   const tall = !!step.mat
-  const pill = step.of > 1 ? `${Math.min(step.have, step.of)}/${step.of}` : step.note
+  // the wait for dawn is written in minutes
+  const [, again] = useState(0)
+  useEffect(() => {
+    if (!step.note) return
+    const t = setInterval(() => again((n) => n + 1), TIME_MS)
+    return () => clearInterval(t)
+  }, [step.note])
+  const pill = step.of > 1 ? `${Math.min(step.have, step.of)}/${step.of}` : step.note?.()
   const costs = step.mat ? COSTS[step.mat] : null
   useEffect(() => mark('chapter', { x: 10, y: 47 + top, w: 279, h: tall ? 76 : 50 }), [top, tall])
   return (
@@ -228,7 +235,7 @@ export function GuideCard({ farm: f, step }: { farm: Farm; step: GuideStep }) {
       ]
         .filter(Boolean)
         .join('. ')}
-      onPress={() => say(step.s)}
+      onPress={step.tap}
       style={{
         position: 'absolute',
         left: 10 * u,

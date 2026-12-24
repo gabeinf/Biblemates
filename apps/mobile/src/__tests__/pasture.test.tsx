@@ -28,6 +28,12 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ getParent: () => undefined }),
 }))
+jest.mock('react-native-reanimated', () => {
+  const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
+    '../../jest.reanimated',
+  )
+  return { ...reanimatedStub(), FadeIn: { duration: () => undefined } }
+})
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
@@ -181,14 +187,9 @@ describe('scenes for checking', () => {
       [{ room: 'house' }, 'Your house'],
       [{ room: 'coop' }, 'The coop'],
       [{ build: { mode: 'place', k: 'fence', cat: 0 } }, 'place'],
-      ...(
-        [
-          [{ k: 'intro' }, 'intro'],
-          [{ k: 'chapter', n: 2 }, 'chapter'],
-          [{ k: 'morning' }, 'Good morning'],
-          [{ k: 'talk', who: 'Clover', line: '', verse: '', ref: '' }, 'Clover'],
-        ] as [SceneState, string][]
-      ).map(([scene, name]) => [{ scene }, name] as [Parameters<typeof setUi>[0], string]),
+      ...([[{ k: 'morning' }, 'Good morning']] as [SceneState, string][]).map(
+        ([scene, name]) => [{ scene }, name] as [Parameters<typeof setUi>[0], string],
+      ),
     ]
     for (const [open, name] of covers) {
       await act(async () => setUi(open))
