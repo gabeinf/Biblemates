@@ -24,6 +24,7 @@ import { clock, tick, useUi, type SceneState, type SheetState } from './store'
 import { Guide } from './story/guide'
 import { StoryScene } from './story/StoryScene'
 import { TalkCard } from './story/TalkCard'
+import { Places } from './world/ground/Places'
 import { World } from './world/World'
 
 const TICK_MS = 15_000
@@ -65,6 +66,7 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
   return (
     <View style={styles.wait}>
       <World stage={stage} />
+      <Places stage={stage} />
       <Guide />
       <Hud />
       {build && <BuildMode build={build} />}
