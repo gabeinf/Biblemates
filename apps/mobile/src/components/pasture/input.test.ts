@@ -121,6 +121,17 @@ describe('a finger with a tool', () => {
     for (let c = 70; c <= 74; c++) expect(farm().at(c, 8)?.s).toBe(1)
   })
 
+  it('puts the square out once two fingers scroll', () => {
+    down(on(70, 8))
+    expect(square.value.on).toBe(true)
+    const second = on(72, 9, 2)
+    down(second, 2)
+    moveTo(by(second, 4))
+    expect(square.value.on).toBe(true)
+    moveTo(by(second, 60))
+    expect(square.value.on).toBe(false)
+  })
+
   it('scrolls with two fingers, whatever the first one was doing', () => {
     const x = camera.x.value,
       second = on(72, 9, 2)

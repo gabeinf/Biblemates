@@ -210,7 +210,7 @@ export function useInput(stage: Stage) {
     }
     const dx = f.x - f.x0,
       dy = f.y - f.y0
-    if (!f.moved && Math.max(Math.abs(dx), Math.abs(dy)) > DRIFT) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > DRIFT) {
       f.moved = true
       if (square.value.on) square.value = { ...square.value, on: false }
     }
