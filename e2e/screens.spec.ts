@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { at, fakePasture, grownFarm } from './support/pasture-backend'
 import { pageErrors, signIn } from './support/signed-in'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'mobile', 'src', 'app')
@@ -334,7 +335,6 @@ test('/celebrate shows the seeds earned after the congrats', async ({ page }) =>
 // The remaining signed-in screens: the other tabs, Scripture chat and the profile.
 const SCREENS = [
   { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
-  { path: '/pasture', name: 'pasture', ready: (p: Page) => p.getByText('Sunday Flock').first() },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText('Open the Word. Walk a plan.') },
   { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
   { path: '/profile', name: 'profile', ready: (p: Page) => p.getByText('Notifications', { exact: true }) },
@@ -346,6 +346,42 @@ for (const { path, name, ready } of SCREENS) {
     await shoot(page, name, () => expect(ready(page)).toBeVisible({ timeout: 15_000 }))
   })
 }
+
+// The Pasture tab on Skia's web build: the world draws, a finger moves it to both ends, and the bar floats over it.
+test('/pasture draws its world, pans between the farm’s ends, and darkens the bar at night', async ({ page }) => {
+  const now = at('2026-12-23T23:30:00Z')
+  await signIn(page)
+  const db = await fakePasture(page, { rev: 1, state: grownFarm(now), now })
+  await page.goto('/pasture', { waitUntil: 'networkidle' })
+  const world = page.getByTestId('pasture-world')
+  await shoot(page, 'pasture', () => expect(world).toBeVisible({ timeout: 20_000 }))
+  const bar = page.getByTestId('tab-bar')
+  await expect(bar).toHaveCSS('background-color', 'rgba(46, 71, 64, 0.95)')
+  await expect(bar).toHaveCSS('position', 'absolute')
+  // the world lies under the bar, down to the bottom of the screen
+  expect((await world.boundingBox())!.height).toBe(844)
+
+  const clip = { x: 0, y: 300, width: 390, height: 400 }
+  const swipe = async (dx: number) => {
+    await page.mouse.move(195 - dx / 2, 420)
+    await page.mouse.down()
+    await page.mouse.move(195 + dx / 2, 420, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(120)
+    return page.screenshot({ clip })
+  }
+  const start = await page.screenshot({ clip })
+  const moved = await swipe(300)
+  expect(moved.equals(start), 'a swipe moves the view').toBe(false)
+  for (let i = 0; i < 9; i++) await swipe(320)
+  const west = await swipe(320)
+  expect((await swipe(320)).equals(west), 'the view stops at the west end').toBe(true)
+  for (let i = 0; i < 9; i++) await swipe(-320)
+  const east = await swipe(-320)
+  expect((await swipe(-320)).equals(east), 'the view stops at the east end').toBe(true)
+  expect(db.refused).toEqual([])
+  expect(pageErrors.get(page)).toEqual([])
+})
 
 // Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
 // screens that need a circle (the Bible reader's reflections, prayer) send them to circle-setup.

@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
+import { onlineManager } from '@tanstack/react-query'
+import type { State } from '@biblemates/pasture'
+import { flush, openFarm, setClock, tick } from '../components/pasture/store'
+import { readFarm, writeFarm } from '../lib/pasture-storage'
+import { createPastureSync } from '../lib/pasture-sync'
+import { commitPasture, isPastureRefusal, openPasture } from '../services/pasture'
+import { useTodayState } from './use-today-state'
+
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+/**
+ * Keeps the store's farm in step with the server: what the game starts from, the clock it runs on, and where its saves go.
+ * Opens on focus, on returning to the app, on reconnecting and after a Today goal. Works offline from the device copy; the
+ * server checks days and coins when it is back. One player per mount: give the caller a key of the user id.
+ */
+export function usePasture(userId: string, focused: boolean) {
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const sync = useRef<ReturnType<typeof createPastureSync> | null>(null)
+  const started = useRef(false)
+
+  const start = useCallback(() => {
+    const mine = sync.current,
+      f = mine?.farm()
+    if (!mine || !f?.clock.now) return
+    started.current = true
+    openFarm({ state: f.state as Partial<State> | null, clock: f.clock, save: mine.push })
+    setReady(true)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    const mine = sync.current
+    if (!mine) return
+    try {
+      if (started.current) flush()
+      const replaced = await mine.refresh()
+      if (sync.current !== mine) return
+      setFailed(false)
+      const f = mine.farm()
+      if (replaced || !started.current) start()
+      else if (f) setClock(f.clock)
+    } catch {
+      // offline, or the server is not reachable: play on from the device copy, and settle a dawn that has passed
+      if (sync.current !== mine) return
+      setFailed(true)
+      if (started.current) tick()
+    }
+  }, [start])
+
+  useEffect(() => {
+    const mine = createPastureSync(
+      {
+        open: () => openPasture(zone()),
+        commit: commitPasture,
+        isRefusal: isPastureRefusal,
+        read: () => readFarm(userId),
+        write: (v) => writeFarm(userId, v),
+        now: Date.now,
+        id: () => Math.random().toString(36).slice(2, 12),
+      },
+      () => sync.current === mine && start(),
+    )
+    sync.current = mine
+    return () => {
+      if (started.current) flush()
+      started.current = false
+      sync.current = null
+      mine.flush().catch(() => undefined)
+      mine.stop()
+    }
+  }, [userId, start])
+
+  // First visit: hear the server before drawing, so a farm played elsewhere never flashes the old one. Offline: the copy.
+  useEffect(() => {
+    if (!focused) return
+    const send = () => {
+      if (started.current) flush()
+      sync.current?.flush().catch(() => undefined)
+    }
+    const first = setTimeout(
+      () =>
+        void refresh().then(() => {
+          if (!started.current) start()
+        }),
+    )
+    const app = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void refresh()
+      else send()
+    })
+    const net = onlineManager.subscribe((online) => online && void refresh())
+    return () => {
+      clearTimeout(first)
+      app.remove()
+      net()
+      send()
+    }
+  }, [focused, refresh, start])
+
+  // A goal finished while the farm is open: the well rises as soon as the server knows about it.
+  const today = useTodayState()
+  const settled = today.done.length - today.pending.length
+  useEffect(() => {
+    if (focused && started.current) void refresh()
+  }, [settled, focused, refresh])
+
+  return { ready, failed, retry: refresh }
+}

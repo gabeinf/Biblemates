@@ -1,4 +1,4 @@
-export { PA } from './art'
+export { PA, scenery } from './art'
 export * from './types'
 export * from './engine/farm'
 export { parseArt, type Art } from './kit/parse'

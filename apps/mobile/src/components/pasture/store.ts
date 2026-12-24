@@ -1,0 +1,375 @@
+/**
+ * The pasture's contract. Everything a slot needs, and the only place where state lives. Later cards fill slots, not this file.
+ *
+ * NUMBERS  `useStage()` (stage.ts): design px, 299 wide. Multiply by `u` in React Native views. Inside the canvas it is done.
+ * FARM     `farm()` the one Farm (rules: @biblemates/pasture). Change it only inside `run`.
+ *          `useFarm()` the farm, drawn again after every action. `useFarm(f => f.st.coins)` only when that value changes;
+ *          pick plain values, the farm's objects are changed in place.
+ *          `run(f => f.act(c, r))` does it, plays its `fx`, shows its `say`, ticks, saves.
+ *          `onFx(play)` world/Effects listens here.
+ * TIME     Server clock and home time zone only: `hour()` 0 to 24, `phase()`, `farmDay()`, `toDawn()`, `isNight()`, `shut()`.
+ *          `ui.phase` and `ui.shut` redraw React when they turn.
+ * SCREEN   `useUi(u => u.sheet)` reads, `setUi({ sheet: { k: 'box' } })` opens, `ui()` peeks.
+ *          place    where the player is               line    the one message, drawn by Hud
+ *          sheet    box bag eat rebuild shop           rail    the tool menu is open
+ *          room     house coop (a sheet may cover it)  locked  a talk or a milestone owns every touch
+ *          scene    a story, talk, chapter, night…     build   placing, moving, putting away, or the coop
+ *          ride     the cart is on its way to `to`     bar     the tab bar shows
+ *          `close('sheet' | 'room' | 'build')` and `endScene()` when done: they also open whatever has been waiting (a dawn,
+ *          a chapter, the sale), and so does `lock(false)`. Close nothing any other way.
+ *          `say(text, ms)`, `lock(on)`, `travel(to)` starts a ride, `arrive(to)` when the cart is there.
+ * ON THE UI THREAD (shared values, design px or ms; never copy them into React state)
+ *          `camera.x`, `camera.y` the world is moved by minus these. `glide(x)` moves the view.
+ *          `light` the hour the sky shows: the real one, except while Night moves it.
+ *          `clock` ms, the one clock every clip and loop hangs on. It stands still with reduced motion and off the tab.
+ * TOUCH    `onTap(z, (x, y) => boolean)` world px; the highest z that answers true wins. Animals 30, buildings 20, field 10.
+ *          input.ts calls `tapAt(x, y)`.
+ * PLACES   `mark('tool', box)` a Hud part says where it is (design px), `spot('tool')` reads it: guide arrows, flying items.
+ *
+ * SLOTS    One file each, props final. World slots are Skia: they get `stage` as a prop (no React context in a canvas), and
+ *          everything they return is a <Group zIndex={Z…}> (stage.ts), so houses, crops and sheep overlap by row.
+ *          world/Ground (Sky behind, Ground, Light in front) · world/Field · world/Animals · world/Effects
+ *          story/guide GuideLayer · build/BuildMode BuildLayer · night/Night NightLayer
+ *          Views: Hud, input, sheets/{Box,Bag,Eat,Rebuild}Sheet, shops/ShopSheet, story/{TalkCard,StoryScene,guide},
+ *          rooms/{House,Coop}Room, build/BuildMode, ride/CartRide, night/{Night,GoodMorning}
+ * ART      art.ts: `drawing(svg)`, `still(svg)`, `clip(key)`, `bake(svg, px)`.
+ *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, OutlinedTitle, Coin.
+ * NIGHT    `dawn()` settles missed days and opens the night. Night calls `run(f => f.turn())` at 60 %, then `endScene()`.
+ * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), and ?scene=art for the art kit.
+ */
+import { useSyncExternalStore } from 'react'
+import { Easing, makeMutable, ReduceMotion, withTiming } from 'react-native-reanimated'
+import {
+  DAWN,
+  Farm,
+  type Fx,
+  type PastureSave,
+  type Result,
+  type State,
+  type Tool,
+} from '@biblemates/pasture'
+import { haptic } from '../ui/haptics'
+import { camRange, camStart, GUIDE_TOWN } from './stage'
+
+export type Place = 'farm' | 'town'
+export type Phase = 'late' | 'dawn' | 'day' | 'gold' | 'eve'
+export type ShopKey = 'barn' | 'smith' | 'bakery' | 'market' | 'carp' | 'story'
+export type SheetState =
+  | { k: 'box' }
+  | { k: 'bag'; tab?: number }
+  | { k: 'eat' }
+  | { k: 'rebuild'; what: 'barn' | 'well' }
+  | { k: 'shop'; shop: ShopKey; seed?: string }
+/** One card of a story. No `art`: Barnaby speaks. `ref` makes it a verse. `gifts`: the row under the words, drawings then text. */
+export type Beat = {
+  t: string
+  name?: string
+  art?: string
+  clip?: string
+  ref?: string
+  go?: string
+  happy?: boolean
+  gifts?: { art: string[]; text?: string }
+}
+export type SceneState =
+  | { k: 'intro' }
+  | { k: 'chapter'; n: number }
+  | { k: 'season' }
+  | { k: 'built' }
+  | { k: 'story'; beats: Beat[]; done?: () => void }
+  | { k: 'talk'; who: string; line: string; verse: string; ref: string; role?: string }
+  | { k: 'night' }
+  | { k: 'morning' }
+export type BuildState = { mode: 'place' | 'move' | 'away' | 'coop'; k: string | null; cat: number }
+export type Ui = {
+  place: Place
+  sheet: SheetState | null
+  room: 'house' | 'coop' | null
+  scene: SceneState | null
+  ride: { to: Place } | null
+  build: BuildState | null
+  rail: boolean
+  line: { id: number; text: string } | null
+  locked: boolean
+  phase: Phase
+  shut: boolean
+  bar: boolean
+}
+export type Clock = { now: number; offset: number; goals: number; at: number }
+export type SpotName = 'tool' | 'coins' | 'day' | 'chapter' | 'energy' | 'travel'
+export type Box = { x: number; y: number; w: number; h: number }
+
+const START: Ui = {
+  place: 'farm',
+  sheet: null,
+  room: null,
+  scene: null,
+  ride: null,
+  build: null,
+  rail: false,
+  line: null,
+  locked: false,
+  phase: 'day',
+  shut: false,
+  bar: true,
+}
+const SAVE_MS = 500
+
+let current = new Farm(0)
+let state: Ui = START
+let version = 0
+let at: Clock = { now: 0, offset: 0, goals: 0, at: 0 }
+let goalsDay = 0
+let sink: ((save: PastureSave) => void) | null = null
+let saving: ReturnType<typeof setTimeout> | undefined
+let quiet: ReturnType<typeof setTimeout> | undefined
+let lines = 0
+const listeners = new Set<() => void>()
+const players = new Set<(fx: Fx[]) => void>()
+const taps = new Set<{ z: number; hit: (x: number, y: number) => boolean }>()
+const spots: Partial<Record<SpotName, Box>> = {}
+
+export const camera = { x: makeMutable(camStart('farm')), y: makeMutable(0) }
+export const light = makeMutable(12)
+export const clock = makeMutable(0)
+
+// ------------------------------------------------------------------ farm
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+const tell = () => listeners.forEach((l) => l())
+const changed = () => {
+  version++
+  state = { ...state, bar: barShows() }
+  tell()
+}
+
+export const farm = () => current
+export function useFarm(): Farm
+export function useFarm<T extends string | number | boolean | null | undefined>(
+  pick: (f: Farm) => T,
+): T
+export function useFarm<T>(pick?: (f: Farm) => T) {
+  const got = useSyncExternalStore<unknown>(subscribe, () => (pick ? pick(current) : version))
+  return pick ? got : current
+}
+
+export function run(act: (f: Farm) => Result | boolean | number | void): Result {
+  const paid = current.events.length
+  const out = act(current)
+  const res: Result = typeof out === 'object' ? out : { ok: out !== false, fx: [] }
+  if (current.events.length > paid) haptic.success()
+  else if (res.ok && res.fx.length) haptic.tick()
+  else if (!res.ok && res.say && res.say !== state.line?.text) haptic.warning()
+  if (res.fx.length) players.forEach((play) => play(res.fx))
+  if (res.say) say(res.say)
+  changed()
+  save(current.events.length > 0)
+  return res
+}
+export const onFx = (play: (fx: Fx[]) => void) => {
+  players.add(play)
+  return () => {
+    players.delete(play)
+  }
+}
+
+/** Coins go out at once, everything else in a moment. */
+function save(now: boolean) {
+  clearTimeout(saving)
+  if (now) flush()
+  else saving = setTimeout(flush, SAVE_MS)
+}
+/** Hands over what is not saved yet: on leaving the tab or the app. */
+export function flush() {
+  if (saving === undefined && !current.events.length) return
+  clearTimeout(saving)
+  saving = undefined
+  const ev = current.events
+  current.events = []
+  sink?.({ state: JSON.stringify(current.st), ev })
+}
+
+// ------------------------------------------------------------------ time
+const seconds = () => (at.now + Date.now() - at.at) / 1000 + at.offset
+export const hour = () => (((seconds() / 3600) % 24) + 24) % 24
+export const farmDay = () => Math.floor((seconds() - DAWN * 3600) / 86400)
+export const phase = (h = hour()): Phase =>
+  h < 4.9 || h >= 22 ? 'late' : h < 7.6 ? 'dawn' : h < 17.3 ? 'day' : h < 19.4 ? 'gold' : 'eve'
+export const isNight = (h = hour()) => h >= 20 || h < 5.5
+/** Shops: 6 AM to 10 PM. */
+export const shut = (h = hour()) => h >= 22 || h < DAWN
+export function toDawn() {
+  const d = (DAWN - hour() + 24) % 24 || 24,
+    h = Math.floor(d),
+    m = Math.floor((d - h) * 60)
+  return h ? `${h}h ${m}m` : `${m}m`
+}
+
+/** Every answer of the server lands here: its clock, and how many Today goals are done. */
+export function setClock(next: Clock) {
+  at = next
+  goalsDay = farmDay()
+  tick()
+}
+/** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
+export function tick() {
+  if (state.scene?.k !== 'night') light.value = hour()
+  setUi({ phase: phase(), shut: shut() })
+  if (!dawn()) goals()
+}
+/** Goals belong to one farm day: they wait until the night before it has played. */
+function goals() {
+  if (goalsDay !== current.st.fd || state.scene) return
+  const n = current.setGoals(at.goals)
+  if (!n) return
+  if (current.st.wellok && !state.locked)
+    say(
+      `The well rose by ${n > 1 ? `${n} full cans` : 'one full can'}. Thank you for today’s ${n > 1 ? 'goals' : 'goal'}.`,
+      4200,
+    )
+  changed()
+  save(false)
+}
+
+// ------------------------------------------------------------------ screen
+export const ui = () => state
+export const useUi = <T>(pick: (u: Ui) => T): T =>
+  useSyncExternalStore(subscribe, () => pick(state))
+export function setUi(next: Partial<Omit<Ui, 'bar'>>) {
+  if (Object.entries(next).every(([k, v]) => state[k as keyof Ui] === v)) return
+  state = { ...state, ...next }
+  state = { ...state, bar: barShows() }
+  tell()
+}
+const free = () =>
+  !state.sheet && !state.room && !state.scene && !state.ride && !state.build && !state.locked
+/** Hidden while a tool is held, or anything covers the world, or the player put it away. */
+const barShows = () =>
+  free() && !!current.st.nav && (current.st.tool === 'hand' || state.place === 'town')
+
+export function say(text: string, ms = 3400) {
+  clearTimeout(quiet)
+  setUi({ line: { id: ++lines, text } })
+  quiet = setTimeout(() => setUi({ line: null }), ms)
+}
+export function lock(on: boolean) {
+  setUi(on ? { locked: true, line: null, rail: false } : { locked: false })
+  if (!on) look()
+}
+export function glide(x: number, ms = 900) {
+  const [min, max] = camRange(state.place)
+  camera.x.value = withTiming(Math.max(min, Math.min(max, x)), {
+    duration: ms,
+    easing: Easing.out(Easing.cubic),
+    reduceMotion: ReduceMotion.System,
+  })
+}
+
+/** Plays a dawn that has passed: all but the last are settled here, the night plays that one. */
+export function dawn(): boolean {
+  if (!free() || current.st.pend || !current.settle(farmDay())) return false
+  if (!current.st.intro) {
+    run((f) => f.turn())
+    return false
+  }
+  if (state.place === 'town') stand('farm')
+  current.st.tool = 'hand' as Tool
+  setUi({ scene: { k: 'night' }, rail: false, line: null })
+  return true
+}
+/** Opens the one thing that has waited longest, if nothing is open. `after`: what just closed, never shown twice in a row. */
+export function look(after?: SceneState | 'build') {
+  if (!free()) return
+  const { st } = current
+  const again = (scene: SceneState) =>
+    typeof after === 'object' &&
+    after.k === scene.k &&
+    !(after.k === 'chapter' && scene.k === 'chapter' && after.n !== scene.n) // one chapter may follow another
+  const open = (scene: SceneState) => !again(scene) && (setUi({ scene, line: null }), true)
+  if (!st.intro) return void open({ k: 'intro' })
+  if (current.reachChapter()) save(false)
+  if (st.pend && open({ k: 'chapter', n: st.pend })) return
+  if (dawn()) return
+  if (st.report && open({ k: 'morning' })) return
+  if (st.turned && open({ k: 'season' })) return
+  if (st.built && open({ k: 'built' })) return
+  if (st.plan && state.place === 'farm' && after !== 'build')
+    return setUi({ build: { mode: 'coop', k: 'coop', cat: 0 } })
+  goals()
+}
+export function close(what: 'sheet' | 'room' | 'build') {
+  if (!state[what]) return
+  setUi({ [what]: null })
+  look(what === 'build' ? what : undefined)
+}
+export function endScene() {
+  const was = state.scene
+  if (!was) return
+  setUi({ scene: null })
+  if (was.k === 'night') light.value = hour()
+  if (was.k === 'story') was.done?.()
+  look(was)
+}
+
+/** Puts the player there, with the view where that place begins. */
+function stand(place: Place) {
+  current.st.place = place
+  current.st.tool = 'hand' as Tool
+  camera.x.value = camStart(place)
+  setUi({ place, rail: false })
+}
+export function travel(to: Place) {
+  if (!free() || to === state.place) return
+  if (current.st.g < GUIDE_TOWN)
+    return say('The road is quiet for now. There is work to do here first.')
+  setUi({ ride: { to }, rail: false, line: null })
+}
+export function arrive(to: Place) {
+  run((f) => {
+    stand(to)
+    if (to === 'town') f.st.cnt.town = 1
+  })
+  setUi({ ride: null })
+  if (to === 'town') glide(camRange('town')[0], 2000)
+  look()
+}
+
+// ------------------------------------------------------------------ touch and places
+export const onTap = (z: number, hit: (x: number, y: number) => boolean) => {
+  const t = { z, hit }
+  taps.add(t)
+  return () => {
+    taps.delete(t)
+  }
+}
+export const tapAt = (x: number, y: number) =>
+  !state.locked && [...taps].sort((a, b) => b.z - a.z).some((t) => t.hit(x, y))
+export const mark = (name: SpotName, box: Box) => {
+  spots[name] = box
+}
+export const spot = (name: SpotName) => spots[name]
+
+// ------------------------------------------------------------------ opening
+/** Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for checking. */
+export function openFarm(o: {
+  state?: Partial<State> | null
+  clock: Clock
+  save?: (save: PastureSave) => void
+}) {
+  clearTimeout(saving)
+  clearTimeout(quiet)
+  saving = undefined
+  at = o.clock
+  goalsDay = farmDay()
+  current = new Farm(farmDay(), o.state)
+  sink = o.save ?? null
+  state = { ...START, place: current.st.place, phase: phase(), shut: shut() }
+  light.value = hour()
+  camera.x.value = camStart(state.place)
+  changed()
+  look()
+}

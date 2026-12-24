@@ -10,6 +10,14 @@ export const TAB_SKINS: Record<string, TabBarTint> = {
   study: { bg: '#BFD8EBF2', label: '#3A5F80', active: PILL },
 }
 
+/** The pasture's bar darkens with its sky (packages/pasture, phases of the day). */
+export const PASTURE_NIGHT: Record<string, TabBarTint | undefined> = {
+  eve: { bg: '#59674BF2', label: '#FFFFFF', active: PILL },
+  late: { bg: '#2E4740F2', label: '#FFFFFF', active: PILL },
+}
+/** What shows for the moment before the pasture draws: its own sky and grass. */
+export const PASTURE_WAIT = ['#8FCBEA', '#DDF0F2', '#A9C85A', '#8AB248'] as const
+
 export const TAB_LABEL_FONT = 'Rubik_500Medium'
 export const TAB_BADGE_FONT = 'Rubik_700Bold'
 

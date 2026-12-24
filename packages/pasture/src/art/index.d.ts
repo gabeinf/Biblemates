@@ -29,3 +29,11 @@ export type Piece = {
 }
 /** The art library, with every crop, piece, price and line of dialogue. Drawing functions return SVG strings for kit/parse. */
 export const PA: { C: Record<string, Crop>; D: Record<string, Piece>; PIECES: string[]; E: any; [k: string]: any }
+/** Small scenery drawn from its ground point, and the walking sheep: `qsvg(0-4)` is a whole drawing, the rest are groups. */
+export const scenery: {
+  qsvg(sheep: number): string
+  tree(x: number, y: number, k?: number, leaf?: string, bloom?: string): string
+  cottage(x: number, y: number, k: number, roof: number): string
+  lamp(x: number, y: number, k?: number): string
+  [k: string]: any
+}

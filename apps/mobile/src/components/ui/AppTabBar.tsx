@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated'
 import { useFonts } from 'expo-font'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
 import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
@@ -21,6 +22,7 @@ const ITEMS: { name: TabIconName; label: string }[] = [
 ]
 
 const DT_CAP = 1.2
+const SLIDE = Easing.bezier(0.23, 1, 0.32, 1)
 
 /** Opaque 5-tab bar (Pasture, Quests, Today, Circle, Study), tinted by the active screen. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -30,20 +32,32 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const left = useQuestBadge()
   useFonts({ Rubik_500Medium, Rubik_700Bold })
   const k = tabScale(useWindowDimensions().width)
-  if (hidden) return null
+  const reduce = useReducedMotion()
   // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.
   const route0 = state.routes[state.index]?.name
   const current = route0 === 'plan' ? 'study' : route0
   const skin = override ?? TAB_SKINS[current ?? ''] ?? null
+  // The pasture runs behind the bar, so there it floats and slides away; everywhere else it takes its own room.
+  const floats = current === 'pasture'
+  const height = TAB.content * k + insets.bottom
+  const away = floats && hidden
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(away ? height + 8 : 0, { duration: reduce ? 0 : 340, easing: SLIDE }) }],
+  }))
+  if (hidden && !floats) return null
 
   return (
-    <View
+    <Animated.View
       accessibilityRole="tabbar"
+      pointerEvents={away ? 'none' : 'auto'}
+      accessibilityElementsHidden={away}
+      importantForAccessibility={away ? 'no-hide-descendants' : 'auto'}
       testID="tab-bar"
       style={[
         styles.bar,
+        floats && styles.floats,
         {
-          height: TAB.content * k + insets.bottom,
+          height,
           paddingTop: TAB.padTop * k,
           paddingHorizontal: TAB.padSide * k,
           borderTopWidth: skin ? 0 : 1,
@@ -51,6 +65,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           borderTopColor: skin ? 'transparent' : theme.border,
           paddingBottom: insets.bottom,
         },
+        slide,
       ]}
     >
       {ITEMS.map(({ name, label }) => {
@@ -131,13 +146,14 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           </Pressable>
         )
       })}
-    </View>
+    </Animated.View>
   )
 }
 
 // Sizes that scale with the screen live in TAB (theme/tab-bar.ts) and are applied inline above.
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-start' },
+  floats: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   item: { flex: 1, minHeight: control.minTouch, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: TAB_LABEL_FONT, letterSpacing: 0 },
 })

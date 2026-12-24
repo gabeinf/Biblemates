@@ -12,3 +12,4 @@ import './dayart.js'
 import '../prices.js'
 
 export { PA }
+export { scenery } from './scenery.js'
