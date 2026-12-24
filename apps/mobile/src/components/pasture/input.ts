@@ -1,44 +1,320 @@
+/**
+ * Fingers on the world. The view moves on the UI thread; the farm's rules live on the JS thread. So a finger that lands asks
+ * `press` whether the tool has a job there, and until it knows, nothing moves (a view only moves after 5 px anyway).
+ */
+import { useEffect } from 'react'
 import {
   cancelAnimation,
+  makeMutable,
+  useFrameCallback,
   useReducedMotion,
-  useSharedValue,
   withDecay,
 } from 'react-native-reanimated'
-import { usePanGesture } from 'react-native-gesture-handler'
-import { camRange, type Stage } from './stage'
-import { camera, useUi } from './store'
+import {
+  GestureStateManager,
+  useManualGesture,
+  type GestureTouchEvent,
+} from 'react-native-gesture-handler'
+import { scheduleOnRN } from 'react-native-worklets'
+import { GY, key, TH, TW } from '@biblemates/pasture'
+import { camRange, tileAt, type Stage } from './stage'
+import { camera, farm, onTap, run, setUi, tapAt, ui, useUi } from './store'
+import { move } from './world/field/moves'
+import { pointAt, square } from './world/field/Square'
 
-/** Fingers on the world. So far they move the view; working tiles and taps are card 4. Answers one gesture (compose inside). */
+type Tile = [number, number]
+const SWING_MS = 300
+
+// ------------------------------------------------------------------ the tool under a finger
+let brush: { at: Tile; seen: Set<string> } | null = null
+let warned = false
+let swing: ReturnType<typeof setInterval> | undefined
+
+/** Every tile from a to b, both included: a fast finger skips some between two samples. */
+export function tilesBetween([a, b]: Tile, [c, r]: Tile): Tile[] {
+  const n = Math.max(Math.abs(c - a), Math.abs(r - b), 1)
+  return Array.from({ length: n + 1 }, (_, i) => [
+    Math.round(a + ((c - a) * i) / n),
+    Math.round(b + ((r - b) * i) / n),
+  ])
+}
+
+/** One tile, one action. A touch explains itself once, not on every tile it crosses. */
+const work = (c: number, r: number) =>
+  run((f) => {
+    const res = f.act(c, r)
+    if (res.ok || !res.say) return res
+    if (warned) return { ...res, say: undefined }
+    warned = true
+    return res
+  })
+
+function sweep(to: Tile) {
+  if (!brush) return
+  const from = brush.at
+  brush.at = to
+  for (const [c, r] of tilesBetween(from, to)) {
+    const k = key(c, r)
+    if (!brush || brush.seen.has(k)) continue
+    brush.seen.add(k)
+    work(c, r)
+  }
+  pointAt(...to)
+}
+
+/** A finger lands. True: it works tiles from here on. False: it moves the view. */
+export function press(c: number, r: number): boolean {
+  lift()
+  warned = false
+  if (ui().rail && ui().place === 'farm') setUi({ rail: false })
+  const f = farm()
+  // with empty hands `useful` is true for what is ripe, and nothing else
+  if (ui().build || !f.useful(c, r)) return false
+  brush = { at: [c, r], seen: new Set() }
+  sweep([c, r])
+  swing = setInterval(() => {
+    if (!brush) return
+    const [x, y] = brush.at
+    if (farm().at(x, y)?.d && farm().useful(x, y)) work(x, y)
+  }, SWING_MS)
+  return true
+}
+/** The finger enters another tile. False: it walked off the last tree or stone, and moves the view from now on. */
+export function slide(c: number, r: number): boolean {
+  if (!brush) return false
+  const { tool } = farm().st
+  if ((tool === 'axe' || tool === 'pick') && !farm().useful(c, r)) {
+    lift()
+    square.value = { ...square.value, on: false }
+    return false
+  }
+  sweep([c, r])
+  return true
+}
+export function lift() {
+  brush = null
+  clearInterval(swing)
+}
+
+/** A tap on the ground. */
+export function tapTile(x: number, y: number, rest = false): boolean {
+  const [c, r] = tileAt(x, y),
+    f = farm()
+  if (ui().build || !f.open(c, r)) return false
+  if (f.st.tool !== 'hand') {
+    pointAt(c, r)
+    work(c, r)
+    return true
+  }
+  const p = f.at(c, r)?.p
+  if (p && !f.ripe(p) && !rest) move(key(c, r), 'hop')
+  run((g) => g.tapHand(c, r))
+  return true
+}
+
+// ------------------------------------------------------------------ the finger itself
+type Finger = {
+  n: number
+  id: number
+  x: number
+  y: number
+  /** Where the view is held: this point of the glass, this camera. */
+  x0: number
+  y0: number
+  camX: number
+  camY: number
+  /** The same, from where it entered its last tile: should the tool have no job there. */
+  last: { x0: number; y0: number; camX: number; camY: number } | null
+  c: number
+  r: number
+  /** On other tiles than its first: near the edges the view scrolls. */
+  roams: boolean
+  working: boolean
+  pans: boolean
+  moved: boolean
+  speed: number
+  at: number
+}
+const finger = makeMutable<Finger | null>(null)
+/** Fingers so far. */
+const count = makeMutable(0)
+/** What `press` said about finger `n`, and `slide` later: `slid` when it walked off its last job. */
+const answer = makeMutable({ n: 0, works: false, slid: false })
+
+function ask(n: number, c: number, r: number) {
+  answer.value = { n, works: press(c, r), slid: false }
+}
+function enter(n: number, c: number, r: number) {
+  if (brush && !slide(c, r)) answer.value = { n, works: false, slid: true }
+}
+type Throw = { speed: number; min: number; max: number }
+function release(x: number, y: number, tap: boolean, flick: (Throw & { from: number }) | null) {
+  if (brush) lift()
+  else if (tap) tapAt(x, y)
+  else if (flick) {
+    // it was gone before the answer came, and it was the view it meant to move
+    camera.x.value = flick.from
+    if (flick.speed) throwView(flick)
+  }
+}
+function throwView({ speed, min, max }: Throw) {
+  'worklet'
+  camera.x.value = withDecay({ velocity: speed * 1000, deceleration: 0.995, clamp: [min, max] })
+}
+
+const NEAR_EDGE = 0.07
+/** Design px per ms. */
+const EDGE_SPEED = 0.1
+/** Points a finger may drift and still tap. */
+const DRIFT = 5
+/** Resting this long before letting go, it does not throw. */
+const REST_MS = 80
+
+/** Answers one gesture (compose inside). */
 export function useInput(stage: Stage) {
-  const [min, max] = camRange(useUi((s) => s.place))
+  const place = useUi((s) => s.place)
   const locked = useUi((s) => s.locked || !!s.scene || !!s.ride || !!s.room)
-  const reduce = useReducedMotion()
-  const from = useSharedValue({ x: 0, y: 0 })
-  const { u, pan } = stage
-  return usePanGesture({
+  const building = useUi((s) => !!s.build)
+  const rest = useReducedMotion()
+  const [min, max] = camRange(place)
+  const { u, pan, width } = stage
+  const tilts = place === 'farm' && !building && pan.max > pan.min
+  useEffect(() => onTap(10, (x, y) => tapTile(x, y, rest)), [rest])
+  useEffect(() => {
+    if (locked) lift()
+    return lift
+  }, [locked])
+
+  const track = (f: Finger) => {
+    'worklet'
+    const c = Math.floor((f.x / u + camera.x.value) / TW),
+      r = Math.floor((f.y / u + camera.y.value - GY) / TH)
+    if (c === f.c && r === f.r) return
+    f.c = c
+    f.r = r
+    f.roams = true
+    f.last = { x0: f.x, y0: f.y, camX: camera.x.value, camY: camera.y.value }
+    scheduleOnRN(enter, f.n, c, r)
+  }
+  const follow = (f: Finger) => {
+    'worklet'
+    if (!f.pans) {
+      const known = answer.value.n === f.n
+      f.working = known && answer.value.works
+      if (!known || f.working) {
+        // tiles crossed before the answer count too
+        track(f)
+        return
+      }
+      f.pans = true
+      if (answer.value.slid) {
+        f.moved = true
+        Object.assign(f, f.last)
+      }
+    }
+    const dx = f.x - f.x0,
+      dy = f.y - f.y0
+    if (!f.moved && Math.max(Math.abs(dx), Math.abs(dy)) > DRIFT) {
+      f.moved = true
+      if (square.value.on) square.value = { ...square.value, on: false }
+    }
+    if (!f.moved) return
+    camera.x.value = Math.max(min, Math.min(max, f.camX - dx / u))
+    if (tilts) camera.y.value = Math.max(pan.min, Math.min(pan.max, f.camY - dy / u))
+  }
+
+  useFrameCallback(({ timeSincePreviousFrame }) => {
+    'worklet'
+    const f = finger.value
+    if (!f) return
+    // the answer can come after the finger has stopped moving
+    if (!f.pans) follow(f)
+    if (!f.working || !f.roams || rest) return
+    const at = f.x / u / width,
+      way = at < NEAR_EDGE ? -1 : at > 1 - NEAR_EDGE ? 1 : 0
+    if (!way) return
+    camera.x.value = Math.max(
+      min,
+      Math.min(max, camera.x.value + way * EDGE_SPEED * Math.min(50, timeSincePreviousFrame ?? 0)),
+    )
+    track(f)
+  })
+
+  const down = (e: GestureTouchEvent) => {
+    'worklet'
+    cancelAnimation(camera.x)
+    const t = e.changedTouches[0],
+      n = (count.value += 1),
+      two = e.numberOfTouches > 1,
+      c = Math.floor((t.x / u + camera.x.value) / TW),
+      r = Math.floor((t.y / u + camera.y.value - GY) / TH)
+    finger.value = {
+      n,
+      id: t.id,
+      x: t.x,
+      y: t.y,
+      x0: t.x,
+      y0: t.y,
+      camX: camera.x.value,
+      camY: camera.y.value,
+      last: null,
+      c,
+      r,
+      roams: false,
+      working: false,
+      pans: two,
+      moved: two,
+      speed: 0,
+      at: Date.now(),
+    }
+    if (two) scheduleOnRN(lift)
+    else scheduleOnRN(ask, n, c, r)
+  }
+  const drag = (e: GestureTouchEvent) => {
+    'worklet'
+    const f = finger.value,
+      t = f && e.changedTouches.find((q) => q.id === f.id)
+    if (!f || !t) return
+    GestureStateManager.activate(e.handlerTag)
+    const now = Date.now(),
+      v = (f.x - t.x) / u / Math.max(4, now - f.at)
+    f.speed = f.speed * 0.4 + v * 0.6
+    f.at = now
+    f.x = t.x
+    f.y = t.y
+    follow(f)
+  }
+  const up = (taps: boolean) => {
+    'worklet'
+    const f = finger.value
+    finger.value = null
+    if (!f) return
+    const drift = Math.max(Math.abs(f.x - f.x0), Math.abs(f.y - f.y0)),
+      speed = !rest && Date.now() - f.at < REST_MS ? f.speed : 0,
+      known = f.pans || answer.value.n === f.n
+    scheduleOnRN(
+      release,
+      f.x / u + camera.x.value,
+      f.y / u + camera.y.value,
+      taps && !f.moved && drift <= DRIFT,
+      known
+        ? null
+        : { from: Math.max(min, Math.min(max, f.camX - (f.x - f.x0) / u)), speed, min, max },
+    )
+    if (f.pans && f.moved && speed) throwView({ speed, min, max })
+  }
+  return useManualGesture({
     enabled: !locked,
-    minDistance: 5,
-    onBegin: () => {
+    onTouchesDown: down,
+    onTouchesMove: drag,
+    onTouchesUp: (e) => {
       'worklet'
-      cancelAnimation(camera.x)
+      up(true)
+      if (e.numberOfTouches < 1) GestureStateManager.deactivate(e.handlerTag)
     },
-    onActivate: () => {
+    onTouchesCancel: () => {
       'worklet'
-      from.value = { x: camera.x.value, y: camera.y.value }
-    },
-    onUpdate: (e) => {
-      'worklet'
-      camera.x.value = Math.max(min, Math.min(max, from.value.x - e.translationX / u))
-      camera.y.value = Math.max(pan.min, Math.min(pan.max, from.value.y - e.translationY / u))
-    },
-    onDeactivate: (e) => {
-      'worklet'
-      if (!reduce)
-        camera.x.value = withDecay({
-          velocity: -e.velocityX / u,
-          deceleration: 0.995,
-          clamp: [min, max],
-        })
+      up(false)
     },
   })
 }
