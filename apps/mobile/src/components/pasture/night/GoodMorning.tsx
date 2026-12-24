@@ -22,7 +22,7 @@ import { Coin } from '../parts/Coin'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { Flights, type Flight } from '../shops/Flights'
 import { useStage } from '../stage'
-import { clock, endScene, run, setUi, spot, useFarm, useUi } from '../store'
+import { clock, endScene, run, say, setUi, spot, ui, useFarm, useUi } from '../store'
 
 const COUNT_STEPS = 18
 /** Coins start at the total and land in the chip; the chapter waits for the last. */
@@ -34,6 +34,12 @@ export function saleLines(f: Farm) {
   return Object.entries(box)
     .sort((a, b) => PA.C[a[0]].price - PA.C[b[0]].price)
     .map(([k, n]) => ({ k, n, coins: n * PA.C[k].sell, name: PA.C[k].name }))
+}
+
+/** On to whatever waits; with nothing waiting, a word. */
+function done() {
+  endScene()
+  if (!ui().scene) say('What shall we plant today?', 5000)
 }
 
 /** Last night's sale, `farm.collect()`, then `endScene()` looks for a chapter. */
@@ -78,7 +84,7 @@ function Report() {
   const collect = () => {
     if (reduce) {
       run((farm) => farm.collect())
-      endScene()
+      done()
     } else setUi({ scene: { k: 'morning', paid: true } })
   }
   return (
@@ -256,7 +262,7 @@ function Paid() {
   useEffect(() => {
     const t = setTimeout(() => {
       run((farm) => farm.collect())
-      endScene()
+      done()
     }, AFTER_MS)
     return () => clearTimeout(t)
   }, [])

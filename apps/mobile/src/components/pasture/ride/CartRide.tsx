@@ -125,14 +125,21 @@ export function CartRide({
   })
   const label = `${town ? 'Going to town' : 'Going home'}. ${trip.tip} Skip the ride`
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={there ? 'none' : 'auto'} testID="ride">
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents={there ? 'none' : 'auto'}
+      // closing its circle, the place behind is the screen reader's again
+      accessibilityElementsHidden={there}
+      importantForAccessibility={there ? 'no-hide-descendants' : 'auto'}
+      testID="ride"
+    >
       <Animated.View style={[styles.hole, hole]}>
         <Animated.View style={[{ position: 'absolute', width: wide, height: high }, back]}>
           <Pressable
             style={StyleSheet.absoluteFill}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityViewIsModal
+            accessibilityViewIsModal={!there}
             onPress={() => Date.now() - since.current >= SKIP_AFTER && finish()}
           >
             <Trip to={to} {...trip} />

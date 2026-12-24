@@ -61,7 +61,13 @@ function Floating({ focused }: { focused: boolean }) {
       !!s.ride ||
       !!s.build,
   )
-  const under = useUi((s) => !!s.sheet || !!s.room || s.scene?.k === 'talk')
+  const under = useUi(
+    (s) =>
+      !!s.sheet ||
+      !!s.room ||
+      s.scene?.k === 'talk' ||
+      (s.scene?.k === 'morning' && !!s.scene.paid),
+  )
   const shows = useUi((s) => s.bar)
   // the menu does not wait behind a sheet, a room or a scene
   useEffect(() => {

@@ -22,6 +22,8 @@ export function BoxSheet({ open }: { open: boolean }) {
   const reduce = useReducedMotion()
   const [flying, setFlying] = useState<Flight[]>([])
   const next = useRef(0)
+  // what was in the air when the sheet closed does not fly again
+  if (!open && flying.length) setFlying([])
   const list = useRef({ top: 160, scroll: 0 })
   const land = useCallback((id: number) => setFlying((all) => all.filter((x) => x.id !== id)), [])
   /** Crops hop into the box: from a point of the sheet, in design px. */
