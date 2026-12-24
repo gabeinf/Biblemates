@@ -130,6 +130,14 @@ describe('taps', () => {
 })
 
 describe('places', () => {
+  it('shrinks a shop with its sign and closed board, about the shop', () => {
+    open(23)
+    const parts = things(town(), true, false).filter((t) => t.part?.of === 'smith')
+    expect(parts.map((t) => t.id)).toEqual(['smith-sign', 'smith-closed'])
+    const front = things(town(), true, false).find((t) => t.id === 'smith')!
+    for (const p of parts) expect(p.part).toEqual({ of: 'smith', x: front.x + 46, y: front.y + 48 })
+  })
+
   it('names them as the design does', () => {
     open(11, { bl: [{ k: 'coop', c: 60, r: 5, d: 1, done: 0 }] })
     expect(spots(town()).map((s) => s.label)).toEqual(
