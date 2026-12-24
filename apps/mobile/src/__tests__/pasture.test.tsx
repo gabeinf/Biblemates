@@ -186,7 +186,6 @@ describe('scenes for checking', () => {
     const covers: [Parameters<typeof setUi>[0], string][] = [
       [{ room: 'house' }, 'Your house'],
       [{ room: 'coop' }, 'The coop'],
-      [{ build: { mode: 'place', k: 'fence', cat: 0 } }, 'place'],
       ...([[{ k: 'morning' }, 'Good morning']] as [SceneState, string][]).map(
         ([scene, name]) => [{ scene }, name] as [Parameters<typeof setUi>[0], string],
       ),

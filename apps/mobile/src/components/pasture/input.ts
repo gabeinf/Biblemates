@@ -13,9 +13,11 @@ import {
 import { usePanGesture, type GestureTouchEvent } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { GY, key, TH, TW } from '@biblemates/pasture'
-import { camRange, tileAt, type Stage } from './stage'
+import { buildHolds, buildLift, buildPress, buildSlide } from './build/finger'
+import { camRange, tileAt, tilesBetween, type Stage } from './stage'
 import { camera, farm, onTap, run, setUi, tapAt, ui, useUi } from './store'
 import { move } from './world/field/moves'
+import { townOf, spots, under } from './world/ground/town'
 import { pointAt, square } from './world/field/Square'
 
 type Tile = [number, number]
@@ -25,15 +27,6 @@ const SWING_MS = 300
 let brush: { at: Tile; seen: Set<string> } | null = null
 let warned = false
 let swing: ReturnType<typeof setInterval> | undefined
-
-/** Every tile from a to b, both included: a fast finger skips some between two samples. */
-export function tilesBetween([a, b]: Tile, [c, r]: Tile): Tile[] {
-  const n = Math.max(Math.abs(c - a), Math.abs(r - b), 1)
-  return Array.from({ length: n + 1 }, (_, i) => [
-    Math.round(a + ((c - a) * i) / n),
-    Math.round(b + ((r - b) * i) / n),
-  ])
-}
 
 /** One tile, one action. A touch explains itself once, not on every tile it crosses. */
 const work = (c: number, r: number) =>
@@ -58,14 +51,19 @@ function sweep(to: Tile) {
   pointAt(...to)
 }
 
-/** A finger lands. True: it works tiles from here on. False: it moves the view. */
-export function press(c: number, r: number): boolean {
+/**
+ * A finger lands on tile c,r (at world point `at`). True: it works from here on. False: it moves the view.
+ * On a building no tool works: what is drawn there stands in front of the tiles behind it.
+ */
+export function press(c: number, r: number, at?: [number, number]): boolean {
   lift()
   warned = false
   if (ui().rail && ui().place === 'farm') setUi({ rail: false })
   const f = farm()
+  if (ui().build) return buildPress(c, r)
+  if (at && under(spots(townOf(f)), ...at)) return false
   // with empty hands `useful` is true for what is ripe, and nothing else
-  if (ui().build || !f.useful(c, r)) return false
+  if (!f.useful(c, r)) return false
   brush = { at: [c, r], seen: new Set() }
   sweep([c, r])
   swing = setInterval(() => {
@@ -77,6 +75,10 @@ export function press(c: number, r: number): boolean {
 }
 /** The finger enters another tile. False: it walked off the last tree or stone, and moves the view from now on. */
 export function slide(c: number, r: number): boolean {
+  if (buildHolds()) {
+    buildSlide(c, r)
+    return true
+  }
   if (!brush) return false
   const { tool } = farm().st
   if ((tool === 'axe' || tool === 'pick') && !farm().useful(c, r)) {
@@ -88,6 +90,7 @@ export function slide(c: number, r: number): boolean {
   return true
 }
 export function lift() {
+  buildLift()
   brush = null
   clearInterval(swing)
 }
@@ -137,15 +140,15 @@ const count = makeMutable(0)
 /** What `press` said about finger `n`, and `slide` later: `slid` when it walked off its last job. */
 const answer = makeMutable({ n: 0, works: false, slid: false })
 
-function ask(n: number, c: number, r: number) {
-  answer.value = { n, works: press(c, r), slid: false }
+function ask(n: number, c: number, r: number, at: [number, number]) {
+  answer.value = { n, works: press(c, r, at), slid: false }
 }
 function enter(n: number, c: number, r: number) {
-  if (brush && !slide(c, r)) answer.value = { n, works: false, slid: true }
+  if ((brush || buildHolds()) && !slide(c, r)) answer.value = { n, works: false, slid: true }
 }
 type Throw = { speed: number; min: number; max: number }
 function release(x: number, y: number, tap: boolean, flick: (Throw & { from: number }) | null) {
-  if (brush) lift()
+  if (brush || buildHolds()) lift()
   else if (tap) tapAt(x, y)
   else if (flick) {
     // it was gone before the answer came, and it was the view it meant to move
@@ -264,7 +267,7 @@ export function useInput(stage: Stage) {
       at: Date.now(),
     }
     if (two) scheduleOnRN(lift)
-    else scheduleOnRN(ask, n, c, r)
+    else scheduleOnRN(ask, n, c, r, [t.x / u + camera.x.value, t.y / u + camera.y.value])
   }
   const drag = (e: GestureTouchEvent) => {
     'worklet'
@@ -285,7 +288,8 @@ export function useInput(stage: Stage) {
     finger.value = null
     if (!f) return
     const drift = Math.max(Math.abs(f.x - f.x0), Math.abs(f.y - f.y0)),
-      speed = !rest && Date.now() - f.at < REST_MS ? f.speed : 0,
+      // a view that keeps gliding would carry the tiles away from under the next piece
+      speed = !rest && !building && Date.now() - f.at < REST_MS ? f.speed : 0,
       known = f.pans || answer.value.n === f.n
     scheduleOnRN(
       release,

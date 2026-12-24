@@ -54,7 +54,11 @@ function Floating({ focused }: { focused: boolean }) {
   const rail = useUi((s) => s.rail)
   const locked = useUi((s) => s.locked)
   // a talk leaves the top of the screen in view, dimmed behind its card
-  const gone = useUi((s) => (!!s.scene && s.scene.k !== 'talk') || !!s.ride || !!s.build)
+  const coop = useUi((s) => s.build?.mode === 'coop')
+  const gone = useUi(
+    (s) =>
+      (!!s.scene && s.scene.k !== 'talk') || !!s.ride || (!!s.build && s.build.mode !== 'coop'),
+  )
   const under = useUi((s) => !!s.sheet || !!s.room || s.scene?.k === 'talk')
   const shows = useUi((s) => s.bar)
   // the menu does not wait behind a sheet, a room or a scene
@@ -81,13 +85,18 @@ function Floating({ focused }: { focused: boolean }) {
       <DayChip farm={f} focused={focused} />
       <Coins value={st.coins} />
       {step ? <GuideCard farm={f} step={step} /> : <ChapterBar farm={f} />}
-      <Travel farm={f} guide={!!step} />
-      {farm && <Tip farm={f} guide={!!step} bottom={inset} />}
-      <ToolButton farm={f} nudge={step?.tool} />
-      {held && !open && <PutAway />}
-      <Energy farm={f} show={farm && !open && (held || (st.en < 2 && !!st.barn))} />
-      <TabArrow farm={f} />
-      {open && <Rail farm={f} nudge={step?.tool} />}
+      {/* placing the coop keeps only what is at the top */}
+      {!coop && (
+        <>
+          <Travel farm={f} guide={!!step} />
+          {farm && <Tip farm={f} guide={!!step} bottom={inset} />}
+          <ToolButton farm={f} nudge={step?.tool} />
+          {held && !open && <PutAway />}
+          <Energy farm={f} show={farm && !open && (held || (st.en < 2 && !!st.barn))} />
+          <TabArrow farm={f} />
+          {open && <Rail farm={f} nudge={step?.tool} />}
+        </>
+      )}
     </View>
   )
 }
