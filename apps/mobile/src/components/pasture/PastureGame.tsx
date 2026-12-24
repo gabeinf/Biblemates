@@ -68,7 +68,7 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
       <World stage={stage} />
       <Places stage={stage} />
       <Guide />
-      <Hud />
+      <Hud focused={focused} />
       {build && <BuildMode build={build} />}
       {room === 'house' && <HouseRoom />}
       {room === 'coop' && <CoopRoom />}
