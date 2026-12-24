@@ -92,8 +92,15 @@ const PAINT = [
   'fill-rule',
 ] as const
 
+/** #rgba is read as black by Skia's parser: spell it out. */
+const color = (c: string) =>
+  /^#[\da-f]{4}$/i.test(c) ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c
+
 const cache = new Map<string, Art>()
-export function parseArt(svg: string): Art {
+/** The same drawing always answers the same object. */
+export function parseArt(source: string): Art {
+  // Coins and cans number their clip on every call: without the number, equal drawings share one entry.
+  const svg = source.replace(/\b(pc|can)\d+(?=["\)])/g, '$1')
   const hit = cache.get(svg)
   if (hit) return hit
   const out: Art = { w: 0, h: 0, box: [0, 0, 0, 0], nodes: [], grads: {} }
@@ -103,6 +110,8 @@ export function parseArt(svg: string): Art {
     up: number[]
     skip?: 'clip' | 'defs'
     id?: string
+    /** Size of the HTML box (foreignObject) around it, which centers what is inside. */
+    inside?: [number, number]
   }
   const stack: Frame[] = [{ tag: '', paint: {}, up: [] }]
   const clips: Record<string, string[]> = {}
@@ -115,10 +124,19 @@ export function parseArt(svg: string): Art {
       if (stack.length > 1) stack.pop()
       continue
     }
+    if (stack.length === 1 && tag !== 'svg') continue // signs come in a span
     i++
     const a: Record<string, string> = {}
     for (const [, k, v] of raw.matchAll(/([\w:-]+)="([^"]*)"/g)) a[k] = v
-    const f: Frame = { tag, paint: top.paint, up: top.up, skip: top.skip, id: top.id }
+    const f: Frame = {
+      tag,
+      paint: top.paint,
+      up: top.up,
+      skip: top.skip,
+      id: top.id,
+      inside: top.inside,
+    }
+    if (tag === 'foreignObject') f.inside = [num(a.width), num(a.height)]
     if (PAINT.some((k) => a[k] !== undefined)) {
       f.paint = { ...top.paint }
       for (const k of PAINT) if (a[k] !== undefined) f.paint[k] = a[k]
@@ -135,19 +153,15 @@ export function parseArt(svg: string): Art {
           w = num(a.width, v?.[2]),
           h = num(a.height, v?.[3])
         const k = v ? Math.min(w / v[2], h / v[3]) : 1
+        const x = num(a.x) + (top.inside ? (top.inside[0] - w) / 2 : 0),
+          y = num(a.y) + (top.inside ? (top.inside[1] - h) / 2 : 0)
+        f.inside = undefined
         out.nodes.push({
           i,
           up: top.up,
           m: v
-            ? [
-                k,
-                0,
-                0,
-                k,
-                num(a.x) + (w - v[2] * k) / 2 - v[0] * k,
-                num(a.y) + (h - v[3] * k) / 2 - v[1] * k,
-              ]
-            : [1, 0, 0, 1, num(a.x), num(a.y)],
+            ? [k, 0, 0, k, x + (w - v[2] * k) / 2 - v[0] * k, y + (h - v[3] * k) / 2 - v[1] * k]
+            : [1, 0, 0, 1, x, y],
         })
         f.up = [...top.up, i]
       }
@@ -160,23 +174,26 @@ export function parseArt(svg: string): Art {
       f.skip = 'defs'
       f.id = a.id
       out.grads[a.id] = { stops: [], x1: num(a.x1), y1: num(a.y1), x2: num(a.x2, 1), y2: num(a.y2) }
-    } else if (tag === 'stop') out.grads[f.id!].stops.push([num(a.offset), a['stop-color']])
+    } else if (tag === 'stop') out.grads[f.id!].stops.push([num(a.offset), color(a['stop-color'])])
     else {
       const d = shape(tag, a)
-      if (f.skip === 'clip') d && clips[f.id!].push(a.transform ? `${d}` : d)
+      if (f.skip === 'clip') d && clips[f.id!].push(d)
       else if (!f.skip) {
         const p = f.paint,
           n: Node = { i, up: top.up }
         if (a.transform) n.m = parseTransform(a.transform)
+        const drop = /transform:translateY\(([-\d.]+)px\)/.exec(a.style ?? '') // the water in the can
+        if (drop) n.m = [1, 0, 0, 1, 0, num(drop[1])]
         if (a.opacity !== undefined) n.op = num(a.opacity)
+        if (/\b(smk|bn-smile|bn-m1)\b/.test(a.class ?? '')) n.op = 0 // smoke and the other mouths show only in a clip
         const cp = /url\(#([\w-]+)\)/.exec(a['clip-path'] ?? '')
         if (cp) n.clip = clips[cp[1]]
         if (/pdull/.test(a.filter ?? '')) n.dull = true
         if (d !== undefined) {
           n.d = d
-          n.fill = p.fill ?? '#000'
+          n.fill = color(p.fill ?? '#000')
           if (p.stroke && p.stroke !== 'none') {
-            n.stroke = p.stroke
+            n.stroke = color(p.stroke)
             n.sw = num(p['stroke-width'], 1)
             if (p['stroke-linecap'] && p['stroke-linecap'] !== 'butt')
               n.cap = p['stroke-linecap'] as Node['cap']

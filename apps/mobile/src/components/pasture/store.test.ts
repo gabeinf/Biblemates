@@ -1,0 +1,300 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { fresh, type PastureSave, type State } from '@biblemates/pasture'
+import { openScene, SCENES } from './scenes'
+import { camRange, camStart, stageOf } from './stage'
+import {
+  arrive,
+  camera,
+  clock,
+  closeSheet,
+  dawn,
+  endScene,
+  farm,
+  farmDay,
+  flush,
+  hour,
+  light,
+  lock,
+  onFx,
+  onTap,
+  openFarm,
+  phase,
+  run,
+  say,
+  setClock,
+  setUi,
+  shut,
+  tapAt,
+  tick,
+  toDawn,
+  travel,
+  ui,
+  type Clock,
+} from './store'
+
+const DAY = 86_400_000
+const at = (iso: string): Clock => ({ now: Date.parse(iso), offset: 0, goals: 0, at: Date.now() })
+const NOON = '2026-12-23T12:00:00Z'
+const TODAY = 20810 // farm days since 1970, turning at 6 AM
+/** A farm past the guide, last played `ago` farm days before NOON. */
+const played = (more: Partial<State> = {}, ago = 0): Partial<State> => ({
+  ...fresh(TODAY - ago),
+  intro: 1,
+  barn: 1,
+  wellok: 1,
+  g: 99,
+  own: { axe: 1, water: 1 },
+  ...more,
+})
+const saves: PastureSave[] = []
+const open = (state?: Partial<State> | null, time = NOON) =>
+  openFarm({ state, clock: at(time), save: (s) => void saves.push(s) })
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  saves.length = 0
+})
+afterEach(() => {
+  jest.clearAllTimers()
+  jest.useRealTimers()
+})
+
+describe('time', () => {
+  it('runs on the server clock and the home zone, not on the phone', () => {
+    openFarm({ state: played(), clock: { ...at('2026-12-23T03:30:00Z'), offset: 2 * 3600 } })
+    expect(hour()).toBeCloseTo(5.5)
+    expect(farmDay()).toBe(TODAY - 1) // not yet 6 AM at home
+    expect(toDawn()).toBe('0h 30m'.replace('0h ', ''))
+    jest.advanceTimersByTime(3600_000)
+    expect(hour()).toBeCloseTo(6.5)
+    expect(farmDay()).toBe(TODAY)
+  })
+
+  it.each([
+    [3, 'late', true],
+    [6.5, 'dawn', false],
+    [12, 'day', false],
+    [18, 'gold', false],
+    [21, 'eve', false],
+    [23, 'late', true],
+  ] as const)('%d h is %s, shops shut: %s', (h, p, closed) => {
+    expect(phase(h)).toBe(p)
+    expect(shut(h)).toBe(closed)
+  })
+})
+
+describe('run', () => {
+  it('plays fx, shows the line, and saves in a moment', () => {
+    open(played({ tool: 'axe', en: 100 }))
+    const seen = jest.fn()
+    const stop = onFx(seen)
+    run((f) => f.act(70, 5)) // a tree beside the house
+    stop()
+    expect(seen).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ t: 'shake' })]),
+    )
+    expect(saves).toHaveLength(0)
+    jest.advanceTimersByTime(600)
+    expect(saves).toHaveLength(1)
+    run((f) => f.act(72, 7)) // stone: wrong tool
+    expect(ui().line?.text).toBe('Stones need the pickaxe.')
+    jest.advanceTimersByTime(4000)
+    expect(ui().line).toBeNull()
+  })
+
+  it('sends coins at once, and each only once', () => {
+    open(played({ coins: 100 }))
+    run((f) => f.buyBread())
+    expect(saves).toHaveLength(1)
+    expect(saves[0].ev).toEqual([expect.objectContaining({ t: 'bread' })])
+    expect(JSON.parse(saves[0].state).bread).toBe(1)
+    flush()
+    expect(saves).toHaveLength(1)
+  })
+})
+
+describe('dawn', () => {
+  it('settles three missed days and plays one night', () => {
+    open(played({ day: 3 }, 3))
+    expect(ui().scene).toEqual({ k: 'night' })
+    expect(farm().st.day).toBe(5) // the night itself turns the last one
+    run((f) => f.turn())
+    endScene()
+    expect(farm().st).toMatchObject({ day: 6, fd: TODAY })
+    expect(ui().scene).toBeNull()
+    expect(light.value).toBeCloseTo(12)
+  })
+
+  it.each([
+    ['a sheet', { sheet: { k: 'box' } }],
+    ['a room', { room: 'house' }],
+    ['a talk', { scene: { k: 'story', beats: [] } }],
+    ['build mode', { build: { mode: 'place', k: null, cat: 0 } }],
+  ] as const)('waits while %s is open', (_, open9) => {
+    open(played())
+    setUi(open9 as Parameters<typeof setUi>[0])
+    jest.advanceTimersByTime(DAY)
+    tick()
+    expect(farm().st.fd).toBe(TODAY)
+    setUi({ sheet: null, room: null, scene: null, build: null })
+    tick()
+    expect(ui().scene).toEqual({ k: 'night' })
+  })
+
+  it('passes 6 AM while the farm is open, and brings a player home from town', () => {
+    open(played({ place: 'town' }), '2026-12-23T23:59:00Z')
+    expect(dawn()).toBe(false)
+    jest.advanceTimersByTime(6.1 * 3600_000)
+    tick()
+    expect(ui()).toMatchObject({ scene: { k: 'night' }, place: 'farm' })
+  })
+
+  it('shows the sale after the night, then the new season, and nothing twice in a row', () => {
+    open(played({ box: { wheat: 2 }, day: 14 }, 1))
+    run((f) => f.turn())
+    endScene()
+    expect(ui().scene).toEqual({ k: 'morning' })
+    endScene() // closed without collecting
+    expect(ui().scene).toEqual({ k: 'season' })
+    run((f) => void (f.st.turned = null))
+    run((f) => f.collect())
+    endScene()
+    expect(ui().scene).toBeNull()
+    expect(saves.flatMap((s) => s.ev)).toEqual([expect.objectContaining({ t: 'sale' })])
+  })
+})
+
+describe('the screen', () => {
+  it('starts a new player with the story', () => {
+    open(null)
+    expect(ui()).toMatchObject({ scene: { k: 'intro' }, bar: false })
+    endScene()
+    expect(ui()).toMatchObject({ scene: null, bar: true })
+  })
+
+  it('shows a chapter that was interrupted', () => {
+    open(played({ pend: 3 }))
+    expect(ui().scene).toEqual({ k: 'chapter', n: 3 })
+  })
+
+  it('opens a chapter once its goal is earned and nothing is in the way', () => {
+    open(played({ ch: 1, earned: 5000 }))
+    expect(ui().scene).toEqual({ k: 'chapter', n: 2 })
+  })
+
+  it('hides the tab bar while a tool is held or a sheet is open', () => {
+    open(played())
+    expect(ui().bar).toBe(true)
+    run((f) => void (f.st.tool = 'axe'))
+    expect(ui().bar).toBe(false)
+    run((f) => void (f.st.tool = 'hand'))
+    setUi({ sheet: { k: 'bag' } })
+    expect(ui().bar).toBe(false)
+    closeSheet()
+    expect(ui().bar).toBe(true)
+  })
+
+  it('rides to town only once the road is open', () => {
+    open(played({ g: 5 }))
+    travel('town')
+    expect(ui().ride).toBeNull()
+    expect(ui().line?.text).toMatch(/road is quiet/)
+    open(played())
+    travel('town')
+    expect(ui().ride).toEqual({ to: 'town' })
+    arrive('town')
+    expect(ui()).toMatchObject({ ride: null, place: 'town' })
+    expect(farm().st).toMatchObject({ place: 'town', cnt: { town: 1 } })
+  })
+
+  it('raises the well for a goal finished today, once', () => {
+    open(played({ well: 0 }))
+    const now = { ...at(NOON), goals: 2 }
+    setClock(now)
+    expect(farm().st.well).toBe(farm().cap() * 2)
+    expect(ui().line?.text).toMatch(/2 full cans/)
+    setClock(now)
+    expect(farm().st.well).toBe(farm().cap() * 2)
+  })
+
+  it('gives a tap to the front-most thing that wants it, and to nobody while locked', () => {
+    open(played())
+    const back = jest.fn(() => true),
+      front = jest.fn((x: number) => x > 5)
+    const off = [onTap(10, back), onTap(30, front)]
+    expect(tapAt(9, 0)).toBe(true)
+    expect(back).not.toHaveBeenCalled()
+    tapAt(1, 0)
+    expect(back).toHaveBeenCalledTimes(1)
+    lock(true)
+    expect(tapAt(9, 0)).toBe(false)
+    lock(false)
+    off.forEach((f) => f())
+    say('x')
+    expect(clock.value).toBe(0)
+  })
+})
+
+describe('the stage', () => {
+  it.each([
+    // the design's own numbers (styles.js phoneCss) for a current iPhone, an SE and a small Android
+    [
+      { width: 402, height: 874 },
+      { top: 62, bottom: 34 },
+      { short: false, top: 36.1, min: -20, max: -20 },
+    ],
+    [
+      { width: 375, height: 667 },
+      { top: 20, bottom: 0 },
+      { short: true, top: 5.9, min: 0, max: 90.2 },
+    ],
+    [
+      { width: 360, height: 740 },
+      { top: 24, bottom: 0 },
+      { short: false, top: 9.9, min: 0, max: 7.4 },
+    ],
+  ])('fits %j', (size, insets, want) => {
+    const s = stageOf(size, insets)
+    expect(s.width).toBe(299)
+    expect(s.u).toBeCloseTo(size.width / 299)
+    expect(s.short).toBe(want.short)
+    expect(s.top).toBeCloseTo(want.top, 0)
+    expect(s.pan.min).toBeCloseTo(want.min, 0)
+    expect(s.pan.max).toBeCloseTo(want.max, 0)
+  })
+
+  it('starts each place where the design does', () => {
+    expect(camRange('farm')).toEqual([472, 2001])
+    expect(camStart('farm')).toBe(1975)
+    expect(camRange('town')).toEqual([0, 184])
+  })
+})
+
+describe('scenes for checking', () => {
+  const names = Object.keys(SCENES)
+  it('has all 40', () => expect(names).toHaveLength(40))
+
+  it.each(names)('%s opens', (name) => {
+    expect(openScene(name)).toBe(true)
+    jest.advanceTimersByTime(5000)
+    expect(saves).toHaveLength(0) // nothing is ever kept
+  })
+
+  it('opens what each one is about', () => {
+    openScene('seed-detail')
+    expect(ui()).toMatchObject({
+      place: 'town',
+      sheet: { k: 'shop', shop: 'barn', seed: 'carrot' },
+    })
+    expect(camera.x.value).toBe(60)
+    openScene('good-morning')
+    expect(ui().scene).toEqual({ k: 'morning' })
+    openScene('season-card')
+    expect(ui().scene).toEqual({ k: 'season' })
+    openScene('place-coop')
+    expect(ui().build).toMatchObject({ mode: 'coop' })
+    openScene('farm-late')
+    expect(ui()).toMatchObject({ phase: 'late', shut: true })
+    expect(openScene('nope')).toBe(false)
+  })
+})

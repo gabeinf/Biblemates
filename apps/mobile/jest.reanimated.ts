@@ -3,6 +3,16 @@
 import { View } from 'react-native'
 
 const hold = <T,>(v: T) => v
+/** A real cell, for shared values that live outside components. */
+const cell = (value: unknown) => ({
+  value,
+  get() {
+    return this.value
+  },
+  set(v: unknown) {
+    this.value = v
+  },
+})
 
 export function reanimatedStub() {
   return {
@@ -10,7 +20,11 @@ export function reanimatedStub() {
     default: { View, createAnimatedComponent: hold },
     View,
     createAnimatedComponent: hold,
-    Easing: { bezier: () => (t: number) => t, out: hold, quad: hold },
+    Easing: { bezier: () => (t: number) => t, out: hold, quad: hold, cubic: hold },
+    ReduceMotion: { System: 'system' },
+    makeMutable: cell,
+    useFrameCallback: () => ({ setActive: () => undefined, isActive: false }),
+    withDecay: () => 0,
     interpolate: (v: number) => v,
     runOnJS: hold,
     cancelAnimation: () => undefined,

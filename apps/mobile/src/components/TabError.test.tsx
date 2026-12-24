@@ -14,6 +14,7 @@ jest.mock('./ui/LambView', () => ({
 jest.mock('expo-router', () => ({ useRouter: () => ({}), useFocusEffect: () => {} }))
 jest.mock('../hooks/queries', () => ({}))
 jest.mock('../hooks/use-auth-context', () => ({}))
+jest.mock('../hooks/use-pasture', () => ({}))
 
 describe('tab ErrorBoundary exports', () => {
   it.each([

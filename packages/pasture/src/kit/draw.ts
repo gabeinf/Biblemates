@@ -1,5 +1,11 @@
 /** Draws a parsed drawing with Skia. `compile` once per drawing (JS thread), `drawArt` every frame (worklet). */
-import type { SkCanvas, SkPaint, SkPath, Skia as SkiaValue } from '@shopify/react-native-skia'
+import type {
+  SkCanvas,
+  SkColorFilter,
+  SkPaint,
+  SkPath,
+  Skia as SkiaValue,
+} from '@shopify/react-native-skia'
 import type { Art, Node } from './parse'
 import type { Pose } from './motion'
 
@@ -9,13 +15,22 @@ type Op = {
   up: number[]
   m?: number[]
   op?: number
-  dull?: boolean
+  dull?: SkColorFilter
   clip?: SkPath
   path?: SkPath
   fill?: SkPaint
   stroke?: SkPaint
 }
-export type Compiled = { w: number; h: number; box: number[]; ops: Op[]; by: Record<number, Op> }
+type Rect = { x: number; y: number; width: number; height: number }
+/** `ink`: where the drawing really paints at rest, in its own w x h space. Many reach outside their box. */
+export type Compiled = {
+  w: number
+  h: number
+  box: number[]
+  ink: Rect
+  ops: Op[]
+  by: Record<number, Op>
+}
 
 const CAP = { butt: 0, round: 1, square: 2 },
   JOIN = { miter: 0, round: 1, bevel: 2 }
@@ -24,6 +39,10 @@ export const m9 = (m: number[]) => {
   'worklet'
   return [m[0], m[2], m[4], m[1], m[3], m[5], 0, 0, 1]
 }
+
+const DULL = [
+  0.412, 0.536, 0.054, 0, 0, 0.16, 0.786, 0.054, 0, 0, 0.16, 0.536, 0.304, 0, 0, 0, 0, 0, 1, 0,
+]
 
 export function compile(Skia: SkiaApi, art: Art): Compiled {
   const paint = (n: Node, color: string, alpha = 1) => {
@@ -47,7 +66,16 @@ export function compile(Skia: SkiaApi, art: Art): Compiled {
     return p
   }
   const ops = art.nodes.map((n): Op => {
-    const o: Op = { i: n.i, up: n.up, m: n.m, op: n.op, dull: n.dull }
+    const o: Op = { i: n.i, up: n.up, m: n.m, op: n.op }
+    if (n.dull)
+      // SVG filters work in linear light
+      o.dull = Skia.ColorFilter.MakeCompose(
+        Skia.ColorFilter.MakeLinearToSRGBGamma(),
+        Skia.ColorFilter.MakeCompose(
+          Skia.ColorFilter.MakeMatrix(DULL),
+          Skia.ColorFilter.MakeSRGBToLinearGamma(),
+        ),
+      )
     if (n.clip) {
       const b = Skia.PathBuilder.Make()
       for (const d of n.clip) b.addPath(Skia.Path.MakeFromSVGString(d)!)
@@ -74,12 +102,33 @@ export function compile(Skia: SkiaApi, art: Art): Compiled {
     }
     return o
   })
-  return { w: art.w, h: art.h, box: art.box, ops, by: Object.fromEntries(ops.map((o) => [o.i, o])) }
+  const by: Record<number, Op> = Object.fromEntries(ops.map((o) => [o.i, o]))
+  return { w: art.w, h: art.h, box: art.box, ink: inkOf(art, ops, by), ops, by }
 }
 
-const DULL = [
-  0.412, 0.536, 0.054, 0, 0, 0.16, 0.786, 0.054, 0, 0, 0.16, 0.536, 0.304, 0, 0, 0, 0, 0, 1, 0,
-]
+function inkOf(art: Art, ops: Op[], by: Record<number, Op>): Rect {
+  const k = Math.min(art.w / art.box[2], art.h / art.box[3]),
+    xs: number[] = [],
+    ys: number[] = []
+  for (const [n, o] of ops.entries()) {
+    const chain = [o, ...o.up.map((i) => by[i]).reverse()] // innermost first
+    if (!o.path || chain.some((q) => q.op === 0)) continue
+    const b = o.path.computeTightBounds(),
+      s = (art.nodes[n].sw ?? 0) / 2
+    for (const cx of [b.x - s, b.x + b.width + s])
+      for (const cy of [b.y - s, b.y + b.height + s]) {
+        let x = cx,
+          y = cy
+        for (const { m } of chain)
+          if (m) [x, y] = [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
+        xs.push((art.w - art.box[2] * k) / 2 + (x - art.box[0]) * k)
+        ys.push((art.h - art.box[3] * k) / 2 + (y - art.box[1]) * k)
+      }
+  }
+  const x = Math.min(0, ...xs),
+    y = Math.min(0, ...ys)
+  return { x, y, width: Math.max(art.w, ...xs) - x, height: Math.max(art.h, ...ys) - y }
+}
 
 /** Draws at 0,0 in the drawing's own size (its width and height attributes). Move and scale the canvas around it. */
 export function drawArt(Skia: SkiaApi, c: SkCanvas, a: Compiled, p: Pose = {}) {
@@ -102,7 +151,7 @@ export function drawArt(Skia: SkiaApi, c: SkCanvas, a: Compiled, p: Pose = {}) {
     if (alpha < 1 || o.dull) {
       const l = Skia.Paint()
       l.setAlphaf(alpha)
-      if (o.dull) l.setColorFilter(Skia.ColorFilter.MakeMatrix(DULL))
+      if (o.dull) l.setColorFilter(o.dull)
       c.saveLayer(l)
       n++
     }
