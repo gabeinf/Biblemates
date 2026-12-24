@@ -23,7 +23,7 @@ export type Live = {
   /** A shake or a hop on top, which starts on its own. */
   act?: { id: string; clip: Clip }
   parts: Part[]
-  /** Stays on the glass while the world moves, and shows only while its clip runs. */
+  /** Shows only while its clip runs. On the `glass` it stays put while the world moves. */
   bit?: 'glass' | 'world'
 }
 
