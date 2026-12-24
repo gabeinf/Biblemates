@@ -5,6 +5,7 @@ import { drawArt, pose } from '@biblemates/pasture'
 import { air as colors } from '../../../../theme/pasture/ground'
 import { clip, drawing, still } from '../../art'
 import { camera, clock } from '../../store'
+import { building, rise, shake } from '../../sheets/raise'
 import { alternate, filtered, keys, nightShop, sparklePath } from './air'
 import { flat } from './land'
 import type { Thing } from './town'
@@ -19,7 +20,7 @@ export function Sprite({
   reduce: boolean
   pressed: SharedValue<string>
 }) {
-  const { id, x, y, swing, closed, sparkle } = thing
+  const { id, x, y, swing, closed, sparkle, part } = thing
   const art = drawing(thing.svg),
     plain = still(flat(thing.svg))
   const motion = useMemo(() => {
@@ -60,16 +61,28 @@ export function Sprite({
     },
   ])
   // a scale on the group: the picture is not recorded again
-  const press = useDerivedValue(() => [{ scale: pressed.value === id ? 0.97 : 1 }])
+  const whole = part?.of ?? id
+  const press = useDerivedValue(() => [{ scale: pressed.value === whole ? 0.97 : 1 }])
+  // hammered on, then standing up from the ground (sheets/RebuildSheet)
+  const raising = useDerivedValue(() => {
+    if (building.value !== id) return []
+    const up = rise.value
+    return [{ translateX: shake.value }, { scaleX: 1.15 - 0.15 * up }, { scaleY: 0.3 + 0.7 * up }]
+  })
   return (
     <Group zIndex={thing.order}>
-      <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
-        <Group origin={vec(x + art.w / 2, y + art.h / 2)} transform={press}>
-          <Group transform={[{ translateX: x }, { translateY: y }]}>
-            <Picture picture={frame} />
+      <Group origin={vec(x + art.w / 2, y + art.h * 0.95)} transform={raising}>
+        <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
+          <Group
+            origin={part ? vec(part.x, part.y) : vec(x + art.w / 2, y + art.h / 2)}
+            transform={press}
+          >
+            <Group transform={[{ translateX: x }, { translateY: y }]}>
+              <Picture picture={frame} />
+            </Group>
           </Group>
+          {sparkle && !reduce && <Sparkle x={x + art.w - 2.5} y={y + 2.5} />}
         </Group>
-        {sparkle && !reduce && <Sparkle x={x + art.w - 2.5} y={y + 2.5} />}
       </Group>
     </Group>
   )
