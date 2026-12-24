@@ -62,9 +62,12 @@ describe('laying a line', () => {
   it('puts pieces away along the drag, and a stroke that changes nothing is no undo step', () => {
     run((f) => void (f.st.t[key(68, 5)] = { o: 'path' }))
     building('away', null)
+    run((f) => void (f.st.t[key(69, 5)] = { o: 'path' }))
     expect(press(68, 5)).toBe(true)
+    slide(69, 5)
     lift()
     expect(farm().at(68, 5)).toBeFalsy()
+    expect(farm().at(69, 5)).toBeFalsy()
     expect(farm().undo).toHaveLength(1)
     // empty grass: the finger moves the view instead
     expect(press(70, 6)).toBe(false)
@@ -101,6 +104,24 @@ describe('the tray', () => {
     expect(save).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByRole('button', { name: 'Put it back' }))
     expect(farm().at(68, 5)?.o).toBe('bench')
+  })
+})
+
+describe('the piece in hand', () => {
+  it('goes back on Undo and on a mode switch, and a screen reader can move it', async () => {
+    run((f) => void (f.st.t[key(68, 5)] = { o: 'bench' }))
+    building('move', null)
+    await render(<Screen />)
+    const pick = () => act(() => void tapAt(68.5 * TW, GY + 5.5 * TH))
+    await pick()
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }))
+    expect(farm().at(68, 5)?.o).toBe('bench')
+    await pick()
+    const ghost = screen.getByLabelText('Bench in hand. It fits here.')
+    await fireEvent(ghost, 'accessibilityAction', { nativeEvent: { actionName: 'right' } })
+    expect(farm().held!.c).toBe(69)
+    await fireEvent.press(screen.getByRole('button', { name: 'Place' }))
+    expect([farm().held, farm().at(68, 5)?.o]).toEqual([null, 'bench'])
   })
 })
 

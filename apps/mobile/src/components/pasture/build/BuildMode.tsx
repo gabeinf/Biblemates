@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   ReduceMotion,
@@ -19,6 +19,7 @@ import {
   camera,
   close,
   farm,
+  glide,
   lock,
   onTap,
   run,
@@ -147,7 +148,7 @@ export function BuildMode({ build }: { build: BuildState }) {
       if (coop) {
         const [col, row] = g.spot(4, 3, (camera.x.value + 120) / TW)
         g.held = { k: 'coop', c: col, r: row, w: 4, h: 3 }
-        camera.x.value = withTiming((col + 2) * TW - 150, { ...ease, duration: 500 })
+        glide((col + 2) * TW - 150, 500)
       } else g.st.own.build = 1
     })
     if (!coop && build && !build.k) {
@@ -158,8 +159,8 @@ export function BuildMode({ build }: { build: BuildState }) {
       buildLift()
       square.value = { ...square.value, on: false }
     }
-    // once per visit: the tray changes `build` as it goes, so it is read from the store
-  }, [coop])
+    // once per visit, and again for a farm the server replaced; `build` changes as the tray goes, so it is read from the store
+  }, [coop, f])
 
   useEffect(() => {
     if (coop) return
@@ -213,6 +214,12 @@ function InHand({ stage: { u } }: { stage: Stage }) {
         onAccessibilityAction={(e) => {
           const [dc, dr] = steps[e.nativeEvent.actionName as keyof typeof steps]
           run((g) => g.moveHeld(p.c + dc, p.r + dr))
+          const now = farm().held!
+          // the view follows, so the ghost is never moved off the screen
+          glide((now.c + now.w / 2) * TW - 150, 200)
+          AccessibilityInfo.announceForAccessibility(
+            fits(farm()) ? 'It fits here.' : 'Something is in the way there.',
+          )
         }}
         style={{
           position: 'absolute',

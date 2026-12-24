@@ -228,7 +228,8 @@ export function useInput(stage: Stage) {
     if (!f) return
     // the answer can come after the finger has stopped moving
     if (!f.pans) follow(f)
-    if (!f.working || !f.roams || rest) return
+    // less motion stops the scrolling under a tool, not under the ghost or a line being built
+    if (!f.working || !f.roams || (rest && !building)) return
     const at = f.x / u / width,
       way = at < NEAR_EDGE ? -1 : at > 1 - NEAR_EDGE ? 1 : 0
     if (!way) return
