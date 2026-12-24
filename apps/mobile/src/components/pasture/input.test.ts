@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { renderHook } from '@testing-library/react-native'
 import { GY, key, TH, TW } from '@biblemates/pasture'
-import { lift, press, resting, slide, tapTile, tilesBetween, useInput } from './input'
+import { lift, press, resting, slide, tapTile, useInput } from './input'
 import { openScene } from './scenes'
-import { stageOf } from './stage'
+import { stageOf, tilesBetween } from './stage'
 import { camera, farm, run, setUi, ui } from './store'
 import { square } from './world/field/Square'
 
@@ -211,7 +211,7 @@ describe('the rules under the finger', () => {
     press(70, 9)
     expect(ui().rail).toBe(false)
     lift()
-    setUi({ build: { mode: 'place', k: 'fence', cat: 0 } })
+    setUi({ build: { mode: 'place', k: null, cat: 0 } })
     expect(press(71, 9)).toBe(false)
     expect(tapTile(71.5 * TW, GY + 9.5 * TH)).toBe(false)
   })

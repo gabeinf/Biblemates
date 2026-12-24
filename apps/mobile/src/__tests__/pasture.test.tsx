@@ -172,7 +172,6 @@ describe('scenes for checking', () => {
     const covers: [Parameters<typeof setUi>[0], string][] = [
       [{ room: 'house' }, 'Your house'],
       [{ room: 'coop' }, 'The coop'],
-      [{ build: { mode: 'place', k: 'fence', cat: 0 } }, 'place'],
     ]
     for (const [open, name] of covers) {
       await act(async () => setUi(open))

@@ -4,7 +4,7 @@ import { Group, RoundedRect } from '@shopify/react-native-skia'
 import { COLS, ROWS, TH, TOWN, TW } from '@biblemates/pasture'
 import { fieldColors as fc } from '../../../../theme/pasture/field'
 import { cornerOf, Z } from '../../stage'
-import { camera, farm, useFarm } from '../../store'
+import { camera, farm, ui, useFarm } from '../../store'
 
 /** The tile the tool is on. `off`: nothing can go there. */
 export const square = makeMutable({ x: 0, y: 0, on: false, off: false })
@@ -12,7 +12,9 @@ export const square = makeMutable({ x: 0, y: 0, on: false, off: false })
 export function pointAt(c: number, r: number) {
   const f = farm(),
     [x, y] = cornerOf(c, r),
-    on = f.st.tool !== 'hand' && r >= 0 && r < ROWS && c > TOWN && c < COLS
+    // laying pieces shows it too
+    held = f.st.tool !== 'hand' || (!!ui().build && !f.held),
+    on = held && r >= 0 && r < ROWS && c > TOWN && c < COLS
   square.value = { x, y, on, off: on && !f.open(c, r) }
 }
 
