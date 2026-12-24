@@ -79,7 +79,7 @@ export type SceneState =
   | { k: 'story'; beats: Beat[]; done?: () => void }
   | { k: 'talk'; who: string; line: string; verse: string; ref: string; role?: string }
   | { k: 'night' }
-  | { k: 'morning' }
+  | { k: 'morning'; paid?: boolean }
 export type BuildState = { mode: 'place' | 'move' | 'away' | 'coop'; k: string | null; cat: number }
 export type Ui = {
   place: Place

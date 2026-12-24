@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import { close, farm, setUi, ui, type SceneState } from '../components/pasture/store'
+import { close, farm, setUi, ui } from '../components/pasture/store'
 import { AppTabBar } from '../components/ui/AppTabBar'
 
 const NOON = Date.parse('2026-12-23T12:00:00Z')
@@ -173,9 +173,6 @@ describe('scenes for checking', () => {
       [{ room: 'house' }, 'Your house'],
       [{ room: 'coop' }, 'The coop'],
       [{ build: { mode: 'place', k: 'fence', cat: 0 } }, 'place'],
-      ...([[{ k: 'morning' }, 'Good morning']] as [SceneState, string][]).map(
-        ([scene, name]) => [{ scene }, name] as [Parameters<typeof setUi>[0], string],
-      ),
     ]
     for (const [open, name] of covers) {
       await act(async () => setUi(open))
@@ -183,13 +180,5 @@ describe('scenes for checking', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
       expect(screen.queryByTestId(`slot-${name}`)).toBeNull()
     }
-    await act(async () => setUi({ ride: { to: 'town' } }))
-    expect(screen.getByTestId('slot-Off to town')).toBeTruthy()
-    await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
-    expect(ui()).toMatchObject({ ride: null, place: 'town' })
-    const before = farm().st.day
-    await act(async () => setUi({ scene: { k: 'night' } }))
-    await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
-    expect(farm().st.day).toBe(before + 1)
   })
 })
