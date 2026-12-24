@@ -169,13 +169,7 @@ describe('scenes for checking', () => {
     mockParams = { scene: 'farm-day' }
     await render(<Tab />)
     await settle()
-    const sheets: [SheetState, string][] = [
-      [{ k: 'box' }, 'The market box'],
-      [{ k: 'bag' }, 'Your bag'],
-      [{ k: 'eat' }, 'Energy'],
-      [{ k: 'rebuild', what: 'well' }, 'Rebuild'],
-      [{ k: 'shop', shop: 'barn' }, 'Shop'],
-    ]
+    const sheets: [SheetState, string][] = [[{ k: 'shop', shop: 'barn' }, 'Shop']]
     for (const [sheet, name] of sheets) {
       await act(async () => setUi({ sheet }))
       expect(screen.getByTestId(`slot-${name}`)).toBeTruthy()

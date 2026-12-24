@@ -6,6 +6,7 @@ import { useStage } from '../stage'
 /** The wide green button (`.big1`): it sinks when pressed. `alt` is the blue one. An `icon` sits before the words. */
 export function BigButton({
   label,
+  spoken,
   icon,
   onPress,
   disabled,
@@ -13,6 +14,8 @@ export function BigButton({
   style,
 }: {
   label: string
+  /** What a screen reader says, when the words alone are not enough. */
+  spoken?: string
   icon?: ReactNode
   onPress: () => void
   disabled?: boolean
@@ -30,7 +33,7 @@ export function BigButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         {
