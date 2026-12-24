@@ -1,38 +1,260 @@
-import { useMemo } from 'react'
-import { Group, LinearGradient, Path, Rect, Skia, vec } from '@shopify/react-native-skia'
-import { GY } from '@biblemates/pasture'
-import { stageColors as sc } from '../../../theme/pasture/stage'
+import { useEffect, useMemo } from 'react'
+import { useDerivedValue, useReducedMotion } from 'react-native-reanimated'
+import {
+  BlurMask,
+  Circle,
+  createPicture,
+  Group,
+  LinearGradient,
+  Paint,
+  Picture,
+  Rect,
+  Skia,
+  vec,
+} from '@shopify/react-native-skia'
+import { air as colors, HILL_FAR, HILL_NEAR, MOON, SUN } from '../../../theme/pasture/ground'
+import { still } from '../art'
 import { WORLD, Z, type Stage } from '../stage'
+import { camera, clock, light, onTap, useFarm, useUi } from '../store'
+import {
+  airKit,
+  drawAir,
+  drawFireflies,
+  drawSmoke,
+  drawWeather,
+  fill,
+  filtered,
+  fireflyKit,
+  hillFilter,
+  radial,
+  STARS,
+  weather,
+} from './ground/air'
+import { hello } from './ground/hello'
+import { LAND_HEIGHT, landBase, landSvg } from './ground/land'
+import { moonAt, skyAt, sunAt } from './ground/sky'
+import { Sprite } from './ground/Sprite'
+import { tapGround } from './ground/taps'
+import { chimneys, glows, things, townOf, type Town } from './ground/town'
+
+const SCREEN = { x: 0, y: -40, width: 299, height: 760 }
+
+/** The farm as plain values: a new object only when something drawn here has changed. */
+function useTown(): Town {
+  const key = useFarm((f) => JSON.stringify(townOf(f)))
+  return useMemo(() => JSON.parse(key) as Town, [key])
+}
 
 /** Behind the world and not moved by the camera: sky, sun, stars, hills (which follow `camera.x` at 0.16 and 0.36). Card 3. */
 export function Sky({ stage }: { stage: Stage }) {
+  const barn = useFarm((f) => f.st.barn),
+    season = useFarm((f) => f.sea()),
+    phase = useUi((s) => s.phase)
+  const warm = phase === 'dawn' || phase === 'gold',
+    drop = -stage.pan.min
+  const gradient = useDerivedValue(() => {
+    const s = skyAt(light.value)
+    return [s.top, s.low]
+  })
+  const sun = useDerivedValue(() => {
+    const at = sunAt(light.value)
+    return [{ translateX: at.x }, { translateY: at.y + drop }]
+  })
+  const sunUp = useDerivedValue(() => (sunAt(light.value).up ? 1 : 0))
+  const filter = useMemo(() => {
+    const steps = hillFilter(barn, season)
+    return steps ? filtered(...steps) : undefined
+  }, [barn, season])
   return (
     <Group>
       <Rect x={0} y={0} width={stage.width} height={stage.height}>
-        <LinearGradient start={vec(0, 0)} end={vec(0, 200)} colors={[sc.skyTop, sc.skyLow]} />
+        <LinearGradient start={vec(0, 0)} end={vec(0, 200)} colors={gradient} />
       </Rect>
+      <Group transform={sun} layer={<Paint opacity={sunUp} />}>
+        <Group origin={vec(35, 35)} transform={[{ scale: warm ? 1.25 : 1 }]}>
+          {warm && (
+            <Circle cx={35} cy={35} r={20} color={colors.sunGlow}>
+              <BlurMask blur={7} style="normal" />
+            </Circle>
+          )}
+          <Picture picture={still(SUN)} />
+        </Group>
+      </Group>
+      <Group layer={filter}>
+        <Hills svg={HILL_FAR} width={420} top={-58} far={0.16} />
+        <Hills svg={HILL_NEAR} width={560} top={-52} far={0.36} />
+      </Group>
+    </Group>
+  )
+}
+
+/** One range twice, the second mirrored so the two meet. */
+function Hills(p: { svg: string; width: number; top: number; far: number }) {
+  const { far, top, width } = p
+  const transform = useDerivedValue(() => [
+    { translateX: -camera.x.value * far },
+    { translateY: top - camera.y.value },
+  ])
+  const picture = still(p.svg)
+  return (
+    <Group transform={transform}>
+      <Picture picture={picture} />
+      <Group transform={[{ translateX: 2 * width }, { scaleX: -1 }]}>
+        <Picture picture={picture} />
+      </Group>
     </Group>
   )
 }
 
 /** Land, town, buildings, gates and what a tap on them opens (`onTap(20, …)`). Card 3. */
 export function Ground({ stage }: { stage: Stage }) {
+  const town = useTown(),
+    shut = useUi((s) => s.shut),
+    boxOpen = useUi((s) => s.sheet?.k === 'box'),
+    reduce = useReducedMotion()
+  const { ch, barn, wellok, season } = town
+  const land = useMemo(() => landSvg({ ch, barn, wellok, season }), [ch, barn, wellok, season])
+  const list = useMemo(() => things(town, shut, boxOpen), [town, shut, boxOpen])
+  const smokeAt = useMemo(() => chimneys(ch), [ch])
+  const puff = useMemo(() => fill(colors.white), [])
+  const smoke = useDerivedValue(() => {
+    const ms = reduce ? 0 : clock.value
+    return createPicture(
+      (c) => {
+        'worklet'
+        if (!reduce) drawSmoke(c, ms, smokeAt, puff)
+      },
+      { x: 0, y: 340, width: 420, height: 180 },
+    )
+  })
+  useEffect(() => onTap(20, tapGround), [])
   // the lowest visible point is a phone's height under the camera
   const low = stage.height + stage.pan.max
-  const marks = useMemo(() => {
-    const p = Skia.PathBuilder.Make()
-    for (let x = 0; x < WORLD; x += 224) p.addRect(Skia.XYWHRect(x, GY, 112, low - GY))
-    return p.build()
-  }, [low])
   return (
-    <Group zIndex={Z.land}>
-      <Rect x={0} y={192} width={WORLD + 72} height={low - 192} color={sc.grass} />
-      <Path path={marks} color={sc.grassDark} opacity={0.35} />
-    </Group>
+    <>
+      <Group zIndex={Z.land}>
+        {low > LAND_HEIGHT && (
+          <Rect
+            x={0}
+            y={LAND_HEIGHT}
+            width={WORLD + 72}
+            height={low - LAND_HEIGHT}
+            color={landBase(land)}
+          />
+        )}
+        <Picture picture={still(land)} />
+      </Group>
+      {list.map((t) => (
+        <Sprite key={t.id} thing={t} reduce={reduce} />
+      ))}
+      <Group zIndex={Z.still}>
+        <Picture picture={smoke} />
+      </Group>
+    </>
   )
 }
 
 /** Over the world and not moved by the camera: the tint of the hour, lamp glows, weather. Card 3. */
-export function Light(_: { stage: Stage }) {
-  return null
+export function Light({ stage }: { stage: Stage }) {
+  const town = useTown(),
+    phase = useUi((s) => s.phase),
+    shut = useUi((s) => s.shut),
+    day = useFarm((f) => f.st.day),
+    reduce = useReducedMotion()
+  const drop = -stage.pan.min
+  const { barn, season } = town
+
+  useEffect(() => hello(phase), [phase, day])
+
+  const tint = useDerivedValue(() => skyAt(light.value).tint)
+  const stars = useDerivedValue(() => skyAt(light.value).star)
+  const lamps = useDerivedValue(() => skyAt(light.value).glow)
+  const moon = useDerivedValue(() => {
+    const at = moonAt(light.value)
+    return [{ translateX: at.x }, { translateY: at.y + drop }]
+  })
+  const moonUp = useDerivedValue(() => (moonAt(light.value).up ? 1 : 0))
+  const moved = useDerivedValue(() => [
+    { translateX: -camera.x.value },
+    { translateY: -camera.y.value },
+  ])
+
+  const kit = useMemo(() => airKit(), [])
+  const air = useDerivedValue(() => {
+    const ms = clock.value
+    return createPicture((c) => {
+      'worklet'
+      if (!reduce) drawAir(c, ms, phase, kit)
+    }, SCREEN)
+  })
+  const bits = useMemo(() => weather(barn ? season : 1), [barn, season])
+  const falling = useDerivedValue(() => {
+    const ms = clock.value
+    return createPicture((c) => {
+      'worklet'
+      if (!reduce) drawWeather(c, ms, bits)
+    }, SCREEN)
+  })
+
+  const asleep = phase === 'late' || shut
+  const glowing = useMemo(() => {
+    const paint = radial(colors.lamp, [0, 0.594, 0.99])
+    return createPicture((c) => {
+      for (const [x, y, w, h] of glows(town, asleep)) {
+        c.save()
+        c.translate(x, y)
+        c.scale(w / 2, h / 2)
+        c.drawCircle(0, 0, 1, paint)
+        c.restore()
+      }
+    })
+  }, [town, asleep])
+  const flies = useMemo(() => fireflyKit(), [])
+  const fireflies = useDerivedValue(() => {
+    const ms = clock.value,
+      from = camera.x.value
+    return createPicture(
+      (c) => {
+        'worklet'
+        if (!reduce) drawFireflies(c, ms, from, flies)
+      },
+      { x: from - 20, y: 260, width: 340, height: 360 },
+    )
+  })
+  const dots = useMemo(() => {
+    const paint = fill(colors.white)
+    return createPicture((c) => {
+      for (const s of STARS) {
+        paint.setAlphaf(s.a)
+        c.drawCircle(s.x + s.r, s.y + s.r, s.r, paint)
+      }
+    })
+  }, [])
+
+  return (
+    <Group>
+      <Picture picture={air} />
+      <Rect
+        x={0}
+        y={0}
+        width={stage.width}
+        height={stage.height}
+        blendMode="multiply"
+        color={tint}
+      />
+      <Picture picture={falling} />
+      <Group clip={Skia.XYWHRect(0, 0, 299, 200)} layer={<Paint opacity={stars} />}>
+        <Picture picture={dots} />
+        <Group transform={moon} layer={<Paint opacity={moonUp} />}>
+          <Picture picture={still(MOON)} />
+        </Group>
+      </Group>
+      <Group layer={<Paint opacity={lamps} />}>
+        <Group transform={moved}>
+          <Picture picture={glowing} />
+          <Picture picture={fireflies} />
+        </Group>
+      </Group>
+    </Group>
+  )
 }

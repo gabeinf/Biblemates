@@ -1,0 +1,124 @@
+import { beforeAll, describe, expect, it } from '@jest/globals'
+import { fresh, parseArt, type State } from '@biblemates/pasture'
+import { loadSkia } from '../../../../../jest.skia'
+import { drawing } from '../../art'
+import { farm, openFarm, ui } from '../../store'
+import { HILL_FAR, HILL_NEAR } from '../../../../theme/pasture/ground'
+import { landBase, landSvg } from './land'
+import { moonAt, skyAt, sunAt } from './sky'
+import { tapGround } from './taps'
+import { glows, targetAt, things, townOf } from './town'
+
+beforeAll(loadSkia)
+
+const NOON = Date.UTC(2026, 11, 23)
+/** A farm past the guide at hour `h`. */
+function open(h: number, set: Partial<State> = {}) {
+  const now = NOON + h * 3600e3
+  openFarm({
+    state: {
+      ...fresh(Math.floor((now / 1000 - 6 * 3600) / 86400)),
+      intro: 1,
+      barn: 1,
+      wellok: 1,
+      g: 99,
+      ch: 2,
+      ...set,
+    },
+    clock: { now, offset: 0, goals: 0, at: Date.now() },
+  })
+}
+const town = () => townOf(farm())
+
+describe('the sky', () => {
+  it('has the hour of the design and divides the sky by the tint', () => {
+    expect(skyAt(12)).toEqual({
+      top: 'rgb(120,194,236)',
+      low: 'rgb(221,241,242)',
+      tint: 'rgb(255,255,255)',
+      star: 0,
+      glow: 0,
+    })
+    expect(skyAt(23).star).toBe(1)
+    expect(skyAt(-1)).toEqual(skyAt(23))
+    expect([sunAt(12).up, moonAt(12).up, sunAt(23).up, moonAt(23).up]).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ])
+  })
+})
+
+describe('the land', () => {
+  const farmland = { ch: 2, barn: 1, wellok: 1, season: 0 }
+  it('changes with the season, the chapter and the house', () => {
+    expect(landBase(landSvg(farmland))).toBe('#86AC4C')
+    expect(landBase(landSvg({ ...farmland, season: 3 }))).toBe('#CFDDE7')
+    expect(landBase(landSvg({ ...farmland, barn: 0 }))).toBe('#8E8159')
+    expect(landSvg({ ...farmland, season: 3 })).not.toContain('r="1.300"')
+    expect(landSvg({ ...farmland, ch: 5 })).toContain('scale(.62)')
+  })
+  it('is drawn by the art kit, hills too', () => {
+    for (const svg of [landSvg(farmland), HILL_FAR, HILL_NEAR])
+      expect(drawing(svg).ops.length).toBeGreaterThan(1)
+    expect(parseArt(landSvg(farmland)).grads.pgd.stops).toHaveLength(3)
+  })
+})
+
+describe('what stands on it', () => {
+  it('draws every building, and hangs boards and drops smoke at night', () => {
+    open(11, {
+      bl: [{ k: 'coop', c: 60, r: 5, d: 3, done: 1 }],
+      seen: { barn: 1 },
+    })
+    const day = things(town(), false, false),
+      night = things(town(), true, false)
+    for (const t of [...day, ...night]) expect(drawing(t.svg).ops.length).toBeGreaterThan(0)
+    expect(day.map((t) => t.id)).toContain('bl0')
+    expect(day.find((t) => t.id === 'barn-sign')!.swing).toBeUndefined()
+    expect(day.find((t) => t.id === 'smith-sign')!.swing).toBeDefined()
+    expect(night.filter((t) => t.id.endsWith('-closed'))).toHaveLength(5)
+    expect(night.find((t) => t.id === 'smith')!.closed).toBe(true)
+  })
+  it('lifts the lid of the open box', () => {
+    open(11)
+    const box = (lid: boolean) => things(town(), false, lid).find((t) => t.id === 'box')!.svg
+    expect(box(true)).toContain('rotate(-13 30 9)')
+    expect(box(false)).not.toContain('rotate(-13 30 9)')
+  })
+  it('puts the other lamps out late', () => {
+    open(11)
+    expect(glows(town(), true).length).toBeLessThan(glows(town(), false).length)
+  })
+})
+
+describe('taps', () => {
+  const at = { smith: [150, 220], home: [2030, 220], box: [2080, 230], gate: [512, 240] } as const
+  const tap = (k: keyof typeof at) => tapGround(at[k][0], at[k][1])
+  it('opens a shop by day and remembers the visit', () => {
+    open(11)
+    expect(targetAt(town(), ...at.smith)).toBe('smith')
+    expect(tap('smith')).toBe(true)
+    expect(ui().sheet).toEqual({ k: 'shop', shop: 'smith' })
+    expect(farm().st.seen.smith).toBe(1)
+  })
+  it('keeps shops shut at night', () => {
+    open(23)
+    tap('smith')
+    expect(ui().sheet).toBeNull()
+    expect(ui().line!.text).toBe('Closed for the night. Tubal opens at 6 AM.')
+  })
+  it('opens the box, the house and the road', () => {
+    open(11)
+    tap('box')
+    expect(ui().sheet).toEqual({ k: 'box' })
+    open(11)
+    tap('home')
+    expect(ui().room).toBe('house')
+    open(11)
+    tap('gate')
+    expect(ui().ride).toEqual({ to: 'town' })
+    expect(tapGround(900, 500)).toBe(false)
+  })
+})

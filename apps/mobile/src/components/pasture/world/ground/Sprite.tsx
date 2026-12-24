@@ -1,0 +1,63 @@
+import { useMemo } from 'react'
+import { useDerivedValue } from 'react-native-reanimated'
+import { createPicture, Group, Path, Picture, Skia, vec } from '@shopify/react-native-skia'
+import { drawArt, pose } from '@biblemates/pasture'
+import { air as colors } from '../../../../theme/pasture/ground'
+import { clip, drawing, still } from '../../art'
+import { camera, clock } from '../../store'
+import { alternate, filtered, keys, nightShop, sparklePath } from './air'
+import type { Thing } from './town'
+
+/** One thing on the land: recorded once, redrawn each frame only while it moves and is in view. */
+export function Sprite({ thing, reduce }: { thing: Thing; reduce: boolean }) {
+  const { x, y, swing, closed, sparkle } = thing
+  const art = drawing(thing.svg),
+    rest = still(thing.svg)
+  const motion = useMemo(() => {
+    const m = clip(thing.motion)
+    // smoke is the only thing that fades; a shut shop has none
+    return m && closed ? { ...m, an: m.an?.filter((t) => !t.p.endsWith('o')) } : m
+  }, [thing.motion, closed])
+  const night = useMemo(() => (closed ? filtered(...nightShop()) : undefined), [closed])
+
+  const frame = useDerivedValue(() => {
+    if (!motion || reduce || x + art.w < camera.x.value - 20 || x > camera.x.value + 320)
+      return rest
+    const ms = clock.value
+    return createPicture(
+      (c) => {
+        'worklet'
+        drawArt(Skia, c, art, pose(motion, ms))
+      },
+      { x: -20, y: -40, width: art.w + 40, height: art.h + 60 },
+    )
+  })
+  const tilt = useDerivedValue(() => [
+    {
+      rotate: swing && !reduce ? ((alternate(clock.value, swing.ms) * 8 - 4) * Math.PI) / 180 : 0,
+    },
+  ])
+  return (
+    <Group zIndex={thing.order}>
+      <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
+        <Group transform={[{ translateX: x }, { translateY: y }]} layer={night}>
+          <Picture picture={frame} />
+        </Group>
+        {sparkle && !reduce && <Sparkle x={x + art.w - 2.5} y={y + 2.5} />}
+      </Group>
+    </Group>
+  )
+}
+
+function Sparkle({ x, y }: { x: number; y: number }) {
+  const path = useMemo(() => sparklePath(), [])
+  const f = useDerivedValue(() => keys((clock.value % 1800) / 1800, [0, 0.5, 1], [0, 1, 0]))
+  const transform = useDerivedValue(() => [{ scale: 0.2 + 1.1 * f.value }])
+  return (
+    <Group transform={[{ translateX: x }, { translateY: y }]}>
+      <Group transform={transform} opacity={f}>
+        <Path path={path} color={colors.sparkle} />
+      </Group>
+    </Group>
+  )
+}
