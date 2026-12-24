@@ -1,9 +1,12 @@
+import { useCallback, useRef, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import { PA, total, worth } from '@biblemates/pasture'
 import { sheetColors as c } from '../../../theme/pasture/sheets'
 import { BigButton } from '../parts/BigButton'
 import { Coin } from '../parts/Coin'
 import { Sheet } from '../parts/Sheet'
+import { Flights, type Flight } from '../shops/Flights'
 import { useStage } from '../stage'
 import { close, run, toDawn, useFarm } from '../store'
 import { announce, Art, Heading, T } from './common'
@@ -16,9 +19,39 @@ export function BoxSheet({ open }: { open: boolean }) {
   const inHand = total(bag),
     haul = worth(box),
     tonight = !inHand && haul > 0
+  const reduce = useReducedMotion()
+  const [flying, setFlying] = useState<Flight[]>([])
+  const next = useRef(0)
+  // what was in the air when the sheet closed does not fly again
+  if (!open && flying.length) setFlying([])
+  const list = useRef({ top: 160, scroll: 0 })
+  const land = useCallback((id: number) => setFlying((all) => all.filter((x) => x.id !== id)), [])
+  /** Crops hop into the box: from a point of the sheet, in design px. */
+  const fly = (crops: { k: string; x: number; y: number }[]) => {
+    if (reduce) return
+    const added = crops.map(({ k, x, y }, i) => ({
+      id: next.current++,
+      svg: PA.produce(k, 28),
+      size: 28,
+      delay: i * 70,
+      from: { x: x * u, y: y * u },
+      to: { x: 149.5 * u, y: 55 * u },
+    }))
+    setFlying((all) => [...all, ...added])
+  }
   const move = (k: string, n: number) => {
     run((f) => f.boxMove(k, n))
     announce(`${box[k] || 0} ${PA.C[k].name} in the box`)
+    // the + button of this row
+    const y = list.current.top + rows.indexOf(k) * 59 + 26 - list.current.scroll
+    if (n > 0) fly([{ k, x: 261, y }])
+  }
+  const putAll = () => {
+    const crops = Object.entries(bag).flatMap(([k, n]) =>
+      Array.from({ length: Math.min(4, n) }, (_, j) => ({ k, x: 60 + j * 44, y: 123 })),
+    )
+    run((f) => f.boxAll())
+    fly(crops)
   }
   return (
     <Sheet open={open} height={470} label="The market box">
@@ -34,6 +67,9 @@ export function BoxSheet({ open }: { open: boolean }) {
         style={{ marginTop: 10 * u, marginBottom: 88 * u }}
         contentContainerStyle={{ paddingHorizontal: 12 * u, paddingBottom: 3 * u, gap: 7 * u }}
         showsVerticalScrollIndicator={false}
+        onLayout={(e) => void (list.current.top = e.nativeEvent.layout.y)}
+        onScroll={(e) => void (list.current.scroll = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
       >
         {rows.map((k) => (
           <View
@@ -103,9 +139,10 @@ export function BoxSheet({ open }: { open: boolean }) {
         spoken={tonight ? `Tonight’s haul, ${haul} coins` : undefined}
         icon={tonight ? <Coin size={18} /> : undefined}
         disabled={!rows.length}
-        onPress={() => (inHand ? run((f) => f.boxAll()) : close('sheet'))}
+        onPress={() => (inHand ? putAll() : close('sheet'))}
         style={{ position: 'absolute', left: 14 * u, right: 14 * u, bottom: 30 * u }}
       />
+      <Flights items={flying} land={land} />
     </Sheet>
   )
 }

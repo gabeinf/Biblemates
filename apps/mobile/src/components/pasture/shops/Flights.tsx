@@ -62,7 +62,7 @@ function One({ id, svg, size, from, to, delay, land }: Flight & { land: (id: num
     }
   })
   return (
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, style]}>
+    <Animated.View testID="flight" style={[{ position: 'absolute', left: 0, top: 0 }, style]}>
       <ArtImage svg={svg} size={size} />
     </Animated.View>
   )

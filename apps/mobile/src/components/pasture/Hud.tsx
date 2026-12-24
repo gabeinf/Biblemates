@@ -57,9 +57,18 @@ function Floating({ focused }: { focused: boolean }) {
   const coop = useUi((s) => s.build?.mode === 'coop')
   const gone = useUi(
     (s) =>
-      (!!s.scene && s.scene.k !== 'talk') || !!s.ride || (!!s.build && s.build.mode !== 'coop'),
+      // the coins just collected fly to the chip
+      (!!s.scene && s.scene.k !== 'talk' && !(s.scene.k === 'morning' && s.scene.paid)) ||
+      !!s.ride ||
+      (!!s.build && s.build.mode !== 'coop'),
   )
-  const under = useUi((s) => !!s.sheet || !!s.room || s.scene?.k === 'talk')
+  const under = useUi(
+    (s) =>
+      !!s.sheet ||
+      !!s.room ||
+      s.scene?.k === 'talk' ||
+      (s.scene?.k === 'morning' && !!s.scene.paid),
+  )
   const shows = useUi((s) => s.bar)
   // the menu does not wait behind a sheet, a room or a scene
   useEffect(() => {
