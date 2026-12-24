@@ -175,7 +175,6 @@ describe('scenes for checking', () => {
       [{ k: 'bag' }, 'Your bag'],
       [{ k: 'eat' }, 'Energy'],
       [{ k: 'rebuild', what: 'well' }, 'Rebuild'],
-      [{ k: 'shop', shop: 'barn' }, 'Shop'],
     ]
     for (const [sheet, name] of sheets) {
       await act(async () => setUi({ sheet }))

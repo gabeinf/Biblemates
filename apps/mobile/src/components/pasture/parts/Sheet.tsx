@@ -32,6 +32,8 @@ export function Sheet({
   label,
   color = sc.sheet,
   light,
+  dim: dims = true,
+  covered,
   gap = 22,
   closeAt = CLOSE_AT,
   onClose = closeIt,
@@ -44,6 +46,10 @@ export function Sheet({
   color?: string
   /** A white handle, for a dark or colored top. */
   light?: boolean
+  /** False for a panel over a sheet that has dimmed the world already. A tap outside still closes it. */
+  dim?: boolean
+  /** A panel of its own lies over this one: a screen reader reads only that. */
+  covered?: boolean
   /** What stays free under the status bar when the phone is too short for `height`. */
   gap?: number
   /** The close button, from the right and the top. */
@@ -61,7 +67,7 @@ export function Sheet({
       if (done && !open) scheduleOnRN(setThere, false)
     })
   }, [open, up])
-  const dim = useAnimatedStyle(() => ({ opacity: up.value * 0.45 }))
+  const dim = useAnimatedStyle(() => ({ opacity: dims ? up.value * 0.45 : 0 }))
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - up.value) * tall * 1.02 }],
   }))
@@ -70,7 +76,9 @@ export function Sheet({
     <View
       style={StyleSheet.absoluteFill}
       pointerEvents={open ? 'auto' : 'none'}
-      accessibilityViewIsModal={open}
+      accessibilityViewIsModal={open && !covered}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
       onAccessibilityEscape={onClose}
     >
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: sc.dim }, dim]}>
