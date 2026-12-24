@@ -1,0 +1,12 @@
+{
+  "name": "@biblemates/pasture",
+  "version": "1.0.0",
+  "private": true,
+  "sideEffects": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./prices": { "types": "./src/art/index.d.ts", "default": "./src/art/index.js" },
+    "./clips": "./src/kit/clips.json"
+  },
+  "peerDependencies": { "@shopify/react-native-skia": "2.14.0" }
+}

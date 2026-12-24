@@ -8,6 +8,17 @@ export const haptic = {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(quiet)
     } catch {}
   },
+  /** The lightest click: one swing, one pour. */
+  tick: () => {
+    try {
+      Haptics.selectionAsync().catch(quiet)
+    } catch {}
+  },
+  warning: () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(quiet)
+    } catch {}
+  },
   success: () => {
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(quiet)

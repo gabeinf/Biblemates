@@ -17,6 +17,8 @@ export type FunnelEvent =
   | 'trial_started'
   | 'trial_fail_open'
   | 'invites_sent'
+  | 'pasture_guide_step'
+  | 'pasture_chapter'
 
 type Sink = (event: FunnelEvent, props?: Record<string, string | number>) => void
 let sink: Sink | null = null
