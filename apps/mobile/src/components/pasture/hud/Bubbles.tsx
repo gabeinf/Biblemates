@@ -8,6 +8,7 @@ import { ArtImage } from '../parts/ArtImage'
 import { Coin } from '../parts/Coin'
 import { useStage } from '../stage'
 import { camera, toDawn } from '../store'
+import { GUIDE } from '../story/steps'
 import { open } from '../world/ground/taps'
 import type { Target } from '../world/ground/town'
 import { Bob, Label } from './shared'
@@ -28,7 +29,9 @@ export function bubblesOf(f: Farm): Bubble[] {
   const { st } = f,
     out: Bubble[] = []
   const coop = st.bl.findIndex((b) => b.k === 'coop' && b.done),
-    eggs = total(st.eggs)
+    eggs = total(st.eggs),
+    // the guide's arrow stands where these would
+    asked = GUIDE[st.g]?.k
   if (coop >= 0 && eggs) {
     const b = st.bl[coop]!
     out.push({
@@ -51,11 +54,11 @@ export function bubblesOf(f: Farm): Bubble[] {
       icon: 'coin',
       gold: true,
     })
-  else if (total(st.box)) {
+  else if (total(st.box) && asked !== 'box') {
     const wait = toDawn()
     out.push({ ...box, text: wait, label: `Market box, sells in ${wait}`, icon: 'moon' })
   }
-  if (!st.water && st.wellok && st.own.water)
+  if (!st.water && st.wellok && st.own.water && asked !== 'fill')
     out.push({
       id: 'well',
       x: (WL + 0.5) * TW,
