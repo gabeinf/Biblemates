@@ -4,7 +4,7 @@ import { loadSkia } from '../../../../../jest.skia'
 import { drawing } from '../../art'
 import { farm, flush, openFarm, setUi, ui } from '../../store'
 import { HILL_FAR, HILL_NEAR } from '../../../../theme/pasture/ground'
-import { landBase, landSvg } from './land'
+import { flat, landBase, landSvg } from './land'
 import { moonAt, skyAt, sunAt } from './sky'
 import { tapGround } from './taps'
 import { hello } from './hello'
@@ -59,6 +59,11 @@ describe('the land', () => {
     expect(landBase(landSvg({ ...farmland, barn: 0 }))).toBe('#8E8159')
     expect(landSvg({ ...farmland, season: 3 })).not.toContain('r="1.300"')
     expect(landSvg({ ...farmland, ch: 5 })).toContain('scale(.62)')
+  })
+  it('needs no layer for a see-through shape', () => {
+    const layers = (svg: string) => parseArt(svg).nodes.filter((n) => n.op && n.op < 1).length
+    expect(layers(landSvg(farmland))).toBeGreaterThan(0)
+    expect(layers(flat(landSvg(farmland)))).toBe(0)
   })
   it('is drawn by the art kit, hills too', () => {
     for (const svg of [landSvg(farmland), HILL_FAR, HILL_NEAR])

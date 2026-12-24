@@ -6,6 +6,7 @@ import { air as colors } from '../../../../theme/pasture/ground'
 import { clip, drawing, still } from '../../art'
 import { camera, clock } from '../../store'
 import { alternate, filtered, keys, nightShop, sparklePath } from './air'
+import { flat } from './land'
 import type { Thing } from './town'
 
 /** One thing on the land: recorded once, redrawn each frame only while it moves and is in view. */
@@ -20,25 +21,38 @@ export function Sprite({
 }) {
   const { id, x, y, swing, closed, sparkle } = thing
   const art = drawing(thing.svg),
-    rest = still(thing.svg)
+    plain = still(flat(thing.svg))
   const motion = useMemo(() => {
     const m = clip(thing.motion)
     // smoke is the only thing that fades; a shut shop has none
     return m && closed ? { ...m, an: m.an?.filter((t) => !t.p.endsWith('o')) } : m
   }, [thing.motion, closed])
+  // a shut shop is darkened in a layer clipped to its box: full-screen ones are slow, and native drops one given bounds
   const night = useMemo(() => (closed ? filtered(...nightShop()) : undefined), [closed])
+  const box = useMemo(() => ({ x: -20, y: -40, width: art.w + 40, height: art.h + 60 }), [art])
+  const rest = useMemo(() => {
+    if (!night) return plain
+    return createPicture((c) => {
+      c.clipRect(box, 1, false)
+      c.saveLayer(night)
+      c.drawPicture(plain)
+      c.restore()
+    }, box)
+  }, [night, plain, box])
 
   const frame = useDerivedValue(() => {
     if (!motion || reduce || x + art.w < camera.x.value - 20 || x > camera.x.value + 320)
       return rest
     const ms = clock.value
-    return createPicture(
-      (c) => {
-        'worklet'
-        drawArt(Skia, c, art, pose(motion, ms))
-      },
-      { x: -20, y: -40, width: art.w + 40, height: art.h + 60 },
-    )
+    return createPicture((c) => {
+      'worklet'
+      if (night) {
+        c.clipRect(box, 1, false)
+        c.saveLayer(night)
+      }
+      drawArt(Skia, c, art, pose(motion, ms))
+      if (night) c.restore()
+    }, box)
   })
   const tilt = useDerivedValue(() => [
     {
@@ -51,7 +65,7 @@ export function Sprite({
     <Group zIndex={thing.order}>
       <Group origin={swing && vec(swing.x, swing.y)} transform={tilt}>
         <Group origin={vec(x + art.w / 2, y + art.h / 2)} transform={press}>
-          <Group transform={[{ translateX: x }, { translateY: y }]} layer={night}>
+          <Group transform={[{ translateX: x }, { translateY: y }]}>
             <Picture picture={frame} />
           </Group>
         </Group>

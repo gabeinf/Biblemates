@@ -124,3 +124,4 @@ Never:
 Before you finish, check: "If the keyboard opens on this screen, where does the
 footer go, and can I still see the focused input?" If you can't answer both,
 the screen isn't done.
+- 2026-12-24: Skia on the web is software-drawn in CI: full-screen `saveLayer`s (Group `layer`/`opacity`, SVG `opacity=`) timed out the pasture e2e. Put alpha on paints or clip the layer; don't pass `saveLayer` bounds (native draws nothing).

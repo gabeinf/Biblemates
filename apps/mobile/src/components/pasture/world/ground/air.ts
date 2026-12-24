@@ -269,6 +269,7 @@ export function drawFireflies(
   ms: number,
   from: number,
   k: { core: SkPaint; glow: SkPaint },
+  fade: number,
 ) {
   'worklet'
   const at = [0, 0.3, 0.6, 0.8, 1]
@@ -279,8 +280,8 @@ export function drawFireflies(
       o = keys(f, at, [0.1, 1, 0.2, 0.9, 0.1]),
       x = left + 2 + keys(f, at, [0, 8, -5, -9, 0]),
       y = 290 + ((i * 53) % 310) + 2 + keys(f, at, [0, -10, -16, -5, 0])
-    k.glow.setAlphaf(o)
-    k.core.setAlphaf(o)
+    k.glow.setAlphaf(o * fade)
+    k.core.setAlphaf(o * fade)
     c.drawCircle(x, y, 4, k.glow)
     c.drawCircle(x, y, 2, k.core)
   }

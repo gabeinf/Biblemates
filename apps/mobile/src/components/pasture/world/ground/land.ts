@@ -173,3 +173,7 @@ export function landSvg({ ch, barn, wellok, season }: Land): string {
 
 /** The bottom color, for phones that show more than the drawing. */
 export const landBase = (svg: string) => /<rect y="646"[^>]*fill="([^"]+)"/.exec(svg)![1]
+
+/** For still pictures: a shape's `opacity` becomes paint alpha, or the kit opens a full-screen layer for it every frame. */
+export const flat = (svg: string) =>
+  svg.replace(/ opacity="([\d.]+)"(?=[^<>]*\/>)/g, ' fill-opacity="$1" stroke-opacity="$1"')

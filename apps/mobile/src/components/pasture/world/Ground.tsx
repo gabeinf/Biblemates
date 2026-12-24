@@ -6,7 +6,6 @@ import {
   createPicture,
   Group,
   LinearGradient,
-  Paint,
   Picture,
   Rect,
   Skia,
@@ -32,7 +31,7 @@ import {
   weather,
 } from './ground/air'
 import { hello } from './ground/hello'
-import { LAND_HEIGHT, landBase, landSvg } from './ground/land'
+import { flat, LAND_HEIGHT, landBase, landSvg } from './ground/land'
 import { moonAt, skyAt, sunAt } from './ground/sky'
 import { Sprite } from './ground/Sprite'
 import { tapGround } from './ground/taps'
@@ -52,11 +51,11 @@ export function Sky({ stage }: { stage: Stage }) {
     const s = skyAt(light.value)
     return [s.top, s.low]
   })
+  // moved off screen when down: an opacity layer would cost a full screen every frame
   const sun = useDerivedValue(() => {
     const at = sunAt(light.value)
-    return [{ translateX: at.x }, { translateY: at.y + drop }]
+    return [{ translateX: at.up ? at.x : -999 }, { translateY: at.y + drop }]
   })
-  const sunUp = useDerivedValue(() => (sunAt(light.value).up ? 1 : 0))
   const filter = useMemo(() => {
     const steps = hillFilter(barn, season)
     return steps ? filtered(...steps) : undefined
@@ -66,7 +65,7 @@ export function Sky({ stage }: { stage: Stage }) {
       <Rect x={0} y={0} width={stage.width} height={stage.height}>
         <LinearGradient start={vec(0, 0)} end={vec(0, 200)} colors={gradient} />
       </Rect>
-      <Group transform={sun} layer={<Paint opacity={sunUp} />}>
+      <Group transform={sun}>
         <Group origin={vec(35, 35)} transform={[{ scale: warm ? 1.25 : 1 }]}>
           {warm && (
             <Circle cx={35} cy={35} r={20} color={colors.sunGlow}>
@@ -150,7 +149,7 @@ export function Ground({ stage }: { stage: Stage }) {
             color={landBase(land)}
           />
         )}
-        <Picture picture={still(land)} />
+        <Picture picture={still(flat(land))} />
       </Group>
       {list.map((t) => (
         <Sprite key={t.id} thing={t} reduce={reduce} pressed={pressed} />
@@ -175,13 +174,6 @@ export function Light({ stage }: { stage: Stage }) {
   useEffect(() => hello(phase), [phase, day])
 
   const tint = useDerivedValue(() => skyAt(light.value).tint)
-  const stars = useDerivedValue(() => skyAt(light.value).star)
-  const lamps = useDerivedValue(() => skyAt(light.value).glow)
-  const moon = useDerivedValue(() => {
-    const at = moonAt(light.value)
-    return [{ translateX: at.x }, { translateY: at.y + drop }]
-  })
-  const moonUp = useDerivedValue(() => (moonAt(light.value).up ? 1 : 0))
   const moved = useDerivedValue(() => [
     { translateX: -camera.x.value },
     { translateY: -camera.y.value },
@@ -204,40 +196,63 @@ export function Light({ stage }: { stage: Stage }) {
     }, SCREEN)
   })
 
+  // alpha goes on the paints: a Group's opacity skips pictures, and an opacity layer is slow on the web
   const asleep = phase === 'late' || shut
-  const glowing = useMemo(() => {
-    const paint = radial(colors.lamp, [0, 0.594, 0.99])
+  const lamps = useMemo(() => glows(town, asleep), [town, asleep])
+  const lampPaint = useMemo(() => radial(colors.lamp, [0, 0.594, 0.99]), [])
+  const glowing = useDerivedValue(() => {
+    const a = skyAt(light.value).glow
     return createPicture((c) => {
-      for (const [x, y, w, h] of glows(town, asleep)) {
+      'worklet'
+      if (a <= 0) return
+      lampPaint.setAlphaf(a)
+      for (const [x, y, w, h] of lamps) {
         c.save()
         c.translate(x, y)
         c.scale(w / 2, h / 2)
-        c.drawCircle(0, 0, 1, paint)
+        c.drawCircle(0, 0, 1, lampPaint)
         c.restore()
       }
     })
-  }, [town, asleep])
+  })
   const flies = useMemo(() => fireflyKit(), [])
   const fireflies = useDerivedValue(() => {
     const ms = clock.value,
-      from = camera.x.value
+      from = camera.x.value,
+      a = skyAt(light.value).glow
     return createPicture(
       (c) => {
         'worklet'
-        if (!reduce) drawFireflies(c, ms, from, flies)
+        if (!reduce && a > 0) drawFireflies(c, ms, from, flies, a)
       },
       { x: from - 20, y: 260, width: 340, height: 360 },
     )
   })
-  const dots = useMemo(() => {
-    const paint = fill(colors.white)
-    return createPicture((c) => {
-      for (const s of STARS) {
-        paint.setAlphaf(s.a)
-        c.drawCircle(s.x + s.r, s.y + s.r, s.r, paint)
-      }
-    })
-  }, [])
+  const dot = useMemo(() => fill(colors.white), [])
+  const moonFade = useMemo(() => fill(colors.white), [])
+  const moon = still(MOON)
+  const night = useDerivedValue(() => {
+    const star = skyAt(light.value).star,
+      at = moonAt(light.value)
+    return createPicture(
+      (c) => {
+        'worklet'
+        if (star <= 0) return
+        for (const s of STARS) {
+          dot.setAlphaf(s.a * star)
+          c.drawCircle(s.x + s.r, s.y + s.r, s.r, dot)
+        }
+        if (!at.up) return
+        moonFade.setAlphaf(star)
+        c.translate(at.x, at.y + drop)
+        c.clipRect({ x: 0, y: 0, width: 44, height: 44 }, 1, false)
+        c.saveLayer(moonFade)
+        c.drawPicture(moon)
+        c.restore()
+      },
+      { x: 0, y: 0, width: 299, height: 200 },
+    )
+  })
 
   return (
     <Group>
@@ -251,17 +266,12 @@ export function Light({ stage }: { stage: Stage }) {
         color={tint}
       />
       <Picture picture={falling} />
-      <Group clip={Skia.XYWHRect(0, 0, 299, 200)} layer={<Paint opacity={stars} />}>
-        <Picture picture={dots} />
-        <Group transform={moon} layer={<Paint opacity={moonUp} />}>
-          <Picture picture={still(MOON)} />
-        </Group>
+      <Group clip={Skia.XYWHRect(0, 0, 299, 200)}>
+        <Picture picture={night} />
       </Group>
-      <Group layer={<Paint opacity={lamps} />}>
-        <Group transform={moved}>
-          <Picture picture={glowing} />
-          <Picture picture={fireflies} />
-        </Group>
+      <Group transform={moved}>
+        <Picture picture={glowing} />
+        <Picture picture={fireflies} />
       </Group>
     </Group>
   )
