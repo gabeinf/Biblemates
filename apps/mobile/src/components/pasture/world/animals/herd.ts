@@ -8,7 +8,17 @@ import { TH, TW, type Farm } from '@biblemates/pasture'
 import { cornerOf } from '../../stage'
 import { clock, farm, hour, phase, run, say, setUi, ui } from '../../store'
 import { guideStep } from '../../story/guide'
-import { cast, gathers, helloOf, sleepy, talkOf, ways, type Member, type Way } from './flock'
+import {
+  cast,
+  gathers,
+  helloOf,
+  nearest,
+  sleepy,
+  talkOf,
+  ways,
+  type Member,
+  type Way,
+} from './flock'
 
 export type Mode = 'still' | 'wk' | 'gz' | 'zz'
 /** A walk from one spot to another: the box's top left, world px, on `clock`. `hop`: when it last jumped. */
@@ -83,7 +93,7 @@ export function sync() {
   const old = new Map(herd.map((w) => [w.name, w]))
   herd = cast(f, phase()).map((m, i) => {
     const was = old.get(m.name),
-      stays = was && (m.kind === 'sheep' || m.ok(was.c, was.r))
+      stays = was && m.ok(was.c, was.r)
     if (was && stays) return { ...was, ...m, c: was.c, r: was.r }
     const at = place(m, m.c, m.r),
       walk = { x0: at.x, y0: at.y, ...at, t0: 0, ms: 0, hop: -1e9 }
@@ -109,6 +119,8 @@ export function step(rest: boolean, pick = Math.random) {
     const z = asleep(w)
     if (z !== (w.mode === 'zz')) {
       w.mode = z ? 'zz' : w.kind === 'barnaby' ? 'still' : 'gz'
+      // his lying down is its own drawing, never mirrored
+      if (z && w.kind === 'barnaby') w.flip = false
       dirty = true
     }
     const s = w.walk.value
@@ -119,9 +131,9 @@ export function step(rest: boolean, pick = Math.random) {
     if (rest || z || w.mode === 'wk' || now < w.next || now < w.stay || ui().locked || ui().scene)
       continue
     w.next = now + 3500 + pick() * 5000
-    const all = ways(w.ok, w.c, w.r)
-    if (!all.length) continue
-    const way = choose(w, all, pick)
+    const all = ways(w.ok, w.c, w.r),
+      way = all.length ? choose(w, all, pick) : wayOut(w)
+    if (!way) continue
     const at = place(w, way.c, way.r)
     w.walk.value = {
       x0: s.x,
@@ -143,6 +155,14 @@ export function step(rest: boolean, pick = Math.random) {
     herd = [...herd]
     tell()
   }
+}
+/** Boxed in by what was tilled or placed around and under it: straight to the nearest grass. */
+function wayOut(w: Walker): Way | null {
+  if (w.kind !== 'sheep' || w.ok(w.c, w.r)) return null
+  const [c, r] = nearest(w.ok, w.c, w.r)
+  return c === w.c && r === w.r
+    ? null
+    : { c, r, d: Math.abs(c - w.c) + Math.abs(r - w.r), dx: Math.sign(c - w.c) }
 }
 /** Any way at all, except that a flock that is gathering heads for the house. */
 function choose(w: Walker, all: Way[], pick: () => number): Way {

@@ -50,7 +50,7 @@ export const free =
   }
 
 /** The nearest tile that will do, rows counting a little more than columns. */
-function nearest(ok: Ok, c: number, r: number): [number, number] {
+export function nearest(ok: Ok, c: number, r: number): [number, number] {
   let best: [number, number, number] | null = null
   for (let y = 2; y < ROWS; y++)
     for (let x = 0; x < COLS; x++)

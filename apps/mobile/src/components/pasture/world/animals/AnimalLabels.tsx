@@ -69,12 +69,19 @@ function Bubble({ w, text, u }: { w: Walker; text: string; u: number }) {
   const center = x + w.w / 2
   useEffect(() => AccessibilityInfo.announceForAccessibility(`${w.name}: ${text}`), [w.name, text])
   // rises in, stays, fades on: 2.1 s in all
-  const shown = useSharedValue(0),
+  const rest = useReducedMotion(),
+    shown = useSharedValue(0),
     rise = useSharedValue(6)
   useEffect(() => {
+    // reduced motion skips delays, so it simply appears and goes with the bubble's own timer
+    if (rest) {
+      shown.value = 1
+      rise.value = 0
+      return
+    }
     shown.value = withSequence(withTiming(1, { duration: 170 }), withDelay(1550, withTiming(0)))
     rise.value = withSequence(withTiming(0, { duration: 170 }), withDelay(1550, withTiming(-4)))
-  }, [shown, rise])
+  }, [rest, shown, rise])
   const at = useAnimatedStyle(() => {
     const half = width / u / 2 + 6
     return {

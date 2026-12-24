@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { stageOf } from '../../stage'
-import { clock, endScene, openFarm, ui } from '../../store'
+import { clock, endScene, farm, openFarm, ui } from '../../store'
 import { AnimalLabels } from './AnimalLabels'
 import { animalAt, step, sync, walkers, whereIs } from './herd'
 
@@ -62,6 +62,21 @@ describe('the animals out', () => {
       at = whereIs(w)
     expect(animalAt(at.x - 5, at.y - 7)).toBeDefined()
     expect(animalAt(-500, -500)).toBeUndefined()
+  })
+
+  it('gets off a tile that was tilled or built over', () => {
+    open(11)
+    const sheep = () => walkers().find((w) => w.name === 'Clover')!
+    const { c, r } = sheep(),
+      st = farm().st
+    for (let x = c - 1; x <= c + 1; x++)
+      for (let y = r - 1; y <= r + 1; y++) st.t[`${x},${y}`] = { s: 1, w: 0 }
+    clock.value = 20_000
+    step(false, () => 0)
+    expect(sheep().ok(sheep().c, sheep().r)).toBe(true)
+    st.t[`${sheep().c},${sheep().r}`] = { s: 1, w: 0 }
+    sync()
+    expect(sheep().ok(sheep().c, sheep().r)).toBe(true)
   })
 
   it('lies down at night', () => {
