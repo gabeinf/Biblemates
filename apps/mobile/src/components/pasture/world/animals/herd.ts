@@ -191,7 +191,7 @@ export function greet(name: string, rest = false) {
   w.stay = clock.value + STAY_MS
   // during the guide he repeats what it asks for
   const step = w.kind === 'barnaby' && st.g < 99 ? guideStep(f) : null
-  if (step) return say(`Barnaby: “${step.s}”`, 5000)
+  if (step) return say(`Barnaby: “${step.line}”`, 5000)
   const z = w.mode === 'zz'
   if (st.met[w.name] !== st.day) {
     run((x) => {

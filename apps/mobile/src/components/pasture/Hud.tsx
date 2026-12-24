@@ -53,8 +53,9 @@ function Floating({ focused }: { focused: boolean }) {
   const place = useUi((s) => s.place)
   const rail = useUi((s) => s.rail)
   const locked = useUi((s) => s.locked)
-  const gone = useUi((s) => !!s.scene || !!s.ride || !!s.build)
-  const under = useUi((s) => !!s.sheet || !!s.room)
+  // a talk leaves the top of the screen in view, dimmed behind its card
+  const gone = useUi((s) => (!!s.scene && s.scene.k !== 'talk') || !!s.ride || !!s.build)
+  const under = useUi((s) => !!s.sheet || !!s.room || s.scene?.k === 'talk')
   const shows = useUi((s) => s.bar)
   // the menu does not wait behind a sheet, a room or a scene
   useEffect(() => {
