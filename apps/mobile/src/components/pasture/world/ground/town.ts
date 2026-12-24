@@ -68,6 +68,8 @@ export type Thing = {
   y: number
   /** The order in the world (stage.ts). */
   order: number
+  /** A sign or a board: it shrinks with this shop, about the shop's own middle. */
+  part?: { of: string; x: number; y: number }
   /** Key into clips.json. */
   motion?: string
   /** Smoke off, darker: a shop at night. */
@@ -119,6 +121,7 @@ export function things(t: Town, shut: boolean, boxOpen: boolean): Thing[] {
     })
     out.push({
       id: `${k}-sign`,
+      part: { of: k, x: x + 46, y: y + 48 },
       svg: size(
         PA.sign(k, fresh, k === 'bakery' ? t.slips : 0),
         k === 'barn' ? 36.8 : 46,
@@ -133,6 +136,7 @@ export function things(t: Town, shut: boolean, boxOpen: boolean): Thing[] {
     if (shut)
       out.push({
         id: `${k}-closed`,
+        part: { of: k, x: x + 46, y: y + 48 },
         svg: CLOSED_BOARD,
         x: x + 31,
         y: y + 52,
