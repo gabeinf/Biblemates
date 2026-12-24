@@ -2,9 +2,10 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { Pressable, View, type GestureResponderEvent, type ViewStyle } from 'react-native'
 import type { Farm, Result } from '@biblemates/pasture'
-import { shopColors as c } from '../../../theme/pasture/shops'
+import { shopColors as c, shopIcons } from '../../../theme/pasture/shops'
 import { haptic } from '../../ui/haptics'
 import { Label } from '../hud/shared'
+import { ArtImage } from '../parts/ArtImage'
 import { Coin } from '../parts/Coin'
 import { useStage } from '../stage'
 import { farm, run } from '../store'
@@ -274,16 +275,9 @@ export function Card({
             opacity: faded ? 0.55 : 1,
           }}
         >
-          <View
-            style={{
-              position: 'absolute',
-              bottom: -13 * u,
-              width: 112 * u,
-              height: 27 * u,
-              borderRadius: 56 * u,
-              backgroundColor: c.soil,
-            }}
-          />
+          <View style={{ position: 'absolute', bottom: -13 * u }}>
+            <ArtImage svg={shopIcons.mound} />
+          </View>
           <View style={{ marginBottom: 6 * u }}>{art}</View>
         </View>
         <View style={{ paddingHorizontal: 10 * u, paddingTop: 5 * u }}>{children}</View>
