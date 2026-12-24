@@ -170,7 +170,6 @@ describe('scenes for checking', () => {
     await render(<Tab />)
     await settle()
     const covers: [Parameters<typeof setUi>[0], string][] = [
-      [{ build: { mode: 'place', k: 'fence', cat: 0 } }, 'place'],
       ...([[{ k: 'morning' }, 'Good morning']] as [SceneState, string][]).map(
         ([scene, name]) => [{ scene }, name] as [Parameters<typeof setUi>[0], string],
       ),

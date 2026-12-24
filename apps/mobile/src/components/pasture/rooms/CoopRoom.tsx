@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Animated, {
   Easing,
@@ -127,8 +127,8 @@ export function CoopRoom() {
     })
   }
 
-  useEffect(() => {
-    const pending = timers.current
+  // once, on the way in
+  const setOff = useEffectEvent(() => {
     const wander = (h: Hen) => {
       const u9 = ui()
       if (!u9.locked && !u9.scene && !(h.stay > clock.value)) {
@@ -149,9 +149,11 @@ export function CoopRoom() {
       later(2200 + Math.random() * 3600, () => wander(h))
     }
     if (!reduce && !light.night) hens.forEach((h, i) => later(900 + i * 600, () => wander(h)))
+  })
+  useEffect(() => {
+    const pending = timers.current
+    setOff()
     return () => pending.forEach(clearTimeout)
-    // set off once, on the way in
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const [card, setCard] = useState<Card>(() => {

@@ -195,6 +195,8 @@ function save(now: boolean) {
 }
 /** Hands over what is not saved yet: on leaving the tab or the app. */
 export function flush() {
+  // a piece picked up to be moved is nowhere in the state: saved now, it would be lost if the app died
+  if (current.held?.from) return
   if (saving === undefined && !current.events.length) return
   clearTimeout(saving)
   saving = undefined
