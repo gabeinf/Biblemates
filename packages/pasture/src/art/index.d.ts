@@ -1,0 +1,31 @@
+export type Crop = {
+  name: string
+  price: number
+  sell: number
+  /** Nights to ripen; `re` nights between picks; `picks` 0 = forever. */
+  n: number
+  re?: number
+  picks?: number
+  ch?: number
+  /** Seasons it grows in: 0 spring to 3 winter. */
+  s: number[]
+  mix?: number
+  tree?: number
+  giant?: number
+  eat?: number
+  tip?: string
+}
+export type Piece = {
+  name: string
+  price: number
+  tip?: string
+  pack?: number
+  cat?: number
+  line?: number
+  flat?: number
+  join?: number
+  big?: [number, number]
+  mk?: Record<string, number>
+}
+/** The art library, with every crop, piece, price and line of dialogue. Drawing functions return SVG strings for kit/parse. */
+export const PA: { C: Record<string, Crop>; D: Record<string, Piece>; PIECES: string[]; E: any; [k: string]: any }
