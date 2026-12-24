@@ -64,3 +64,15 @@ export const HOUSE_X = BN * TW
 
 /** Order inside the world. Whatever stands on a row uses `Z.row(r)`, a walker `Z.row(r) + 1`. */
 export const Z = { land: 0, soil: 1, flat: 2, still: 3, row: (r: number) => 20 + r * 10, fx: 390 }
+
+/** Every tile from a to b, both included: a fast finger skips some between two samples. */
+export function tilesBetween(
+  [a, b]: [number, number],
+  [c, r]: [number, number],
+): [number, number][] {
+  const n = Math.max(Math.abs(c - a), Math.abs(r - b), 1)
+  return Array.from({ length: n + 1 }, (_, i) => [
+    Math.round(a + ((c - a) * i) / n),
+    Math.round(b + ((r - b) * i) / n),
+  ])
+}
