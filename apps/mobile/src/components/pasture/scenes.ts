@@ -112,7 +112,7 @@ export const SCENES: Record<string, Scene> = {
   'farm-autumn': { h: 11, make: all(past(3, 31), bed(['pumpkin', 'grapes', 'corn'], 1)) },
   'farm-winter': { h: 11, make: all(past(3, 45), bed(['kale', 'leek', 'parsnip'], 1)) },
   'tools-menu': { h: 11, make: grow, go: () => setUi({ rail: true }) },
-  'tool-seeds': { h: 11, make: grow, go: hold('seed') },
+  'tool-seeds': { h: 11, make: all(grow, (st) => void (st.sel = 'mixed')), go: hold('seed') },
   'tool-water': { h: 11, make: grow, go: hold('water') },
   'eat-sheet': {
     h: 11,

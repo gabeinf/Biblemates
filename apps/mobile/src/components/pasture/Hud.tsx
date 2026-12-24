@@ -1,40 +1,132 @@
-import { Text, View } from 'react-native'
-import { rubik, stageColors as sc } from '../../theme/pasture/stage'
-import { useStage } from './stage'
-import { useUi } from './store'
+import { useEffect } from 'react'
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native'
+import Animated, { FadeIn } from 'react-native-reanimated'
+import { StatusBar } from 'expo-status-bar'
+import { useNavigation } from 'expo-router'
+import { hudColors as c } from '../../theme/pasture/hud'
+import { Bubbles } from './hud/Bubbles'
+import { Energy } from './hud/Energy'
+import { Label } from './hud/shared'
+import { TabArrow } from './hud/TabArrow'
+import { PutAway, Rail, Tip, ToolButton } from './hud/Tools'
+import { ChapterBar, Coins, DayChip, GuideCard, Travel } from './hud/Top'
+import { GUIDE_TOWN, useStage } from './stage'
+import { setUi, useFarm, useUi } from './store'
+import { guideStep } from './story/guide'
 
-/** Everything that floats over the world. So far only the message line; the rest is card 6. */
-export function Hud() {
-  const { u, top } = useStage()
-  const line = useUi((s) => s.line)
-  if (!line) return null
+/** Everything that floats over the world. */
+export function Hud({ focused = true }: { focused?: boolean }) {
+  const phase = useUi((s) => s.phase)
+  const scene = useUi((s) => s.scene?.k)
+  const sheet = useUi((s) => s.sheet)
+  // the phone's clock and battery: light on a dark sky, dark by day and on a shop's pale head
+  const dark = scene === 'night' || ((phase === 'eve' || phase === 'late') && sheet?.k !== 'shop')
+  useScreenStatusBar(focused, dark)
+  return (
+    <>
+      {focused && <StatusBar style={dark ? 'light' : 'dark'} />}
+      <Floating focused={focused} />
+      <Line />
+    </>
+  )
+}
+
+/**
+ * iOS reads the status bar from the stack screen, not from `<StatusBar>`: the app is built with per-screen control.
+ * The tab's parent is that screen; on leaving it goes back to the app's dark.
+ */
+function useScreenStatusBar(focused: boolean, dark: boolean) {
+  const navigation = useNavigation()
+  useEffect(() => {
+    const screen = focused ? navigation.getParent() : undefined
+    if (!screen) return
+    const set = (statusBarStyle: 'light' | 'dark') =>
+      screen.setOptions({ statusBarStyle } as object)
+    set(dark ? 'light' : 'dark')
+    return () => set('dark')
+  }, [focused, dark, navigation])
+}
+
+function Floating({ focused }: { focused: boolean }) {
+  const stage = useStage()
+  const f = useFarm()
+  const place = useUi((s) => s.place)
+  const rail = useUi((s) => s.rail)
+  const locked = useUi((s) => s.locked)
+  const gone = useUi((s) => !!s.scene || !!s.ride || !!s.build)
+  const under = useUi((s) => !!s.sheet || !!s.room)
+  const shows = useUi((s) => s.bar)
+  // the menu does not wait behind a sheet, a room or a scene
+  useEffect(() => {
+    if (under || gone) setUi({ rail: false })
+  }, [under, gone])
+  if (gone) return null
+  const { st } = f,
+    step = st.intro ? guideStep(f) : null,
+    farm = place === 'farm',
+    held = farm && st.tool !== 'hand',
+    open = farm && rail,
+    inset = shows ? stage.bar + 23 : 44
   return (
     <View
+      testID="hud"
+      pointerEvents={locked ? 'none' : 'box-none'}
+      // whatever covers the world also hides this from a screen reader
+      accessibilityElementsHidden={under || locked}
+      importantForAccessibility={under || locked ? 'no-hide-descendants' : 'auto'}
+      style={StyleSheet.absoluteFill}
+    >
+      {farm && <Bubbles farm={f} />}
+      <DayChip farm={f} focused={focused} />
+      <Coins value={st.coins} />
+      {step ? <GuideCard farm={f} step={step} /> : <ChapterBar farm={f} />}
+      <Travel farm={f} guide={!!step} />
+      {farm && <Tip farm={f} guide={!!step} bottom={inset} />}
+      <ToolButton farm={f} nudge={step?.tool} />
+      {held && !open && <PutAway />}
+      <Energy farm={f} show={farm && !open && (held || (st.en < 2 && !!st.barn))} />
+      <TabArrow farm={f} />
+      {open && <Rail farm={f} nudge={step?.tool} />}
+    </View>
+  )
+}
+
+/** The one message. */
+function Line() {
+  const { u, top, bar } = useStage()
+  const line = useUi((s) => s.line)
+  const town = useUi((s) => s.place) === 'town'
+  const f = useFarm()
+  const step = f.st.intro ? guideStep(f) : null
+  useEffect(() => {
+    // Android reads the live region by itself
+    if (line && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(line.text)
+  }, [line])
+  if (!line) return null
+  const low = town || step?.mat === 'well' || (!!step && f.st.g >= GUIDE_TOWN)
+  return (
+    <Animated.View
+      key={line.id}
+      entering={FadeIn.duration(250)}
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       style={{
         position: 'absolute',
         left: 14 * u,
         right: 14 * u,
-        top: (114 + top) * u,
+        ...(low
+          ? { bottom: Math.max(118, bar + 37) * u }
+          : { top: ((step?.mat ? 132 : step ? 106 : 114) + top) * u }),
         paddingVertical: 8 * u,
         paddingHorizontal: 12 * u,
         borderRadius: 13 * u,
-        backgroundColor: sc.white,
-        boxShadow: `0 ${3 * u}px 0 ${sc.lineEdge}`,
+        backgroundColor: c.white,
+        boxShadow: `0 ${3 * u}px 0 ${c.sayEdge}`,
       }}
     >
-      <Text
-        style={{
-          fontFamily: rubik[600],
-          fontSize: 10.5 * u,
-          lineHeight: 14 * u,
-          textAlign: 'center',
-          color: sc.line,
-        }}
-      >
+      <Label size={10.5} weight={600} line={14} style={{ textAlign: 'center' }}>
         {line.text}
-      </Text>
-    </View>
+      </Label>
+    </Animated.View>
   )
 }
