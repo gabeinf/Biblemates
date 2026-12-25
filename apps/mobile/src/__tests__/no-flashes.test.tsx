@@ -238,7 +238,7 @@ describe('the server has answered', () => {
         night({ members: [...night().members, joined] }),
       ),
     )
-    expect(screen.getByText('Naomi')).toBeTruthy()
+    expect(await screen.findByText('Naomi')).toBeTruthy()
   })
 })
 
