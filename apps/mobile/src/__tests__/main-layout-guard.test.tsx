@@ -78,6 +78,7 @@ jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))
 jest.mock('../hooks/use-reading-sync', () => ({ useReadingSync: jest.fn() }))
 jest.mock('../hooks/use-session-sync', () => ({ useSessionSync: jest.fn() }))
 jest.mock('../hooks/use-rewards', () => ({ useRewardsSync: jest.fn() }))
+jest.mock('../hooks/use-season', () => ({ useSeasonSync: jest.fn() }))
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
 jest.mock('../hooks/use-notification-routing', () => ({ useNotificationRouting: jest.fn() }))
 const mockRegister = jest.fn((_u: string) => Promise.resolve())
@@ -142,7 +143,7 @@ describe('(main) layout guards', () => {
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      for (const n of ['session', 'reader', 'seeds', 'streak', 'paywall', 'season-event'])
+      for (const n of ['session', 'reader', 'seeds', 'streak', 'paywall'])
         expect(g.names).not.toContain(n)
     },
   )
@@ -157,7 +158,7 @@ describe('(main) layout guards', () => {
   it('lets a circle-less user reach the tabs, the guided sessions and account settings', async () => {
     mockHasCircle = false
     await render(<MainLayout />)
-    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'season-event', 'profile', 'sheep-creator', 'edit-profile'])
+    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'profile', 'sheep-creator', 'edit-profile'])
   })
 
   describe('the launch', () => {

@@ -12,7 +12,6 @@ import {
   completeDaily,
   getQuestState,
   lightFireNight,
-  markSeasonSeen,
   openCrate,
   readChapter,
   refreshQuests,
@@ -79,12 +78,9 @@ describe('quest store', () => {
     off()
   })
 
-  it('records fire nights and clears the Season dot once', () => {
+  it('records fire nights', () => {
     lightFireNight(FRI)
     expect(getQuestState().fireNights).toEqual(['2026-12-18'])
-    expect(getQuestState().seasonSeen).toBe(false)
-    markSeasonSeen()
-    expect(getQuestState().seasonSeen).toBe(true)
   })
 
   it('survives unreadable saved data', () => {

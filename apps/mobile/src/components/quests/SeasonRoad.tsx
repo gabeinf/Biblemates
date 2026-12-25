@@ -199,7 +199,7 @@ export function SeasonRoad({
   season,
   state,
   onCollect,
-}: Props & { onCollect: (stop: number) => void }) {
+}: Props & { onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
   const look = useMyLook()
   const { days } = state,
@@ -297,7 +297,7 @@ function Stop({
   season,
   state,
   onCollect,
-}: Props & { n: number; onCollect: (stop: number) => void }) {
+}: Props & { n: number; onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
   const is = stopState(state, n)
   const gift = season.rewards[n - 1],
@@ -309,7 +309,7 @@ function Stop({
       <Pressable
         testID={`stop-${n}`}
         disabled={is !== 'ready'}
-        onPress={() => onCollect(n)}
+        onPress={() => void onCollect(n)}
         accessibilityRole="button"
         accessibilityLabel={`Stop ${n}, ${words}, ${WORD[is]}`}
         accessibilityState={{ disabled: is !== 'ready' }}

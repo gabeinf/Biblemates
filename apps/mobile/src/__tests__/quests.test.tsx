@@ -11,10 +11,12 @@ const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
   useIsFocused: () => true,
+  useLocalSearchParams: () => ({}),
   useNavigation: () => ({ getParent: () => undefined }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
+jest.mock('../hooks/use-season', () => ({ useCollect: () => jest.fn() }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 const mockSuccess = jest.fn()
 jest.mock('../components/ui/haptics', () => ({
@@ -88,26 +90,28 @@ describe('Quests screen', () => {
     expect(getQuestState().claimed).toEqual([])
   })
 
-  it('swaps the subtitle and body per segment, and clears the Season dot once opened', async () => {
+  // the Season tab while a season runs: season.test.tsx
+  it('swaps the subtitle and body per segment; without seasons on the server, Season keeps its card and has no dot', async () => {
+    jest.setSystemTime(new Date(2026, 11, 20, 12))
     await render(<Quests />)
-    expect(screen.getByTestId('season-dot')).toBeTruthy()
+    expect(screen.queryByTestId('season-dot')).toBeNull()
     await fireEvent.press(screen.getByRole('tab', { name: 'Weekly' }))
     expect(screen.getByText('Slow and steady wins the pasture.')).toBeTruthy()
     expect(screen.getByText('Read the Word 5 days')).toBeTruthy()
     expect(screen.getByText('Weekly quests reset on Sunday evening')).toBeTruthy()
-    await fireEvent.press(screen.getByRole('tab', { name: 'Season, new' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Season' }))
     expect(screen.getByText('A story you walk together.')).toBeTruthy()
     expect(screen.getByText('The Road to Bethlehem')).toBeTruthy()
     expect(screen.getByText('New season stops unlock as the flock keeps walking')).toBeTruthy()
-    expect(screen.queryByTestId('season-dot')).toBeNull()
-    expect(getQuestState().seasonSeen).toBe(true)
+    expect(screen.queryByText('View Event')).toBeNull()
   })
 
-  it('opens the season stub from View Event', async () => {
+  it('is calm once that first season is over', async () => {
+    jest.setSystemTime(new Date(2027, 0, 5, 12))
     await render(<Quests />)
-    await fireEvent.press(screen.getByRole('tab', { name: 'Season, new' }))
-    await fireEvent.press(screen.getByLabelText('View Event'))
-    expect(mockPush).toHaveBeenCalledWith('/season-event')
+    await fireEvent.press(screen.getByRole('tab', { name: 'Season' }))
+    expect(screen.getByText('The next season is on its way')).toBeTruthy()
+    expect(screen.queryByTestId('season-card')).toBeNull()
   })
 
   it('opens each quest card’s guided session, and a done quest only cheers', async () => {
@@ -198,11 +202,12 @@ describe('Quests screen', () => {
   })
 
   it('labels the harvest and season progress for screen readers', async () => {
+    jest.setSystemTime(new Date(2026, 11, 20, 12))
     await render(<Quests />)
     await act(async () => void completeDaily('read-luke-2'))
     const harvest = screen.getByRole('progressbar', { name: 'Today’s harvest' })
     expect(harvest.props.accessibilityValue).toEqual({ min: 0, max: 5, now: 1 })
-    await fireEvent.press(screen.getByRole('tab', { name: 'Season, new' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Season' }))
     const season = screen.getByRole('progressbar', { name: 'The Road to Bethlehem, stop 1 of 14' })
     expect(season.props.accessibilityValue).toEqual({ min: 0, max: 14, now: 1 })
   })

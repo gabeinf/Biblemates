@@ -40,6 +40,28 @@ describe('what is owned', () => {
     ])
   })
 
+  it('is never what only a season gives, also where everything else is free', () => {
+    c.noteClothes(null)
+    expect([c.owns('hat', 'star'), c.owns('neck', 'wreath')]).toEqual([false, false])
+    expect([c.inCloset('hat', 'star'), c.inCloset('hat', 'halo')]).toEqual([false, true])
+    wear({ neck: 'wreath' })
+    expect(c.notOwned(l.getMyLook())).toEqual({ neck: 'none' })
+    c.noteClothes(HAVE)
+    expect([c.inCloset('hat', 'star'), c.owns('hat', 'star')]).toEqual([true, false])
+  })
+
+  it('grows by what a season’s road gave, once, and it stays on', () => {
+    c.addClothes('neck:wreath')
+    expect(c.getClothes()).toBeNull() // no closet to put it in
+    c.noteClothes(HAVE)
+    c.addClothes('neck:wreath')
+    c.addClothes('neck:wreath')
+    expect(c.getClothes()!.have).toEqual([...HAVE.have, 'neck:wreath'])
+    wear({ neck: 'wreath' })
+    c.noteClothes(HAVE) // an answer from before
+    expect(l.getMyLook().neck).toBe('wreath')
+  })
+
   it('is what the server says, and always the name, face, cheeks and backdrop', () => {
     c.noteClothes(HAVE)
     expect(c.owns('hat', 'beanie')).toBe(true)
@@ -153,15 +175,19 @@ describe('a purchase on its way', () => {
 })
 
 describe('the shop’s list', () => {
-  it('has a price for everything there is to wear but the halo', () => {
+  it('has a price for everything there is to wear but the halo and what a season gives', () => {
     const all = [
       ...HATS.map((id) => ['hat', id] as const),
       ...GLASSES.map((id) => ['glasses', id] as const),
       ...NECKS.map((id) => ['neck', id] as const),
       ...WOOLS.map((w) => ['wool', w.id] as const),
     ].filter(([, id]) => id !== 'none')
-    expect(all.filter(([k, id]) => !c.priceOf(k, id))).toEqual([['hat', 'halo']])
-    expect(Object.keys(PA.E.wear)).toHaveLength(all.length - 1)
+    expect(all.filter(([k, id]) => !c.priceOf(k, id))).toEqual([
+      ['hat', 'halo'],
+      ['hat', 'star'],
+      ['neck', 'wreath'],
+    ])
+    expect(Object.keys(PA.E.wear)).toHaveLength(all.length - 3)
     expect(c.priceOf('hat', 'none')).toBeUndefined()
     expect(c.priceOf('ring', 'sun')).toBeUndefined()
   })
@@ -169,5 +195,6 @@ describe('the shop’s list', () => {
     expect(c.clothesName('hat', 'crown')).toBe('gold crown')
     expect(c.clothesName('hat', 'beanie')).toBe('beanie')
     expect(c.clothesName('wool', 'lav')).toBe('lilac wool')
+    expect(c.clothesName('hat', 'star')).toBe('Bethlehem star band')
   })
 })

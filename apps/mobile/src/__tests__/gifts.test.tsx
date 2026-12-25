@@ -16,10 +16,12 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), dismissTo: mockDismissTo }),
   useIsFocused: () => true,
+  useLocalSearchParams: () => ({}),
   useNavigation: () => ({ getParent: () => undefined }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
+jest.mock('../services/season', () => ({}))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 jest.mock('../components/ui/haptics', () => ({
   haptic: { success: () => undefined, tap: () => undefined },

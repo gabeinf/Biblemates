@@ -167,7 +167,7 @@ describe('every bar draws value / total', () => {
   // the season starts on stop 1, so it has no empty state
   it.each([1, 7, SEASON.stops])('Season at stop %p', async (stop) => {
     const state = { ...emptyState(new Date()), seasonDays: Array.from({ length: stop }, String) }
-    await settled(() => <SeasonBody state={state} now={new Date()} onViewEvent={jest.fn()} />)
+    await settled(() => <SeasonBody state={state} now={new Date()} card />)
     expectFill('season-fill', stop / SEASON.stops)
   })
 

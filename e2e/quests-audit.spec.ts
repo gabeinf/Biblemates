@@ -158,7 +158,8 @@ function wants(spec: Spec): Want[] {
       text: name,
     })
   })
-  out.push({ id: 'season-dot', x: 270, y: 178, w: 6, h: 6, bg: hex('#E0483E') })
+  // no server seasons here: nothing to collect, so no dot
+  out.push({ id: 'season-dot', absent: true })
   const glyph = (icon: string): [number, number] =>
     icon === 'book' ? [26, 26] : icon === 'flame' ? [22, 22] : [27, 27]
 
@@ -431,7 +432,7 @@ function wants(spec: Spec): Want[] {
         x: 12,
         y: 212,
         w: 275,
-        h: 118,
+        h: 78, // the reference's "View Event" button is gone: the road is the event
         bg: hex('#3B4A93'),
         radius: 14,
         plate: [2, hex('#00000012')],
@@ -454,26 +455,12 @@ function wants(spec: Spec): Want[] {
         text: '9d 21h left · stop 6 of 14',
         ff: F[500],
       },
-      { id: 'season-bar', x: 26, y: 276, w: 247, h: 10, bg: hex('#ffffff33'), radius: 9 },
-      { id: 'season-fill', x: 26, y: 276, w: 247 * 0.43, h: 10, bg: hex('#FFD75E') },
-      {
-        id: 'season-button',
-        x: 26,
-        y: 292,
-        w: 247,
-        h: 28,
-        bg: hex('#5AA5D8'),
-        radius: 10,
-        plate: [3, hex('#3C7FAE')],
-        text: 'View Event',
-        fs: 10,
-        color: W,
-        ff: F[600],
-      },
+      { id: 'season-bar', x: 26, y: 268, w: 247, h: 10, bg: hex('#ffffff33'), radius: 9 },
+      { id: 'season-fill', x: 26, y: 268, w: 247 * 0.43, h: 10, bg: hex('#FFD75E') },
       {
         id: 'season-footer',
         x: 12,
-        y: 344,
+        y: 304,
         fs: 9.5,
         color: hex('#5A7A5E'),
         text: 'New season stops unlock as the flock keeps walking',
