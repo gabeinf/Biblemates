@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { AppState } from 'react-native'
 import {
@@ -53,5 +53,8 @@ export function useLooks(userIds: string[]): Record<string, SheepLook> | undefin
     enabled: userIds.length > 0,
     placeholderData: keepPreviousData, // someone joined: the others keep their coats
   })
-  return q.data ?? (q.isFetching && !q.isFetched ? undefined : NONE) // once given up on, asking again hides nobody
+  // Once the first answer (or failure) is in, everyone stays on screen: a new try, or a new member, hides nobody.
+  const [settled, setSettled] = useState(false)
+  if (q.isFetched && !settled) setSettled(true)
+  return q.data ?? (q.isFetching && !settled ? undefined : NONE)
 }

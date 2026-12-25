@@ -228,6 +228,15 @@ describe('the server has answered', () => {
     serve({ looks: hang })
     await act(async () => void qc.refetchQueries({ queryKey: ['sheep-looks'] }))
     expect(screen.getByTestId('members-row')).toBeTruthy()
+    // someone joins: a new question, and still nobody leaves
+    const joined = { ...night().members[1], userId: 'u3', displayName: 'Naomi' }
+    await act(async () =>
+      qc.setQueryData(
+        ['circleTonight', 'u1', today],
+        night({ members: [...night().members, joined] }),
+      ),
+    )
+    expect(screen.getByText('Naomi')).toBeTruthy()
   })
 })
 
