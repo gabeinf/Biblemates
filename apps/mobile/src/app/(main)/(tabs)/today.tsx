@@ -155,7 +155,7 @@ export default function Today() {
   // On a short phone the still part takes the empty sky above the sheep: art and sheep move up together, and the sheep
   // is a little smaller. While it says welcome it leaves room for three lines (68) below the status bar; larger text
   // makes the lines both taller and more.
-  const textScale = Math.min(fontScale, MAX_TEXT_SCALE)
+  const textScale = Math.max(1, Math.min(fontScale, MAX_TEXT_SCALE))
   const bubble = 68 * textScale * textScale
   const underBubble = Math.max(60, (232 - tight - insets.top / u - bubble) * (135 / 130))
   const sheep = Math.min(135 - tight * 0.25, welcome ? underBubble : 135)
