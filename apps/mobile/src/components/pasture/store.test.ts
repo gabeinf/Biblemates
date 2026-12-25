@@ -17,6 +17,7 @@ import {
   lock,
   onFx,
   onTap,
+  openCloset,
   openFarm,
   phase,
   run,
@@ -266,6 +267,60 @@ describe('the screen', () => {
   })
 })
 
+describe('the closet', () => {
+  it('opens over the house, once, and leaves the player in it', () => {
+    open(played())
+    expect(openCloset()).toBe(true)
+    expect(openCloset()).toBe(true) // a second tap
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' }, bar: false })
+    close('sheet')
+    expect(ui()).toMatchObject({ room: 'house', sheet: null })
+    close('room')
+    expect(ui()).toMatchObject({ room: null, bar: true })
+  })
+
+  it('opens for a player who is in the house already', () => {
+    open(played())
+    setUi({ room: 'house' })
+    expect(openCloset()).toBe(true)
+  })
+
+  it.each([
+    ['a ruin', { barn: 0 }, {}],
+    ['the town', { place: 'town' }, {}],
+    ['the story of a new player', { intro: 0 }, {}],
+    ['a chapter', { pend: 3 }, {}],
+    ['a night', {}, { scene: { k: 'night' } }],
+    ['a milestone', {}, { locked: true }],
+    ['a ride', {}, { ride: { to: 'town' } }],
+    ['build mode', {}, { build: { mode: 'place', k: null, cat: 0 } }],
+    ['another sheet', {}, { sheet: { k: 'bag' } }],
+    ['the coop', {}, { room: 'coop' }],
+  ] as const)('leaves %s exactly as it is', (_, farm9, screen) => {
+    open(played(farm9 as Partial<State>))
+    setUi(screen as Parameters<typeof setUi>[0])
+    const [before, st] = [ui(), JSON.stringify(farm().st)]
+    expect(openCloset()).toBe(false)
+    expect(ui()).toBe(before)
+    expect(JSON.stringify(farm().st)).toBe(st)
+  })
+
+  it('stays open when the same farm comes back from another phone, and only then', () => {
+    const next = { state: played({ coins: 5 }), clock: at(NOON) }
+    open(played())
+    openCloset()
+    openFarm({ ...next, again: true })
+    expect(farm().st.coins).toBe(5)
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    openFarm({ ...next, state: played({ place: 'town' }), again: true })
+    expect(ui()).toMatchObject({ room: null, sheet: null, place: 'town' })
+    open(played())
+    openCloset()
+    openFarm(next) // another player
+    expect(ui()).toMatchObject({ room: null, sheet: null })
+  })
+})
+
 describe('the stage', () => {
   it.each([
     // the design's own numbers (styles.js phoneCss) for a current iPhone, an SE and a small Android
@@ -303,7 +358,7 @@ describe('the stage', () => {
 
 describe('scenes for checking', () => {
   const names = Object.keys(SCENES)
-  it('has all 40', () => expect(names).toHaveLength(40))
+  it('has all 40, and the closet', () => expect(names).toHaveLength(41))
 
   it.each(names)('%s opens', (name) => {
     expect(openScene(name)).toBe(true)
@@ -324,6 +379,8 @@ describe('scenes for checking', () => {
     expect(ui().scene).toEqual({ k: 'season' })
     openScene('place-coop')
     expect(ui().build).toMatchObject({ mode: 'coop' })
+    openScene('closet')
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
     openScene('farm-late')
     expect(ui()).toMatchObject({ phase: 'late', shut: true })
     expect(openScene('nope')).toBe(false)

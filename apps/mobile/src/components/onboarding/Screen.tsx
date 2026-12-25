@@ -45,6 +45,7 @@ export function Screen({
   gap = 0,
   color = oc.paper,
   padded = true,
+  inSheet,
 }: {
   children: ReactNode
   footer?: ReactNode
@@ -62,6 +63,8 @@ export function Screen({
   color?: string
   /** false when the body runs edge to edge and pads itself. */
   padded?: boolean
+  /** On a sheet that ends at the foot of the screen: room for its handle instead of the status bar. */
+  inSheet?: boolean
 }) {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
@@ -127,7 +130,7 @@ export function Screen({
   return (
     <View
       testID="onboarding-screen"
-      style={[styles.root, { paddingTop: insets.top, backgroundColor: color }]}
+      style={[styles.root, { paddingTop: inSheet ? 10 * u : insets.top, backgroundColor: color }]}
     >
       {bg}
       {header}

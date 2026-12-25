@@ -1,9 +1,9 @@
 /**
- * The 40 named states of the design (lab-source/scenes.js), for checking a slot beside its reference picture.
+ * The 40 named states of the design (lab-source/scenes.js) and the closet, for checking a slot beside its reference picture.
  * Development builds only: /pasture?scene=<name>. No server, nothing saved. `make` shapes the farm, `go` opens the screen.
  */
 import { DAWN, fresh, PA, type State } from '@biblemates/pasture'
-import { camera, openFarm, run, setUi, travel, type ShopKey } from './store'
+import { camera, openCloset, openFarm, run, setUi, travel, type ShopKey } from './store'
 
 type Make = (st: State) => void
 type Scene = { h: number; make?: Make; cam?: number; go?: () => void }
@@ -145,6 +145,7 @@ export const SCENES: Record<string, Scene> = {
   'talk-barnaby': { h: 11, make: ch2, go: talk('Barnaby') },
   'home-inside': { h: 11, make: past(2), go: () => setUi({ room: 'house' }) },
   'home-inside-night': { h: 21, make: past(2), go: () => setUi({ room: 'house' }) },
+  closet: { h: 11, make: past(2), go: () => void openCloset() },
   'coop-inside': { h: 11, make: all(past(2), hens), go: () => setUi({ room: 'coop' }) },
   'place-coop': { h: 11, make: all(past(2), (st) => void ((st.plan = 'coop'), (st.coins = 2000))) },
   'build-mode': {

@@ -25,8 +25,9 @@ export function usePasture(userId: string, focused: boolean) {
     const mine = sync.current,
       f = mine?.farm()
     if (!mine || !f?.clock.now) return
+    const again = started.current
     started.current = true
-    openFarm({ state: f.state as Partial<State> | null, clock: f.clock, save: mine.push })
+    openFarm({ state: f.state as Partial<State> | null, clock: f.clock, save: mine.push, again })
     setReady(true)
   }, [])
 

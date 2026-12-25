@@ -84,7 +84,7 @@ const TABS = [
     'Today',
     Today,
     'light',
-    ['menu', 'sheep-main', 'path-card', 'heart-strip', 'goals-header'],
+    ['menu', 'closet', 'sheep-main', 'path-card', 'heart-strip', 'goals-header'],
     'goal-love',
   ],
   ['Quests', Quests, 'light', ['chip', 'sheep-main', 'seg', 'hero'], 'card-read-luke-2'],
@@ -148,6 +148,19 @@ describe('a short phone', () => {
     await render(<Today />)
     const left = 667 - (57 * u + 34) - headerHeight() - 172 * u
     expect(left).toBeGreaterThanOrEqual(150)
+  })
+
+  it.each([
+    [375, 667],
+    [393, 852],
+  ])('puts the closet level with the menu, below the clock, at %dx%d', async (width, height) => {
+    size(width, height)
+    await render(<Today />)
+    const box = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
+    const top = box('closet').top as number
+    const middle = (box('menu').top as number) + (17 / 2) * (width / 299)
+    expect(top).toBeGreaterThanOrEqual(59)
+    expect(Math.abs(top + 20 - middle)).toBeLessThan(6)
   })
 
   it('keeps the welcome bubble off the sheep', async () => {
