@@ -10,6 +10,8 @@ import {
   getReadingState,
   startReadingPlan,
 } from '../lib/reading-store'
+import { sc } from '../theme/study'
+import { qc } from '../theme/quests'
 import { bindTodayStore, getTodayState } from '../lib/today-store'
 import { bindQuestStore, getQuestState } from '../lib/quest-store'
 
@@ -143,6 +145,23 @@ describe('Reader: highlights, notes, share, size', () => {
     expect(view().highlights).toEqual({})
     await tapVerse(4) // tapping the selected verse again hides the actions
     expect(screen.queryByTestId('verse-actions')).toBeNull()
+  })
+
+  it('shows the highlight on the selected verse at once, with a ring on its dot', async () => {
+    await render(<Reader />)
+    await tapVerse(4)
+    const verse = () => screen.getByTestId('verse-4')
+    const dot = (id: string) => screen.getByTestId(`color-${id}`)
+    expect(verse()).toHaveStyle({ backgroundColor: sc.selectedVerse })
+    await fireEvent.press(dot('FFE9A8'))
+    expect(verse()).toHaveStyle({ backgroundColor: YELLOW, textDecorationLine: 'underline' })
+    expect(dot('FFE9A8').props.accessibilityState).toEqual({ selected: true })
+    expect(dot('FFE9A8')).toHaveStyle({ outlineColor: qc.white })
+    await fireEvent.press(dot('D6F0C2'))
+    await fireEvent.press(dot('CDE7FA'))
+    expect(verse()).toHaveStyle({ backgroundColor: '#CDE7FA' })
+    await fireEvent.press(dot('CDE7FA'))
+    expect(verse()).toHaveStyle({ backgroundColor: sc.selectedVerse })
   })
 
   it('keeps the hint away once something is highlighted', async () => {

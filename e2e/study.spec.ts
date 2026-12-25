@@ -73,6 +73,8 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect(page.getByTestId('verse-actions')).toBeVisible()
   await page.getByTestId('color-FFE9A8').click()
   await expect(page.getByLabel(/^Verse 4, highlighted\./)).toBeVisible()
+  // The color shows while the verse is still selected.
+  await expect(page.getByTestId('verse-4')).toHaveCSS('background-color', 'rgb(255, 233, 168)')
   await settle(page)
   await shot(page, 'reader-verse-highlighted')
   await page.getByTestId('verse-note').click()

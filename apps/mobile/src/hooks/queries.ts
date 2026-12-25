@@ -39,7 +39,6 @@ export const qk = {
   prayers: (circleId: string) => ['prayers', circleId] as const,
   chapter: (t: TranslationId, bookId: string, chapter: number) =>
     ['bible', t, bookId, chapter] as const,
-  highlights: (bookId: string, chapter: number) => ['highlights', bookId, chapter] as const,
   bookmarks: ['bookmarks'] as const,
   readingPosition: ['readingPosition'] as const,
   prefs: (userId: string) => ['prefs', userId] as const,
@@ -385,22 +384,6 @@ export function useChapter(translation: TranslationId, bookId: string, chapter: 
   })
 }
 
-export function useHighlights(bookId: string, chapter: number) {
-  return useQuery({
-    queryKey: qk.highlights(bookId, chapter),
-    queryFn: () => notes.getChapterHighlights(bookId, chapter),
-  })
-}
-
-export function useSetHighlight(bookId: string, chapter: number) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ verse, color }: { verse: number; color: string | null }) =>
-      notes.setHighlight(bookId, chapter, verse, color),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.highlights(bookId, chapter) }),
-  })
-}
-
 export function useBookmarks() {
   return useQuery({ queryKey: qk.bookmarks, queryFn: notes.getBookmarks })
 }
@@ -487,10 +470,6 @@ export async function prefetchLaunchData(qc: QueryClient, circleId: string) {
         queryKey: qk.chapter(t, bookId, chapter),
         queryFn: () => getChapter(t, bookId, chapter),
         staleTime: Infinity,
-      }),
-      qc.prefetchQuery({
-        queryKey: qk.highlights(bookId, chapter),
-        queryFn: () => notes.getChapterHighlights(bookId, chapter),
       }),
       qc.prefetchQuery({
         queryKey: qk.chapterReflections(circleId, bookId, chapter),

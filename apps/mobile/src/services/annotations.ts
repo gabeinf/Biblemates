@@ -1,20 +1,7 @@
 import { supabase } from '../lib/supabase';
-import type { Bookmark, Highlight } from '../types/db';
+import type { Bookmark } from '../types/db';
 import type { TranslationId } from '../types/bible';
 import { setLastPosition } from '../lib/reader-prefs';
-
-export async function getChapterHighlights(bookId: string, chapter: number): Promise<Highlight[]> {
-  const { data, error } = await supabase.from('highlights').select('*').eq('book_id', bookId).eq('chapter', chapter);
-  if (error) throw new Error(error.message);
-  return data;
-}
-
-export async function setHighlight(bookId: string, chapter: number, verse: number, color: string | null) {
-  const { error } = color
-    ? await supabase.from('highlights').upsert({ book_id: bookId, chapter, verse, color })
-    : await supabase.from('highlights').delete().match({ book_id: bookId, chapter, verse });
-  if (error) throw new Error(error.message);
-}
 
 export async function getBookmarks(): Promise<Bookmark[]> {
   const { data, error } = await supabase.from('bookmarks').select('*').order('created_at', { ascending: false });

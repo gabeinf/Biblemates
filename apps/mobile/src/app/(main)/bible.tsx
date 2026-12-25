@@ -19,13 +19,14 @@ import {
   useCircle,
   useCircleStudy,
   useCompletions,
-  useHighlights,
   useMarkDayComplete,
   useReadingPosition,
-  useSetHighlight,
   useToggleBookmark,
 } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
+import { useReadingView } from '../../hooks/use-reading-state'
+import { verseKey } from '../../lib/reading-state'
+import { highlightVerse } from '../../lib/reading-store'
 import { getBook, nextChapter, prevChapter } from '../../constants/books'
 import { saveReadingPosition } from '../../services/annotations'
 import { currentDay, isDayDone } from '../../lib/study-day'
@@ -101,10 +102,10 @@ export default function Bible() {
       todayEvents.chapterRead(bookId, chapterNum)
     }
   }, [chapterLoaded, bookId, chapterNum])
-  const highlights = useHighlights(bookId, chapterNum)
+  // The Reader's store: a color shows on tap, and the last one survives offline and a relaunch.
+  const { highlights } = useReadingView()
   const reflections = useChapterReflections(circle.id, bookId, chapterNum)
   const bookmarks = useBookmarks()
-  const setHighlight = useSetHighlight(bookId, chapterNum)
   const toggleBookmark = useToggleBookmark()
 
   // Is this chapter today's shared reading?
@@ -132,10 +133,6 @@ export default function Bible() {
       )
   }, [chapter.data, pos?.verseStart])
 
-  const highlightByVerse = useMemo(
-    () => new Map((highlights.data ?? []).map((h) => [h.verse, h.color])),
-    [highlights.data],
-  )
   const circleCountByVerse = useMemo(() => {
     const m = new Map<number, number>()
     for (const r of reflections.data ?? []) {
@@ -248,7 +245,7 @@ export default function Bible() {
             <Text style={styles.chapterTitle}>{`${getBook(bookId).name} ${chapterNum}`}</Text>
           }
           renderItem={({ item }) => {
-            const hl = highlightByVerse.get(item.verse) as HighlightColor | undefined
+            const hl = highlights[verseKey(bookId, chapterNum, item.verse)] as HighlightColor | undefined
             const count = circleCountByVerse.get(item.verse)
             const isSelected = selected?.verse === item.verse
             return (
@@ -347,12 +344,12 @@ export default function Bible() {
 
       <VerseActionSheet
         verse={selected}
-        highlight={selected ? highlightByVerse.get(selected.verse) : undefined}
+        highlight={selected ? highlights[verseKey(bookId, chapterNum, selected.verse)] : undefined}
         bookmarked={selected ? isBookmarked(selected.verse) : false}
         circleReflectionCount={selected ? (circleCountByVerse.get(selected.verse) ?? 0) : 0}
         onClose={() => setSelected(null)}
         onHighlight={(color) => {
-          if (selected) setHighlight.mutate({ verse: selected.verse, color })
+          if (selected) highlightVerse(bookId, chapterNum, selected!.verse, color)
           setSelected(null)
         }}
         onBookmark={() => {

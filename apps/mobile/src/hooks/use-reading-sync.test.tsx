@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 import { emptyBase } from '../lib/reading-state'
 import {
   bindReadingStore,
@@ -72,6 +73,16 @@ describe('useReadingSync', () => {
     await waitFor(() => expect(getReadingState().outbox).toEqual([]))
     expect(mockSend.mock.calls.map((c) => c[0].t)).toEqual(['read', 'hl'])
     expect(getReadingState().base.chapters).toBe(0) // the refused reading never reached the base
+  })
+
+  it('rolls back a highlight the server refuses, and says so', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockSend.mockRejectedValue(new Error('bad day'))
+    highlightVerse('JHN', 3, 16, '#FFE9A8')
+    await renderHook(() => useReadingSync('u1'))
+    await waitFor(() => expect(getReadingState().outbox).toEqual([]))
+    expect(getReadingState().base.highlights).toEqual({})
+    expect(alert).toHaveBeenCalledWith('Highlight not saved', 'Tap the color again to retry.')
   })
 
   it('pulls the server state and replays what is still unsent on top', async () => {
