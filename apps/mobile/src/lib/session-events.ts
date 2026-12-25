@@ -3,12 +3,14 @@
  * finishes a session except the Study reader finishing today's reading (`readFinishedInStudy`), so the two stay in step.
  * Every effect is idempotent underneath, so a session finished twice (or from two places) changes nothing the second time.
  */
-import { completeSession } from './session-store'
+import { applyServerSessions, completeSession } from './session-store'
 import { questEvents } from './quest-events'
+import { completeDaily } from './quest-store'
+import { dayKey } from './quests'
 import { finishReading } from './reading-store'
 import { completeTodayGoal } from './today-store'
 import { track } from './analytics'
-import { getScript, type Ctx, type Passage, type SessionId } from './session-scripts'
+import { getScript, isSessionId, type Ctx, type Passage, type SessionId } from './session-scripts'
 import type { Plan } from './plans'
 
 export type FinishInfo = {
@@ -66,6 +68,22 @@ export function finishGuided(
   }
   track('session_completed', { session: id })
   return info
+}
+
+/**
+ * What the server has for today. A session finished on another phone (or before a reinstall) finished its quest too: without this
+ * the card stayed open, and playing it again could not close it, since a session counts once a day.
+ */
+export function heardSessions(
+  server: Parameters<typeof applyServerSessions>[0],
+  now = new Date(),
+) {
+  applyServerSessions(server)
+  if (server.day !== dayKey(now)) return
+  for (const id of server.done) {
+    const quest = isSessionId(id) && getScript(id).quest
+    if (quest) completeDaily(quest, now)
+  }
 }
 
 /** The Study reader finished today's reading, which finishes the `read` goal: its session is done too. */

@@ -39,9 +39,10 @@ describe('seeds', () => {
 })
 
 describe('seed ledger labels', () => {
-  it('names every ledger reason, including Today goals', () => {
-    expect(SEED_REASON_LABEL.goal).toBe('Finished a daily goal')
-    for (const r of ['day', 'reflection', 'spend', 'quest'] as const) expect(SEED_REASON_LABEL[r]).toBeTruthy()
+  it('names every reason the server may write', () => {
+    const sql = migration('20261220120000_guided_sessions.sql')
+    const reasons = [...sql.match(/check \(reason in \(([^)]+)/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+    expect(Object.keys(SEED_REASON_LABEL).sort()).toEqual(reasons.sort())
   })
 })
 
