@@ -67,10 +67,15 @@ export function noteClothes(said: Clothes | null) {
 
 /**
  * The server writes the first wool color down when a look is saved or a dye is bought. Until then it is the one the sheep has:
- * a player who never saved a look owns that too, and no dye may take its place.
+ * a player who never saved a look owns that too, and no dye may take its place. A dye on its way may be worn already, so what
+ * was known before it comes first.
  */
-export const withFirst = (c: Clothes): Clothes =>
-  woolsOf(c).length ? c : { ...c, have: [`wool:${getMyLook().wool}`, ...c.have] }
+export function withFirst(c: Clothes): Clothes {
+  if (woolsOf(c).length) return c
+  const was = state.clothes,
+    known = was && woolsOf(was).find((k) => !was.due?.includes(k))
+  return { ...c, have: [known ?? `wool:${getMyLook().wool}`, ...c.have] }
+}
 
 /** What has to change on a look so that it wears only what is owned: none, or the first wool color. */
 export function notOwned(look: SheepLook): Partial<SheepLook> {

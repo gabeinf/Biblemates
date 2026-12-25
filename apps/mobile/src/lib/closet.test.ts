@@ -132,6 +132,19 @@ describe('a purchase on its way', () => {
     expect(l.getMyLook()).toMatchObject({ neck: 'none', hat: 'beanie' })
   })
 
+  it('is no free dye when it was refused while worn, for a player who never saved a look', () => {
+    const none = { have: [], free: false }
+    c.noteClothes(none)
+    c.noteClothes({ have: ['wool:cream', 'wool:butter'], free: false, due: ['wool:butter'] })
+    wear({ wool: 'butter' })
+    c.noteClothes(none) // the table, which knows nothing yet
+    expect(l.getMyLook().wool).toBe('butter')
+    expect(c.wearsDue(c.getClothes(), l.getMyLook())).toBe(true)
+    c.noteClothes({ ...c.withFirst(none), due: [] })
+    expect([c.owns('wool', 'cream'), c.owns('wool', 'butter')]).toEqual([true, false])
+    expect(l.getMyLook().wool).toBe('cream')
+  })
+
   it('never costs what was bought on another phone meanwhile', () => {
     c.noteClothes({ ...HAVE, have: [...HAVE.have, 'glasses:round'] })
     c.noteClothes(due('neck:bow')) // from a farm that was read before that

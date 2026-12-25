@@ -239,6 +239,26 @@ describe('Pasture tab', () => {
     noteClothes(null)
   })
 
+  it('takes a dye off again that the other phone was too fast for, coins and all', async () => {
+    const clothes = { have: [], free: true }
+    mockOpen.mockResolvedValue({ ...server({ coins: 900 }), clothes })
+    mockCommit.mockResolvedValue({ ...server({ coins: 900 }), ok: false, rev: 9, clothes })
+    await render(<Tab />)
+    await settle()
+    await act(async () => {
+      run((f) => f.buyWear('wool:butter'))
+      setMyLook({ ...getMyLook(), wool: 'butter' }) // "Wear it now"
+    })
+    expect(farm().st.coins).toBe(500)
+    await act(async () => void (await new Promise((ok) => setTimeout(ok, 800))))
+    expect(farm().st.coins).toBe(900)
+    expect(farm().clothes?.have).toEqual(['wool:cream'])
+    expect(getMyLook().wool).toBe('cream')
+    expect(owns('wool', 'butter')).toBe(false)
+    expect(ui().line?.text).toBe('That did not go through. Tabitha still has it.')
+    noteClothes(null)
+  })
+
   it('gives the bar back when the tab is left', async () => {
     const { rerender } = await render(<Tab />)
     await settle()
