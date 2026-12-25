@@ -29,7 +29,7 @@ export function useStudyStats() {
         ),
       seeds: on
         ? bag
-          ? bag.mixed + pendingFirsts(s)
+          ? bag.mixed + pendingFirsts(s, bag.read)
           : undefined
         : balance === undefined
           ? undefined

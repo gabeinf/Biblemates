@@ -5,9 +5,12 @@ type Answer = { data?: unknown; error?: { code?: string; message: string } | nul
 let mockRpc: Answer
 let mockTables: Record<string, Answer>
 jest.mock('../lib/supabase', () => {
-  const query = (table: string) => {
+  const query = (name: string) => {
+    let table = name
     const q = {
       select: () => q,
+      like: () => ((table = 'readings'), q),
+      order: () => q,
       is: () => q,
       limit: () => q,
       maybeSingle: () => q,
@@ -26,6 +29,7 @@ beforeEach(() => {
   mockRpc = { data: WEEK }
   mockTables = {
     pasture_farms: { data: { day: 3, farm_day: 20810, chapter: 2, mixed: 4 } },
+    readings: { data: [{ ref: 'read:2026-12-24' }] },
     pasture_gifts: {
       data: [{ contents: { mixed: 2 } }, { contents: { rich: 5 } }, { contents: { mixed: 1 } }],
     },
@@ -34,11 +38,17 @@ beforeEach(() => {
 
 describe('fetchBag', () => {
   it('counts mixed seeds in the bag and on their way there', async () => {
-    expect(await fetchBag()).toEqual({ mixed: 7, farm: { day: 3, fd: 20810, ch: 2 }, week: WEEK })
+    expect(await fetchBag()).toEqual({
+      mixed: 7,
+      read: '2026-12-24',
+      farm: { day: 3, fd: 20810, ch: 2 },
+      week: WEEK,
+    })
   })
   it('works for a player who has never opened the pasture', async () => {
     mockTables.pasture_farms = { data: null }
-    expect(await fetchBag()).toEqual({ mixed: 3, farm: null, week: WEEK })
+    mockTables.readings = { data: [] }
+    expect(await fetchBag()).toEqual({ mixed: 3, read: null, farm: null, week: WEEK })
   })
   it.each(['PGRST202', 'PGRST204', '42703', '42883'])(
     'answers null while the migration is missing (%s)',

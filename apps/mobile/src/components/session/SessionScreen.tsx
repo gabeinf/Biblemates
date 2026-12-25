@@ -23,7 +23,7 @@ import { getTodayState } from '../../lib/today-store'
 import { getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
-import { getRewards, getRewardState, IN_BAG, seedWords } from '../../lib/rewards'
+import { getRewards, getRewardState, IN_BAG, readingGiven, seedWords } from '../../lib/rewards'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
 import {
   needsLeaveSheet,
@@ -182,6 +182,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   }, [done, onClose])
 
   const finish = useCallback(() => {
+    const given = readingGiven(getRewardState(), new Date())
     const info = finishGuided(id, ctxRef.current, passage)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
@@ -209,7 +210,10 @@ export function SessionScreen({ id }: { id: SessionId }) {
             ? `${planLine}${fill(lineText, vars)}`
             : fill(lineText, vars),
       sprouts: sd.sprouts,
-      reward: seedWords(on, goal.n + ((on ? info.readFirst : info.readPaid) ? reading.n : 0)),
+      reward: seedWords(
+        on,
+        goal.n + ((on ? info.readFirst && !given : info.readPaid) ? reading.n : 0),
+      ),
       pouch: on ? IN_BAG : 'Added to your pouch',
       streak: streakTile(info.first),
       streakDays: `${days} ${days === 1 ? 'day' : 'days'}`,

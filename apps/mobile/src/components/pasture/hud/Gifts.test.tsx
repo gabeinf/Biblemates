@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@j
 import { act, render, screen } from '@testing-library/react-native'
 import { fresh, type Gift, type PastureSave } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
-import { farm, mark, openFarm, setUi, ui } from '../store'
+import { farm, mark, openFarm, setClock, setUi, ui } from '../store'
 import { Gifts } from './Gifts'
 
 let mockReduce = false
@@ -75,6 +75,20 @@ describe('gifts landing', () => {
     await render(<Gifts focused />)
     await wait(800)
     expect(farm().st.seeds.mixed).toBe(2)
+  })
+
+  it('land in a pasture that is open already, as soon as the server tells of them', async () => {
+    const clock = { now: NOON, offset: 0, goals: 0, at: Date.now() }
+    openFarm({
+      state: { ...fresh(20810), intro: 1, barn: 1, g: 99 },
+      clock: { ...clock, gifts: [] },
+    })
+    await render(<Gifts focused />)
+    await wait(3000)
+    await act(async () => setClock({ ...clock, now: NOON + 3000, at: Date.now(), gifts: [G[1]] }))
+    await wait(800)
+    expect(farm().st.seeds.mixed).toBe(1)
+    expect(ui().line?.text).toBe('From your goals: 1 mixed seed.')
   })
 
   it('with reduced motion nothing flies, and the message still says it', async () => {

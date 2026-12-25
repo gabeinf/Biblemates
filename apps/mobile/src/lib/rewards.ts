@@ -35,6 +35,8 @@ export const IN_BAG = 'In your bag at the pasture'
 export type Bag = {
   mixed: number
   farm: { day: number; fd: number; ch: number } | null
+  /** The last day whose reading seed was given: by a chapter or by a finished study day. */
+  read?: string | null
   /** `tree`: all three of this week give a sapling (the first six do). */
   week: { week: string; n: Record<WeeklyId, number>; tree: boolean } | null
 }
@@ -125,9 +127,11 @@ export function weeklyCount(s: RewardState, quests: QuestState, id: WeeklyId, no
   return Math.min(w.n[id] ?? 0, WEEKLY_QUESTS.find((q) => q.id === id)!.target)
 }
 
+/** Did the server already give today's one reading seed? */
+export const readingGiven = (s: RewardState, now: Date) => s.on && s.bag?.read === dayKey(now)
 /** Does finishing a chapter now still give something? Before gifts every chapter did, now the first of the day. */
 export const readingPays = (s: RewardState, view: Base, now: Date) =>
-  !s.on || !readOn(view, dayKey(now))
+  !s.on || !(readingGiven(s, now) || readOn(view, dayKey(now)))
 
 /** One gift as the server has it. `claimed_at`: when the farm collected it. */
 export type GiftRow = {

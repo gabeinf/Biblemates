@@ -67,6 +67,7 @@ describe('reading a chapter', () => {
     const first = readChapter(emptyReading(), 'JHN', 3, MON)
     expect(first.first).toBe(true)
     expect(pendingFirsts(first.state)).toBe(1)
+    expect(pendingFirsts(first.state, '2026-12-14')).toBe(0) // a study day took it
     const second = readChapter(first.state, 'JHN', 4, MON)
     expect(second).toMatchObject({ paid: true, first: false })
     expect(pendingFirsts(second.state)).toBe(1)

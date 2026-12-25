@@ -24,8 +24,8 @@ export function useRewardsSync(userId: string | null) {
 }
 
 /** Before sign-up: which reward the first lesson gives. Unreachable: what is known from last time. */
-export function useGiftsProbe() {
+export function useGiftsProbe(on: boolean) {
   useEffect(() => {
-    hasGifts().then(setGiftsOn, () => undefined)
-  }, [])
+    if (on) hasGifts().then(setGiftsOn, () => undefined)
+  }, [on])
 }

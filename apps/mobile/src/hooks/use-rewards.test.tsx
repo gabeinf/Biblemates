@@ -64,10 +64,10 @@ describe('useRewardsSync', () => {
 describe('useGiftsProbe', () => {
   it('knows before sign-up, and shrugs when offline', async () => {
     mockHas.mockResolvedValue(true)
-    await renderHook(() => useGiftsProbe())
+    await renderHook(() => useGiftsProbe(true))
     await waitFor(() => expect(getRewardState().on).toBe(true))
     mockHas.mockRejectedValue(new Error('Network request failed'))
-    await renderHook(() => useGiftsProbe())
+    await renderHook(() => useGiftsProbe(true))
     expect(getRewardState().on).toBe(true)
   })
 })

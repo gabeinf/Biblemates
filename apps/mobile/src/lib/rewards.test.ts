@@ -130,6 +130,11 @@ describe('a chapter', () => {
     expect(readingPays({ on: true, bag: null }, emptyBase(), NOW)).toBe(true)
     expect(readingPays({ on: true, bag: null }, read, NOW)).toBe(false)
     expect(readingPays({ on: false, bag: null }, read, NOW)).toBe(true)
+    // a study day finished earlier took the day's seed
+    expect(readingPays({ on: true, bag: bag({ read: '2026-12-24' }) }, emptyBase(), NOW)).toBe(
+      false,
+    )
+    expect(readingPays({ on: true, bag: bag({ read: '2026-12-23' }) }, emptyBase(), NOW)).toBe(true)
   })
 })
 

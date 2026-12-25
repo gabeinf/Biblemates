@@ -523,6 +523,8 @@ export async function signIn(
       rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
     if (table === 'pasture_gifts' && url.searchParams.get('claimed_at') === 'is.null')
       rows = rows.filter((r) => !(r as FakeGift).claimed_at)
+    if (table === 'pasture_gifts' && url.searchParams.get('ref'))
+      rows = rows.filter((r) => (r as { ref: string }).ref.startsWith('read:'))
     // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)

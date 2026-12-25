@@ -181,7 +181,7 @@ export default function Reader() {
       : `${chapterLabel(bookId, chapter)} read`
     const { on } = getRewardState(),
       { goal } = getRewards()
-    const gave = (r.first ? reading.n : 0) + (goalDone ? goal.n : 0)
+    const gave = (r.first && pays ? reading.n : 0) + (goalDone ? goal.n : 0)
     toast.show(
       on
         ? `${what}${gave ? `\n${seedWords(on, gave)}. ${IN_BAG}` : ''}`

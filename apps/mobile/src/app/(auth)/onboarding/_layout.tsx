@@ -13,7 +13,7 @@ export default function OnboardingLayout() {
   const step = useCurrentStep()
   const { goBack } = useOnboardingNav()
   const router = useRouter()
-  useGiftsProbe()
+  useGiftsProbe(step === 5 || step === 6) // ready when 6 shows what the lesson gives
 
   // Android back: let the stack pop when it can; with no history (a deep link) go to the previous step like the
   // chevron, instead of leaving the app. After sign-up (13, 14) there is nowhere to go back to.

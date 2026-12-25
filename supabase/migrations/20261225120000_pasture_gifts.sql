@@ -123,6 +123,8 @@ begin
   insert into encouragements (circle_id, from_user, to_user, kind, prayer_request_id)
   values (r.circle_id, uid, r.user_id, 'praying', r.id) on conflict do nothing;
   did := found;
+  -- shortcut: this day is by the saved time zone, a session's by the phone. While travelling the two can differ once and
+  -- give one mixed seed more; take the day from the phone here too if that ever matters.
   if did then
     perform give_gift(uid, 'session', 'session:' || (now() at time zone home_tz(uid))::date || ':qc', '{"mixed": 1}');
   end if;
@@ -470,7 +472,7 @@ end $$;
 create or replace function public.give_old_seeds() returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  lock table seed_ledger in share row exclusive mode; -- nothing is earned or spent in between
+  lock table seed_ledger in access exclusive mode; -- redeem() must not even read the balance meanwhile
   with old as (
     select user_id, sum(amount)::int as seeds from seed_ledger group by user_id having sum(amount) >= 10
   ), given as (

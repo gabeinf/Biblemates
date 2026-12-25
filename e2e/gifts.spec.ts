@@ -135,6 +135,25 @@ for (const size of [
   })
 }
 
+test('a gift lands in a pasture that was open already', async ({ page }) => {
+  const backend = await signIn(page, { gifts: true })
+  const db = await fakePasture(page, {
+    rev: 1,
+    state: grownFarm(NOON),
+    now: NOON,
+    gifts: backend.gifts,
+  })
+  await page.goto('/pasture', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('pasture-world')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 })
+  give(backend.gifts!, 'goal', 'goal:x:love', { mixed: 1 })
+  await page.getByRole('tab', { name: 'Pasture' }).click()
+  await expect(page.getByText('From your goals: 1 mixed seed.')).toBeVisible({ timeout: 15_000 })
+  await expect.poll(() => db.events).toHaveLength(1)
+  expect(db.refused).toEqual([])
+})
+
 test('gifts wait for the guided first days, and keep offline', async ({ page }) => {
   const backend = await signIn(page, { gifts: true })
   give(backend.gifts!, 'goal', 'goal:x:love', { mixed: 1 })

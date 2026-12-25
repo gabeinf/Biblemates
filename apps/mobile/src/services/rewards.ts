@@ -14,15 +14,22 @@ export async function fetchBag(): Promise<Bag | null> {
   const weekly = await supabase.rpc('claim_weekly_quests')
   if (isMissing(weekly.error)) return null
   if (weekly.error) throw new Error(weekly.error.message)
-  const [farm, waiting] = await Promise.all([
+  const [farm, waiting, read] = await Promise.all([
     supabase
       .from('pasture_farms')
       .select('day, farm_day, chapter, mixed:state->seeds->mixed')
       .maybeSingle(),
     supabase.from('pasture_gifts').select('contents').is('claimed_at', null),
+    supabase
+      .from('pasture_gifts')
+      .select('ref')
+      .like('ref', 'read:%')
+      .order('ref', { ascending: false })
+      .limit(1),
   ])
   if (farm.error) throw new Error(farm.error.message)
   if (waiting.error) throw new Error(waiting.error.message)
+  if (read.error) throw new Error(read.error.message)
   const f = farm.data as {
     day: number
     farm_day: number
@@ -31,6 +38,7 @@ export async function fetchBag(): Promise<Bag | null> {
   } | null
   return {
     mixed: (f?.mixed ?? 0) + mixedIn((waiting.data ?? []) as Pick<GiftRow, 'contents'>[]),
+    read: (read.data as { ref: string }[] | null)?.[0]?.ref.slice('read:'.length) ?? null,
     farm: f && { day: f.day, fd: f.farm_day, ch: f.chapter },
     week: weekly.data as Bag['week'],
   }

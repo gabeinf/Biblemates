@@ -216,7 +216,12 @@ export function readChapter(s: ReadingState, book: string, chapter: number, now:
       ? { t: 'read', day, book, chapter, plan: t.plan.id, planDay: t.day }
       : { t: 'read', day, book, chapter },
   )
-  return { state, paid, first: !readOn(v, day), finished: finishes && t?.day ? { plan: t.plan, day: t.day } : null }
+  return {
+    state,
+    paid,
+    first: !readOn(v, day),
+    finished: finishes && t?.day ? { plan: t.plan, day: t.day } : null,
+  }
 }
 
 /** Was any chapter finished on that day? */
@@ -248,9 +253,13 @@ export function pendingSeeds(s: ReadingState): number {
   return n
 }
 
-/** Days whose first chapter is still on its way to the server: a mixed seed each. */
-export const pendingFirsts = (s: ReadingState): number =>
-  new Set(s.outbox.flatMap((o) => (o.t === 'read' && !readOn(s.base, o.day) ? [o.day] : []))).size
+/** Days whose first chapter is still on its way to the server: a mixed seed each, but for the day already `given`. */
+export const pendingFirsts = (s: ReadingState, given?: string | null): number =>
+  new Set(
+    s.outbox.flatMap((o) =>
+      o.t === 'read' && o.day !== given && !readOn(s.base, o.day) ? [o.day] : [],
+    ),
+  ).size
 
 // ---- week strip
 

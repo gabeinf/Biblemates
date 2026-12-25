@@ -242,6 +242,7 @@ export function setClock(next: Clock) {
   hear(next)
   goalsDay = farmDay()
   tick()
+  changed() // new gifts and freezes, although nothing else moved
 }
 function hear(next: Clock) {
   at = next
