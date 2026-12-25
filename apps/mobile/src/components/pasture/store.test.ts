@@ -279,6 +279,16 @@ describe('the closet', () => {
     expect(ui()).toMatchObject({ room: null, bar: true })
   })
 
+  it('leaves the guide where it was, once the house stands', () => {
+    open(played({ g: 5, wellok: 0 }))
+    const st = JSON.stringify(farm().st)
+    expect(openCloset()).toBe(true)
+    close('sheet')
+    close('room')
+    expect(JSON.stringify(farm().st)).toBe(st)
+    expect(ui()).toMatchObject({ scene: null, locked: false, bar: true })
+  })
+
   it('opens for a player who is in the house already', () => {
     open(played())
     setUi({ room: 'house' })

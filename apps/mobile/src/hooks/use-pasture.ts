@@ -96,6 +96,7 @@ export function usePasture(userId: string, focused: boolean) {
       app.remove()
       net()
       send()
+      setFailed(false) // the next visit asks again before it gives up
     }
   }, [focused, refresh, start])
 

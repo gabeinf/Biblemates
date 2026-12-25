@@ -218,6 +218,23 @@ describe('?open=closet', () => {
     expect(mockParams.open).toBeUndefined()
   })
 
+  it('asks the server again on the next visit before it gives up', async () => {
+    mockParams = {}
+    mockOpen.mockRejectedValueOnce(new Error('offline'))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    expect(screen.getByText('Try again')).toBeTruthy()
+    mockFocused = false
+    await rerender(<Tab />)
+    mockFocused = true
+    mockParams = { open: 'closet' }
+    await rerender(<Tab />)
+    await settle()
+    await settle()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
   it('opens at home from the device copy without a connection', async () => {
     const { state, ...clock } = server()
     mockStored.u1 = JSON.stringify({

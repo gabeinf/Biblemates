@@ -142,6 +142,13 @@ function Tile({
 
 const Dot = ({ hex }: { hex: string }) => <View style={[styles.dot, { backgroundColor: hex }]} />
 
+/** A surprise, less what is not yours. */
+function surprise(look: SheepLook, onboarding?: boolean): SheepLook {
+  const next = onboarding ? randomOnboardingLook(look) : randomLook(look)
+  const kept = CATS.filter((c) => !owns(c.id, next[c.id])).map((c) => [c.id, look[c.id]])
+  return { ...next, ...Object.fromEntries(kept) }
+}
+
 /** The sheep's tap line in the creator: a bubble, never a hop. */
 const TAPS = ['Baa!', 'That tickles!', 'Do I look good?', 'Baa-eautiful!']
 
@@ -297,7 +304,7 @@ export function Dresser({
         <View style={styles.stage}>
           <Pressable
             onPress={() => {
-              setLook((l) => (onboarding ? randomOnboardingLook(l) : randomLook(l)))
+              setLook((l) => surprise(l, onboarding))
               smile()
             }}
             accessibilityRole="button"

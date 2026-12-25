@@ -168,6 +168,14 @@ describe('a tile that is not yours', () => {
     expect(screen.getByRole('button', { name: 'None' })).toBeEnabled()
   })
 
+  it('is no surprise either', async () => {
+    mockOwned = false
+    await render(<ClosetScreen />)
+    for (let i = 0; i < 12; i++) await press('Surprise me')
+    const { wool, skin, ring } = DEFAULT_LOOK
+    expect(wears()).toMatchObject({ wool, skin, ring, hat: 'none', glasses: 'none', neck: 'none' })
+  })
+
   it('does not exist yet: everything is yours', () => {
     const { owns } = jest.requireActual<typeof import('../lib/closet')>('../lib/closet')
     expect(owns('hat', 'crown')).toBe(true)
