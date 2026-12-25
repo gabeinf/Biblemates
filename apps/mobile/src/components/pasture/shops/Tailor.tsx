@@ -51,6 +51,7 @@ export function Tailor() {
   const buy = (id: string, from?: Point) => {
     const k = `${kind}:${id}`,
       price = f.wear(k)?.price
+    if (f.wear(k)?.owned) return setOn({ kind, id }) // also the second tap of a double tap
     const res = deal((farm) => farm.buyWear(k))
     if (!res.ok) return shop.talk(res.say!)
     setOn({ kind, id })

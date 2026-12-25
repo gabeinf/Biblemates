@@ -189,7 +189,8 @@ describe('buying', () => {
     expect(screen.getByText('Not quite enough coins. I will keep it on the hook.')).toBeTruthy()
     await press('Buy Straw hat, 600 coins')
     await press('Straw hat, yours')
-    expect(screen.getByText('That one is yours already.')).toBeTruthy()
+    expect(screen.getByText('It is yours.')).toBeTruthy()
+    expect(screen.queryByText('That one is yours already.')).toBeNull() // her thanks stand
     expect(farm().st.coins).toBe(100)
     expect(events()).toHaveLength(1)
   })

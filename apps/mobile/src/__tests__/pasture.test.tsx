@@ -6,7 +6,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import { close, farm, setUi, ui } from '../components/pasture/store'
+import { close, farm, run, setUi, ui } from '../components/pasture/store'
+import { noteClothes, owns } from '../lib/closet'
 import { getMyLook, setMyLook } from '../lib/look-store'
 import { bindRewards, getRewardState, setBag } from '../lib/rewards'
 import { DEFAULT_LOOK } from '../lib/sheepLook'
@@ -215,6 +216,27 @@ describe('Pasture tab', () => {
     expect(bar().props.pointerEvents).toBe('auto')
     await act(async () => setUi({ phase: 'late' }))
     expect(StyleSheet.flatten(bar().props.style).backgroundColor).toBe('#2E4740F2')
+  })
+
+  it('lets a player who never saved a look dye the wool, and keeps the color the sheep had', async () => {
+    const clothes = { have: [], free: true }
+    mockOpen.mockResolvedValue({ ...server({ coins: 900 }), clothes })
+    mockCommit.mockResolvedValue({
+      ...server(),
+      rev: 4,
+      clothes: { have: ['wool:cream', 'wool:butter'], free: true },
+    })
+    await render(<Tab />)
+    await settle()
+    expect(farm().wear('wool:cream')).toMatchObject({ owned: true }) // not sold to them
+    await act(async () => void run((f) => f.buyWear('wool:butter')))
+    expect(getMyLook().wool).toBe('cream') // a dye does not put itself on
+    expect([owns('wool', 'cream'), owns('wool', 'butter')]).toEqual([true, true])
+    await act(async () => void (await new Promise((ok) => setTimeout(ok, 800))))
+    expect(mockCommit).toHaveBeenCalledTimes(1)
+    expect(getMyLook().wool).toBe('cream')
+    expect([owns('wool', 'cream'), owns('wool', 'mint')]).toEqual([true, false])
+    noteClothes(null)
   })
 
   it('gives the bar back when the tab is left', async () => {

@@ -48,12 +48,13 @@ export function bindClothes(userId: string | null) {
  * Clothes are never taken back, so a late answer only adds. A purchase that was refused is the one thing that goes again.
  * Whatever the sheep wears and does not own comes off. Null: no clothes shop there.
  */
-export function noteClothes(c: Clothes | null) {
+export function noteClothes(said: Clothes | null) {
   const was = state.clothes
-  if (!c) {
+  if (!said) {
     if (was) commit({ ...state, clothes: null })
     return
   }
+  const c = withFirst(said)
   const known = !was ? [] : c.due ? was.have.filter((k) => !was.due?.includes(k)) : was.have
   const next: Clothes = {
     have: [...new Set([...c.have, ...known])],
@@ -64,14 +65,19 @@ export function noteClothes(c: Clothes | null) {
   undress(notOwned(getMyLook()))
 }
 
+/**
+ * The server writes the first wool color down when a look is saved or a dye is bought. Until then it is the one the sheep has:
+ * a player who never saved a look owns that too, and no dye may take its place.
+ */
+export const withFirst = (c: Clothes): Clothes =>
+  woolsOf(c).length ? c : { ...c, have: [`wool:${getMyLook().wool}`, ...c.have] }
+
 /** What has to change on a look so that it wears only what is owned: none, or the first wool color. */
 export function notOwned(look: SheepLook): Partial<SheepLook> {
   const off: Partial<SheepLook> = {}
   for (const kind of EXTRAS) if (!owns(kind, look[kind])) off[kind] = 'none' as never
-  if (!owns('wool', look.wool)) {
-    const first = state.clothes && woolsOf(state.clothes)[0]
-    off.wool = first ? (first.slice('wool:'.length) as SheepLook['wool']) : getMyLook().wool
-  }
+  if (!owns('wool', look.wool))
+    off.wool = woolsOf(state.clothes!)[0]!.slice('wool:'.length) as SheepLook['wool']
   return off
 }
 
@@ -80,8 +86,6 @@ const woolsOf = (c: Clothes) => c.have.filter((k) => k.startsWith('wool:'))
 export function owns(kind: ClothesKind, id: string): boolean {
   const c = state.clothes
   if (!c || id === 'none' || !isSold(kind)) return true
-  // before the server has written the first color down, it is the one the sheep has
-  if (kind === 'wool' && !woolsOf(c).length) return id === getMyLook().wool
   return c.have.includes(`${kind}:${id}`)
 }
 
