@@ -147,7 +147,10 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
           table: 'encouragements',
           filter: `circle_id=eq.${circleId}`,
         },
-        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+        () => {
+          qc.invalidateQueries({ queryKey: ['circleTonight'] })
+          qc.invalidateQueries({ queryKey: ['circleWall'] })
+        },
       )
       .on(
         'postgres_changes',
@@ -159,6 +162,9 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
         },
         (payload) => {
           if ((payload.new as { kind?: string }).kind === 'milestone') onMilestone?.()
+          // a new prayer request or praise
+          qc.invalidateQueries({ queryKey: ['circleWall'] })
+          qc.invalidateQueries({ queryKey: ['circleTonight'] })
           qc.invalidateQueries({ queryKey: qk.activity(circleId) })
           qc.invalidateQueries({ queryKey: ['completions'] })
           qc.invalidateQueries({ queryKey: ['reflections'] })

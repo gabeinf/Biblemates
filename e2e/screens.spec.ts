@@ -460,8 +460,8 @@ const TABS = [
       'members-row',
       'member-0-name',
     ],
-    first: 'card-prayer',
-    last: 'card-cheer',
+    first: 'wall-prayer',
+    last: 'post-req-job',
   },
   {
     path: '/study',

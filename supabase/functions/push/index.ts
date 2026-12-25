@@ -40,7 +40,9 @@ function compose(a: Activity, actor: string): { title?: string; body: string } |
         ? { body: `${actor} shared a reflection on a verse you can read today.` }
         : { body: `${actor} shared something meaningful about today's reading.` };
     case "prayer_request":
-      return { body: `${actor} shared a prayer request with your circle.` };
+      return a.meta?.post === "praise"
+        ? { body: `${actor} shared a praise with your circle.` }
+        : { body: `${actor} shared a prayer request with your circle.` };
     case "encouraged":
       return a.meta?.kind === "praying"
         ? { body: `${actor} is praying for you today.` }

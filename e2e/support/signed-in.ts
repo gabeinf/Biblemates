@@ -120,6 +120,7 @@ export async function signIn(
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
     circle?: {
       lit?: number[]
+      size?: number
       /** circle_tonight answers like a database that lacks the function (404 PGRST202) this many times first. */
       tonightFails?: number
       onBackend?: (b: ReturnType<typeof referenceCircle>) => void
@@ -164,6 +165,7 @@ export async function signIn(
         circleId: CIRCLE,
         callerId: USER,
         lit: circle.lit,
+        size: circle.size,
         litAtIso: new Date(new Date().setHours(7, 40, 0, 0)).toISOString(),
       })
     : null
@@ -301,7 +303,7 @@ export async function signIn(
     if (
       circleRpc &&
       rpcName &&
-      /^(circle_tonight|light_circle_fire|bleat_circle_member|pray_for_request|cheer_praise)$/.test(
+      /^(circle_tonight|light_circle_fire|bleat_circle_member|pray_for_request|cheer_praise|circle_wall|post_circle_prayer)$/.test(
         rpcName,
       )
     ) {

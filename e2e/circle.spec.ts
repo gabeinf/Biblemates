@@ -59,13 +59,13 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
   await expect(page.getByLabel('Crate, 10 seeds, opened')).toBeVisible()
   await page.screenshot({ path: 'artifacts/circle/e2e-quests-after-circle.png' })
 
-  // Back to Circle after a full reload: your fire is still lit, the prayed request is gone from the wall, and the
+  // Back to Circle after a full reload: your fire is still lit, the prayed request stays on the wall as prayed, and the
   // Circle quest is still done on Quests.
   await page.goto('/circle', { waitUntil: 'networkidle' })
   await expect(page.getByText('4 of 6 shepherds have lit it')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByRole('button', { name: 'You, lit the fire' })).toBeVisible()
-  await expect(page.getByText('Wisdom for a hard conversation with my sister.')).toBeVisible() // the next open request
-  await expect(page.getByText('Pray for my exam on Friday')).toHaveCount(0)
+  await expect(page.getByText('Wisdom for a hard conversation with my sister.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Prayed for Rachel' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cheered Gideon' })).toBeVisible()
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByLabel(/Pray for Rachel’s exam, .*, done/)).toBeVisible({ timeout: 20_000 })
@@ -73,6 +73,39 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
 
   expect(pageErrors.get(page) ?? []).toEqual([])
 })
+
+for (const [width, height] of [
+  [375, 667],
+  [393, 852],
+]) {
+  test(`add a prayer request from the wall at ${width}x${height}`, async ({ page }) => {
+    await signIn(page, { circle: { lit: [1, 2, 3] } })
+    await page.setViewportSize({ width, height })
+    await page.goto('/circle', { waitUntil: 'networkidle' })
+    const shot = (name: string) =>
+      page.screenshot({ path: `artifacts/circle/06-${name}-${width}x${height}.png` })
+    await page.getByRole('button', { name: 'Add a prayer request' }).click()
+    await page.getByTestId('post-input').fill('A quiet week for my family.')
+    await shot('sheet')
+    await page.getByRole('button', { name: 'Share with your circle' }).click()
+    await expect(page.getByTestId('post-sheet')).toHaveCount(0)
+    await expect(page.getByText('A quiet week for my family.')).toBeVisible()
+    await expect(page.getByText('You · 0 prayed')).toBeVisible()
+    await shot('wall')
+    expect(pageErrors.get(page) ?? []).toEqual([])
+  })
+}
+
+for (let size = 1; size <= 6; size++) {
+  test(`a circle of ${size} sits around the fire`, async ({ page }) => {
+    await signIn(page, { circle: { size, lit: Array.from({ length: size }, (_, i) => i) } })
+    await page.setViewportSize({ width: 375, height: 667 })
+    await page.goto('/circle', { waitUntil: 'networkidle' })
+    await expect(page.getByText('Bonfire night')).toBeVisible({ timeout: 20_000 })
+    await page.screenshot({ path: `artifacts/circle/06-seats-${size}.png` })
+    expect(pageErrors.get(page) ?? []).toEqual([])
+  })
+}
 
 test('your fire, lit for you on open, is the sixth and makes a bonfire night', async ({ page }) => {
   await signIn(page, { circle: { lit: [1, 2, 3, 4, 5] } }) // everyone but you

@@ -91,6 +91,17 @@ describe('useCircleRealtime', () => {
     expect(first).not.toHaveBeenCalled()
   })
 
+  it('refreshes tonight and the wall when a member posts', async () => {
+    const client = new QueryClient()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const w = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    await renderHook(() => useCircleRealtime('c1'), { wrapper: w })
+    mockInsert({ new: { kind: 'prayer_request' } })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleWall'] })
+  })
+
   it('refreshes tonight when a member lights the fire or prays', async () => {
     const client = new QueryClient()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
@@ -100,7 +111,7 @@ describe('useCircleRealtime', () => {
     await renderHook(() => useCircleRealtime('c1'), { wrapper: w })
     mockHandlers.circle_fire_lights()
     mockHandlers.encouragements()
-    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledTimes(3)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleTonight'] })
   })
 })

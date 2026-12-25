@@ -168,19 +168,21 @@ export function CardShell({
   testID,
   children,
 }: {
-  height: number
+  /** Without one the card is as tall as its content. */
+  height?: number
   radius?: number
   testID?: string
   children: ReactNode
 }) {
   const u = useDesignScale()
+  const h = height === undefined ? undefined : height * u
   return (
     <View
       testID={testID}
       style={{
         marginLeft: 12 * u,
         width: 275 * u,
-        height: height * u,
+        height: h,
       }}
     >
       <View
@@ -189,8 +191,8 @@ export function CardShell({
           position: 'absolute',
           left: 0,
           top: 2 * u,
+          bottom: -2 * u,
           width: 275 * u,
-          height: height * u,
           borderRadius: radius * u,
           backgroundColor: cc.cardEdge,
         }}
@@ -198,7 +200,7 @@ export function CardShell({
       <View
         style={{
           width: 275 * u,
-          height: height * u,
+          height: h,
           borderRadius: radius * u,
           backgroundColor: cc.white,
         }}

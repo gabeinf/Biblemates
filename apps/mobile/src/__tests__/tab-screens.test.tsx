@@ -70,6 +70,10 @@ jest.mock('../hooks/use-circle-fire', () => ({
     },
   }),
 }))
+jest.mock('../hooks/use-circle-wall', () => ({
+  useCircleWall: () => ({ data: null, isPending: false }),
+  useWallWrites: () => ({ posting: false }),
+}))
 jest.mock('../hooks/queries', () => ({
   qk: { seeds: ['seeds'] },
   useMyCircle: () => ({ data: { id: 'c1' } }),

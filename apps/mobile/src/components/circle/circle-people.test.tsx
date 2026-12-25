@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import type { TonightMember } from '../../lib/circle-fire'
+import { View } from 'react-native'
+import { SHEEP_SLOTS, type TonightMember } from '../../lib/circle-fire'
 
 jest.mock('../ui/LambView', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native')
@@ -34,9 +35,36 @@ describe('Flock: one sheep per member', () => {
   it('puts the sleepers to sleep with a "z z", you included, and wakes the lit ones', async () => {
     await render(<Flock members={circle(4, [1, 2])} youId="u0" mood="proud" />)
     const moods = screen.getAllByTestId('lamb').map((l) => l.props.accessibilityLabel.split(':')[0])
-    // drawn back row first, you last: members 3, 2, 1, 0
-    expect(moods).toEqual(['sleepy', 'happy', 'happy', 'sleepy'])
+    // drawn back row first, then the two beside the fire: members 3, 2, 0, 1
+    expect(moods).toEqual(['sleepy', 'happy', 'sleepy', 'happy'])
     expect(screen.getAllByTestId('zz')).toHaveLength(2)
+  })
+
+  it('draws the fire over the back row and under the two beside it', async () => {
+    const { toJSON } = await render(
+      <Flock members={circle(3, [0])} youId="u0" mood="idle" fire={<View testID="fire" />} />,
+    )
+    const order = JSON.stringify(toJSON()).match(/sheep-main|sheep-\d|"fire"/g)
+    expect(order).toEqual(['sheep-2', '"fire"', 'sheep-main', 'sheep-1'])
+  })
+
+  it('keeps every sheep off the logs and the bonfire flames, and you in one place', () => {
+    const hits = (
+      [x, y, w, h]: readonly number[],
+      [l, t, r, b]: readonly [number, number, number, number],
+    ) => x < r && x + w > l && y < b && y + h > t
+    for (const [n, slots] of Object.entries(SHEEP_SLOTS)) {
+      expect(slots).toHaveLength(Number(n))
+      for (const slot of slots) {
+        expect(hits(slot, [125, 157, 175, 230])).toBe(false) // flames at 1.25x
+        expect(hits(slot, [120, 214, 180, 234])).toBe(false) // logs
+      }
+    }
+    expect(SHEEP_SLOTS[1][0]).toEqual(SHEEP_SLOTS[2][0])
+    for (let n = 2; n <= 6; n++) {
+      expect(SHEEP_SLOTS[n][0][0]).toBeLessThan(150)
+      expect(SHEEP_SLOTS[n][1][0]).toBeGreaterThan(150)
+    }
   })
 
   it('wakes you with the main mood once you have lit the fire, and a circle of one shows one sheep', async () => {
@@ -53,7 +81,7 @@ describe('Flock: one sheep per member', () => {
 
   it('darkens a sleeper: one more tint step than an awake sheep in the same slot', async () => {
     await render(<Flock members={circle(2, [0])} youId="u0" mood="idle" />)
-    const [friend, you] = screen.getAllByTestId('lamb').map((l) => l.props.accessibilityLabel)
+    const [you, friend] = screen.getAllByTestId('lamb').map((l) => l.props.accessibilityLabel)
     expect(friend).toMatch(/^sleepy:/)
     expect(you).toMatch(/^idle:0:/)
   })
