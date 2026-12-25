@@ -8,6 +8,7 @@ import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
 import { close, farm, setUi, ui } from '../components/pasture/store'
 import { AppTabBar } from '../components/ui/AppTabBar'
+import { warmFarm } from '../hooks/use-pasture'
 
 const NOON = Date.parse('2026-12-23T12:00:00Z')
 let mockParams: { scene?: string } = {}
@@ -27,7 +28,6 @@ jest.mock('react-native-reanimated', () => {
   )
   return { ...reanimatedStub(), FadeIn: { duration: () => undefined } }
 })
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 jest.mock('../hooks/use-quest-state', () => ({ useQuestBadge: () => 0 }))
@@ -115,6 +115,35 @@ describe('Pasture tab', () => {
     await render(<Tab />)
     await settle()
     expect(farm().st.coins).toBe(77)
+  })
+
+  it('shows the farm of last time in the first frame, then the one that moved on elsewhere', async () => {
+    const { state, ...clock } = server({ coins: 77 })
+    mockStored.u1 = JSON.stringify({
+      rev: 3,
+      state,
+      ev: [],
+      dirty: false,
+      clock: { ...clock, at: Date.now() },
+    })
+    let answer: (v: unknown) => void = () => undefined
+    mockOpen.mockReturnValue(new Promise((ok) => (answer = ok)))
+    await render(<Tab />)
+    expect(screen.queryByTestId('pasture-wait')).toBeNull()
+    expect(screen.getByTestId('pasture-world')).toBeTruthy()
+    expect(farm().st.coins).toBe(77)
+    await settle()
+    await act(async () => answer({ ...server({ coins: 90 }), rev: 5 }))
+    expect(farm().st.coins).toBe(90)
+  })
+
+  it('is put on the device before the first visit, never over a copy that is there', async () => {
+    await warmFarm('u1')
+    expect(JSON.parse(mockStored.u1).state.g).toBe(99)
+    mockStored.u1 = 'unsent play'
+    await warmFarm('u1')
+    expect(mockStored.u1).toBe('unsent play')
+    expect(mockOpen).toHaveBeenCalledTimes(1)
   })
 
   it('plays a dawn that has passed as soon as the player is back, even offline', async () => {

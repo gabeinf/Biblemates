@@ -2,11 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
-import { useFonts } from 'expo-font'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
@@ -42,7 +37,6 @@ export default function Quests() {
   const reduceMotion = useReducedMotion()
   const [segment, setSegment] = useState<Segment>(0)
   const { mood, play } = useSheepMood('excited')
-  useFonts({ Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, Rubik_800ExtraBold_Italic })
 
   // The main sheep starts excited, then settles.
   useEffect(() => play(MOOD_PLAYS.season), [play])

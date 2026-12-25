@@ -209,7 +209,7 @@ export function CardShell({
   )
 }
 
-/** The panel's stand-in while tonight loads (`error` false) or failed (`error` true): the dusk scene stays, only the cards wait. */
+/** The fire card's place while tonight is not known (`error` false): the card without its words. `error`: it could not be loaded. */
 export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () => void }) {
   const u = useDesignScale()
   if (!error)
@@ -220,11 +220,25 @@ export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () =
         accessibilityRole="progressbar"
       >
         <CardShell height={52} radius={13}>
-          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u }}>
-            <Txt size={11.5} weight={700} color={cc.muted}>
-              Gathering your circle…
-            </Txt>
-          </View>
+          {/* the flame's tile, the title and the subtitle of FireCard */}
+          {[
+            [10, 9, 34, 34, 11, cc.flameTile],
+            [54, 12, 84, 9, 9, cc.panel],
+            [54, 29, 116, 7, 7, cc.panel],
+          ].map(([x, y, w, h, r, color], i) => (
+            <View
+              key={i}
+              style={{
+                position: 'absolute',
+                left: (x as number) * u,
+                top: (y as number) * u,
+                width: (w as number) * u,
+                height: (h as number) * u,
+                borderRadius: (r as number) * u,
+                backgroundColor: color as string,
+              }}
+            />
+          ))}
         </CardShell>
       </View>
     )

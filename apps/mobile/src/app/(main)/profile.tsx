@@ -49,6 +49,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import { icon, useTheme } from '../../theme'
+import { blank } from '../../components/quests/parts'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const hour12 = (h: number) => String(((h + 11) % 12) + 1)
@@ -164,14 +165,16 @@ export default function Profile() {
   const userId = useUserId()
   const { profile } = useAuthContext()
   // Null when you haven't joined a circle yet: this screen is where you can then join or create one.
-  const circle = useMyCircle().data ?? null
+  const { data: circle } = useMyCircle()
   const [circleMode, setCircleMode] = useState<CircleMode>('choose')
   // Profile is reachable with or without a circle, so the guards can't move you when that changes
   // (joining, creating or leaving here). Do it from the committed state, after the layout has updated.
-  const hadCircle = useRef(!!circle)
+  const hadCircle = useRef(circle && true)
   useEffect(() => {
-    if (!!circle === hadCircle.current) return
-    hadCircle.current = !!circle
+    const had = hadCircle.current
+    hadCircle.current = circle && true
+    // undefined is not known yet: hearing about the circle is not a change
+    if (circle === undefined || had === undefined || had === hadCircle.current) return
     router.replace(circle ? '/today' : '/circle-setup')
   }, [circle, router])
   const prefs = usePrefs()
@@ -287,7 +290,9 @@ export default function Profile() {
       <View style={styles.identity}>
         <Chibi mood="idle" sheep={streak > 0 ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
-        <Text style={styles.name}>{profile?.display_name ?? 'You'}</Text>
+        <Text style={styles.name}>
+          {profile === undefined ? ' ' : (profile?.display_name ?? 'You')}
+        </Text>
         {circle && <Muted>{circle.name}</Muted>}
         <Button
           label="Edit profile"
@@ -308,14 +313,14 @@ export default function Profile() {
           <StatTile
             kind="streak"
             label="Streak"
-            value={streak}
+            value={history.data ? streak : blank(1)}
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
             onPress={() => router.push('/streak')}
           />
           <StatTile
             kind="seed"
             label="Seeds"
-            value={seeds.data ?? 0}
+            value={seeds.data ?? blank(2)}
             icon={<SeedIcon />}
             index={1}
             onPress={() => router.push('/seeds')}
@@ -323,15 +328,17 @@ export default function Profile() {
           <StatTile
             kind="friends"
             label="Days read"
-            value={completedAt.length}
+            value={history.data ? completedAt.length : blank(1)}
             index={2}
             onPress={() => router.push('/streak')}
           />
         </View>
       )}
 
-      <Eyebrow>{circle ? 'Your circle' : 'Join or create a circle'}</Eyebrow>
-      {circle ? (
+      {circle !== undefined && (
+        <Eyebrow>{circle ? 'Your circle' : 'Join or create a circle'}</Eyebrow>
+      )}
+      {circle === undefined ? null : circle ? (
         <CircleCard circle={circle} userId={userId} />
       ) : (
         <>

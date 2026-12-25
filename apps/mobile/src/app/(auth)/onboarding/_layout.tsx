@@ -1,13 +1,6 @@
 import { useEffect } from 'react'
 import { Stack, useRouter } from 'expo-router'
-import { useFonts } from 'expo-font'
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
-import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
-import { BackHandler, Platform, View } from 'react-native'
+import { BackHandler, Platform } from 'react-native'
 import { useCurrentStep, useOnboardingNav } from '../../../hooks/use-onboarding'
 import { colors } from '../../../theme/tokens'
 
@@ -19,16 +12,6 @@ export default function OnboardingLayout() {
   const step = useCurrentStep()
   const { goBack } = useOnboardingNav()
   const router = useRouter()
-
-  // The sheep screens are drawn in Rubik, which the app's root layout does not load.
-  const [fontsReady, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold,
-    Rubik_800ExtraBold_Italic,
-  })
 
   // Android back: let the stack pop when it can; with no history (a deep link) go to the previous step like the
   // chevron, instead of leaving the app. After sign-up (13, 14) there is nowhere to go back to.
@@ -44,8 +27,6 @@ export default function OnboardingLayout() {
     })
     return () => sub.remove()
   }, [router, goBack, step])
-
-  if (!fontsReady && !fontError) return <View style={{ flex: 1, backgroundColor: colors.paper }} />
 
   return (
     <Stack

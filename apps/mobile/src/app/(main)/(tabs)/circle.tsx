@@ -2,11 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useIsFocused } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFonts } from 'expo-font'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { OfflineNotice } from '../../../components/OfflineNotice'
 import { TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen, useTighten } from '../../../components/TabScreen'
@@ -19,7 +14,7 @@ import { CircleStatus, CircleToast } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
-import { Box, OutlinedTitle, Txt } from '../../../components/quests/parts'
+import { Box, OutlinedTitle, Txt, blank } from '../../../components/quests/parts'
 import {
   useCircleFire,
   useCircleTonight,
@@ -44,6 +39,7 @@ import {
   type PrayerCard,
   type TonightMember,
 } from '../../../lib/circle-fire'
+import { checkOnline } from '../../../lib/online'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { SEEDS_PER_QUEST } from '../../../lib/quests'
 import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
@@ -55,16 +51,16 @@ const TOAST_MS = 2200
 
 type Pinned = { card: PrayerCard; seeds: number }
 
-/** Everything below needs a circle: the tab shows `NoCircle` until the player has one. */
+/** `null` is the server saying "no circle". Undefined is not known yet: the real screen, with its cards still blank. */
 export default function CircleTab() {
   const circle = useMyCircle()
-  return circle.data ? <CircleScreen /> : <NoCircle />
+  return circle.data === null ? <NoCircle /> : <CircleScreen circle={circle} />
 }
 
 /** Reference px below the status bar: the scene, then the pinned fire card 52 and members 56 with gaps of 12 and 10. */
 const STILL = 246 + 130
 
-function CircleScreen() {
+function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
   // On a short phone the scene slides up behind the title and the pinned gaps close.
@@ -76,12 +72,19 @@ function CircleScreen() {
   const quests = useQuestState()
   const tonight = useCircleTonight(day)
   const { mood, play } = useSheepMood('idle')
-  const [fontsOk, fontError] = useFonts({
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold_Italic,
-  })
+
+  // Tonight of this very circle (a copy from one the player has left does not count), once everyone's sheep is known too.
+  const found = tonight.data?.circleId === circle.data?.id ? tonight.data : undefined
+  const mine = useMyLook()
+  const others = useLooks((found?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
+  const data = others && found
+  const looks: Record<string, SheepLook> = { ...others, [userId]: mine }
+  const failed = !found && !circle.isFetching && !tonight.isFetching
+  const retry = () => {
+    void checkOnline() // queries wait while we think we are offline: look again
+    if (circle.data === undefined) void circle.refetch()
+    void tonight.refetch()
+  }
 
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -103,11 +106,11 @@ function CircleScreen() {
   )
   const fire = useCircleFire(day, onFailure)
 
-  const data = tonight.data
   // Someone else lit while you watched: toast, and the sheep cheers (celebrates when it is the last one).
   const previous = useRef<CircleTonight | undefined>(undefined)
+  const heard = tonight.isFetchedAfterMount // not the saved copy: who lit since then is no news
   useEffect(() => {
-    if (!data) return
+    if (!data || !heard) return
     const before = previous.current
     previous.current = data
     if (!before || before.circleId !== data.circleId) return
@@ -115,7 +118,7 @@ function CircleScreen() {
     if (!others.length) return
     say(TOAST.litNow(firstName(others[0].displayName)))
     play(isBonfire(data.members) ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
-  }, [data, userId, say, play])
+  }, [data, heard, userId, say, play])
 
   useEffect(() => {
     if (!focused) return
@@ -168,14 +171,6 @@ function CircleScreen() {
     [fire, quests.done, userId, say, play],
   )
 
-  const mine = useMyLook()
-  const others = useLooks((data?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
-  const looks: Record<string, SheepLook> = { ...others, [userId]: mine }
-
-  // Text measured with a fallback font would clip once Rubik arrives, so draw nothing but the sky until it has.
-  if (!fontsOk && !fontError)
-    return <View testID="circle-fonts" style={{ flex: 1, backgroundColor: cc.skyTop }} />
-
   const members = data?.members ?? []
   const lookOf = (id: string) => looks[id] ?? DEFAULT_LOOK
   const prayer = pinned?.card ?? data?.prayer ?? null
@@ -196,13 +191,13 @@ function CircleScreen() {
             <Box x={0} y={-lift} w={299} h={262}>
               <DuskScene width={299 * u} height={262 * u} />
               <Campfire bonfire={bonfire} />
-              <Flock members={members} youId={userId} mood={mood} looks={looks} />
+              {data && <Flock members={members} youId={userId} mood={mood} looks={looks} />}
             </Box>
             <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
               <View
                 testID="chip"
                 accessible
-                accessibilityLabel={`Day ${data?.streak ?? 1} together`}
+                accessibilityLabel={data ? `Day ${data.streak} together` : 'Days together'}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -215,7 +210,7 @@ function CircleScreen() {
               >
                 <Clock size={12 * u} />
                 <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
-                  {`Day ${data?.streak ?? 1} together`}
+                  {`Day ${data?.streak ?? blank(2)} together`}
                 </Txt>
               </View>
             </Box>
@@ -228,55 +223,52 @@ function CircleScreen() {
         }
         front={<CircleToast text={toast} y={222 - lift} />}
         pinned={
-          data && (
-            <View style={{ paddingTop: (12 - tight * 0.15) * u }}>
-              <FireCard members={members} />
-              <MembersRow
-                members={members}
-                youId={userId}
-                onPress={onMember}
-                looks={looks}
-                gap={10 - tight * 0.1}
-              />
-            </View>
-          )
+          <View style={{ paddingTop: (12 - tight * 0.15) * u }}>
+            {data ? (
+              <>
+                <FireCard members={members} />
+                <MembersRow
+                  members={members}
+                  youId={userId}
+                  onPress={onMember}
+                  looks={looks}
+                  gap={10 - tight * 0.1}
+                />
+              </>
+            ) : (
+              <CircleStatus error={failed} onRetry={retry} />
+            )}
+          </View>
         }
       >
-        <View style={{ paddingTop: data ? 0 : 12 * u }}>
-          {data ? (
-            <>
-              {prayer && (
-                <PrayerWallCard
-                  rise={4}
-                  prayer={prayer}
-                  done={!!pinned}
-                  seeds={pinned?.seeds ?? 0}
-                  heads={prayer.prayerUserIds.slice(0, 3).map(lookOf)}
-                  onPray={() => onPray(prayer)}
-                />
-              )}
-              {praise && (
-                <CheerCard
-                  rise={5}
-                  praise={praise}
-                  done={praise.cheered}
-                  head={lookOf(praise.userId)}
-                  onCheer={() => {
-                    haptic.success()
-                    fire.cheer(praise.id)
-                    say(TOAST.cheered(firstName(praise.authorName)))
-                    play(CIRCLE_PLAYS.cheered)
-                  }}
-                />
-              )}
-            </>
-          ) : (
-            <CircleStatus
-              error={tonight.isError && !tonight.isFetching}
-              onRetry={() => void tonight.refetch()}
-            />
-          )}
-        </View>
+        {data && (
+          <>
+            {prayer && (
+              <PrayerWallCard
+                rise={4}
+                prayer={prayer}
+                done={!!pinned}
+                seeds={pinned?.seeds ?? 0}
+                heads={prayer.prayerUserIds.slice(0, 3).map(lookOf)}
+                onPray={() => onPray(prayer)}
+              />
+            )}
+            {praise && (
+              <CheerCard
+                rise={5}
+                praise={praise}
+                done={praise.cheered}
+                head={lookOf(praise.userId)}
+                onCheer={() => {
+                  haptic.success()
+                  fire.cheer(praise.id)
+                  say(TOAST.cheered(firstName(praise.authorName)))
+                  play(CIRCLE_PLAYS.cheered)
+                }}
+              />
+            )}
+          </>
+        )}
       </TabScreen>
     </View>
   )

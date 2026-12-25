@@ -1,6 +1,6 @@
-import { describe, expect, it, jest } from '@jest/globals'
+import { afterEach, describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import { failure, riveViews, vmValues } from '../../../jest.rive'
+import { failure, loading, riveViews, vmValues } from '../../../jest.rive'
 import { setMyLook } from '../../lib/look-store'
 import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { LambView } from './LambView.native'
@@ -12,6 +12,10 @@ jest.mock('react-native-reanimated', () => ({
   ).reanimatedStub(),
   useReducedMotion: () => mockReduce,
 }))
+
+afterEach(() => {
+  loading.gate = null
+})
 
 describe('native LambView', () => {
   it('plays the Rive sheep on the front view', async () => {
@@ -35,6 +39,23 @@ describe('native LambView', () => {
     expect(vmValues['enum:hat']).toBe('none')
     setMyLook(DEFAULT_LOOK)
   })
+
+  it.each([true, false])(
+    'is never plain Woolly while a dressed sheep loads (reduced motion: %s)',
+    async (reduce) => {
+      mockReduce = reduce
+      failure.error = null
+      loading.gate = Promise.resolve()
+      const crown = { ...DEFAULT_LOOK, hat: 'crown' } as const
+      // the static art is the only thing that draws a `lamb-shade`
+      const { unmount } = await render(<LambView view="front" look={crown} shade={0.2} />)
+      expect(screen.queryByTestId('lamb-shade')).toBeNull()
+      expect(screen.getByLabelText('A lamb')).toBeTruthy() // its place is kept
+      await unmount()
+      await render(<LambView view="front" look="default" shade={0.2} />)
+      expect(screen.getByTestId('lamb-shade')).toBeTruthy()
+    },
+  )
 
   it('is darker in the shade, as Rive and as the static art', async () => {
     mockReduce = false

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { AppState } from 'react-native'
 import {
   adoptRemoteLook,
@@ -34,11 +34,24 @@ export function useLookSync(userId: string | null) {
   }, [userId, look])
 }
 
-/** Other players' looks by user id (Circle). Missing ids are not in the map: callers fall back to the default look. */
-export const useLooks = (userIds: string[]) =>
-  useQuery({
+/** Also used to warm the Circle tab up (use-warm-tabs.ts). */
+export const looksQuery = (userIds: string[]) =>
+  queryOptions({
     queryKey: ['sheep-looks', [...userIds].sort()],
     queryFn: () => fetchLooks(userIds),
-    enabled: userIds.length > 0,
     staleTime: 5 * 60_000,
-  }).data as Record<string, SheepLook> | undefined
+  })
+
+const NONE: Record<string, SheepLook> = {}
+/**
+ * Other players' looks by user id (Circle). Undefined while they are not known yet. Missing ids are not in the map:
+ * callers fall back to the default look, as they do for everyone when the looks cannot be loaded.
+ */
+export function useLooks(userIds: string[]): Record<string, SheepLook> | undefined {
+  const q = useQuery({
+    ...looksQuery(userIds),
+    enabled: userIds.length > 0,
+    placeholderData: keepPreviousData, // someone joined: the others keep their coats
+  })
+  return q.data ?? (q.isFetching ? undefined : NONE)
+}

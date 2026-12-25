@@ -10,8 +10,6 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { useFonts } from 'expo-font'
-import { Rubik_600SemiBold_Italic } from '@expo-google-fonts/rubik/600SemiBold_Italic'
 import {
   BlendMode,
   Canvas,
@@ -152,7 +150,6 @@ export function Room({
 }) {
   const { u, top, height } = useStage()
   const reduce = useReducedMotion()
-  useFonts({ Rubik_600SemiBold_Italic })
   const covered = useUi((s) => !!s.sheet || !!s.scene)
   const line = useUi((s) => s.line)
   const W = 299 * u,

@@ -4,6 +4,7 @@
  * saves and notifies. The sync hook (hooks/use-reading-sync.ts) sends the outbox to the server.
  */
 import {
+  activePlanId,
   dropOp,
   emptyReading,
   mergeServer,
@@ -15,6 +16,7 @@ import {
   setTextSize,
   settleOp,
   startPlan,
+  viewOf,
   type Base,
   type ReadingState,
   type ReadResult,
@@ -39,7 +41,28 @@ function commit(next: ReadingState) {
 export function bindReadingStore(userId: string | null) {
   if (userId === boundUser) return
   boundUser = userId
+  failed = false
   state = userId ? parseReading(readSaved(storageKey(userId))) : emptyReading()
+}
+
+let failed = false
+let pull: () => void = () => undefined
+/** `waiting`: not known yet. `failed`: the last try to find out did not get through. `known`: show it, even when it is empty. */
+export type ReadingStatus = 'waiting' | 'failed' | 'known'
+export const getReadingStatus = (): ReadingStatus =>
+  state.known || activePlanId(viewOf(state)) ? 'known' : failed ? 'failed' : 'waiting'
+export function setReadingFailed(next: boolean) {
+  if (next === failed) return
+  failed = next
+  notifyReading()
+}
+/** Asks the server again (the sync hook says how). */
+export const retryReading = () => {
+  setReadingFailed(false)
+  pull()
+}
+export const onRetryReading = (f: () => void) => {
+  pull = f
 }
 
 /** The user whose state is loaded, so async work can tell when the account changed under it. */

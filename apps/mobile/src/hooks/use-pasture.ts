@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
@@ -9,6 +9,24 @@ import { commitPasture, isPastureRefusal, openPasture } from '../services/pastur
 import { useTodayState } from './use-today-state'
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const io = (userId: string) => ({
+  open: () => openPasture(zone()),
+  commit: commitPasture,
+  isRefusal: isPastureRefusal,
+  read: () => readFarm(userId),
+  write: (v: string) => writeFarm(userId, v),
+  now: Date.now,
+  id: () => Math.random().toString(36).slice(2, 12),
+})
+
+/** Puts the farm on this device before the first visit. Never over a copy that is there: that one may hold unsent play. */
+export async function warmFarm(userId: string) {
+  if (readFarm(userId)) return
+  const write = (v: string) => {
+    if (!readFarm(userId)) writeFarm(userId, v)
+  }
+  await createPastureSync({ ...io(userId), write }, () => undefined).refresh()
+}
 
 /**
  * Keeps the store's farm in step with the server: what the game starts from, the clock it runs on, and where its saves go.
@@ -49,19 +67,8 @@ export function usePasture(userId: string, focused: boolean) {
     }
   }, [start])
 
-  useEffect(() => {
-    const mine = createPastureSync(
-      {
-        open: () => openPasture(zone()),
-        commit: commitPasture,
-        isRefusal: isPastureRefusal,
-        read: () => readFarm(userId),
-        write: (v) => writeFarm(userId, v),
-        now: Date.now,
-        id: () => Math.random().toString(36).slice(2, 12),
-      },
-      () => sync.current === mine && start(),
-    )
+  useLayoutEffect(() => {
+    const mine = createPastureSync(io(userId), () => sync.current === mine && start())
     sync.current = mine
     return () => {
       if (started.current) flush()
@@ -72,7 +79,12 @@ export function usePasture(userId: string, focused: boolean) {
     }
   }, [userId, start])
 
-  // First visit: hear the server before drawing, so a farm played elsewhere never flashes the old one. Offline: the copy.
+  // The farm as this device last had it is there in the first frame. The server is heard right after: a farm that moved on
+  // elsewhere then takes its place.
+  useLayoutEffect(() => {
+    if (focused && !started.current) start()
+  }, [focused, start])
+
   useEffect(() => {
     if (!focused) return
     const send = () => {

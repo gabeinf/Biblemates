@@ -5,23 +5,28 @@ import { useCallback, useEffect, useState } from 'react'
 import { useEntitlementGate } from '../../hooks/use-entitlement'
 import { setOnboardingTail } from '../../lib/onboarding-tail'
 import { View } from 'react-native'
-import { useQueryClient } from '@tanstack/react-query'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
-import { prefetchLaunchData, useCircleRealtime, useMyCircle } from '../../hooks/queries'
+import { useCircleRealtime, useCircleStudy, useMyCircle } from '../../hooks/queries'
+import { useWarmTabs } from '../../hooks/use-warm-tabs'
+import { useReadingStatus } from '../../hooks/use-reading-state'
+import { warmSheep } from '../../components/SheepPfp'
+import { TabError } from '../../components/TabError'
 import { registerForPush, syncTimezone } from '../../services/notifications'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 import { usePushPriming } from '../../hooks/use-push-priming'
 import { useAutoLightFire } from '../../hooks/use-circle-fire'
-import { ErrorState } from '../../components/ui'
 import { OfflineNotice } from '../../components/OfflineNotice'
-import { useOnlineProbe } from '../../lib/online'
+import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
 import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
 import { useReadingSync } from '../../hooks/use-reading-sync'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { colors, typography } from '../../theme/tokens'
+
+/** The longest the splash waits for the first tab's data; after that its placeholders do. */
+export const LAUNCH_CAP_MS = 2500
 
 export default function MainLayout() {
   const { userId } = useAuthContext()
@@ -58,34 +63,46 @@ export default function MainLayout() {
     syncTimezone(userId).catch((e) => console.warn('timezone sync', e))
   }, [userId])
 
-  // Launch warm-up: keep the splash up while Home's data and the last Bible
-  // chapter load, so the first screen paints complete. Capped so a slow
-  // network never traps the user on the splash (skeletons take over).
-  const qc = useQueryClient()
+  // Launch: the splash stays until Today can paint whole, from what is saved on the device or from the server. Once open,
+  // the tabs stay open: whatever fails later is said inside them, over what they already show.
   const circleId = circle.data?.id
-  const [launched, setLaunched] = useState(false)
+  const study = useCircleStudy(circleId)
+  const plans = useReadingStatus()
+  const online = useIsOnline()
+  const [sheep, setSheep] = useState(false)
+  const [capped, setCapped] = useState(false)
+  const [opened, setOpened] = useState(false)
   useEffect(() => {
-    if (launched || circle.isPending) return
-    if (!circleId) return setLaunched(true)
-    let done = false
-    const finish = () => {
-      if (!done) {
-        done = true
-        setLaunched(true)
-      }
-    }
-    prefetchLaunchData(qc, circleId).finally(finish)
-    const cap = setTimeout(finish, 2500)
+    void warmSheep().then(() => setSheep(true))
+    const cap = setTimeout(() => setCapped(true), LAUNCH_CAP_MS)
     return () => clearTimeout(cap)
-  }, [launched, circle.isPending, circleId, qc])
+  }, [])
+  const ready =
+    sheep &&
+    plans !== 'waiting' &&
+    circle.data !== undefined &&
+    (!circleId || study.data !== undefined || study.isError)
+  const nothing = circle.data === undefined && (circle.isError || !online) // no connection, and nothing saved
+  if (!opened && gate === 'allow' && (ready || (capped && !nothing))) setOpened(true)
+  const lost = !opened && gate === 'allow' && capped && nothing
+  useWarmTabs(opened, userId, circleId)
 
   useEffect(() => {
-    if (launched && gate !== 'checking') markAppReady()
-  }, [launched, gate])
+    if (opened || lost || gate === 'trial') markAppReady()
+  }, [opened, lost, gate])
 
-  if (!launched || gate !== 'allow') return null // the splash is still covering the screen, or the trial screen is opening
-  if (circle.isError)
-    return <ErrorState message={circle.error.message} onRetry={() => circle.refetch()} />
+  const retry = () => {
+    void checkOnline() // queries wait while we think we are offline: look again
+    void circle.refetch()
+  }
+  if (lost)
+    return (
+      <View style={{ flex: 1 }}>
+        <OfflineNotice topInset />
+        <TabError onRetry={retry} />
+      </View>
+    )
+  if (!opened || gate !== 'allow') return null // the splash is still covering the screen, or the trial screen is opening
 
   return (
     <View style={{ flex: 1 }}>

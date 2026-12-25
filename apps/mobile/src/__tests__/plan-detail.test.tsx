@@ -21,7 +21,6 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 jest.mock('../components/ui/LambView', () => ({ LambView: () => null }))
 

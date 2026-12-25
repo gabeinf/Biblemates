@@ -35,10 +35,11 @@ export function ProfileSheet({
 }: {
   visible: boolean
   onClose: () => void
-  streak: number
-  seeds: number
-  flock: number
-  chapters: number
+  /** A number left out is not known yet: its place stays blank. */
+  streak?: number
+  seeds?: number
+  flock?: number
+  chapters?: number
   reminder: string
   onGo: (to: '/streak' | '/seeds' | '/season-event' | '/profile') => void
 }) {
@@ -54,7 +55,7 @@ export function ProfileSheet({
       tile: qc.tileBook,
       icon: <Flame size={15 * u} />,
       label: 'Streak',
-      value: `${streak} days`,
+      value: streak === undefined ? undefined : `${streak} days`,
       onPress: go('/streak'),
     },
     {
@@ -121,7 +122,7 @@ export function ProfileSheet({
             Your shepherd page
           </Txt>
           <Txt testID="profile-streak-line" size={9.5} weight={600} color={sc.orange}>
-            {streak} day streak
+            {streak === undefined ? ' ' : `${streak} day streak`}
           </Txt>
         </View>
       </Box>
@@ -151,14 +152,14 @@ export function ProfileSheet({
             key={s.id}
             testID={`stat-${s.id}`}
             accessible
-            accessibilityLabel={`${s.n} ${s.label.toLowerCase()}`}
+            accessibilityLabel={`${s.n ?? ''} ${s.label.toLowerCase()}`.trim()}
             style={{ flex: 1 }}
           >
             <Slab w={(267 - 21) / 4} h={52} radius={12} bg={qc.white} edge={qc.cardEdge} lift={2}>
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 * u }}>
                 {s.icon}
                 <Txt size={12} weight={700} color={qc.text} lineHeight={14}>
-                  {s.n}
+                  {s.n ?? ' '}
                 </Txt>
                 <Txt size={7.5} weight={700} color={sc.statLabel}>
                   {s.label}

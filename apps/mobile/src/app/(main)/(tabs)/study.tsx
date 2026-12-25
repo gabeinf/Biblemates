@@ -1,12 +1,6 @@
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
-import { useFonts } from 'expo-font'
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
@@ -18,13 +12,13 @@ import { SegmentedControl } from '../../../components/quests/SegmentedControl'
 import { useMembers, useMyCircle, usePrefs } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
-import { useReadingState, useReadingView } from '../../../hooks/use-reading-state'
+import { useReadingState, useReadingStatus, useReadingView } from '../../../hooks/use-reading-state'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useStudyStats } from '../../../hooks/use-study-stats'
 import { getBook } from '../../../constants/books'
 import { planDay, type Plan } from '../../../lib/plans'
 import { activePlanId, todaysReading, viewOf } from '../../../lib/reading-state'
-import { getReadingState } from '../../../lib/reading-store'
+import { getReadingState, retryReading } from '../../../lib/reading-store'
 import { sc } from '../../../theme/study'
 
 export { TabErrorBoundary as ErrorBoundary }
@@ -34,13 +28,6 @@ const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'am' : 'p
 export default function Study() {
   const router = useRouter()
   const focused = useIsFocused()
-  const [fontsReady, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold_Italic,
-  })
   const u = useDesignScale()
   const [segment, setSegment] = useState(0)
   const [bibleList, setBibleList] = useState(BIBLE_LIST)
@@ -50,9 +37,11 @@ export default function Study() {
   const { mood, play } = useSheepMood('curious', 'curious')
   const state = useReadingState()
   const view = useReadingView()
+  const status = useReadingStatus()
   const stats = useStudyStats()
   const starter = usePlanStarter()
-  const members = useMembers(useMyCircle().data?.id)
+  const circle = useMyCircle().data
+  const members = useMembers(circle?.id)
   const prefs = usePrefs().data
   const now = new Date() // read each render: the day rolls over with the next state change or tab switch
 
@@ -98,8 +87,6 @@ export default function Study() {
     play([{ mood: 'happy', ms: 1700 }])
   }
 
-  if (!fontsReady && !fontError) return <View style={{ flex: 1, backgroundColor: sc.panel }} />
-
   const lastBook = state.recent[0]?.split(':')[0] ?? null
   const done: Record<string, number> = {}
   for (const [id, p] of Object.entries(view.plans)) done[id] = p.completed.length
@@ -131,7 +118,9 @@ export default function Study() {
         {segment === 0 ? (
           <PlansBody
             view={view}
+            status={status}
             now={now}
+            onRetry={retryReading}
             onRead={readToday}
             onStart={startAndRead}
             onOpenPlan={(id) => router.push({ pathname: '/plan', params: { id } })}
@@ -154,8 +143,8 @@ export default function Study() {
         onClose={() => setProfile(false)}
         streak={stats.streak}
         seeds={stats.seeds}
-        flock={members.data?.length ?? 1}
-        chapters={view.chapters}
+        flock={circle === null ? 1 : members.data?.length}
+        chapters={status === 'known' ? view.chapters : undefined}
         reminder={prefs ? (prefs.daily_reminder ? hourLabel(prefs.reminder_hour) : 'Off') : ''}
         onGo={(to) => router.push(to)}
       />

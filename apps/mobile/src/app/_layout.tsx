@@ -14,6 +14,10 @@ import { markAppReady } from '../lib/splash'
 import { SuperwallRoot } from '../lib/superwall'
 import { initAnalytics } from '../lib/analytics'
 import { useOnboardingTail } from '../lib/onboarding-tail'
+import { bindLook } from '../lib/look-store'
+import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
+import { warmSheep } from '../components/SheepPfp'
+import { FONTS } from '../theme/fonts'
 
 initAnalytics()
 SplashScreen.preventAutoHideAsync()
@@ -22,35 +26,39 @@ SplashScreen.setOptions({ duration: 0, fade: false })
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, retry: 2 },
+    // What was shown once stays known until sign-out: a tab opened late never falls back to placeholders.
+    queries: { staleTime: 30_000, retry: 2, gcTime: Infinity },
   },
 })
+keepSaved(queryClient)
+void warmSheep()
 
 // Refetch stale data when the app returns to the foreground.
-AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'))
+AppState.addEventListener('change', (state) => {
+  focusManager.setFocused(state === 'active')
+  if (state !== 'active') flushSaved()
+})
 
 function RootNavigator() {
-  const { isLoggedIn, isLoading } = useAuthContext()
+  const { isLoggedIn, isLoading, userId } = useAuthContext()
   // Steps 13 and 14 of onboarding happen signed in, so the auth screens stay reachable while the tail is open.
   const onboardingTail = useOnboardingTail()
 
-  const [fontsLoaded, fontError] = useFonts({
-    Nunito_600SemiBold: require('../../assets/fonts/Nunito_600SemiBold.ttf'),
-    Nunito_800ExtraBold: require('../../assets/fonts/Nunito_800ExtraBold.ttf'),
-  })
+  const [fontsLoaded, fontError] = useFonts(FONTS)
+
+  // The last known answers of this account, ready before its first screen; on sign-out everything cached goes.
+  if (!isLoading) bindSaved(queryClient, userId)
+  useEffect(() => {
+    if (!isLoading) bindLook(userId)
+  }, [isLoading, userId])
 
   // Signed-out users go straight to onboarding. Signed-in users keep the splash
-  // up until (main) has loaded their circle — see (main)/_layout.tsx.
+  // up until the first tab can paint — see (main)/_layout.tsx.
   useEffect(() => {
     if ((fontsLoaded || fontError) && !isLoading && !isLoggedIn) {
       markAppReady()
     }
   }, [fontsLoaded, fontError, isLoading, isLoggedIn])
-
-  // Drop cached server data when the user signs out.
-  useEffect(() => {
-    if (!isLoggedIn) queryClient.clear()
-  }, [isLoggedIn])
 
   if ((!fontsLoaded && !fontError) || isLoading) {
     return null

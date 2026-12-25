@@ -3,7 +3,7 @@ import { useMyLook } from '../../lib/look-store'
 import type { SheepMood } from '../../lib/rive-contract'
 import { LambView } from '../ui/LambView'
 import { SheepPfp } from '../SheepPfp'
-import { Box, OutlinedTitle, Slab, Txt } from '../quests/parts'
+import { Box, OutlinedTitle, Slab, Txt, blank } from '../quests/parts'
 import { StatChip } from './parts'
 import { StudyScene } from './icons'
 import { qc } from '../../theme/quests'
@@ -15,8 +15,9 @@ export function StudyHeader({
   seeds,
   onProfile,
 }: {
-  streak: number
-  seeds: number
+  /** Undefined: not known yet, so the chip keeps the room. */
+  streak: number | undefined
+  seeds: number | undefined
   onProfile: () => void
 }) {
   const u = useDesignScale()
@@ -27,8 +28,18 @@ export function StudyHeader({
         <StudyScene width={299 * u} height={190 * u} />
       </Box>
       <Box testID="chips" x={16} y={20} rise={0} style={{ flexDirection: 'row', gap: 6 * u }}>
-        <StatChip testID="chip-streak" icon="flame" value={streak} label={`${streak} day streak`} />
-        <StatChip testID="chip-seeds" icon="seed" value={seeds} label={`${seeds} seeds`} />
+        <StatChip
+          testID="chip-streak"
+          icon="flame"
+          value={streak ?? blank(1)}
+          label={streak === undefined ? 'Streak' : `${streak} day streak`}
+        />
+        <StatChip
+          testID="chip-seeds"
+          icon="seed"
+          value={seeds ?? blank(3)}
+          label={seeds === undefined ? 'Seeds' : `${seeds} seeds`}
+        />
       </Box>
       <Box x={255} y={14} rise={0}>
         <Slab

@@ -28,7 +28,6 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null, TabError: () => null }))
 const mockTap = jest.fn()
 const mockSuccess = jest.fn()
@@ -71,6 +70,9 @@ beforeEach(() => {
   bindTodayStore('u1')
   bindSessionStore(null)
   bindSessionStore('u1')
+  bindReadingStore(null)
+  bindReadingStore('u1')
+  applyServerReading(emptyBase()) // the server says: no plan
 })
 afterEach(() => {
   jest.useRealTimers()
@@ -270,6 +272,7 @@ describe('Today screen with a reading plan', () => {
   it('falls back to the circle study once there is no plan', async () => {
     bindReadingStore(null)
     bindReadingStore('u2')
+    applyServerReading(emptyBase())
     await render(<Today />)
     expect(screen.getByText('Read John 3')).toBeTruthy()
   })
