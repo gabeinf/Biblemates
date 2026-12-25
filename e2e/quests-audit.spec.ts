@@ -186,12 +186,12 @@ function wants(spec: Spec): Want[] {
         text: spec.message,
         ff: F[500],
       },
-      { id: 'hero-bar', x: 84, y: 267, w: 193, h: 8, bg: hex('#E8EFE0'), radius: 9 },
-      { id: 'hero-fill', x: 84, y: 267, w: (193 * n) / 5, h: 8 },
+      { id: 'hero-bar', x: 84, y: 267, w: 189, h: 8, bg: hex('#E8EFE0'), radius: 9 },
+      { id: 'hero-fill', x: 84, y: 267, w: (189 * n) / 5, h: 8 },
     )
     ;[0.4, 0.8, 1].forEach((f, i) => {
       const status = spec.crates![i]
-      const cx = 84 + 193 * f - 13 - (i === 2 ? 4 : 0)
+      const cx = 84 + 189 * f - 13
       out.push(
         { id: `crate-${i}`, x: cx, y: 246, w: 26, h: 26, opacity: status === 'locked' ? 0.55 : 1 },
         {
@@ -259,8 +259,17 @@ function wants(spec: Spec): Want[] {
         },
       )
       // The pill is the session bar now: "N steps" (or "Done" once finished); a finished card has no arrow.
-      const STEPS: Record<string, number> = { 'read-luke-2': 2, 'answer-question': 2, 'memorize-verse': 3, 'practice-gratitude': 2 }
-      if (d) out.push({ id: `card-${id}-pill`, x: x + 10, y: y + 75, w: 78, h: 14, radius: 9, text: 'Done' }, { id: `card-${id}-button`, absent: true })
+      const STEPS: Record<string, number> = {
+        'read-luke-2': 2,
+        'answer-question': 2,
+        'memorize-verse': 3,
+        'practice-gratitude': 2,
+      }
+      if (d)
+        out.push(
+          { id: `card-${id}-pill`, x: x + 10, y: y + 75, w: 78, h: 14, radius: 9, text: 'Done' },
+          { id: `card-${id}-button`, absent: true },
+        )
       else
         out.push(
           {

@@ -25,6 +25,5 @@ export {
   Eyebrow,
   Loading,
   Muted,
-  ProgressTrack,
   SectionTitle,
 } from './legacy'

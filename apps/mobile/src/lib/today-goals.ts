@@ -44,8 +44,20 @@ export function goalsFor(reading: ReadingDay | null | undefined): Goal[] {
       })
   }
   goals.push(
-    { key: 'pray', title: 'Pray for a friend', tag: 'Midday · 1 min', icon: 'pray', edge: EDGE.pray },
-    { key: 'love', title: 'Show love to someone', tag: 'Evening · anything counts', icon: 'heart', edge: EDGE.love },
+    {
+      key: 'pray',
+      title: 'Pray for a friend',
+      tag: 'Midday · 1 min',
+      icon: 'pray',
+      edge: EDGE.pray,
+    },
+    {
+      key: 'love',
+      title: 'Show love to someone',
+      tag: 'Evening · anything counts',
+      icon: 'heart',
+      edge: EDGE.love,
+    },
   )
   return goals
 }
@@ -58,7 +70,11 @@ export const PATH = [
   { t: 0, period: 'Good morning', message: 'Read, pray, love. Three small steps today.' },
   { t: 0.2, period: 'Midday', message: 'Morning Word is in. He goes ahead of you.' },
   { t: 0.5, period: 'Afternoon', message: 'Halfway. The sun is high and you are not alone.' },
-  { t: 0.8, period: 'Evening rest', message: 'You reached the evening. A star is waiting for you.' },
+  {
+    t: 0.8,
+    period: 'Evening rest',
+    message: 'You reached the evening. A star is waiting for you.',
+  },
 ] as const
 
 /** Position of the three stops on the arc (sunrise, sun, moon) and of the end node. */
@@ -67,7 +83,9 @@ export const END_T = 1
 
 export function goalsLeftCopy(total: number, done: number) {
   const left = total - done
-  return left <= 0 ? 'All done for today!' : `${left} ${left === 1 ? 'goal' : 'goals'} left for today!`
+  return left <= 0
+    ? 'All done for today!'
+    : `${left} ${left === 1 ? 'goal' : 'goals'} left for today!`
 }
 
 /** Heart weather, in strip order. `mood` is the sheep's reaction. Messages replace the path message until the next goal change. */
@@ -76,7 +94,11 @@ export const WEATHER = [
   { name: 'Partly cloudy', message: 'A little cloud never hid the sun for long.', mood: 'idle' },
   { name: 'Cloudy', message: 'Clouds pass. He stays.', mood: 'thinking' },
   { name: 'Rainy', message: 'Even in the rain, he restores my soul.', mood: 'encouraging' },
-  { name: 'Stormy', message: 'I am right here. You are not alone in the valley.', mood: 'encouraging' },
+  {
+    name: 'Stormy',
+    message: 'I am right here. You are not alone in the valley.',
+    mood: 'encouraging',
+  },
 ] as const satisfies readonly { name: string; message: string; mood: SheepMood }[]
 
 export type MoodStep = { mood: SheepMood; ms: number }
@@ -105,17 +127,22 @@ export const arcPoint = (t: number): [number, number] => {
   ]
 }
 
-/** Arc length of the whole curve, so the progress dash can be `t * ARC_LENGTH` (the lab's `pathLength=100`). */
-export const ARC_LENGTH = (() => {
+/**
+ * Length along the arc at each `t` in ARC_T. A Bezier's `t` is not its length, so the progress dash looks its length up
+ * here to end exactly under the marker (which sits at `arcPoint(t)`).
+ */
+export const ARC_T = Array.from({ length: 201 }, (_, i) => i / 200)
+export const ARC_LENGTHS = (() => {
   let len = 0
   let [px, py] = arcPoint(0)
-  for (let i = 1; i <= 200; i++) {
-    const [x, y] = arcPoint(i / 200)
+  return ARC_T.map((t) => {
+    const [x, y] = arcPoint(t)
     len += Math.hypot(x - px, y - py)
     ;[px, py] = [x, y]
-  }
-  return len
+    return len
+  })
 })()
+export const ARC_LENGTH = ARC_LENGTHS[ARC_LENGTHS.length - 1]!
 
 // ---------------------------------------------------------------- per-day state
 
@@ -144,7 +171,9 @@ export const emptyToday = (now: Date): TodayState => ({
 
 /** New local day: yesterday's done goals, weather and read target clear. Unsynced items keep their own day and still reach the server. */
 export function rolloverToday(s: TodayState, now: Date): TodayState {
-  return s.day === dayKey(now) ? s : { ...s, day: dayKey(now), done: [], weather: null, readTarget: null }
+  return s.day === dayKey(now)
+    ? s
+    : { ...s, day: dayKey(now), done: [], weather: null, readTarget: null }
 }
 
 /** Finishes a goal. One-way: a second call changes nothing. `completed` is true only the first time that day. */
@@ -212,7 +241,10 @@ export function parseToday(raw: string | null, now: Date): TodayState {
     const p = JSON.parse(raw) as Partial<TodayState>
     const key = (v: unknown): v is GoalKey => GOAL_KEYS.includes(v as GoalKey)
     const str = (v: unknown): v is string => typeof v === 'string'
-    const w = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < WEATHER.length ? (v as number) : null)
+    const w = (v: unknown) =>
+      Number.isInteger(v) && (v as number) >= 0 && (v as number) < WEATHER.length
+        ? (v as number)
+        : null
     const pw = p.pendingWeather
     return rolloverToday(
       {
@@ -226,7 +258,8 @@ export function parseToday(raw: string | null, now: Date): TodayState {
         pending: Array.isArray(p.pending)
           ? p.pending.filter((g): g is PendingGoal => !!g && str(g.day) && key(g.key))
           : [],
-        pendingWeather: pw && str(pw.day) && w(pw.weather) !== null ? { day: pw.day, weather: pw.weather } : null,
+        pendingWeather:
+          pw && str(pw.day) && w(pw.weather) !== null ? { day: pw.day, weather: pw.weather } : null,
       },
       now,
     )

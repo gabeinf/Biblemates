@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { PA } from '@biblemates/pasture'
+import { barFill } from '../../../lib/bar-fill'
 import { shopColors as c, shopIcons, toolBg } from '../../../theme/pasture/shops'
 import { Label } from '../hud/shared'
 import { ArtImage } from '../parts/ArtImage'
@@ -316,11 +317,8 @@ export function Story() {
                   }}
                 >
                   <View
-                    style={{
-                      height: '100%',
-                      width: `${(sold / ch.goal) * 100}%`,
-                      backgroundColor: c.barFill,
-                    }}
+                    testID="story-fill"
+                    style={[{ backgroundColor: c.barFill }, barFill(sold / ch.goal, 8 * u)]}
                   />
                 </View>
                 <Label

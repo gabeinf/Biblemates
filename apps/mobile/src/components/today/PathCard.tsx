@@ -2,17 +2,29 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, {
   Easing,
+  interpolate,
   interpolateColor,
+  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { ARC, ARC_LENGTH, END_T, PATH, STOP_T, arcPoint } from '../../lib/today-goals'
+import {
+  ARC,
+  ARC_LENGTH,
+  ARC_LENGTHS,
+  ARC_T,
+  END_T,
+  PATH,
+  STOP_T,
+  arcPoint,
+} from '../../lib/today-goals'
 import { tc } from '../../theme/today'
 import { EASE_IN_OUT, EASE_OUT, Txt } from '../quests/parts'
 import { useMyLook } from '../../lib/look-store'
@@ -23,7 +35,19 @@ const NODE = 25
 const ARC_D = `M${ARC.p0[0]} ${ARC.p0[1]}Q${ARC.p1[0]} ${ARC.p1[1]} ${ARC.p2[0]} ${ARC.p2[1]}`
 
 /** A stop on the arc: green until passed, then gold (0.3 s). The end node also pulses once it is gold. */
-function Stop({ id, t, on, pulse, children }: { id: string; t: number; on: boolean; pulse?: boolean; children: React.ReactNode }) {
+function Stop({
+  id,
+  t,
+  on,
+  pulse,
+  children,
+}: {
+  id: string
+  t: number
+  on: boolean
+  pulse?: boolean
+  children: React.ReactNode
+}) {
   const u = useDesignScale()
   const reduce = useReducedMotion()
   const p = useSharedValue(on ? 1 : 0)
@@ -72,15 +96,32 @@ function Stop({ id, t, on, pulse, children }: { id: string; t: number; on: boole
   )
 }
 
-/** The player's own pfp as the marker: it moves along the arc to `t` with a 0.6 s ease. */
-function Marker({ t }: { t: number }) {
+const AnimatedPath = Animated.createAnimatedComponent(Path)
+
+/** The yellow line from the start to the marker: same value, same frame. Nothing is drawn at 0. */
+function ProgressLine({ v }: { v: SharedValue<number> }) {
+  const props = useAnimatedProps(() => ({
+    strokeDashoffset: ARC_LENGTH - interpolate(v.value, ARC_T, ARC_LENGTHS),
+    strokeOpacity: v.value > 0 ? 1 : 0, // a round cap would still draw a dot
+  }))
+  return (
+    <AnimatedPath
+      testID="path-progress"
+      d={ARC_D}
+      fill="none"
+      stroke={tc.progress}
+      strokeWidth={4}
+      strokeLinecap="round"
+      strokeDasharray={[ARC_LENGTH, ARC_LENGTH]}
+      animatedProps={props}
+    />
+  )
+}
+
+/** The player's own pfp as the marker, at `v` along the arc. */
+function Marker({ v }: { v: SharedValue<number> }) {
   const u = useDesignScale()
   const look = useMyLook()
-  const reduce = useReducedMotion()
-  const v = useSharedValue(t)
-  useEffect(() => {
-    v.value = reduce ? t : withTiming(t, { duration: 600, easing: EASE_OUT })
-  }, [t, reduce, v])
   const anim = useAnimatedStyle(() => {
     const k = v.value
     const w = 1 - k
@@ -117,16 +158,37 @@ function Marker({ t }: { t: number }) {
  * progress stroke, three stops, the end node, the sheep marker and the one-line message bar.
  * `step` 0..3 picks the period, marker position and gold stops; `message` is the path or weather message.
  */
-export function PathCard({ step, message, doneCount, total }: { step: number; message: string; doneCount: number; total: number }) {
+export function PathCard({
+  step,
+  message,
+  doneCount,
+  total,
+}: {
+  step: number
+  message: string
+  doneCount: number
+  total: number
+}) {
   const u = useDesignScale()
   const path = PATH[step]
+  const reduce = useReducedMotion()
+  // the marker and the line move to `path.t` together with a 0.6 s ease
+  const v = useSharedValue<number>(path.t)
+  useEffect(() => {
+    v.value = reduce ? path.t : withTiming(path.t, { duration: 600, easing: EASE_OUT })
+  }, [path.t, reduce, v])
   return (
     <View
       testID="path-card"
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={`Today’s Path. ${path.period}. ${message}`}
-      accessibilityValue={{ min: 0, max: total, now: doneCount, text: `${doneCount} of ${total} goals done` }}
+      accessibilityValue={{
+        min: 0,
+        max: total,
+        now: doneCount,
+        text: `${doneCount} of ${total} goals done`,
+      }}
       style={{ width: 275 * u, height: 104 * u, borderRadius: 14 * u, backgroundColor: tc.card }}
     >
       <View
@@ -152,15 +214,15 @@ export function PathCard({ step, message, doneCount, total }: { step: number; me
         viewBox="0 0 275 60"
         style={{ position: 'absolute', left: 0, top: ARC.top * u }}
       >
-        <Path d={ARC_D} fill="none" stroke={tc.dots} strokeWidth={4} strokeLinecap="round" strokeDasharray="0.1 8.5" />
         <Path
           d={ARC_D}
           fill="none"
-          stroke={tc.progress}
+          stroke={tc.dots}
           strokeWidth={4}
           strokeLinecap="round"
-          strokeDasharray={[path.t * ARC_LENGTH, ARC_LENGTH]}
+          strokeDasharray="0.1 8.5"
         />
+        <ProgressLine v={v} />
       </Svg>
       <Stop id="stop-0" t={STOP_T[0]} on={step >= 1}>
         <Sunrise size={15 * u} />
@@ -176,7 +238,7 @@ export function PathCard({ step, message, doneCount, total }: { step: number; me
           ?
         </Txt>
       </Stop>
-      <Marker t={path.t} />
+      <Marker v={v} />
       <View
         testID="msg-bar"
         style={{
