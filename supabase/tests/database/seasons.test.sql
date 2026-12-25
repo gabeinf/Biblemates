@@ -1,6 +1,6 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). The global season: walking, collecting, the shared goal, start and end.
 begin;
-select plan(65);
+select plan(72);
 
 insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000a' || n)::uuid from generate_series(1, 6) n;
 
@@ -16,6 +16,9 @@ select throws_ok($$insert into public.seasons (id, title, starts, ends, stops, r
   values ('overlap', 'x', '2027-01-03', '2027-02-01', 1, '[{"coins": 1}]')$$, '23P01', null, 'two seasons never run at once');
 select throws_ok($$insert into public.seasons (id, title, starts, ends, stops, rewards)
   values ('short', 'x', '2028-01-03', '2028-02-01', 2, '[{"coins": 1}]')$$, '23514', null, 'every stop has a reward');
+
+select throws_ok($$update public.seasons set levels = '[{"need": 30}]'$$, '23514', null, 'every level has a gift');
+select throws_ok($$update public.seasons set levels = '[{"need": "x", "gift": {"coins": 1}}]'$$, '23514', null, 'and a number');
 
 -- ---------------------------------------------------------------- a small season around today, whatever the day of this test
 delete from public.seasons;
@@ -195,6 +198,27 @@ delete from auth.users where id = pg_temp.uid(1);
 select is(pg_temp.total(), 10, 'a deleted account leaves its stops in the total');
 select public.season_catch_up('test');
 select is(pg_temp.total(), 10, 'also when everyone is counted again');
+
+-- ---------------------------------------------------------------- a decoration is only shown to an app that knows it
+select pg_temp.at_hours(0);
+insert into public.pasture_gifts (user_id, source, ref, contents) values (pg_temp.uid(2), 'season', 'x:m', '{"manger": 1}'), (pg_temp.uid(2), 'season', 'x:c', '{"coins": 20}');
+set local role authenticated;
+select pg_temp.as_user(2);
+select is(public.pasture_open('UTC') -> 'pieces', '[{"id": "x:m", "from": "season", "c": {"manger": 1}}]', 'an app that knows decorations finds them here');
+select ok(not (public.pasture_open('UTC') -> 'gifts')::text like '%manger%' and (public.pasture_open('UTC') -> 'gifts')::text like '%x:c%',
+  'where an older one looks there are only seeds and coins, so it never claims the rest');
+reset role;
+
+-- ---------------------------------------------------------------- the question of a study day is a daily quest
+insert into auth.users (id) values (pg_temp.uid(7));
+insert into public.circles (id, name, created_by) values ('00000000-0000-0000-0000-0000000000c1', 'Family', pg_temp.uid(7));
+insert into public.reflections (circle_id, user_id, book_id, chapter, verse, body, visibility, day_number) values ('00000000-0000-0000-0000-0000000000c1', pg_temp.uid(7), 'JHN', 1, 1, 'mine', 'private', null);
+select is((select count(*)::int from public.season_walks where user_id = pg_temp.uid(7)), 0, 'a note beside a verse is none');
+insert into public.reflections (circle_id, user_id, book_id, chapter, verse, body, visibility, day_number) values ('00000000-0000-0000-0000-0000000000c1', pg_temp.uid(7), 'JHN', 1, 1, 'mine', 'private', 3);
+select is((select cardinality(days) from public.season_walks where user_id = pg_temp.uid(7)), 1, 'an answered one walks a stop');
+delete from public.season_walks where user_id = pg_temp.uid(7);
+select public.season_catch_up('test');
+select is((select cardinality(days) from public.season_walks where user_id = pg_temp.uid(7)), 1, 'also one from before the season was here');
 
 select * from finish();
 rollback;

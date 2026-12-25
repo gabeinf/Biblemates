@@ -2,7 +2,8 @@
 -- or daily quest, and every stop anyone walks counts toward one shared goal.
 --
 -- A season is one row in `seasons`: a new one needs no app update, unless its rewards need new art. Insert it before it starts,
--- or run season_catch_up(id) afterwards. Its goal levels may be changed while it runs: keep them in rising order.
+-- or run season_catch_up(id) afterwards. While it runs, change only the `need` of its goal levels, or add
+-- a level at the end: a level is paid by its place in the list. Keep them rising.
 --
 -- How nothing is given twice: `season_walks` holds the days a player walked and the stops already collected, and each is changed
 -- by one conditional update of that one row. Under it, a gift's ref (pasture_gifts) and a piece of clothing (sheep_clothes) are
@@ -20,7 +21,8 @@ create table if not exists public.seasons (
   -- One per stop, in order: {"coins": n}, {"rich": n}, a decoration of the farm {"manger": 1}, or clothes {"wear": "hat:star"}.
   rewards jsonb not null check (jsonb_array_length(rewards) = stops),
   -- The shared goal, rising: [{"need": stops walked by everyone, "gift": as above}].
-  levels jsonb not null default '[]' check (jsonb_typeof(levels) = 'array'),
+  levels jsonb not null default '[]' check (jsonb_typeof(levels) = 'array'
+    and not levels @? '$[*] ? (!(@.need.type() == "number" && @.gift.type() == "object"))'),
   constraint seasons_one_at_a_time exclude using gist (tstzrange(starts, ends) with &&)
 );
 create table if not exists public.season_totals (
@@ -84,7 +86,8 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   r jsonb := to_jsonb(new);
 begin
-  perform season_step(new.user_id, coalesce(r ->> 'day', split_part(r ->> 'ref', ':', 2))::date);
+  perform season_step(new.user_id, coalesce((r ->> 'day')::date, split_part(r ->> 'ref', ':', 2)::date,
+    (pasture_now() at time zone home_tz(new.user_id))::date));
   return null;
 end $$;
 revoke all on function public.season_on_record() from public, anon, authenticated;
@@ -105,6 +108,10 @@ drop trigger if exists season_prayer on public.pasture_gifts;
 create trigger season_prayer after insert on public.pasture_gifts
   for each row when (new.source = 'session' and new.ref like 'session:____-__-__:qc') execute function public.season_on_record();
 
+drop trigger if exists season_reflection on public.reflections; -- "Answer one question", answered on a study day
+create trigger season_reflection after insert on public.reflections
+  for each row when (new.day_number is not null) execute function public.season_on_record();
+
 -- Walks the days that were recorded before the season's row (or these triggers) existed. Running it again changes nothing.
 create or replace function public.season_catch_up(p_season text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -119,6 +126,7 @@ begin
       union all select user_id, day, created_at from reading_log where book_id = 'LUK' and chapter = 2
       union all select user_id, split_part(ref, ':', 2)::date, created_at from pasture_gifts
                  where source = 'session' and ref like 'session:____-__-__:qc'
+      union all select user_id, (created_at at time zone home_tz(user_id))::date, created_at from reflections where day_number is not null
       union all select from_user, (created_at at time zone home_tz(from_user))::date, created_at from encouragements
                  where kind = 'praying'
     ) d on d.created_at >= s.starts and d.created_at < s.ends and d.day >= season_first_day(s.starts)
@@ -147,8 +155,7 @@ revoke all on function public.season_give(uuid, text, jsonb) from public, anon, 
 
 -- What the Season tab shows: {season, days, got, total}; season is null between two of them. On the way it gives the caller what
 -- needs no tap: each level of the shared goal that was reached, once they walked at least one stop, and after a season ended
--- everything they reached and did not collect. Only an app that knows seasons asks, so no older one is sent a decoration it
--- cannot place.
+-- everything they reached and did not collect.
 -- Errors: 'not allowed'.
 create or replace function public.season_open() returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -211,6 +218,32 @@ revoke all on function public.season_open() from public, anon;
 grant execute on function public.season_open() to authenticated;
 revoke all on function public.season_collect(text, int) from public, anon;
 grant execute on function public.season_collect(text, int) to authenticated;
+
+-- What the app gets from both pasture functions: as in 20261225140000_sheep_clothes.sql, but a gift that holds anything besides
+-- seeds and coins is in `pieces`, not in `gifts`. An app from before seasons does not know such a gift: it would claim it and put
+-- nothing in the bag. Now it never hears of it, and the gift waits for an app that does.
+create or replace function public.pasture_view(f public.pasture_farms, p_ok boolean) returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  with waiting as (
+    select g.*, g.contents - array['mixed', 'good', 'rich', 'tree', 'coins'] = '{}' as plain
+      from pasture_gifts g where g.user_id = f.user_id and g.claimed_at is null order by g.created_at, g.ref limit 100
+  )
+  select jsonb_build_object(
+    'ok', p_ok, 'rev', f.rev, 'state', case when p_ok and f.rev > 0 then null else f.state end, 'tz', f.tz,
+    'now', floor(extract(epoch from pasture_now()) * 1000)::bigint,
+    'offset', extract(epoch from (pasture_now() at time zone f.tz) - (pasture_now() at time zone 'UTC'))::int,
+    'goals', least(3, (select count(*) from daily_goal_completions g
+                        where g.user_id = f.user_id and g.day = date '1970-01-01' + pasture_day(f.tz)))::int,
+    'gifts', coalesce((select jsonb_agg(jsonb_build_object('id', g.ref, 'from', g.source, 'c', g.contents) order by g.created_at, g.ref)
+                         from waiting g where g.plain), '[]'),
+    'pieces', coalesce((select jsonb_agg(jsonb_build_object('id', g.ref, 'from', g.source, 'c', g.contents) order by g.created_at, g.ref)
+                          from waiting g where not g.plain), '[]'),
+    'freezes', coalesce((select banked from streak_freeze_bank b where b.user_id = f.user_id), 0),
+    'clothes', jsonb_build_object(
+      'have', coalesce((select jsonb_agg(s.kind || ':' || s.id order by s.source <> 'first', s.created_at, s.kind, s.id)
+                          from sheep_clothes s where s.user_id = f.user_id), '[]'),
+      'free', not exists (select 1 from sheep_clothes s where s.user_id = f.user_id and s.source = 'gift')))
+$$;
 
 -- Everyone who was here already has walked since the season began.
 select public.season_catch_up('road-to-bethlehem-2026');

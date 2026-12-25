@@ -109,7 +109,6 @@ export function SeasonGoal({
                 color={qc.white}
                 numberOfLines={1}
                 fit
-                accessibilityLiveRegion="polite"
               >
                 {note ?? together}
               </Txt>

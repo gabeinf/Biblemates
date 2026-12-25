@@ -228,7 +228,15 @@ export function QuestGlyph({ icon }: { icon: QuestIcon }) {
  * White italic title with a dark outline behind it (the CSS `text-stroke` under the fill). React Native has no text
  * stroke, so the outline is eight dark copies of the text pushed around the white one; it renders the same on every platform.
  */
-export function OutlinedTitle({ children, size, center }: { children: string; size: number; center?: boolean }) {
+export function OutlinedTitle({
+  children,
+  size,
+  center,
+}: {
+  children: string
+  size: number
+  center?: boolean
+}) {
   const u = useDesignScale()
   const r = 1.75 * u // CSS strokes 3.5u centered on the glyph edge; half of it shows outside the fill
   const text = { fontFamily: rubik[800], fontSize: size * u, letterSpacing: size * u * 0.01 }

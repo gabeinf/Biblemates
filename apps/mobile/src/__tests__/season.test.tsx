@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { ScrollView } from 'react-native'
+import { AccessibilityInfo, ScrollView } from 'react-native'
 import Quests from '../app/(main)/(tabs)/quests'
 import { qk } from '../hooks/queries'
 import { useSeasonSync } from '../hooks/use-season'
@@ -160,6 +160,7 @@ describe('the road', () => {
 
 describe('collecting', () => {
   it('collects a stop once, however fast it is tapped, and says where it went', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
     let answer: (v: unknown) => void = () => undefined
     mockRpc.mockReturnValue(new Promise((yes) => (answer = yes)))
     await openSeason()
@@ -169,6 +170,7 @@ describe('collecting', () => {
     await act(async () => answer(ok(walk({ got: [1, 2] }))))
     expect(screen.getByLabelText('Stop 2, 3 rich packets, collected')).toBeTruthy()
     expect(screen.getByText('3 rich packets. In your bag at the pasture')).toBeTruthy()
+    expect(said).toHaveBeenCalledWith('3 rich packets. In your bag at the pasture')
     expect(mockHaptic.success).toHaveBeenCalledTimes(1)
     await fireEvent.press(stop(2))
     expect(mockRpc).toHaveBeenCalledTimes(1)

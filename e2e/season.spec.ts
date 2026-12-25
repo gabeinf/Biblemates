@@ -76,7 +76,9 @@ for (const size of [
     await shot(page, `season-end-${name}`)
 
     await page.goto('/pasture', { waitUntil: 'networkidle' })
-    await expect(page.getByText(/^From the season’s road: 3 .* seeds, 1 star lantern and 140 coins\.$/)).toBeVisible({
+    await expect(
+      page.getByText(/^From the season’s road: 3 .* seeds, 1 star lantern and 140 coins\.$/),
+    ).toBeVisible({
       timeout: 20_000,
     })
     await shot(page, `season-landing-${name}`)
@@ -94,9 +96,14 @@ for (const size of [
 }
 
 test('a tap that does not go through says so, and can be repeated', async ({ page }) => {
-  const me = await signIn(page, { gifts: true, season: roadToBethlehem({ days: 2, got: [1], total: 312 }) })
+  const me = await signIn(page, {
+    gifts: true,
+    season: roadToBethlehem({ days: 2, got: [1], total: 312 }),
+  })
   await page.goto('/quests?tab=season', { waitUntil: 'networkidle' })
-  await expect(page.getByText('Together: 312 stops. Every goal reached!')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Together: 312 stops. Every goal reached!')).toBeVisible({
+    timeout: 20_000,
+  })
   await expect(page).toHaveURL(/\/quests$/) // used once
   await page.route(`${SUPABASE}/rest/v1/rpc/season_collect`, (r) => r.abort('internetdisconnected'))
   await stop(page, 2).click()

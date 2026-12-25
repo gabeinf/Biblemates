@@ -13,8 +13,8 @@ server, the tab keeps its old card and has no red dot.
   farm (`pasture_gifts`, source `season`) or clothes (`sheep_clothes`, source `reward`). Repeating it gives nothing.
 - **Without a tap.** `season_open()` pays each reached level of the shared goal once to whoever walked at least one stop, and
   after the end everything reached and not collected. It runs whenever the app asks, so a player gets these on their next visit.
-- **Rewards**: `{"coins": n}`, `{"rich": n}`, `{"starlantern": 1}`, `{"manger": 1}`, `{"wear": "hat:star"}`. An app that does not
-  know a decoration leaves that gift waiting for a newer one.
+- **Rewards**: `{"coins": n}`, `{"rich": n}`, `{"starlantern": 1}`, `{"manger": 1}`, `{"wear": "hat:star"}`. The farm hears of
+  decorations in `pieces`, apart from `gifts`, so an app that does not know one leaves it waiting for a newer app.
 - **On the phone**: `lib/season.ts` (last copy, rules for showing), `hooks/use-season.ts` (hears, collects),
   `components/quests/SeasonRoad.tsx`. `/quests?tab=season` opens it; the old `/season-event` leads there.
 

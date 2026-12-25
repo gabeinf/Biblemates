@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { AccessibilityInfo, View } from 'react-native'
 import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { TabErrorBoundary } from '../../../components/TabError'
@@ -99,7 +99,8 @@ export default function Quests() {
     (tier: number) => {
       if (openCrate(tier) == null) return // locked or already opened: a double tap never pays twice
       haptic.success()
-      if (getRewardState().on) setNote({ on: 0, text: `${getRewards().crates[tier].words}. ${IN_BAG}` })
+      if (getRewardState().on)
+        setNote({ on: 0, text: `${getRewards().crates[tier].words}. ${IN_BAG}` })
       play(MOOD_PLAYS.celebrate)
     },
     [play],
@@ -131,13 +132,14 @@ export default function Quests() {
     haptic.tap()
     const ok = await collect(season, stop)
     if (ok === null) return // a double tap
-    if (!ok) {
-      haptic.warning()
-      return setNote({ on: 2, text: 'That did not go through. Tap to try again.' })
-    }
-    haptic.success()
     const gift = season.rewards[stop - 1]
-    setNote({ on: 2, text: `${seasonWords(gift)}. ${gift.wear ? 'In your closet' : IN_BAG}` })
+    const text = ok
+      ? `${seasonWords(gift)}. ${gift.wear ? 'In your closet' : IN_BAG}`
+      : 'That did not go through. Tap to try again.'
+    setNote({ on: 2, text })
+    AccessibilityInfo.announceForAccessibility(text)
+    if (!ok) return haptic.warning()
+    haptic.success()
     play(MOOD_PLAYS.celebrate)
   }
   const said = note?.on === segment ? note.text : null

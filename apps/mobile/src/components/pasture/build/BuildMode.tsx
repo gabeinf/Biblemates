@@ -329,7 +329,9 @@ function Tray({ f, build }: { f: Farm; build: BuildState }) {
   const { u } = useStage()
   const { mode, k, cat } = build
   // what Lydia does not sell shows only while there is one
-  const pieces = (PIECES as string[]).filter((x) => D[x].cat === cat && (D[x].price || x === k || f.avail(x)))
+  const pieces = (PIECES as string[]).filter(
+    (x) => D[x].cat === cat && (D[x].price || x === k || f.avail(x)),
+  )
   const set = (next: Partial<BuildState>) => setUi({ build: { ...build, ...next } })
   const hint = hintOf(f, build)
   const cant = !f.held && !f.undo.length

@@ -114,7 +114,10 @@ export type SeasonBackend = {
   total: number
 }
 /** The first season as it ships, `left` ms before its end. */
-export const roadToBethlehem = (over: Partial<SeasonBackend> = {}, left = 9.9 * 86_400_000): SeasonBackend => ({
+export const roadToBethlehem = (
+  over: Partial<SeasonBackend> = {},
+  left = 9.9 * 86_400_000,
+): SeasonBackend => ({
   season: {
     id: 'road-to-bethlehem-2026',
     title: 'The Road to Bethlehem',
@@ -453,7 +456,8 @@ export async function signIn(
           if ('wear' in gift) {
             const [kind, id] = String(gift.wear).split(':')
             backend.clothes?.push({ kind, id, source: 'reward' })
-          } else if (backend.gifts) give(backend.gifts, 'season', `season:${s.season.id}:${n}`, gift)
+          } else if (backend.gifts)
+            give(backend.gifts, 'season', `season:${s.season.id}:${n}`, gift)
         }
       }
       return json(s)
