@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('push priming after the first earn', () => {
   it('stays quiet until a session or a reading is finished', async () => {
-    const { result } = await renderHook(() => usePushPriming('u1'))
+    const { result } = await renderHook(() => usePushPriming('u1', true))
     expect(mockShould).not.toHaveBeenCalled()
     expect(result.current.asking).toBe(false)
   })
@@ -37,7 +37,7 @@ describe('push priming after the first earn', () => {
     ['a finished reading', () => (mockLog = [{}])],
   ])('offers the sheet once after %s, back on a tab', async (_n, earn) => {
     earn()
-    const { result } = await renderHook(() => usePushPriming('u1'))
+    const { result } = await renderHook(() => usePushPriming('u1', true))
     await waitFor(() => expect(result.current.asking).toBe(true))
     await act(async () => result.current.answer(true))
     expect(result.current.asking).toBe(false)
@@ -48,17 +48,28 @@ describe('push priming after the first earn', () => {
   it('waits while a session is open, then offers it on the tab', async () => {
     mockDone = ['read']
     mockPath = '/session'
-    const { result, rerender } = await renderHook(() => usePushPriming('u1'))
+    const { result, rerender } = await renderHook(() => usePushPriming('u1', true))
     expect(mockShould).not.toHaveBeenCalled()
     mockPath = '/study'
     await rerender({})
     await waitFor(() => expect(result.current.asking).toBe(true))
   })
 
+  it('comes last: never while something else waits for the screen', async () => {
+    mockDone = ['read']
+    const { result, rerender } = await renderHook(
+      ({ clear }: { clear: boolean }) => usePushPriming('u1', clear),
+      { initialProps: { clear: false } },
+    )
+    expect(mockShould).not.toHaveBeenCalled()
+    await rerender({ clear: true })
+    await waitFor(() => expect(result.current.asking).toBe(true))
+  })
+
   it('does not show it when the user already answered or the OS decided', async () => {
     mockDone = ['read']
     mockShould.mockResolvedValue(false)
-    const { result } = await renderHook(() => usePushPriming('u1'))
+    const { result } = await renderHook(() => usePushPriming('u1', true))
     await waitFor(() => expect(mockShould).toHaveBeenCalled())
     expect(result.current.asking).toBe(false)
   })

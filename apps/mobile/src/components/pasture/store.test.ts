@@ -336,7 +336,6 @@ describe('gifts', () => {
   it('knows no gifts from a server that has none', () => {
     open(played())
     expect(giftsReady()).toBe(false)
-    expect(farm().freezes).toBeNull()
   })
 })
 

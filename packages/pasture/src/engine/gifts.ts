@@ -6,8 +6,16 @@ import { PA } from '../art'
 
 const { C, D } = PA
 
-/** Or one decoration, by its key in `PA.D`. */
-export type GiftKind = 'mixed' | 'good' | 'rich' | 'tree' | 'coins' | 'starlantern' | 'manger'
+/** Or one decoration, by its key in `PA.D`. A streak `repair` is held from the moment it is given: the farm only passes it by. */
+export type GiftKind =
+  | 'mixed'
+  | 'good'
+  | 'rich'
+  | 'tree'
+  | 'coins'
+  | 'starlantern'
+  | 'manger'
+  | 'repair'
 export type Gift = { id: string; from: string; c: Partial<Record<GiftKind, number>> }
 /** `n` packets of crop `k`, or `n` of decoration `k`. `later`: nothing could still ripen this season, so it is one of the next. */
 export type Pack = { k: string; n: number; later?: boolean }
@@ -45,7 +53,7 @@ export function giftPacket(kind: 'good' | 'rich' | 'tree', id: string, at: FarmA
 const pieces = (c: Gift['c']) => (Object.keys(c) as GiftKind[]).filter((k) => D[k])
 /** A gift with something this version of the app has never heard of waits for the next one. */
 export const knowsGift = (g: Pick<Gift, 'c'>) =>
-  Object.keys(g.c).every((k) => ['mixed', 'good', 'rich', 'tree', 'coins'].includes(k) || D[k])
+  Object.keys(g.c).every((k) => ['mixed', 'good', 'rich', 'tree', 'coins', 'repair'].includes(k) || D[k])
 
 /** Everything in a gift but its coins. */
 export const giftPacks = (g: Pick<Gift, 'id' | 'c'>, at: FarmAt): Pack[] => [

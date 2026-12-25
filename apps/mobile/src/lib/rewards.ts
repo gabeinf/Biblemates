@@ -156,6 +156,7 @@ export const kindWords = (c: Gift['c']) =>
     c.rich && `${c.rich} rich packets`,
     c.tree && 'A tree sapling',
     c.coins && `${c.coins} coins`,
+    c.repair && (c.repair === 1 ? 'A streak repair' : `${c.repair} streak repairs`),
     ...Object.keys(c).map((k) => PA.D[k]?.name),
   ]
     .filter(Boolean)

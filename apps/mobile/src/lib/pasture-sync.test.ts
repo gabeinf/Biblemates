@@ -10,7 +10,6 @@ function server() {
     coins: 20,
     ev: [] as PastureEvent[],
     gifts: undefined as Gift[] | undefined,
-    freezes: undefined as number | undefined,
     clothes: undefined as Clothes | undefined,
   }
   const view = (ok: boolean) => ({
@@ -21,7 +20,6 @@ function server() {
     offset: 0,
     goals: 1,
     gifts: db.gifts,
-    freezes: db.freezes,
     clothes: db.clothes,
   })
   return {
@@ -41,7 +39,6 @@ function server() {
       if ((state as { coins: number }).coins !== coins) throw new Error('bad coins')
       Object.assign(db, { rev: rev + 1, state, coins, ev: [...db.ev, ...ev] })
       if (db.gifts) db.gifts = db.gifts.filter((g) => !ids.includes(g.id))
-      if (db.freezes !== undefined) db.freezes += ev.filter((e) => e.t === 'freeze').length
       if (db.clothes)
         db.clothes = {
           have: [...db.clothes.have, ...worn.map((e) => e.k!)],
@@ -280,17 +277,6 @@ describe('pasture sync', () => {
       expect(waiting(d)).toEqual(['b'])
       expect(d.sync.farm()?.state).toMatchObject({ x: 1 })
     })
-
-    it('counts a freeze that is still on its way', async () => {
-      const s = server()
-      s.db.freezes = 1
-      const { sync } = device(s)
-      await sync.refresh()
-      sync.push(save(5, [{ t: 'freeze', d: 1, c: 15 }]))
-      expect(sync.farm()?.clock.freezes).toBe(2)
-      await sync.flush()
-      expect(sync.farm()?.clock.freezes).toBe(2)
-    })
   })
 
   describe('clothes', () => {
@@ -373,6 +359,123 @@ describe('pasture sync', () => {
       await d.sync.flush()
       expect(d.replaced).toHaveBeenCalledTimes(1)
       expect(now(d)).toEqual({ have: ['wool:cream', 'hat:beanie'], free: false, due: [] })
+    })
+  })
+
+  describe('a purchase from outside the pasture', () => {
+    const repair: PastureEvent = { t: 'repair', d: 1, id: '2026-12-24', c: 15 }
+    const pay = ({ state }: { state: object | null }) => ({
+      state: JSON.stringify({ ...state, coins: 5 }),
+      ev: [repair],
+    })
+
+    it('sends what is waiting first, then pays, and the open farm starts again from it', async () => {
+      const s = server()
+      const { sync, replaced } = device(s)
+      await sync.refresh()
+      sync.push(save(20, [], 7))
+      await sync.buy(pay)
+      expect(s.db).toMatchObject({ rev: 2, coins: 5, state: { x: 7, coins: 5 }, ev: [repair] })
+      expect(sync.farm()?.state).toMatchObject({ x: 7, coins: 5 })
+      expect(sync.waiting()).toBe(false)
+      expect(replaced).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps what was played while it was on its way, and pays once', async () => {
+      const s = server()
+      let play: () => void = () => undefined
+      const { sync } = device(s, {
+        commit: async (...a) => {
+          const r = await s.commit(...a)
+          play()
+          play = () => undefined
+          return r
+        },
+      })
+      await sync.refresh()
+      play = () => sync.push(save(10, [buy(10)], 9)) // a seed, bought in the open pasture
+      await sync.buy(({ state }) => ({
+        state: JSON.stringify({ ...state, coins: ((state?.coins as number) ?? 20) - 5 }),
+        ev: [{ ...repair, c: 5 }],
+      }))
+      await sync.flush()
+      expect(s.db).toMatchObject({ rev: 2, coins: 5, state: { x: 9, coins: 5 } })
+      expect(s.db.ev.map((e) => e.t)).toEqual(['repair', 'seed'])
+      expect(sync.waiting()).toBe(false)
+    })
+
+    it('stands when the coins were spent a second time meanwhile', async () => {
+      const s = server()
+      let play: () => void = () => undefined
+      const { sync } = device(s, {
+        commit: async (...a) => {
+          const r = await s.commit(...a)
+          play()
+          play = () => undefined
+          return r
+        },
+      })
+      await sync.refresh()
+      play = () => sync.push(save(10, [buy(10)]))
+      await sync.buy((f) => {
+        const coins = ((f.state?.coins as number) ?? 20) - 15
+        if (coins < 0) throw new Error('bad coins')
+        return { state: JSON.stringify({ ...f.state, coins }), ev: [repair] }
+      })
+      expect(s.db).toMatchObject({ rev: 1, coins: 5, ev: [repair] })
+      expect(sync.farm()?.state).toMatchObject({ coins: 5 })
+      expect(sync.waiting()).toBe(false)
+    })
+
+    it('waits for a save that is on its way', async () => {
+      const s = server()
+      let hold: (() => void) | undefined
+      const { sync } = device(s, {
+        commit: async (...a) => {
+          if (s.db.rev === 0) await new Promise<void>((ok) => (hold = ok))
+          return s.commit(...a)
+        },
+      })
+      await sync.refresh()
+      sync.push(save(20, [], 3))
+      const saving = sync.flush()
+      const paying = sync.buy(pay)
+      hold!()
+      await Promise.all([saving, paying])
+      expect(s.db).toMatchObject({ rev: 2, coins: 5, state: { x: 3 }, ev: [repair] })
+    })
+
+    it('works before the farm was ever opened here', async () => {
+      const s = server()
+      await device(s).sync.buy(pay)
+      expect(s.db).toMatchObject({ coins: 5, ev: [repair] })
+    })
+
+    it.each(['already mended', 'timeout'])('changes nothing here when it fails: %s', async (why) => {
+      const s = server()
+      const { sync } = device(s, {
+        commit: async () => {
+          throw new Error(why)
+        },
+      })
+      await sync.refresh()
+      await expect(sync.buy(pay)).rejects.toThrow(why)
+      expect(sync.waiting()).toBe(false)
+      expect(sync.farm()?.state).toBeNull()
+    })
+
+    it('that was taken although its answer was lost is not lost, and the farm knows', async () => {
+      const s = server()
+      const { sync } = device(s, {
+        commit: async (...a) => {
+          await s.commit(...a)
+          throw new Error('timeout')
+        },
+      })
+      await sync.refresh()
+      await expect(sync.buy(pay)).rejects.toThrow('timeout')
+      await sync.refresh()
+      expect(sync.farm()?.state).toMatchObject({ coins: 5 })
     })
   })
 

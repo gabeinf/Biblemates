@@ -6,6 +6,8 @@ import MainLayout, { LAUNCH_CAP_MS } from '../app/(main)/_layout'
 
 type Group = { guard: boolean; redirectTo?: string; names: string[] }
 let mockHasCircle = false
+/** Null: a server without the shared streak. */
+let mockShared: unknown = null
 /** What the hooks answer on top of a loaded circle: the launch tests change it. */
 type Q = { data?: unknown; isError?: boolean }
 let mockCircle: Q | null = null
@@ -91,6 +93,10 @@ jest.mock('../services/notifications', () => ({
 jest.mock('../hooks/use-circle-fire', () => ({
   useAutoLightFire: (u: string | null, enabled: boolean) => mockAutoLight(u, enabled),
 }))
+const mockMoments = jest.fn((_u: string | null, _on: boolean) => ({ onMilestone: jest.fn(), clear: true }))
+jest.mock('../hooks/use-moments', () => ({
+  useMoments: (u: string | null, on: boolean) => mockMoments(u, on),
+}))
 jest.mock('../hooks/use-push-priming', () => ({
   usePushPriming: () => ({ asking: false, answer: jest.fn() }),
 }))
@@ -98,6 +104,7 @@ jest.mock('../components/PushPrimingSheet', () => ({ PushPrimingSheet: () => nul
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../hooks/queries', () => ({
   useCircleRealtime: jest.fn(),
+  useSharedStreak: () => ({ data: mockShared }),
   useCircleStudy: () => mockStudy,
   useMyCircle: () => ({
     isError: false,
@@ -132,6 +139,14 @@ describe('(main) layout guards', () => {
     },
   )
 
+  it('leaves the fire to studying once the streak is shared', async () => {
+    mockHasCircle = true
+    mockShared = { n: 3 }
+    await render(<MainLayout />)
+    mockShared = null
+    expect(mockAutoLight).toHaveBeenLastCalledWith('u1', false)
+  })
+
   it.each([true, false])(
     'keeps circle-only screens behind the circle guard (circle: %s)',
     async (has) => {
@@ -143,7 +158,7 @@ describe('(main) layout guards', () => {
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      for (const n of ['session', 'reader', 'seeds', 'streak', 'paywall'])
+      for (const n of ['session', 'reader', 'seeds', 'streak', 'together', 'paywall'])
         expect(g.names).not.toContain(n)
     },
   )
@@ -158,7 +173,7 @@ describe('(main) layout guards', () => {
   it('lets a circle-less user reach the tabs, the guided sessions and account settings', async () => {
     mockHasCircle = false
     await render(<MainLayout />)
-    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'profile', 'sheep-creator', 'edit-profile'])
+    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'together', 'paywall', 'profile', 'sheep-creator', 'edit-profile'])
   })
 
   describe('the launch', () => {
@@ -198,6 +213,8 @@ describe('(main) layout guards', () => {
       await render(<MainLayout />)
       expect(open()).toBe(true)
       expect(mockWarm.mock.calls[0]).toEqual([false, 'u1', 'c1'])
+      expect(mockMoments.mock.calls[0]).toEqual(['u1', false]) // nothing is shown over the splash
+      expect(mockMoments).toHaveBeenLastCalledWith('u1', true)
       expect(mockWarm).toHaveBeenLastCalledWith(true, 'u1', 'c1')
     })
 

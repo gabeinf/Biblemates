@@ -35,11 +35,11 @@ As for all of the pasture: which seeds are in the bag is the phone's word, the c
 
 ## In the code
 
-- `packages/pasture/src/engine/gifts.ts`: which crop is in a packet, and the words for it. `Farm.gift`, `Farm.buyFreeze`.
+- `packages/pasture/src/engine/gifts.ts`: which crop is in a packet, and the words for it. `Farm.gift`.
 - `apps/mobile/src/lib/rewards.ts`: what each thing gives, for every screen (`useRewards`). `hooks/use-rewards.ts` hears it.
 - `apps/mobile/src/components/pasture/hud/Gifts.tsx`: gifts land one kind at a time when nothing else has the screen and the
   guided first days are over.
-- The streak freeze is at Lydia's market: 150 coins, 2 held at most (`streak_freeze_bank`).
+- The streak freeze is gone: `docs/specs/shared-streak.md`. A gift may carry a streak `repair`, which is held without collecting.
 - `seed_ledger`, `redeem` and `/seeds`' old page stay for servers and apps from before this change.
 
 ## Tests

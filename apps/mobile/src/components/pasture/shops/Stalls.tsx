@@ -1,7 +1,7 @@
 /** Tubal's tools, Hattie's orders and bread, Lydia's pieces, and our story. */
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { MAX_FREEZES, PA } from '@biblemates/pasture'
+import { PA } from '@biblemates/pasture'
 import { barFill } from '../../../lib/bar-fill'
 import { shopColors as c, shopIcons, toolBg } from '../../../theme/pasture/shops'
 import { Label } from '../hud/shared'
@@ -236,42 +236,7 @@ export function Market({ goBuild }: { goBuild: (k: string | null) => void }) {
           }
         />
       ) : null}
-      {f.freezes === null ? null : <Freeze />}
     </>
-  )
-}
-
-/** The streak freeze, from the same stall. Hidden while the server does not sell it here. */
-function Freeze() {
-  const f = useFarm()
-  const shop = useShop()
-  const { u } = useStage()
-  const held = f.freezes ?? 0
-  const full = held >= MAX_FREEZES
-  return (
-    <View style={{ marginTop: 14 * u }}>
-      <Heading>FOR YOUR STREAK</Heading>
-      <Row
-        art={<ArtImage svg={shopIcons.freeze} size={40} />}
-        title="Streak freeze"
-        sub={`Covers one missed day. You hold ${held} of ${MAX_FREEZES}`}
-      >
-        <Price
-          style={{ height: 32 * u }}
-          label={
-            full ? 'Streak freeze, you hold the most' : `Buy a streak freeze, ${PA.E.freeze} coins`
-          }
-          text={full ? 'Full' : `${PA.E.freeze}`}
-          coin={!full}
-          off={full || f.st.coins < PA.E.freeze}
-          onPress={(e) => {
-            const res = deal((farm) => farm.buyFreeze())
-            if (res.ok) shop.fly(PA.coin(17), 17, 'chip', at(e), 3)
-            if (res.say) shop.talk(res.say, res.ok)
-          }}
-        />
-      </Row>
-    </View>
   )
 }
 

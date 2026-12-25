@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Stack } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useStreak, useStreakHistory } from '../../hooks/queries'
-import { bestStreak, freezeAvailable, monthGrid, nextMilestone } from '../../lib/streak'
+import { useSharedStreak, useStreak, useStreakHistory } from '../../hooks/queries'
+import { useOpenRepair } from '../../hooks/use-open-repair'
+import { askLine, NEW_WALK, type SharedStreak } from '../../lib/shared-streak'
+import { bestStreak, monthGrid, nextMilestone, ownDays } from '../../lib/streak'
+import { Crook } from '../../components/streak/Crook'
 import { STREAK_MILESTONES } from '../../lib/celebrations'
 import { todayIso } from '../../lib/study-day'
 import {
   AppText,
   Card,
   Chibi,
+  ChunkyButton,
   ErrorState,
   Loading,
   ScreenScaffold,
@@ -22,22 +26,25 @@ const SIZE = 36
 
 export default function Streak() {
   const theme = useTheme()
+  const shared = useSharedStreak()
+  const s = shared.data
+  // only a server without the shared streak still shows the personal one
   const history = useStreakHistory()
   const completedAt = history.data?.completedAt ?? []
   const frozen = history.data?.frozen ?? []
-  const streak = useStreak(completedAt)
+  const streak = useStreak(completedAt) ?? 0
   const today = todayIso()
   const [offset, setOffset] = useState(0) // months back from this one
   const shown = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - offset, 1)
   const title = shown.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 
-  if (history.isError)
-    return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
-  if (history.isPending) return <Loading />
+  const q = s === null ? history : shared
+  if (q.data === undefined && q.isError)
+    return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+  if (q.data === undefined) return <Loading />
 
-  const weeks = monthGrid(shown.getFullYear(), shown.getMonth(), completedAt, frozen, today)
+  const weeks = monthGrid(shown.getFullYear(), shown.getMonth(), s ? s.days : ownDays(completedAt, frozen), today)
   const next = nextMilestone(streak)
-  const freeze = freezeAvailable(frozen, today)
 
   return (
     <ScreenScaffold>
@@ -59,10 +66,17 @@ export default function Streak() {
         <StatTile
           kind="streak"
           label="Best"
-          value={Math.max(streak, bestStreak(completedAt, frozen))}
+          value={s ? s.best : Math.max(streak, bestStreak(completedAt, frozen))}
           index={1}
         />
       </View>
+
+      {s?.repair && <RepairIt s={s} />}
+      {s && !s.repair && s.n === 0 && (
+        <Card>
+          <AppText variant="body">{NEW_WALK}</AppText>
+        </Card>
+      )}
 
       <Card>
         <View style={styles.month}>
@@ -108,27 +122,25 @@ export default function Streak() {
                 <View key={j} style={styles.cell}>
                   <View
                     accessible
-                    accessibilityLabel={`${new Date(c.iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}${c.state === 'done' ? ', read' : c.state === 'frozen' ? ', frozen' : ''}`}
+                    accessibilityLabel={`${new Date(c.iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}${c.state ? `, ${c.state}` : ''}`}
                     style={[
                       styles.dot,
-                      c.state === 'done' && {
+                      c.state === 'complete' && {
                         backgroundColor: theme.streak,
                         borderColor: theme.streak,
                       },
-                      c.state === 'frozen' && {
-                        backgroundColor: theme.primaryTint,
-                        borderColor: theme.primary,
-                      },
-                      c.iso === today && c.state === 'none' && { borderColor: theme.streak },
+                      c.state === 'repaired' && { backgroundColor: theme.streakTint },
+                      c.state === 'missed' && { borderColor: theme.border, borderStyle: 'dashed' },
+                      c.iso === today && !c.state && { borderColor: theme.streak },
                     ]}
                   >
-                    {c.state === 'frozen' ? (
-                      <Ionicons name="snow" size={icon.md} color={theme.primary} />
+                    {c.state === 'repaired' ? (
+                      <Crook size={28} />
                     ) : (
                       <AppText
                         variant="caption"
                         color={
-                          c.state === 'done' ? 'onPrimary' : c.future ? 'textTertiary' : 'text'
+                          c.state === 'complete' ? 'onPrimary' : c.future ? 'textTertiary' : 'text'
                         }
                       >
                         {c.day}
@@ -145,16 +157,27 @@ export default function Streak() {
       </Card>
 
       <Card>
-        <AppText variant="body">
-          {freeze
-            ? 'Streak freeze ready: it covers one missed day.'
-            : 'Streak freeze used this week. You get another after seven days.'}
-        </AppText>
+        {!!s?.repairs && (
+          <AppText variant="body">
+            {`Gifted repairs: ${s.repairs}. Each mends one missed day.`}
+          </AppText>
+        )}
         <AppText variant="callout" color="textSecondary">
           Next milestone: {next} days ({next - streak} to go)
         </AppText>
       </Card>
     </ScreenScaffold>
+  )
+}
+
+/** The same repair as the full screen, for as long as the day can be mended. */
+function RepairIt({ s }: { s: SharedStreak }) {
+  const open = useOpenRepair(s)
+  return (
+    <Card>
+      <AppText variant="body">{askLine(s)}</AppText>
+      <ChunkyButton label="Repair" variant="reward" onPress={open} />
+    </Card>
   )
 }
 

@@ -1,13 +1,14 @@
 import { Stack, useRouter } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
-import { showCelebration } from '../../lib/celebrations'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useEntitlementGate } from '../../hooks/use-entitlement'
 import { setOnboardingTail } from '../../lib/onboarding-tail'
 import { View } from 'react-native'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
-import { useCircleRealtime, useCircleStudy, useMyCircle } from '../../hooks/queries'
+import { useCircleRealtime, useCircleStudy, useMyCircle, useSharedStreak } from '../../hooks/queries'
+import { useMoments } from '../../hooks/use-moments'
+import { useHold } from '../../lib/moments'
 import { useWarmTabs } from '../../hooks/use-warm-tabs'
 import { useReadingStatus } from '../../hooks/use-reading-state'
 import { warmSheep } from '../../components/SheepPfp'
@@ -43,9 +44,6 @@ export default function MainLayout() {
     setOnboardingTail(true) // keeps the onboarding screens reachable while signed in
     router.replace('/onboarding/14')
   }, [gate, router])
-  // Everyone finished the study: celebrate once, wherever they are in the app.
-  const onMilestone = useCallback(() => showCelebration(router, 'study'), [router])
-  useCircleRealtime(circle.data?.id, onMilestone)
   useNotificationRouting()
   useOnlineProbe()
   useQuestSync(userId)
@@ -56,8 +54,8 @@ export default function MainLayout() {
   useRewardsSync(userId)
   useSeasonSync(userId)
 
-  useAutoLightFire(userId, hasCircle)
-  const priming = usePushPriming(userId)
+  const shared = useSharedStreak().data
+  useAutoLightFire(userId, hasCircle && shared === null)
 
   // Refresh the push token once signed in (a no-op until the OS permission is granted: the prompt itself comes after
   // the user's first finished day or session) and keep the server's time zone current for streak days and reminders.
@@ -90,6 +88,11 @@ export default function MainLayout() {
   if (!opened && gate === 'allow' && (ready || (capped && !nothing))) setOpened(true)
   const lost = !opened && gate === 'allow' && capped && nothing
   useWarmTabs(opened, userId, circleId)
+  // One full-screen thing at a time; everyone finishing the study is one of them.
+  const moments = useMoments(userId, opened && gate === 'allow')
+  useCircleRealtime(circleId, moments.onMilestone)
+  const priming = usePushPriming(userId, moments.clear)
+  useHold(priming.asking)
 
   useEffect(() => {
     if (opened || lost || gate === 'trial') markAppReady()
@@ -132,6 +135,10 @@ export default function MainLayout() {
         <Stack.Screen name="reader" />
         <Stack.Screen name="seeds" />
         <Stack.Screen name="streak" />
+        <Stack.Screen
+          name="together"
+          options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+        />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
 
         <Stack.Protected

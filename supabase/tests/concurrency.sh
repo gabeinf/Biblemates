@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Concurrency check for the Circle writes and the gifts for the farm (run by scripts/db-test.sh, which sets PSQL_Q to a psql on the test database).
-# Many sessions race: two members light the fire 10 times each, and 10 sessions pray for the same request.
-# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Each (member, day) must end with exactly one row, and exactly one call per member must report inserted = true.
+# Many sessions race: two members study 10 times each, in several ways, and 10 sessions pray for the same request.
+# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once.
 set -euo pipefail
 Q="${PSQL_Q:?run through scripts/db-test.sh}"
 $Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
@@ -18,13 +18,15 @@ insert into public.pasture_farms (user_id, tz, farm_day) select id, 'UTC', publi
 insert into public.guided_session_completions (user_id, session_id, day, created_at)
   select '00000000-0000-0000-0000-0000000000b3', s, public.quest_week((now() at time zone 'UTC')::date, now(), 'UTC') - n, now()
   from generate_series(1, 5) n, unnest(array['q0', 'qc']) s;
-insert into public.circle_fire_lights (user_id, circle_id, day)
-  select '00000000-0000-0000-0000-0000000000b3', '00000000-0000-0000-0000-0000000000d1', public.quest_week((now() at time zone 'UTC')::date, now(), 'UTC') - n
-  from generate_series(1, 5) n;
 delete from public.seasons;
 insert into public.seasons (id, title, starts, ends, stops, rewards, levels) values ('race', 'Race', now() - interval '1 hour', now() + interval '1 day', 1,
   '[{"coins": 20}]', '[{"need": 2, "gift": {"coins": 50}}]');
-update public.notification_prefs set timezone = 'UTC' where user_id = '00000000-0000-0000-0000-0000000000b3';
+update public.notification_prefs set timezone = 'UTC';
+-- the streak waits for b1 and b2 only: b3 comes in later, and today is the day that is still open
+update public.circle_members set joined_at = now() - interval '2 days' where user_id::text not like '%0b3';
+insert into public.studied_days select id, current_date - 1 from auth.users where id::text like '%0b_' on conflict do nothing;
+delete from public.streak_days;
+update public.streaks set base = 5, n = 5, mended = 5, through = current_date - 1, started = current_date - 9 where circle_id is not null;
 SQL
 call() { # call <user suffix> <sql>
   $Q -t -A -c "select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b$1', false)" -c "$2" | tail -1
@@ -32,7 +34,6 @@ call() { # call <user suffix> <sql>
 OUT="$(mktemp -d)"
 for i in $(seq 1 10); do
   for u in 1 2; do call $u "select public.complete_reading(current_date, 'JHN', 3)" > "$OUT/read-$u-$i" & done
-  for u in 1 2; do call $u "select public.light_circle_fire(current_date) ->> 'inserted'" > "$OUT/light-$u-$i" & done
   for u in 1 2; do call $u "select public.complete_guided_session(current_date, 'q1') ->> 'seeds'" > "$OUT/sess-$u-$i" & done
   call 3 "select public.pasture_commit(0, jsonb_build_object('day', 1, 'fd', public.pasture_day('UTC'), 'ch', 1, 'coins', 70, 'earned', 0),
     '[{\"t\": \"gift\", \"d\": 1, \"id\": \"purse\", \"c\": 50}]') ->> 'ok'" > "$OUT/gift-$i" &
@@ -48,12 +49,25 @@ for i in $(seq 1 10); do
   for u in 1 2; do call $u "select public.season_open() ->> 'total'" > "$OUT/road-$u-$i" & done
 done
 wait
+# yesterday goes missing, and both have the coins
+$Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
+update public.streaks set base = 5, through = current_date - 2 where circle_id is not null;
+insert into public.streak_days (gid, day, state, absent, stake) select gid, current_date - 1, 'missed', array[gen_random_uuid()], 5 from public.streaks where circle_id is not null
+  on conflict (gid, day) do update set state = 'missed', absent = excluded.absent, stake = 5;
+update public.pasture_farms set coins = 500, rev = 0 where user_id::text not like '%0b3';
+SQL
+for i in $(seq 1 10); do
+  for u in 1 2; do call $u "select public.pasture_commit(0, jsonb_build_object('day', 1, 'fd', public.pasture_day('UTC'), 'ch', 1, 'coins', 200, 'earned', 0),
+    jsonb_build_array(jsonb_build_object('t', 'repair', 'd', 1, 'id', current_date - 1, 'c', 300))) ->> 'ok'" > "$OUT/mend-$u-$i" 2>&1 & done
+done
+wait
+streak="$($Q -t -A -c "select n || ' ' || (select string_agg(state, ' ' order by day) from public.streak_days d where d.gid = s.gid) || ' ' ||
+  (select string_agg(coins::text, ' ' order by coins) from public.pasture_farms where user_id::text not like '%0b3') from public.streaks s where circle_id is not null")"
+mended="$(cat "$OUT"/mend-* | grep -c '^true$' || true)"
 season="$($Q -t -A -c "select (select walked from public.season_totals) || ' ' ||
   string_agg(right(user_id::text, 1) || ref, ' ' order by user_id, ref) from public.pasture_gifts where source = 'season'")"
 rows="$($Q -t -A -c "select count(*) from public.circle_fire_lights where circle_id = '00000000-0000-0000-0000-0000000000d1' and day = current_date")"
 prayers="$($Q -t -A -c "select count(*) from public.encouragements where prayer_request_id = '00000000-0000-0000-0000-00000000e001'")"
-first1="$(cat "$OUT"/light-1-* | grep -c true || true)"
-first2="$(cat "$OUT"/light-2-* | grep -c true || true)"
 pray_true="$(cat "$OUT"/pray-* | grep -c true || true)"
 paid="$($Q -t -A -c "select count(*) from public.pasture_gifts where source = 'reading'")"
 read_paid="$(cat "$OUT"/read-* | grep -c '^1$' || true)"
@@ -70,5 +84,6 @@ echo "gift collected by $collected of 10 phones (want 1), coins=$coins (want 70)
 echo "free clothes=$worn, taken by $took of 10 phones (want 1 / 1)"
 echo "session rows=$sess_rows (want 2), gifts=$sess_paid (want 2), calls that paid: $sess_calls (want 2)"
 echo "reading payments=$paid (want 2), calls that paid: $read_paid (want 2)"
-echo "fire rows=$rows (want 2), inserted=true per member: $first1 / $first2 (want 1 / 1), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
-[ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$first1" = 1 ] && [ "$first2" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]
+echo "streak: $streak (want 6, a repaired and a complete day, and one of two purses lighter), saves that paid: $mended (want 1)"
+echo "fire rows=$rows (want 2), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
+[ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]

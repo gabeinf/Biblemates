@@ -18,7 +18,7 @@ jest.mock('../services/today', () => ({
   fetchTodayServer: (d: string) => mockFetch(d),
   isPermanentGoalError: (e: unknown) => e instanceof Error && /bad day|bad goal|bad weather/.test(e.message),
 }))
-jest.mock('./queries', () => ({ qk: { seeds: ['seeds'] } }))
+jest.mock('./queries', () => ({ qk: { seeds: ['seeds'], streak: (u: string) => ['streak', u] } }))
 
 import { bindTodayStore, completeTodayGoal, getTodayState, pickWeather } from '../lib/today-store'
 import { dayKey } from '../lib/quests'

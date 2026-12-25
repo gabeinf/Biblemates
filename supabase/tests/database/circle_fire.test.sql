@@ -1,6 +1,6 @@
--- pgTAP, run by scripts/db-test.sh (or `supabase test db`). Circle tab: light the fire, bleat, pray, cheer, and the read model.
+-- pgTAP, run by scripts/db-test.sh (or `supabase test db`). Circle tab: the fire, bleat, pray, cheer, and the read model.
 begin;
-select plan(51);
+select plan(49);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- You
@@ -26,13 +26,17 @@ $$;
 create function pg_temp.nobody() returns void language sql as $$ select set_config('request.jwt.claim.sub', '', true) $$;
 create function pg_temp.uid(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000a' || n)::uuid $$;
 
--- ---------------------------------------------------------------- light the fire
+-- ---------------------------------------------------------------- studying lights the fire, opening the app does not
+create function pg_temp.study(n int, d date) returns void language sql as $$
+  insert into public.reading_log (user_id, day, book_id, chapter) values (pg_temp.uid(n), d, 'JHN', 3) on conflict do nothing
+$$;
 select pg_temp.as_user(1);
-select is((public.light_circle_fire(current_date)) ->> 'inserted', 'true', 'lighting the fire the first time inserts');
-select is((public.light_circle_fire(current_date)) ->> 'inserted', 'false', 'double submit: the second light inserts nothing');
-select is((select count(*) from public.circle_fire_lights where user_id = pg_temp.uid(1) and day = current_date), 1::bigint,
-  'double submit leaves exactly one row');
-select is((public.light_circle_fire(current_date)) ->> 'count', '1', 'the count stays 1 after repeats');
+select is(public.light_circle_fire(current_date), '{"lit": false, "inserted": false, "count": 0}', 'an older app that lights on opening lights nothing');
+select is((select count(*) from public.circle_fire_lights), 0::bigint, 'and writes nothing');
+select is(public.complete_reading(current_date, 'JHN', 3), 1, 'a chapter');
+select is(public.light_circle_fire(current_date), '{"lit": true, "inserted": false, "count": 1}', 'lights the fire');
+select public.complete_reading(current_date, 'JHN', 4);
+select is((select count(*) from public.circle_fire_lights where user_id = pg_temp.uid(1) and day = current_date), 1::bigint, 'once a day');
 
 select pg_temp.nobody();
 select throws_ok($$select public.light_circle_fire(current_date)$$, 'P0001', 'not allowed', 'signed-out callers are rejected');
@@ -44,21 +48,21 @@ select throws_ok($$select public.light_circle_fire(current_date - 3)$$, 'P0001',
 select throws_ok($$select public.light_circle_fire(null)$$, 'P0001', 'bad day', 'a null day is rejected');
 
 -- ---------------------------------------------------------------- day boundary (the member's local day)
-select is((public.light_circle_fire(current_date - 1)) ->> 'inserted', 'true', 'yesterday (a local day behind UTC) is accepted as its own day');
-select is((public.light_circle_fire(current_date + 1)) ->> 'inserted', 'true', 'tomorrow (a local day ahead of UTC) is accepted as its own day');
-select is((select count(*) from public.circle_fire_lights where user_id = pg_temp.uid(1)), 3::bigint, 'each local day is its own row');
-select is((public.circle_tonight(current_date - 1) -> 'members' -> 0 ->> 'lit'), 'true', 'a member lit on day D shows lit when D is the viewer''s day');
-select is((select (public.circle_tonight(current_date) -> 'members' -> 0 ->> 'lit')), 'true', 'still lit on today');
-delete from public.circle_fire_lights where user_id = pg_temp.uid(1) and day <> current_date;
+select public.complete_reading(current_date - 1, 'JHN', 3);
+select public.complete_reading(current_date + 1, 'JHN', 3);
+select is((select count(*) from public.circle_fire_lights where user_id = pg_temp.uid(1)), 3::bigint, 'each local day is its own fire');
+select is((public.circle_tonight(current_date - 1) -> 'members' -> 0 ->> 'lit'), 'true', 'a member who studied on day D shows lit when D is the viewer''s day');
+select isnt((select (public.circle_tonight(current_date) -> 'members' -> 0 ->> 'litAt')), null, 'your own fire has a time');
 select pg_temp.as_user(2);
 select is((public.circle_tonight(current_date) -> 'members' -> 1 ->> 'lit'), 'true', 'a different viewer sees the same member lit tonight (you are always first, so index 1 is the next by join date)');
+select is((public.circle_tonight(current_date) -> 'members' -> 1 ->> 'litAt'), null, 'but not since when');
 
 -- ---------------------------------------------------------------- two members at once, circles are isolated
-select is((public.light_circle_fire(current_date)) ->> 'count', '2', 'two members lighting the same night count 2');
+select pg_temp.study(2, current_date);
+select is((public.light_circle_fire(current_date)) ->> 'count', '2', 'two members in the same night count 2');
+select pg_temp.study(4, current_date);
 select pg_temp.as_user(4);
 select is((public.light_circle_fire(current_date)) ->> 'count', '1', 'another circle''s fire is counted separately');
-select is((select count(*) from public.circle_fire_lights where circle_id = '00000000-0000-0000-0000-0000000000c1' and day = current_date), 2::bigint,
-  'the first circle still has 2 lights');
 
 -- ---------------------------------------------------------------- bleats
 select pg_temp.as_user(1);
@@ -105,19 +109,13 @@ select is((public.pray_for_request('00000000-0000-0000-0000-00000000f001')) ->> 
 select is(public.circle_tonight(current_date) -> 'praise' ->> 'cheered', 'true', 'the praise card knows you cheered');
 
 -- ---------------------------------------------------------------- read model: streak, members, direct writes
-delete from public.circle_fire_lights;
-insert into public.circle_fire_lights (user_id, circle_id, day) values
-  (pg_temp.uid(2), '00000000-0000-0000-0000-0000000000c1', current_date - 1),
-  (pg_temp.uid(2), '00000000-0000-0000-0000-0000000000c1', current_date - 2),
-  (pg_temp.uid(3), '00000000-0000-0000-0000-0000000000c1', current_date - 2),
-  (pg_temp.uid(3), '00000000-0000-0000-0000-0000000000c1', current_date - 4);
-select is((public.circle_tonight(current_date) ->> 'streak'), '3', 'nobody lit yet today: yesterday''s run of 2 makes tonight day 3');
-insert into public.circle_fire_lights (user_id, circle_id, day) values (pg_temp.uid(3), '00000000-0000-0000-0000-0000000000c1', current_date);
-select is((public.circle_tonight(current_date) ->> 'streak'), '3', 'lit tonight: the run ending today is 3 days');
+update public.streaks set base = 12, through = current_date - 3 where gid = '00000000-0000-0000-0000-0000000000c1';
+delete from public.streak_days;
+select is((public.circle_tonight(current_date) ->> 'streak')::int >= 12, true, 'the streak is the shared one (shared_streak.test.sql)');
 select is((public.circle_tonight(current_date) -> 'members' -> 0 ->> 'userId'), pg_temp.uid(1)::text, 'the caller is the first member');
 
 select pg_temp.as_user(4);
-select is((public.circle_tonight(current_date) ->> 'streak'), '1', 'a circle with no lit fires starts at day 1');
+select is((public.circle_tonight(current_date) ->> 'streak'), '1', 'a circle on its first day is on day 1');
 
 -- RLS: the new tables take no direct writes, and are readable only by members.
 set local role authenticated;

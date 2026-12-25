@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardScreen } from '../KeyboardScreen'
 import { Chibi, ChunkyButton, ProgressBar } from '../ui'
-import { useMarkDayComplete } from '../../hooks/queries'
+import { useMarkDayComplete, useSharedStreak } from '../../hooks/queries'
 import { showCelebration } from '../../lib/celebrations'
 import {
   GUIDED_STEPS,
@@ -35,6 +35,7 @@ export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onRe
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const markDay = useMarkDayComplete(circleStudy.id)
+  const shared = useSharedStreak().data
   const [state, dispatch] = useReducer(guidedReducer, undefined, () =>
     initGuided(loadGuidedStep(circleStudy.id, day.day_number)),
   )
@@ -65,7 +66,10 @@ export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onRe
       return Alert.alert('Couldn’t save your day', e instanceof Error ? e.message : 'Try again.')
     }
     saveGuidedStep(circleStudy.id, day.day_number, null)
-    showCelebration(router, 'checkin')
+    if (shared === null) return showCelebration(router, 'checkin')
+    // back where it was opened from, and the streak's own moment (use-moments.ts) comes there
+    if (router.canGoBack()) router.back()
+    else router.replace('/today')
   }
 
   return (

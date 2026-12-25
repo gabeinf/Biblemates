@@ -40,6 +40,7 @@ jest.mock('../hooks/queries', () => ({
     data: [{ user_id: 'r', body: 'Exam this week', answered_at: null, created_at: '2026-12-18' }],
   }),
   useStreak: () => 5,
+  useSharedStreak: () => ({ data: null }), // a server without the shared streak
 }))
 const mockFeedback = jest.fn()
 jest.mock('../lib/session-feedback', () => ({ feedback: (e: string) => mockFeedback(e) }))

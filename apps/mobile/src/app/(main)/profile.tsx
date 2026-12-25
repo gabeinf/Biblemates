@@ -290,7 +290,7 @@ export default function Profile() {
     >
       {/* Identity + edit */}
       <View style={styles.identity}>
-        <Chibi mood="idle" sheep={streak > 0 ? 'proud' : 'idle'} size={72} />
+        <Chibi mood="idle" sheep={streak ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
         <Text style={styles.name}>
           {profile === undefined ? ' ' : (profile?.display_name ?? 'You')}
@@ -315,7 +315,7 @@ export default function Profile() {
           <StatTile
             kind="streak"
             label="Streak"
-            value={history.data ? streak : blank(1)}
+            value={streak ?? blank(1)}
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
             onPress={() => router.push('/streak')}
           />

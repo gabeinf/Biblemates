@@ -3,6 +3,7 @@
 // supabase/tests/database/pasture.test.sql.
 import type { Page } from '@playwright/test'
 import { SUPABASE, type ClothesBackend, type GiftsBackend } from './signed-in'
+import type { StreakBackend } from './streak-backend'
 
 type Ev = { t: string; c: number; k?: string; id?: string }
 type Farm = Record<string, unknown> & { coins?: number }
@@ -19,7 +20,8 @@ export type PastureBackend = {
   offline: boolean
   /** The gifts of signIn's backend; none on a server without them. */
   gifts?: GiftsBackend | null
-  freezes: number
+  /** The shared streak of signIn's backend: a repair is paid here. */
+  streak?: StreakBackend | null
   /** The clothes of signIn's backend; none on a server without the shop. */
   clothes?: ClothesBackend | null
 }
@@ -39,7 +41,6 @@ export async function fakePasture(
     events: [],
     refused: [],
     offline: false,
-    freezes: 0,
     ...init,
   }
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
@@ -64,7 +65,6 @@ export async function fakePasture(
       ...(db.gifts && {
         gifts: waiting(true),
         pieces: waiting(false),
-        freezes: db.freezes,
       }),
       ...(db.clothes && {
         clothes: {
@@ -115,12 +115,23 @@ export async function fakePasture(
         headers: cors,
       })
     }
+    for (const e of a.p_events.filter((x) => x.t === 'repair')) {
+      if (db.streak?.data.repair?.day === e.id) db.streak!.mend()
+      else {
+        db.refused.push('already mended')
+        return route.fulfill({
+          status: 400,
+          json: { code: 'P0001', message: 'already mended' },
+          headers: cors,
+        })
+      }
+    }
+    if (db.streak) db.streak.data.coins = coins
     for (const id of ids) db.gifts!.get(id)!.claimed_at = new Date().toISOString()
     for (const e of worn) {
       const [kind, id] = e.k!.split(':')
       db.clothes!.push({ kind, id, source: e.c ? 'shop' : 'gift' })
     }
-    db.freezes += a.p_events.filter((e) => e.t === 'freeze').length
     Object.assign(db, {
       rev: db.rev + 1,
       state: a.p_state,

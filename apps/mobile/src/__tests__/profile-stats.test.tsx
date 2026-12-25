@@ -22,6 +22,7 @@ jest.mock('../hooks/queries', () => ({
   useLeaveCircle: () => ({ mutate: jest.fn() }),
   useStreakHistory: () => ({ data: { completedAt: ['a', 'b', 'c', 'd'], frozen: [] } }),
   useStreak: () => 3,
+  useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useSeedBalance: () => ({ data: 42 }),
 }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { warmSheep } from '../components/SheepPfp'
 import { dayKey } from '../lib/quests'
-import { prefetchLaunchData, seedBalanceQuery, streakHistoryQuery } from './queries'
+import { prefetchLaunchData, seedBalanceQuery, sharedStreakQuery, streakHistoryQuery } from './queries'
 import { tonightQuery } from './use-circle-fire'
 import { looksQuery } from './use-my-look'
 import { warmFarm } from './use-pasture'
@@ -30,6 +30,7 @@ async function warmTabs(qc: QueryClient, userId: string, circleId: string | unde
   await Promise.allSettled([
     qc.prefetchQuery(seedBalanceQuery(userId)),
     qc.prefetchQuery(streakHistoryQuery(userId)),
+    qc.prefetchQuery(sharedStreakQuery(userId)),
     warmFarm(userId),
     ...(circleId ? [circle(), prefetchLaunchData(qc, circleId)] : []),
   ])

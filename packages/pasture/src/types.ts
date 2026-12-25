@@ -13,7 +13,7 @@ export type PastureEvent = {
     | 'coop'
     | 'order'
     | 'sale'
-    | 'freeze'
+    | 'repair'
     | 'gift'
     | 'wear'
   d: number

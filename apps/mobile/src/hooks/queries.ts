@@ -27,7 +27,8 @@ import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
 import { getGifts, getMixedToday } from '../services/rewards'
 import { questEvents } from '../lib/quest-events'
-import { getStreak, getStreakHistory } from '../services/streak'
+import { getStreak, getStreakHistory, openStreak } from '../services/streak'
+import { getSeen, noteSeen } from '../lib/moments'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
@@ -91,7 +92,10 @@ export function useCreateCircle() {
   const userId = useUserId()
   return useMutation({
     mutationFn: circles.createCircle,
-    onSuccess: (c) => qc.setQueryData(qk.circle(userId), c),
+    onSuccess: (c) => {
+      qc.setQueryData(qk.circle(userId), c)
+      void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
+    },
   })
 }
 
@@ -100,7 +104,10 @@ export function useJoinCircle() {
   const userId = useUserId()
   return useMutation({
     mutationFn: circles.joinCircle,
-    onSuccess: (c) => qc.setQueryData(qk.circle(userId), c),
+    onSuccess: (c) => {
+      qc.setQueryData(qk.circle(userId), c)
+      void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
+    },
   })
 }
 
@@ -109,7 +116,10 @@ export function useLeaveCircle() {
   const userId = useUserId()
   return useMutation({
     mutationFn: circles.leaveCircle,
-    onSuccess: () => qc.setQueryData(qk.circle(userId), null),
+    onSuccess: () => {
+      qc.setQueryData(qk.circle(userId), null)
+      void qc.invalidateQueries({ queryKey: ['streak'] })
+    },
   })
 }
 
@@ -138,7 +148,10 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
           table: 'circle_fire_lights',
           filter: `circle_id=eq.${circleId}`,
         },
-        () => qc.invalidateQueries({ queryKey: ['circleTonight'] }),
+        () => {
+          qc.invalidateQueries({ queryKey: ['circleTonight'] })
+          qc.invalidateQueries({ queryKey: ['streak'] })
+        },
       )
       .on(
         'postgres_changes',
@@ -257,13 +270,39 @@ export function useSeedBalance(on = true) {
   return useQuery({ ...seedBalanceQuery(userId), enabled: !!userId && on })
 }
 
-/** Server streak; until it loads (or offline) falls back to the device calculation over `completedAt`. */
-export function useStreak(completedAt: readonly string[]) {
-  const q = useQuery({ queryKey: qk.streak(useUserId()), queryFn: getStreak })
+/** The circle's streak, the only one there is. Null: a server without it. Under ['streak', …] so whatever counts refreshes it. */
+export const sharedStreakQuery = (userId: string) =>
+  queryOptions({
+    queryKey: [...qk.streak(userId), 'shared'],
+    queryFn: async () => {
+      const s = await openStreak(getSeen())
+      if (s) noteSeen(userId, s.seen)
+      return s
+    },
+    staleTime: 0, // others move it
+  })
+
+export function useSharedStreak() {
+  const { userId } = useAuthContext()
+  return useQuery({ ...sharedStreakQuery(userId ?? ''), enabled: !!userId })
+}
+
+/**
+ * The streak's number; undefined while it is not known. On a server without the shared streak the personal one: until it loads
+ * (or offline) the device calculation over `completedAt`.
+ */
+export function useStreak(completedAt: readonly string[]): number | undefined {
+  const shared = useSharedStreak().data
+  const q = useQuery({
+    queryKey: qk.streak(useUserId()),
+    queryFn: getStreak,
+    enabled: shared === null,
+  })
+  if (shared !== null) return shared?.n
   return q.isError ? currentStreak(completedAt) : (q.data ?? currentStreak(completedAt))
 }
 
-/** All completions and freeze days for the streak screen. Under ['streak', …] so finishing a day refreshes it. */
+/** All my completions and old freeze days. Under ['streak', …] so finishing a day refreshes it. */
 export const streakHistoryQuery = (userId: string) =>
   queryOptions({
     queryKey: [...qk.streak(userId), 'history'],
@@ -280,27 +319,6 @@ export function useSeedHistory() {
     queryKey: [...qk.seeds, 'history', userId],
     queryFn: seeds.getSeedHistory,
     enabled: !!userId,
-  })
-}
-
-export function useBankedFreezes() {
-  const userId = useUserId()
-  return useQuery({
-    queryKey: [...qk.seeds, 'banked', userId],
-    queryFn: seeds.getBankedFreezes,
-    enabled: !!userId,
-  })
-}
-
-export function useBuyStreakFreeze() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: seeds.buyStreakFreeze,
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: qk.seeds }),
-        qc.invalidateQueries({ queryKey: ['streak'] }),
-      ]),
   })
 }
 
@@ -360,6 +378,7 @@ export function useCreateReflection() {
       return Promise.all([
         qc.invalidateQueries({ queryKey: ['reflections'] }),
         qc.invalidateQueries({ queryKey: qk.seeds }),
+        qc.invalidateQueries({ queryKey: ['streak'] }),
       ])
     },
   })

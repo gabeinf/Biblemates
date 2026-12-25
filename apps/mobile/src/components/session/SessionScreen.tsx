@@ -10,7 +10,7 @@ import Svg, { Path } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { useMembers, useMyCircle, usePrayerRequests, useStreak } from '../../hooks/queries'
+import { useMembers, useMyCircle, usePrayerRequests, useSharedStreak, useStreak } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
@@ -25,12 +25,12 @@ import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
 import { getRewards, getRewardState, IN_BAG, readingGiven, seedWords } from '../../lib/rewards'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
+import { streakWords } from '../../lib/shared-streak'
 import {
   needsLeaveSheet,
   runReducer,
   startRun,
   stepSay,
-  streakTile,
   whatsLeft,
 } from '../../lib/session-engine'
 import {
@@ -81,6 +81,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const sessions = useSessionState()
   const today = useTodayState()
   const streak = useStreak([])
+  const shared = useSharedStreak().data
   const toast = useToast()
 
   // What the session is about, resolved once: today's reading, the friends of the circle, the Circle quest's friend.
@@ -197,15 +198,15 @@ export function SessionScreen({ id }: { id: SessionId }) {
     const planLine = info.plan
       ? `${planShortName(info.plan.plan)} day ${info.plan.day} is checked off too. `
       : ''
-    // The server streak counts today only once the completion is synced: a first session adds the day until then.
-    const days = (Number(streak) || 0) + (info.first ? 1 : 0)
+    // The server counts today only once the completion is synced: until then the words add me.
+    const words = streakWords(shared, info.first, Number(streak) || 0)
     const { on } = getRewardState(),
       { goal, reading } = getRewards()
     const d: DoneInfo = {
       headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
       line:
         allGoals && script.from === 'today'
-          ? 'All three goals walked. Your streak is safe.'
+          ? `All three goals walked.${shared === null || shared?.circle === false ? ' Your streak is safe.' : ''}`
           : id === 'read'
             ? `${planLine}${fill(lineText, vars)}`
             : fill(lineText, vars),
@@ -215,8 +216,8 @@ export function SessionScreen({ id }: { id: SessionId }) {
         goal.n + ((on ? info.readFirst && !given : info.readPaid) ? reading.n : 0),
       ),
       pouch: on ? IN_BAG : 'Added to your pouch',
-      streak: streakTile(info.first),
-      streakDays: `${days} ${days === 1 ? 'day' : 'days'}`,
+      streak: words.title,
+      streakDays: words.sub,
       left: whatsLeft(script.from, {
         goalsDone,
         goalsTotal: goals.length,
@@ -230,7 +231,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
     setLine(
       allGoals && script.from === 'today' ? 'Day complete! You walked it all.' : 'You did it, baa!',
     )
-  }, [id, passage, target, script, streak, setMood])
+  }, [id, passage, target, script, streak, shared, setMood])
 
   const next = useCallback(() => {
     const r = runRef.current

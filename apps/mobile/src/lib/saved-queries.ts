@@ -19,7 +19,7 @@ const KEPT = ['circle', 'members', 'circleStudy', 'circleTonight', 'sheep-looks'
 function slot(key: QueryKey): string | null {
   const [kind, sub, part] = key
   if (kind === 'seeds') return sub === 'balance' ? 'seeds' : null
-  if (kind === 'streak') return part === 'history' ? 'streak' : null
+  if (kind === 'streak') return part === 'history' ? 'streak' : part === 'shared' ? 'sharedStreak' : null
   return KEPT.includes(kind as string) ? (kind as string) : null
 }
 

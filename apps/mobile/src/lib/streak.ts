@@ -1,3 +1,7 @@
+/**
+ * The streak page's calendar and milestones, and the personal streak of a server without the shared one (shared-streak.ts).
+ */
+import type { StreakDay } from './shared-streak'
 import { todayIso } from './study-day'
 
 /** Local YYYY-MM-DD for an ISO timestamp (the user's own calendar, like `todayIso`). */
@@ -24,12 +28,6 @@ export function currentStreak(completedAt: readonly string[], today = todayIso()
   return n
 }
 
-/** One freeze per rolling 7 days: free again once the last one is 7+ days old. Mirrors SQL `use_streak_freeze`. */
-export function freezeAvailable(frozen: readonly string[], today = todayIso()) {
-  const weekAgo = shift(today, -7)
-  return !frozen.some((d) => d > weekAgo)
-}
-
 const MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365]
 /** The next round number above `streak`; past the last one, the next multiple of 365. */
 export function nextMilestone(streak: number) {
@@ -51,22 +49,29 @@ export function bestStreak(completedAt: readonly string[], frozen: readonly stri
   return best
 }
 
-export type CalendarCell = { iso: string; day: number; state: 'done' | 'frozen' | 'none'; future: boolean }
+/** The personal days as the shared streak words them. */
+export const ownDays = (
+  completedAt: readonly string[],
+  frozen: readonly string[],
+): Record<string, StreakDay> => ({
+  ...Object.fromEntries(frozen.map((d) => [d, 'repaired'] as const)),
+  ...Object.fromEntries(completedAt.map((t) => [dayOf(t), 'complete'] as const)),
+})
+
+export type CalendarCell = { iso: string; day: number; state?: StreakDay; future: boolean }
 
 /** Sunday-first weeks for a month (`month` is 0-based); `null` pads the first and last week. */
 export function monthGrid(
   year: number,
   month: number,
-  completedAt: readonly string[],
-  frozen: readonly string[] = [],
+  days: Readonly<Record<string, StreakDay>>,
   today = todayIso(),
 ): (CalendarCell | null)[][] {
-  const done = new Set(completedAt.map(dayOf))
   const cells: (CalendarCell | null)[] = Array(new Date(year, month, 1).getDay()).fill(null)
   const length = new Date(year, month + 1, 0).getDate()
   for (let day = 1; day <= length; day++) {
     const iso = todayIso(new Date(year, month, day))
-    cells.push({ iso, day, state: done.has(iso) ? 'done' : frozen.includes(iso) ? 'frozen' : 'none', future: iso > today })
+    cells.push({ iso, day, state: days[iso], future: iso > today })
   }
   while (cells.length % 7) cells.push(null)
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7))
