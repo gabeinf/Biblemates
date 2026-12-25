@@ -3,7 +3,8 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { getBook } from '../../constants/books'
 import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
-import { Almond, Book, Flame, Spark } from '../quests/icons'
+import { SeedIcon } from '../ui/SeedIcon'
+import { Book, Flame, Spark } from '../quests/icons'
 import { SheepHead } from '../circle/parts'
 import { Box, Slab, Txt } from '../quests/parts'
 import { Bell, Chev, Gear, PlanGlyph } from './icons'
@@ -57,7 +58,7 @@ export function ProfileSheet({
     {
       id: 'shop',
       tile: sc.tileSeed,
-      icon: <Almond size={15 * u} />,
+      icon: <SeedIcon size={15 * u} />,
       label: 'Shop',
       onPress: go('/seeds'),
     },
@@ -97,7 +98,7 @@ export function ProfileSheet({
   ]
   const stats = [
     { id: 'streak', icon: <Flame size={16 * u} />, n: streak, label: 'STREAK' },
-    { id: 'seeds', icon: <Almond size={16 * u} />, n: seeds, label: 'SEEDS' },
+    { id: 'seeds', icon: <SeedIcon size={16 * u} />, n: seeds, label: 'SEEDS' },
     { id: 'flock', icon: <SheepHead size={16 * u} />, n: flock, label: 'FLOCK' },
     { id: 'chapters', icon: <Book size={16 * u} />, n: chapters, label: 'CHAPTERS' },
   ]

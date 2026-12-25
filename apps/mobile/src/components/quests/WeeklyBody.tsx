@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { WEEKLY_QUESTS, weeklyProgress, type QuestState } from '../../lib/quests'
-import { Almond } from './icons'
+import { SeedIcon } from '../ui/SeedIcon'
 import { Box, QuestGlyph, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
@@ -93,7 +93,7 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                       <Txt size={10} weight={600} color={qc.buttonText}>
                         {q.seeds}
                       </Txt>
-                      <Almond size={13 * u} />
+                      <SeedIcon size={13 * u} />
                     </View>
                   </Slab>
                 </Box>

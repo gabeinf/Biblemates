@@ -461,8 +461,10 @@ Object.assign(
     }
     const produce = (id, w = 26) =>
       `<svg class="pa" width="${w}" height="${w}" viewBox="0 0 40 40" aria-hidden="true">${P[id]()}</svg>`
-    const packet = (id, w = 30) =>
-      `<svg class="pa" width="${w}" height="${w * 1.2}" viewBox="0 0 40 48" aria-hidden="true"><path d="M5 8L8 5l3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3V43a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z" fill="#FFF7E4" stroke="#8A6A3A" stroke-width="1.700" stroke-linejoin="round"/><rect x="5.900" y="13" width="28.200" height="24" fill="${C[id].bg}"/><path d="M5.900 13H34.100M5.900 37H34.100" stroke="#8A6A3A" stroke-width="1" opacity=".45"/><g transform="translate(9 14) scale(.55)">${P[id]()}</g><path d="M13 41.500H27" stroke="#C9AE7C" stroke-width="2" stroke-linecap="round"/></svg>`
+    const packet = (id, w = 30, small) =>
+      small
+        ? `<svg class="pa" width="${w}" height="${w * 1.2}" viewBox="0 0 40 48" aria-hidden="true"><path d="M5 8L8 5l3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3V43a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z" fill="#FFF7E4" stroke="#8A6A3A" stroke-width="3" stroke-linejoin="round"/><g transform="translate(4 11) scale(.8)">${P[id](small)}</g></svg>`
+        : `<svg class="pa" width="${w}" height="${w * 1.2}" viewBox="0 0 40 48" aria-hidden="true"><path d="M5 8L8 5l3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3V43a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z" fill="#FFF7E4" stroke="#8A6A3A" stroke-width="1.700" stroke-linejoin="round"/><rect x="5.900" y="13" width="28.200" height="24" fill="${C[id].bg}"/><path d="M5.900 13H34.100M5.900 37H34.100" stroke="#8A6A3A" stroke-width="1" opacity=".45"/><g transform="translate(9 14) scale(.55)">${P[id]()}</g><path d="M13 41.500H27" stroke="#C9AE7C" stroke-width="2" stroke-linecap="round"/></svg>`
     /* silver coin: a wheat ear struck into it. .spin turns, plain has a glint sweep */
     let cid = 0
     const coin = (w = 14, cls = '') => {
