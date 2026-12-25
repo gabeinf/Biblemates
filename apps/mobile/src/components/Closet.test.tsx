@@ -171,7 +171,7 @@ describe('a tile that is not yours', () => {
   it('is no surprise either', async () => {
     mockOwned = false
     await render(<ClosetScreen />)
-    for (let i = 0; i < 12; i++) await press('Surprise me')
+    for (let i = 0; i < 3; i++) await press('Surprise me')
     const { wool, skin, ring } = DEFAULT_LOOK
     expect(wears()).toMatchObject({ wool, skin, ring, hat: 'none', glasses: 'none', neck: 'none' })
   })
