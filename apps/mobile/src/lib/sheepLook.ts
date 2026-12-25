@@ -4,6 +4,7 @@
  * Unknown ids always fall back to the default, so an old client never breaks on a newer look.
  */
 import { RINGS, SKINS, WOOLS } from '../theme/sheep'
+import { TINT_HEXES } from './sheep-tint'
 
 export { WOOLS, SKINS, RINGS }
 export const BLUSHES = ['none', 'pink', 'coral'] as const
@@ -220,11 +221,25 @@ type LookTarget =
   | null
   | undefined
 
+/** A look's colours with `shade` of their light taken away, and with them the eyes, which no look recolours. */
+// shortcut: hats, glasses and neckwear have no colour property in sheep.riv and stay bright; add some to dim those too
+export function shadedColors(look: SheepLook, shade: number): Record<string, number> {
+  const all = {
+    ...Object.fromEntries(TINT_HEXES.map((hex) => [`tint_${hex}`, argb(hex)])),
+    ...lookColors(look),
+  }
+  const part = (v: number, bits: number) => Math.round(((v >> bits) & 255) * (1 - shade)) << bits
+  return Object.fromEntries(
+    Object.entries(all).map(([k, v]) => [k, (255 << 24) | part(v, 16) | part(v, 8) | part(v, 0)]),
+  )
+}
+
 /** Writes a look to a sheep's view-model instance. Each Rive instance has its own, so Circle can show six different looks. */
-export function applySheepLook(instance: LookTarget, look: SheepLook): void {
+export function applySheepLook(instance: LookTarget, look: SheepLook, shade = 0): void {
   if (!instance) return
+  const colors = shade ? shadedColors(look, shade) : lookColors(look)
   try {
-    for (const [name, v] of Object.entries(lookColors(look))) instance.colorProperty(name)?.set(v)
+    for (const [name, v] of Object.entries(colors)) instance.colorProperty(name)?.set(v)
     instance.enumProperty('hat')?.set(look.hat)
     instance.enumProperty('glasses')?.set(look.glasses)
     instance.enumProperty('neck')?.set(look.neck)

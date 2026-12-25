@@ -28,6 +28,17 @@ describe('the art kit', () => {
     expect([r, g, b]).toEqual([204, 204, 204])
   })
 
+  it('fades a round glow smoothly from the middle to nothing at its edge', () => {
+    const glow = svg(
+      '<defs><radialGradient id="g"><stop offset="0" stop-color="#000F"/><stop offset="1" stop-color="#0000"/></radialGradient></defs><circle cx="10" cy="10" r="10" fill="url(#g)"/>',
+    )
+    const reds = [10, 12, 14, 16, 18].map((x) => pixel(glow, x, 10)[0]!)
+    const steps = reds.slice(1).map((v, i) => v - reds[i]!)
+    expect(reds[0]).toBeLessThan(25)
+    // even steps: rings would jump and rest
+    steps.forEach((v) => expect(Math.abs(v - 51)).toBeLessThan(8))
+  })
+
   it('stands the water at the bottom of the can', () => {
     const can = PA.can(4, 8, 32)
     expect(pixel(can, 18, 24)[2]).toBeGreaterThan(200) // blue below

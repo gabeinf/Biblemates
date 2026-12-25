@@ -21,18 +21,23 @@ export function T({
   s,
   w = 600,
   color = c.title,
+  line,
   style,
 }: {
   children: ReactNode
   s: number
   w?: keyof typeof rubik
   color?: string
+  /** Stays on one line: with larger text it shrinks rather than wraps. */
+  line?: boolean
   style?: StyleProp<TextStyle>
 }) {
   const { u } = useStage()
   return (
     <Text
       maxFontSizeMultiplier={1.2}
+      numberOfLines={line ? 1 : undefined}
+      adjustsFontSizeToFit={line}
       style={[{ fontFamily: rubik[w], fontSize: s * u, color }, style]}
     >
       {children}

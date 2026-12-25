@@ -12,6 +12,7 @@ import type { SheepMood } from '../../lib/rive-contract'
 import type { SheepLook } from '../../lib/sheepLook'
 import { tintFilter, type SheepTint } from '../../lib/sheep-tint'
 import { motion } from '../../theme'
+import { sheepColors } from '../../theme/sheep'
 import { SheepAvatar } from '../SheepAvatar'
 
 const art = {
@@ -32,6 +33,8 @@ export type LambProps = {
   look?: SheepLook
   /** Per-sheep tint: color properties on the Rive sheep, a CSS-style filter on the static art. */
   tint?: SheepTint
+  /** How much darker the sheep is, 0 to 1, for a night scene. Only the sheep: a view filter on iOS greys its whole box. */
+  shade?: number
   /** Height in pt (width follows the art's aspect). */
   size?: number
   style?: StyleProp<ViewStyle>
@@ -47,6 +50,7 @@ export function LambStatic({
   size = view === 'front' ? 200 : 96,
   style,
   tint,
+  shade,
   look,
   children,
 }: LambProps) {
@@ -62,6 +66,7 @@ export function LambStatic({
     },
   }))
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  const box = { height: size, width: view === 'front' ? size : size * 1.46 }
   const source = view === 'front' ? art.front : walking ? art.sideWalk : art.sideIdle
   return (
     <Animated.View
@@ -74,14 +79,25 @@ export function LambStatic({
         (look && view === 'front' ? (
           <SheepAvatar look={look} size={size} />
         ) : (
-        <Image
-          source={source}
-          style={[
-            { height: size, width: view === 'front' ? size : size * 1.46 },
-            tint ? { filter: tintFilter(tint) } : null,
-          ]}
-          resizeMode="contain"
-        />
+          <>
+            <Image
+              source={source}
+              style={[box, tint ? { filter: tintFilter(tint) } : null]}
+              resizeMode="contain"
+            />
+            {/* the sheep's own shape in black */}
+            {!!shade && (
+              <Image
+                testID="lamb-shade"
+                source={source}
+                style={[
+                  box,
+                  { position: 'absolute', tintColor: sheepColors.shade, opacity: shade },
+                ]}
+                resizeMode="contain"
+              />
+            )}
+          </>
         ))}
     </Animated.View>
   )

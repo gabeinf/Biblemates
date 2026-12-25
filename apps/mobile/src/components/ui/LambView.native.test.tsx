@@ -30,6 +30,16 @@ describe('native LambView', () => {
     expect(vmValues['enum:hat']).toBe('none')
   })
 
+  it('is darker in the shade, as Rive and as the static art', async () => {
+    mockReduce = false
+    failure.error = null
+    await render(<LambView view="front" shade={0.16} />)
+    expect(vmValues['color:tint_ffffff']).toBe(0xffd6d6d6 | 0)
+    mockReduce = true
+    await render(<LambView view="front" shade={0.16} />)
+    expect(screen.getByTestId('lamb-shade')).toHaveStyle({ opacity: 0.16 })
+  })
+
   it.each([
     ['reduce-motion', 'front', true, null],
     ['side view', 'side', false, null],

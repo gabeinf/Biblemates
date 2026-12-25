@@ -234,6 +234,7 @@ export function GuideCard({ farm: f, step }: { farm: Farm; step: GuideStep }) {
           : pill,
       ]
         .filter(Boolean)
+        .map((x) => String(x).replace(/\.$/, ''))
         .join('. ')}
       onPress={step.tap}
       style={{

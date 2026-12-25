@@ -247,7 +247,8 @@ export function Card({
     <View
       style={{
         width: 134 * u,
-        height: height * u,
+        // larger text makes it taller
+        minHeight: height * u,
         borderRadius: 15 * u,
         backgroundColor: c.white,
         boxShadow: `0 ${2 * u}px 0 ${c.cardEdge}`,
@@ -260,7 +261,7 @@ export function Card({
         accessible={!!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={label}
-        style={{ flex: 1 }}
+        style={{ flexGrow: 1 }}
       >
         <View
           style={{
@@ -282,7 +283,7 @@ export function Card({
         </View>
         <View style={{ paddingHorizontal: 10 * u, paddingTop: 5 * u }}>{children}</View>
       </Pressable>
-      <View style={{ position: 'absolute', left: 8 * u, right: 8 * u, bottom: 9 * u }}>
+      <View style={{ marginHorizontal: 8 * u, marginTop: 2 * u, marginBottom: 9 * u }}>
         {button}
       </View>
     </View>

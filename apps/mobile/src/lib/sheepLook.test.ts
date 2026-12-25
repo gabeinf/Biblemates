@@ -9,8 +9,22 @@ import {
   parseLook,
   randomLook,
   setLashes,
+  shadedColors,
   woolTones,
 } from './sheepLook'
+import { TINT_HEXES } from './sheep-tint'
+
+describe('shadedColors', () => {
+  it('takes the same share of light from every colour, the eyes too, and keeps them opaque', () => {
+    const c = shadedColors(DEFAULT_LOOK, 0.16)
+    expect(c.tint_ffffff! >>> 0).toBe(0xffd6d6d6)
+    expect(c.tint_dda986! >>> 0).toBe(0xffba8e71)
+    expect(Object.keys(c)).toHaveLength(TINT_HEXES.length)
+  })
+  it('without shade is the look itself', () => {
+    expect(shadedColors(DEFAULT_LOOK, 0)).toMatchObject(lookColors(DEFAULT_LOOK))
+  })
+})
 
 describe('parseLook', () => {
   it('returns the default for junk', () => {

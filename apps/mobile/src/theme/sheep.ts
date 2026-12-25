@@ -30,6 +30,8 @@ export const RINGS = [
   { id: 'sand', hex: '#B9A27A', label: 'Sand' },
 ] as const
 export const sheepColors = {
+  /** Laid over the sheep to darken it. */
+  shade: '#000000',
   ink: '#2B1B12',
   blush: { none: '#F3E6CF', pink: '#FF9AAE', coral: '#FF8E72' },
   boy: '#2F86E0',
