@@ -25,6 +25,7 @@ import {
   ScreenScaffold,
   SeedIcon,
 } from '../../components/ui'
+import { blank } from '../../components/quests/parts'
 import { space } from '../../theme'
 
 const dayTitle = (day: string) =>
@@ -47,11 +48,11 @@ export default function Seeds() {
 
   const days = groupSeedsByDay(history.data)
   const bankedCount = banked.data ?? 0
-  // Unknown bank count (still loading or failed) blocks the buy; the server re-checks anyway.
+  // An unknown bank count or balance (still loading or failed) blocks the buy; the server re-checks anyway.
   const blocked =
-    banked.data === undefined
+    banked.data === undefined || balance.data === undefined
       ? 'Checking your freezes…'
-      : freezeBlockedReason(balance.data ?? 0, bankedCount)
+      : freezeBlockedReason(balance.data, bankedCount)
 
   return (
     <ScreenScaffold>
@@ -59,9 +60,13 @@ export default function Seeds() {
       <View style={styles.sheep}>
         <Chibi mood="idle" sheep="happy" size={96} />
       </View>
-      <View style={styles.balance} accessible accessibilityLabel={`${balance.data ?? 0} seeds`}>
+      <View
+        style={styles.balance}
+        accessible
+        accessibilityLabel={balance.data === undefined ? 'Seeds' : `${balance.data} seeds`}
+      >
         <SeedIcon size={56} />
-        <AppText variant="display">{balance.data ?? 0}</AppText>
+        <AppText variant="display">{balance.data ?? blank(2)}</AppText>
       </View>
 
       <Card>
@@ -71,7 +76,7 @@ export default function Seeds() {
           {MAX_BANKED_FREEZES} banked.
         </AppText>
         <AppText variant="callout" color="textSecondary">
-          Banked: {bankedCount} of {MAX_BANKED_FREEZES}
+          Banked: {banked.data ?? blank(1)} of {MAX_BANKED_FREEZES}
         </AppText>
         <ChunkyButton
           variant="reward"

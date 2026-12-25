@@ -50,7 +50,7 @@ jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../components/circle/NoCircle', () => ({ NoCircle: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 jest.mock('../hooks/use-my-look', () => ({
-  useLooks: () => undefined,
+  useLooks: () => ({}),
   useMyLook: () =>
     jest.requireActual<typeof import('../lib/sheepLook')>('../lib/sheepLook').DEFAULT_LOOK,
 }))

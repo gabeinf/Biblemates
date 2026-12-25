@@ -13,6 +13,7 @@ jest.mock('react-native-reanimated', () => require('./jest.reanimated').reanimat
 jest.mock('@rive-app/react-native', () => require('./jest.rive').riveStub())
 jest.mock('./src/hooks/use-sheep-file', () => ({
   useSheepFile: () => require('./jest.rive').sheepFile(),
+  loadSheepFile: () => require('./jest.rive').loadSheepFile(),
 }))
 // Crash reporting is off in tests (and its package is ESM that Jest can't load).
 jest.mock('@sentry/react-native', () => ({ init: () => {}, addBreadcrumb: () => {} }))

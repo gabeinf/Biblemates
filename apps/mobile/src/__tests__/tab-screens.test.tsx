@@ -13,6 +13,8 @@ import { QuestsHeader } from '../components/quests/Header'
 import { StudyHeader, StudySheep } from '../components/study/StudyHeader'
 import { PathCard } from '../components/today/PathCard'
 import { setMyLook } from '../lib/look-store'
+import { emptyBase } from '../lib/reading-state'
+import { applyServerReading } from '../lib/reading-store'
 import { DEFAULT_LOOK, ringColor } from '../lib/sheepLook'
 import { clearWelcome, setWelcome } from '../lib/welcome-store'
 
@@ -36,13 +38,12 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null, TabError: () => null }))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../components/circle/NoCircle', () => ({ NoCircle: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 jest.mock('../hooks/use-my-look', () => ({
-  useLooks: () => undefined,
+  useLooks: () => ({}),
   useMyLook: () =>
     jest.requireActual<typeof import('../lib/look-store')>('../lib/look-store').useMyLook(),
 }))
@@ -101,6 +102,7 @@ const size = (width: number, height: number) => (mockSize = { width, height, fon
 beforeEach(() => {
   size(393, 852)
   setMyLook(DEFAULT_LOOK)
+  applyServerReading(emptyBase())
   mockSetOptions.mockClear()
   mockFocused = true
 })

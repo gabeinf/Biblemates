@@ -2,7 +2,13 @@
  * React Query hooks — the only place screens should get server data from.
  * Query keys live in `qk` so invalidation (including realtime) stays consistent.
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { getLastPosition, getLastTranslation } from '../lib/reader-prefs'
 import { useEffect } from 'react'
 import { Image } from 'react-native'
@@ -241,13 +247,12 @@ export function useMarkDayComplete(csId: string) {
 
 // ---------------------------------------------------------------- seeds (server-awarded ledger)
 
+export const seedBalanceQuery = (userId: string) =>
+  queryOptions({ queryKey: [...qk.seeds, 'balance', userId], queryFn: seeds.getSeedBalance })
+
 export function useSeedBalance() {
   const userId = useUserId()
-  return useQuery({
-    queryKey: [...qk.seeds, 'balance', userId],
-    queryFn: seeds.getSeedBalance,
-    enabled: !!userId,
-  })
+  return useQuery({ ...seedBalanceQuery(userId), enabled: !!userId })
 }
 
 /** Server streak; until it loads (or offline) falls back to the device calculation over `completedAt`. */
@@ -257,12 +262,14 @@ export function useStreak(completedAt: readonly string[]) {
 }
 
 /** All completions and freeze days for the streak screen. Under ['streak', …] so finishing a day refreshes it. */
-export function useStreakHistory() {
-  const userId = useUserId()
-  return useQuery({
+export const streakHistoryQuery = (userId: string) =>
+  queryOptions({
     queryKey: [...qk.streak(userId), 'history'],
     queryFn: () => getStreakHistory(userId),
   })
+
+export function useStreakHistory() {
+  return useQuery(streakHistoryQuery(useUserId()))
 }
 
 export function useSeedHistory() {
@@ -414,8 +421,8 @@ export function useReadingPosition() {
 // ---------------------------------------------------------------- launch warm-up
 
 /**
- * Runs while the splash screen is up: loads Home's data and the Bible chapter
- * the user was last reading, so both tabs render fully on first paint.
+ * Runs just after the first tab has painted (use-warm-tabs.ts): loads the circle's
+ * data and the Bible chapter the user was last reading, for the screens behind the tabs.
  * Uses the same keys/fns as the hooks above, so the screens read from cache.
  */
 export async function prefetchLaunchData(qc: QueryClient, circleId: string) {

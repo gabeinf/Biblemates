@@ -45,6 +45,8 @@ export type ReadingState = {
   outbox: Op[]
   /** Last opened `BOOK:chapter`, newest first. */ recent: string[]
   textSize: TextSize
+  /** The server has answered at least once on this device: an empty `base` then really is empty. */
+  known: boolean
 }
 
 export const emptyBase = (): Base => ({
@@ -59,6 +61,7 @@ export const emptyReading = (): ReadingState => ({
   outbox: [],
   recent: [],
   textSize: 1,
+  known: false,
 })
 
 export const verseKey = (book: string, chapter: number, verse: number) =>
@@ -148,7 +151,11 @@ export const dropOp = (s: ReadingState, id: string): ReadingState => ({
   outbox: s.outbox.filter((o) => o.id !== id),
 })
 /** A pull replaces the server's side; the user's unsent ops stay in the outbox and replay on top. */
-export const mergeServer = (s: ReadingState, base: Base): ReadingState => ({ ...s, base })
+export const mergeServer = (s: ReadingState, base: Base): ReadingState => ({
+  ...s,
+  base,
+  known: true,
+})
 
 // ---- plans
 
@@ -329,6 +336,8 @@ export function parseReading(raw: string | null): ReadingState {
       outbox,
       recent: Array.isArray(p.recent) ? (p.recent as unknown[]).filter(str).slice(0, 3) : [],
       textSize: p.textSize === 0 || p.textSize === 2 ? p.textSize : 1,
+      // a copy saved before the flag existed is known if it holds anything
+      known: p.known === true || Object.keys(base.plans).length > 0 || base.log.length > 0,
     }
   } catch {
     return emptyReading()

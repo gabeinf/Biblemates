@@ -5,7 +5,8 @@ import { RiveFileFactory, type RiveFile } from '@rive-app/react-native'
 let loading: Promise<RiveFile> | null = null
 let loaded: RiveFile | null = null
 
-const load = () =>
+/** The shared load. Rejects when the file is broken; the next call tries again. */
+export const loadSheepFile = () =>
   (loading ??= RiveFileFactory.fromSource(require('../../assets/rive/sheep.riv'), undefined).then(
     (f) => (loaded = f),
     (e: unknown) => {
@@ -21,7 +22,7 @@ export function useSheepFile(): { file: RiveFile | null; failed: boolean } {
   useEffect(() => {
     if (state.file) return
     let live = true
-    load().then(
+    loadSheepFile().then(
       (file) => live && setState({ file, failed: false }),
       () => live && setState({ file: null, failed: true }),
     )

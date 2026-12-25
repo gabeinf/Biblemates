@@ -9,6 +9,8 @@ import {
   getReadingState,
   getSettledCount,
   notifyReading,
+  onRetryReading,
+  setReadingFailed,
   settleReadingOp,
 } from '../lib/reading-store'
 import { fetchReadingServer, isPermanentReadingError, sendOp } from '../services/reading'
@@ -70,12 +72,27 @@ export function useReadingSync(userId: string | null) {
       const settled = getSettledCount()
       const base = await fetchReadingServer()
       // An op that settled while the request was in flight may be missing from these rows: the next pull has it.
-      if (getBoundReadingUser() === userId && getSettledCount() === settled)
-        applyServerReading(base)
+      if (getBoundReadingUser() !== userId) return
+      setReadingFailed(false)
+      if (getSettledCount() === settled) applyServerReading(base)
     } catch {
       // offline or not reachable: the device's own state is still correct
+      if (getBoundReadingUser() === userId) setReadingFailed(true)
     }
   }, [userId])
+
+  // Nothing known on this device yet: keep asking, and let the screens ask too.
+  const { known } = useReadingState()
+  useEffect(() => {
+    if (!userId || known) return
+    const again = () => void flush().then(pull)
+    onRetryReading(again)
+    const t = setInterval(again, RETRY_MS)
+    return () => {
+      onRetryReading(() => undefined)
+      clearInterval(t)
+    }
+  }, [userId, known, flush, pull])
 
   useEffect(() => {
     if (!userId || !pending) return

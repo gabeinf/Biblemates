@@ -16,9 +16,23 @@ const viewModelInstance = {
   booleanProperty: (n: string) => prop('boolean', n),
 }
 
+const file = {
+  defaultArtboardViewModelAsync: async () => ({
+    createDefaultInstanceAsync: async () => viewModelInstance,
+  }),
+}
+/** Set `loading.gate` to a promise to keep the file from being ready. */
+export const loading: { gate: Promise<unknown> | null } = { gate: null }
 /** What `useSheepFile` gives in tests: loaded at once, or failed while `failure.error` is set. */
 export const sheepFile = () =>
-  failure.error ? { file: null, failed: true } : { file: {}, failed: false }
+  failure.error
+    ? { file: null, failed: true }
+    : { file: loading.gate ? null : file, failed: false }
+export const loadSheepFile = async () => {
+  await loading.gate
+  if (failure.error) throw failure.error
+  return file
+}
 
 /** The props of every RiveView drawn since the test last cleared it. */
 export const riveViews: Record<string, unknown>[] = []
@@ -28,6 +42,7 @@ export function riveStub() {
   const { View } = require('react-native')
   return {
     Fit: { Cover: 'cover', Contain: 'contain' },
+    ArtboardByName: (name: string) => ({ type: 'name', name }),
     Alignment: { BottomCenter: 'bottomCenter', Center: 'center' },
     RiveView: (props: Record<string, unknown>) => {
       riveViews.push(props)

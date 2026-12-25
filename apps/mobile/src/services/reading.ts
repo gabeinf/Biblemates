@@ -58,6 +58,8 @@ export async function sendOp(op: Op): Promise<void> {
 }
 
 const LOG_DAYS = 14
+/** A table or column this server does not have yet (not migrated): nothing is in it. */
+const absent = (e: { code?: string }) => /^(42P01|42703|PGRST204|PGRST205)$/.test(e.code ?? '')
 
 /** Everything the Study tab shows, as the server has it. RLS scopes every read to the signed-in user. */
 export async function fetchReadingServer(now = new Date()): Promise<Base> {
@@ -72,7 +74,10 @@ export async function fetchReadingServer(now = new Date()): Promise<Base> {
     supabase.from('highlights').select('book_id, chapter, verse, color').limit(5000),
     supabase.from('verse_notes').select('book_id, chapter, verse, body').limit(5000),
   ])
-  const error = plans.error ?? log.error ?? count.error ?? hl.error ?? notes.error
+  const noLog = !!log.error && absent(log.error) // a HEAD answer has no body, so `count` cannot say why it failed
+  const error = [plans, log, noLog ? log : count, hl, notes]
+    .map((r) => r.error)
+    .find((e) => e && !absent(e))
   if (error) throw new Error(error.message)
   const base = emptyBase()
   for (const p of plans.data ?? [])

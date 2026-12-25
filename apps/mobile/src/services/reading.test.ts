@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-type Res = { data: unknown; error: { message: string } | null; count?: number }
+type Res = { data: unknown; error: { message: string; code?: string } | null; count?: number }
 const mockRpc = jest.fn<(fn: string, args: unknown) => Promise<Res>>()
 const mockCalls: string[] = []
 const rows: Record<string, Res> = {}
@@ -125,8 +125,15 @@ describe('reading service', () => {
       highlights: { 'PSA:23:1': '#FFE9A8' },
       notes: { 'PSA:23:1': 'Shepherd.' },
     })
-    rows.verse_notes = { data: null, error: { message: 'relation "verse_notes" does not exist' } }
+    rows.verse_notes = { data: null, error: { message: 'verse_notes timed out' } }
     await expect(fetchReadingServer()).rejects.toThrow('verse_notes')
+  })
+
+  it('reads a table the server does not have yet as empty', async () => {
+    const absent = { data: null, error: { message: 'no such table', code: 'PGRST205' } }
+    for (const t of ['reading_plan_progress', 'reading_log', 'highlights', 'verse_notes'])
+      rows[t] = absent
+    await expect(fetchReadingServer()).resolves.toMatchObject({ plans: {}, log: [], chapters: 0 })
   })
 
   it('retries what retrying can fix and drops what it cannot', () => {

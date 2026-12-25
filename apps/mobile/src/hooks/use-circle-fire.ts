@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppState } from 'react-native'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
+import {
+  newNight,
   withCheered,
   withLit,
   withNudged,
@@ -74,14 +81,25 @@ export function useAutoLightFire(userId: string | null, enabled: boolean) {
 }
 
 /** Tonight's fire, members, the wall and the cheer card, in one server read. */
-export function useCircleTonight(day: string) {
-  const userId = useUserId()
-  // staleTime 0: the fire is live, so coming back to the app (or the tab) always shows tonight as it is now.
-  return useQuery({
+export const tonightQuery = (qc: QueryClient, userId: string, day: string) =>
+  queryOptions({
     queryKey: circleKey(userId, day),
     queryFn: () => getCircleTonight(day),
+    // staleTime 0: the fire is live, so coming back to the app (or the tab) always shows tonight as it is now.
     staleTime: 0,
+    // A new day starts from the last night we know, with every fire out, until the server answers.
+    initialData: () => {
+      const last = qc
+        .getQueriesData<CircleTonight>({ queryKey: ['circleTonight', userId] })
+        .filter(([key, t]) => t && String(key[2]) < day)
+        .sort(([a], [b]) => String(b[2]).localeCompare(String(a[2])))[0]?.[1]
+      return last && newNight(last)
+    },
+    initialDataUpdatedAt: 0,
   })
+
+export function useCircleTonight(day: string) {
+  return useQuery(tonightQuery(useQueryClient(), useUserId(), day))
 }
 
 /** What a failed write did: `permanent` means the server refused it (it will never work), otherwise retrying may. */

@@ -107,6 +107,12 @@ export const withCheered = (t: CircleTonight, requestId: string): CircleTonight 
     ? { ...t, praise: { ...t.praise, cheered: true, cheerCount: t.praise.cheerCount + 1 } }
     : t
 
+/** The same circle on a new day: every fire is out and every nudge is free again. */
+export const newNight = (t: CircleTonight): CircleTonight => ({
+  ...t,
+  members: t.members.map((m) => ({ ...m, lit: false, litAt: null, nudged: false })),
+})
+
 /** Members who lit since `before` and were not lit then (someone else lit while you watched). */
 export const newlyLit = (before: readonly TonightMember[], after: readonly TonightMember[]) =>
   after.filter((m) => m.lit && before.some((b) => b.userId === m.userId && !b.lit))

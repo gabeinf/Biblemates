@@ -143,7 +143,7 @@ test('a server without the Circle functions keeps the scene, says so, and Try ag
   await page.goto('/circle', { waitUntil: 'networkidle' })
   await expect(page.getByTestId('circle-error')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Your circle isn’t loading')).toBeVisible()
-  await expect(page.getByTestId('chip-text')).toHaveText('Day 1 together') // the dusk scene stays
+  await expect(page.getByTestId('chip-text')).toHaveText(/^Day\s+together$/) // the dusk scene stays, with no made-up number
   await expect(page.getByText('Something went wrong')).toHaveCount(0)
   await page.screenshot({ path: 'artifacts/circle/e2e-circle-error.png' })
 

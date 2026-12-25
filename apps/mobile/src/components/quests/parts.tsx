@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Pressable,
   Text,
@@ -23,7 +23,7 @@ import type { QuestIcon } from '../../lib/quests'
 import { Book, Flame, Pray, Spark } from './icons'
 import { qc } from '../../theme/quests'
 
-/** Rubik, loaded by the Quests screen. Weights 500 / 600 / 700, plus 800 italic for the outlined title. */
+/** Rubik (theme/fonts.ts). Weights 500 / 600 / 700, plus 800 italic for the outlined title. */
 export const rubik = {
   400: 'Rubik_400Regular',
   500: 'Rubik_500Medium',
@@ -79,7 +79,10 @@ export function Txt({
   )
 }
 
-/** A reference-px absolute box. Give `rise` (the stagger index) to fade and rise it in on mount. */
+/** The room of a number that is not known yet: a figure space is as wide as a digit. Never show 0 for it. */
+export const blank = (digits: number) => '\u2007'.repeat(digits)
+
+/** A reference-px absolute box. Give `rise` (the stagger index) to rise it in with the first screen (see `Rise`). */
 export function Box({
   x,
   y,
@@ -180,7 +183,12 @@ export function Slab({
   )
 }
 
-/** Fade and rise on entry (320 ms, 45 ms stagger by `index`). Off with reduce-motion. */
+let entered = false
+
+/**
+ * The first screen of an app start rises into place (320 ms, 45 ms stagger by `index`); everything after it is simply
+ * there. It never fades, so nothing is missing meanwhile. Off with reduce-motion.
+ */
 export function Rise({
   index,
   style,
@@ -193,14 +201,13 @@ export function Rise({
 }) {
   const reduce = useReducedMotion()
   const u = useDesignScale()
-  const p = useSharedValue(reduce ? 1 : 0)
+  const [first] = useState(() => !entered && !reduce)
+  const p = useSharedValue(first ? 0 : 1)
   useEffect(() => {
-    if (!reduce) p.value = withDelay(index * 45, withTiming(1, { duration: 320, easing: EASE_OUT }))
-  }, [reduce, index, p])
-  const anim = useAnimatedStyle(() => ({
-    opacity: p.value,
-    transform: [{ translateY: (1 - p.value) * 12 * u }],
-  }))
+    entered = true
+    if (first) p.value = withDelay(index * 45, withTiming(1, { duration: 320, easing: EASE_OUT }))
+  }, [first, index, p])
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - p.value) * 12 * u }] }))
   return (
     <Animated.View style={[style, anim]} {...rest}>
       {children}

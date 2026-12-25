@@ -21,7 +21,6 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null, TabError: () => null }))
 jest.mock('../components/ui/haptics', () => ({
   haptic: { tap: () => undefined, success: () => undefined },
@@ -61,7 +60,8 @@ beforeEach(() => {
 })
 
 describe('Study: Plans', () => {
-  it('suggests the first plan when none is active, and Start begins it and opens day 1', async () => {
+  it('suggests the first plan when the server says none is active, and Start begins it and opens day 1', async () => {
+    applyServerReading(emptyBase())
     await render(<Study />)
     expect(screen.getByText('STUDY')).toBeTruthy()
     expect(screen.getByText('Open the Word. Walk a plan.')).toBeTruthy()
