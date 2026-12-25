@@ -23,6 +23,7 @@ import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
 import { useReadingSync } from '../../hooks/use-reading-sync'
 import { useRewardsSync } from '../../hooks/use-rewards'
+import { useSeasonSync } from '../../hooks/use-season'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { colors, typography } from '../../theme/tokens'
 
@@ -53,6 +54,7 @@ export default function MainLayout() {
   useReadingSync(userId)
   useSessionSync(userId)
   useRewardsSync(userId)
+  useSeasonSync(userId)
 
   useAutoLightFire(userId, hasCircle)
   const priming = usePushPriming(userId)
@@ -131,10 +133,6 @@ export default function MainLayout() {
         <Stack.Screen name="seeds" />
         <Stack.Screen name="streak" />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen
-          name="season-event"
-          options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }}
-        />
 
         <Stack.Protected
           guard={hasCircle}

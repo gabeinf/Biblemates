@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
@@ -310,6 +310,7 @@ function hintOf(f: Farm, { mode, k }: BuildState): string {
   if (mode === 'away') return 'Tap or drag over pieces to put them in your bag.'
   if (!k) return 'Pick a piece.'
   const d = D[k] as any
+  if (!f.avail(k) && !d.price) return `${d.name}: that was the last one.`
   if (!f.avail(k))
     return `${d.name}: ${d.price.toLocaleString()} coins${d.pack ? ` for ${d.pack}` : ''} at Lydia’s market.`
   const held = f.st.decor[k],
@@ -327,7 +328,8 @@ function hintOf(f: Farm, { mode, k }: BuildState): string {
 function Tray({ f, build }: { f: Farm; build: BuildState }) {
   const { u } = useStage()
   const { mode, k, cat } = build
-  const pieces = useMemo(() => (PIECES as string[]).filter((x) => D[x].cat === cat), [cat])
+  // what Lydia does not sell shows only while there is one
+  const pieces = (PIECES as string[]).filter((x) => D[x].cat === cat && (D[x].price || x === k || f.avail(x)))
   const set = (next: Partial<BuildState>) => setUi({ build: { ...build, ...next } })
   const hint = hintOf(f, build)
   const cant = !f.held && !f.undo.length

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
-import { useIsFocused, useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen } from '../../../components/TabScreen'
@@ -9,21 +9,26 @@ import { DailyBody, Harvest } from '../../../components/quests/DailyBody'
 import { QuestsHeader } from '../../../components/quests/Header'
 import { SegmentedControl, type Segment } from '../../../components/quests/SegmentedControl'
 import { SeasonBody } from '../../../components/quests/SeasonBody'
+import { roadStart, SeasonGoal, SeasonRoad } from '../../../components/quests/SeasonRoad'
 import { WeeklyBody } from '../../../components/quests/WeeklyBody'
 import { haptic } from '../../../components/ui/haptics'
 import { MOOD_PLAYS, useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useQuestState } from '../../../hooks/use-quest-state'
+import { useCollect } from '../../../hooks/use-season'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
-import { markSeasonSeen, openCrate } from '../../../lib/quest-store'
-import { DAILY_TOTAL, doneCount, type DailyQuestId } from '../../../lib/quests'
+import { openCrate } from '../../../lib/quest-store'
+import { DAILY_TOTAL, doneCount, inSeason, type DailyQuestId } from '../../../lib/quests'
 import { getRewards, getRewardState, IN_BAG } from '../../../lib/rewards'
+import { collectable, running, seasonWords, useSeason } from '../../../lib/season'
 import { qc } from '../../../theme/quests'
 
 export { TabErrorBoundary as ErrorBoundary }
 
 const NOTE_MS = 4000
+/** The season's time left counts minutes. */
+const TICK_MS = 30_000
 const SUBTITLE = [
   'Your flock grows with every quest.',
   'Slow and steady wins the pasture.',
@@ -68,13 +73,20 @@ export default function Quests() {
     (s: Segment) => {
       setSegment(s)
       play(s === 2 ? MOOD_PLAYS.season : MOOD_PLAYS.segment)
-      if (s === 2) markSeasonSeen()
     },
     [play],
   )
+  // `/quests?tab=season`, used once: coming back later finds the segment the player left.
+  const navigation = useNavigation()
+  const asked = useLocalSearchParams<{ tab?: string }>().tab === 'season'
+  useEffect(() => {
+    if (!asked) return
+    onSegment(2)
+    navigation.setParams({ tab: undefined } as never)
+  }, [asked, navigation, onSegment])
 
-  // What the crate just opened held, for a moment.
-  const [note, setNote] = useState<string | null>(null)
+  // What was just opened or collected, for a moment, on the segment it belongs to.
+  const [note, setNote] = useState<{ on: Segment; text: string } | null>(null)
   useEffect(() => {
     if (!note) return
     const t = setTimeout(() => setNote(null), NOTE_MS)
@@ -84,7 +96,7 @@ export default function Quests() {
     (tier: number) => {
       if (openCrate(tier) == null) return // locked or already opened: a double tap never pays twice
       haptic.success()
-      if (getRewardState().on) setNote(`${getRewards().crates[tier].words}. ${IN_BAG}`)
+      if (getRewardState().on) setNote({ on: 0, text: `${getRewards().crates[tier].words}. ${IN_BAG}` })
       play(MOOD_PLAYS.celebrate)
     },
     [play],
@@ -100,7 +112,32 @@ export default function Quests() {
     [router, state.done, play],
   )
 
-  const now = new Date() // read each render: the season countdown refreshes with every state change or tab switch
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!focused || segment !== 2) return
+    const t = setInterval(() => tick((x) => x + 1), TICK_MS)
+    return () => clearInterval(t)
+  }, [focused, segment])
+  const now = new Date() // read each render
+  const walk = useSeason()
+  const season = running(walk, now)
+  const road = segment === 2 && walk && season ? { season, state: walk } : null
+  const collect = useCollect()
+  const onCollect = async (stop: number) => {
+    if (!season) return
+    haptic.tap()
+    const ok = await collect(season, stop)
+    if (ok === null) return // a double tap
+    if (!ok) {
+      haptic.warning()
+      return setNote({ on: 2, text: 'That did not go through. Tap to try again.' })
+    }
+    haptic.success()
+    const gift = season.rewards[stop - 1]
+    setNote({ on: 2, text: `${seasonWords(gift)}. ${gift.wear ? 'In your closet' : IN_BAG}` })
+    play(MOOD_PLAYS.celebrate)
+  }
+  const said = note?.on === segment ? note.text : null
 
   return (
     <>
@@ -111,6 +148,7 @@ export default function Quests() {
         panelColor={qc.mint}
         header={<QuestsHeader mood={mood} subtitle={SUBTITLE[segment]} />}
         page={segment}
+        start={road ? roadStart(road.state.days) * u : undefined}
         pinned={
           <>
             <View style={{ height: 46 * u }}>
@@ -118,10 +156,11 @@ export default function Quests() {
                 y={12}
                 value={segment}
                 onChange={onSegment}
-                seasonDot={!state.seasonSeen}
+                seasonDot={collectable(walk, now) > 0}
               />
             </View>
-            {segment === 0 && <Harvest state={state} onClaim={onClaim} note={note} />}
+            {segment === 0 && <Harvest state={state} onClaim={onClaim} note={said} />}
+            {road && <SeasonGoal {...road} now={now} note={said} />}
           </>
         }
       >
@@ -134,8 +173,9 @@ export default function Quests() {
           />
         )}
         {segment === 1 && <WeeklyBody state={state} now={now} />}
-        {segment === 2 && (
-          <SeasonBody state={state} now={now} onViewEvent={() => router.push('/season-event')} />
+        {road && <SeasonRoad {...road} onCollect={onCollect} />}
+        {segment === 2 && !road && (
+          <SeasonBody state={state} now={now} card={!walk && inSeason(now)} />
         )}
       </TabScreen>
     </>

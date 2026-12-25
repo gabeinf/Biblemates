@@ -6,7 +6,7 @@ import { qc } from '../../theme/quests'
 export const SEGMENTS = ['Daily', 'Weekly', 'Season'] as const
 export type Segment = 0 | 1 | 2
 
-/** Daily / Weekly / Season. The red dot on Season stays until the user has opened it. Study reuses it for Plans | Bible and the testament toggle. */
+/** Daily / Weekly / Season. The red dot on Season: something can be collected there. Study reuses it for Plans | Bible and the testament toggle. */
 export function SegmentedControl({
   value,
   onChange,
@@ -69,7 +69,7 @@ export function SegmentedControl({
               testID={`${id}-${i}`}
               onPress={() => onChange(i as Segment)}
               accessibilityRole="tab"
-              accessibilityLabel={dot ? `${name}, new` : name}
+              accessibilityLabel={dot ? `${name}, something to collect` : name}
               accessibilityState={{ selected: on }}
               style={{
                 flex: 1,

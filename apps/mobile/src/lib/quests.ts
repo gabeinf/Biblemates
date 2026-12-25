@@ -67,7 +67,7 @@ export const WEEKLY_QUESTS: readonly {
 ]
 
 /**
- * The running season. shortcut: a hard-coded season; move it to the server when seasons rotate.
+ * The first season as the phone alone knows it, for a server without `seasons` (lib/season.ts has the real one).
  * Local dates, so "ends" is local midnight.
  */
 export const SEASON = {
@@ -95,7 +95,6 @@ export type QuestState = {
   season: string
   /** Local days with at least one finished daily quest. */
   seasonDays: string[]
-  seasonSeen: boolean
   pending: PendingClaim[]
 }
 
@@ -146,7 +145,6 @@ export function emptyState(now: Date): QuestState {
     fireNights: [],
     season: SEASON.id,
     seasonDays: [],
-    seasonSeen: false,
     pending: [],
   }
 }
@@ -157,8 +155,7 @@ export function rollover(s: QuestState, now: Date): QuestState {
   if (s.day !== dayKey(now)) next = { ...next, day: dayKey(now), done: [], claimed: [] }
   if (s.week !== weekKey(now))
     next = { ...next, week: weekKey(now), readDays: [], prayers: 0, fireNights: [] }
-  if (s.season !== SEASON.id)
-    next = { ...next, season: SEASON.id, seasonDays: [], seasonSeen: false }
+  if (s.season !== SEASON.id) next = { ...next, season: SEASON.id, seasonDays: [] }
   return next
 }
 
@@ -184,7 +181,7 @@ export function harvestMessage(n: number, last?: string): string {
   return `${left} more ${left === 1 ? 'quest' : 'quests'} to open the next crate`
 }
 
-function inSeason(d: Date) {
+export function inSeason(d: Date) {
   return d >= SEASON.starts && d < SEASON.ends
 }
 
@@ -282,7 +279,6 @@ export function parseState(raw: string | null, now: Date): QuestState {
         fireNights: strings(p.fireNights),
         season: typeof p.season === 'string' ? p.season : fresh.season,
         seasonDays: strings(p.seasonDays),
-        seasonSeen: p.seasonSeen === true,
         pending: Array.isArray(p.pending)
           ? p.pending.filter(
               (c): c is PendingClaim =>

@@ -33,7 +33,7 @@ export function Gifts({ focused }: { focused: boolean }) {
           .flatMap((p) => Array.from({ length: Math.min(MANY, p.n) }, () => p.k))
           .map((k, i) => ({
             id: ++next.current,
-            svg: PA.packet(k, SIZE),
+            svg: PA.D[k] ? PA.decor(k, SIZE) : PA.packet(k, SIZE),
             size: SIZE,
             from,
             to,

@@ -42,7 +42,7 @@ export function ProfileSheet({
   flock?: number
   chapters?: number
   reminder: string
-  onGo: (to: '/streak' | '/seeds' | '/season-event' | '/profile') => void
+  onGo: (to: '/streak' | '/seeds' | '/quests?tab=season' | '/profile') => void
 }) {
   const u = useDesignScale()
   const look = useMyLook()
@@ -72,7 +72,7 @@ export function ProfileSheet({
       tile: qc.tileAnswer,
       icon: <Spark size={15 * u} />,
       label: 'Season',
-      onPress: go('/season-event'),
+      onPress: go('/quests?tab=season'),
     },
     {
       id: 'reminders',

@@ -149,13 +149,14 @@ export type GiftRow = {
 export type GiftDay = { day: string; gifts: { id: string; from: string; words: string }[] }
 
 /** Collected packets go by their kind: which crop it was depended on the farm's season then. */
-const kindWords = (c: Gift['c']) =>
+export const kindWords = (c: Gift['c']) =>
   [
     c.mixed && seedWords(true, c.mixed),
     c.good && `${c.good} good packet${c.good === 1 ? '' : 's'}`,
     c.rich && `${c.rich} rich packets`,
     c.tree && 'A tree sapling',
     c.coins && `${c.coins} coins`,
+    ...Object.keys(c).map((k) => PA.D[k]?.name),
   ]
     .filter(Boolean)
     .join(', ')

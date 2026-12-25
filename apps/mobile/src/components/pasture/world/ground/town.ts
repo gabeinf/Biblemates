@@ -48,7 +48,7 @@ export type Town = {
   /** Orders still waiting at the bakery. */
   slips: number
   bl: Building[]
-  /** Tiles with a lantern or a lamp: [kind, c, r]. */
+  /** Tiles with a lantern, a star lantern or a lamp: [kind, c, r]. */
   lights: [string, number, number][]
 }
 
@@ -68,7 +68,7 @@ export function townOf(farm: Farm): Town {
     slips: farm.orders().filter((o) => !o.done).length,
     bl: st.bl.map((b) => ({ k: b.k, c: b.c, r: b.r, d: b.d, done: !!b.done, z: b.z })),
     lights: Object.entries(st.t)
-      .filter(([, t]) => t.o === 'lantern' || t.o === 'lamp')
+      .filter(([, t]) => ['lantern', 'starlantern', 'lamp'].includes(t.o!))
       .map(([k, t]) => {
         const [c, r] = k.split(',').map(Number)
         return [t.o!, c, r]

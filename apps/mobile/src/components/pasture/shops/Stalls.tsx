@@ -153,7 +153,7 @@ export function Market({ goBuild }: { goBuild: (k: string | null) => void }) {
   const shop = useShop()
   const { u } = useStage()
   const [tab, setTab] = useState(0)
-  const pieces = (PA.PIECES as string[]).filter((k) => PA.D[k].cat === tab)
+  const pieces = (PA.PIECES as string[]).filter((k) => PA.D[k].cat === tab && PA.D[k].price)
   return (
     <>
       <Tabs

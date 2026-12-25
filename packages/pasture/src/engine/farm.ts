@@ -619,7 +619,8 @@ export class Farm {
   /** Puts a gift from the rest of the app into the bag. The save that carries its event claims it (once, SQL pasture_commit). */
   gift(g: Gift): Pack[] {
     const packs = giftPacks(g, this.st)
-    packs.forEach((p) => add(this.st.seeds, p.k, p.n))
+    packs.forEach((p) => add(D[p.k] ? this.st.decor : this.st.seeds, p.k, p.n))
+    if (packs.some((p) => D[p.k])) this.st.own.build = 1
     this.tx({ t: 'gift', id: g.id, c: g.c.coins ?? 0 })
     return packs
   }
@@ -678,6 +679,7 @@ export class Farm {
     const d = D[k],
       { st } = this,
       first = !st.own.build
+    if (!d.price) return no()
     if (st.coins < d.price) return no('A few more coins, love.')
     this.tx({ t: 'piece', k, c: d.price })
     add(st.decor, k, d.pack || 1)
@@ -862,7 +864,7 @@ export class Farm {
       return no(
         d.mk
           ? `Out of ${d.name.toLowerCase()}. Gather more ${d.mk.wood ? 'wood' : 'stone'}, or buy a stack from Lydia.`
-          : 'That was the last one. Lydia sells more in town.',
+          : `That was the last one.${d.price ? ' Lydia sells more in town.' : ''}`,
       )
     const t = this.at(c, r)
     if (t?.o) add(this.st.decor, t.o)
@@ -897,7 +899,7 @@ export class Farm {
     }
     if (mode === 'place') {
       if (!k) return no('Pick a piece below first.')
-      if (!this.avail(k)) return no('Lydia sells these in town.')
+      if (!this.avail(k)) return no(D[k].price ? 'Lydia sells these in town.' : 'That was the last one.')
       if (D[k].big) {
         this.snap()
         const [w, h] = D[k].big!

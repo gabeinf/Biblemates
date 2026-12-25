@@ -4,11 +4,12 @@
  */
 import { PA } from '../art'
 
-const { C } = PA
+const { C, D } = PA
 
-export type GiftKind = 'mixed' | 'good' | 'rich' | 'tree' | 'coins'
+/** Or one decoration, by its key in `PA.D`. */
+export type GiftKind = 'mixed' | 'good' | 'rich' | 'tree' | 'coins' | 'starlantern' | 'manger'
 export type Gift = { id: string; from: string; c: Partial<Record<GiftKind, number>> }
-/** `n` packets of crop `k`. `later`: nothing could still ripen this season, so it is one of the next. */
+/** `n` packets of crop `k`, or `n` of decoration `k`. `later`: nothing could still ripen this season, so it is one of the next. */
 export type Pack = { k: string; n: number; later?: boolean }
 /** Where a farm is in its year and story. */
 export type FarmAt = { day: number; ch: number }
@@ -41,12 +42,18 @@ export function giftPacket(kind: 'good' | 'rich' | 'tree', id: string, at: FarmA
   return pick(all[Math.floor((all.length - third) / 2) + (hash(id) % third)])
 }
 
+const pieces = (c: Gift['c']) => (Object.keys(c) as GiftKind[]).filter((k) => D[k])
+/** A gift with something this version of the app has never heard of waits for the next one. */
+export const knowsGift = (g: Pick<Gift, 'c'>) =>
+  Object.keys(g.c).every((k) => ['mixed', 'good', 'rich', 'tree', 'coins'].includes(k) || D[k])
+
 /** Everything in a gift but its coins. */
 export const giftPacks = (g: Pick<Gift, 'id' | 'c'>, at: FarmAt): Pack[] => [
   ...(g.c.mixed ? [{ k: 'mixed', n: g.c.mixed }] : []),
   ...(['good', 'rich', 'tree'] as const).flatMap((kind) =>
     g.c[kind] ? [{ ...giftPacket(kind, g.id, at), n: g.c[kind] }] : [],
   ),
+  ...pieces(g.c).map((k) => ({ k, n: g.c[k]! })),
 ]
 
 /** The same crop from several gifts is one line. */
@@ -62,9 +69,9 @@ const one = (name: string) =>
     .replace(/ies$/, 'y')
     .replace(/oes$/, 'o')
     .replace(/([^u])s$/, '$1')
-/** "3 mixed seeds", "5 strawberry seeds", "1 fig tree sapling". */
+/** "3 mixed seeds", "5 strawberry seeds", "1 fig tree sapling", "1 star lantern". */
 export const packWords = ({ k, n }: Pick<Pack, 'k' | 'n'>) =>
-  `${n} ${C[k].mix ? 'mixed' : one(C[k].name)} ${C[k].tree ? 'sapling' : 'seed'}${n === 1 ? '' : 's'}`
+  D[k] ? `${n} ${D[k].name.toLowerCase()}` : `${n} ${C[k].mix ? 'mixed' : one(C[k].name)} ${C[k].tree ? 'sapling' : 'seed'}${n === 1 ? '' : 's'}`
 /** What to say about a packet of the next season. */
 export const laterWords = (k: string, day: number) =>
   `The ${one(C[k].name)} ones grow in ${PA.SEASONS[(seasonOf(day) + 1) % 4].name.toLowerCase()}. They will keep.`
@@ -76,6 +83,7 @@ const FROM: Record<string, string> = {
   reading: 'From your reading',
   reflection: 'From your reflections',
   weekly: 'From your week',
+  season: 'From the season’s road',
 }
 export const giftFrom = (from: string) => FROM[from] ?? 'For your farm'
 
