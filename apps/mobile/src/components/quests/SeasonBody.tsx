@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { barFill } from '../../lib/bar-fill'
 import { SEASON, seasonProgress, type QuestState } from '../../lib/quests'
 import { Box, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
@@ -62,12 +63,7 @@ export function SeasonBody({
               accessibilityRole="progressbar"
               accessibilityLabel={`${SEASON.title}, stop ${p.stop} of ${SEASON.stops}`}
               accessibilityValue={{ min: 0, max: SEASON.stops, now: p.stop }}
-              style={{
-                width: `${p.fraction * 100}%`,
-                height: '100%',
-                borderRadius: 9 * u,
-                backgroundColor: qc.yellow,
-              }}
+              style={[{ backgroundColor: qc.yellow }, barFill(p.fraction, 10 * u)]}
             />
           </Box>
           <Box x={14} style={{ right: 14 * u, bottom: 10 * u, height: 28 * u }}>

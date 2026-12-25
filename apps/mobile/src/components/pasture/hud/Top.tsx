@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { COSTS, PA, type Farm } from '@biblemates/pasture'
+import { barFill } from '../../../lib/bar-fill'
 import { hudColors as c, hudIcons } from '../../../theme/pasture/hud'
 import { ArtImage } from '../parts/ArtImage'
 import { Coin } from '../parts/Coin'
@@ -144,12 +145,8 @@ export function ChapterBar({ farm: f }: { farm: Farm }) {
         }}
       >
         <View
-          style={{
-            width: `${part * 100}%`,
-            height: '100%',
-            borderRadius: 9 * u,
-            backgroundColor: c.barFill,
-          }}
+          testID="chapter-fill"
+          style={[{ backgroundColor: c.barFill }, barFill(part, 7 * u)]}
         />
       </View>
       {!!goal && (
@@ -184,7 +181,7 @@ function Bar({ k, have, need, delay }: { k: string; have: number; need: number; 
       )
     first.current = false
   }, [done, still, pop])
-  const fill = useAnimatedStyle(() => ({ width: `${part.value * 100}%` }))
+  const fill = useAnimatedStyle(() => barFill(part.value, 7 * u))
   const popped = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }))
   return (
     <Animated.View
@@ -200,9 +197,7 @@ function Bar({ k, have, need, delay }: { k: string; have: number; need: number; 
           overflow: 'hidden',
         }}
       >
-        <Animated.View
-          style={[{ height: '100%', backgroundColor: done ? c.matDone : c.barFill }, fill]}
-        />
+        <Animated.View style={[{ backgroundColor: done ? c.matDone : c.barFill }, fill]} />
       </View>
       <Label size={10} weight={800} color={c.guideText}>{`${have}/${need}`}</Label>
       {done && <ArtImage svg={hudIcons.tick} size={13} />}

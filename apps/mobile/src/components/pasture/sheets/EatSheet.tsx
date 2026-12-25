@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native'
 import { PA } from '@biblemates/pasture'
+import { barFill } from '../../../lib/bar-fill'
 import { MOON, sheetColors as c } from '../../../theme/pasture/sheets'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
@@ -60,11 +61,11 @@ export function EatSheet({ open }: { open: boolean }) {
           }}
         >
           <View
-            style={{
-              height: '100%',
-              width: `${k * 100}%`,
-              backgroundColor: k <= 0.2 ? c.energyLow : k <= 0.5 ? c.energyMid : c.energyHigh,
-            }}
+            testID="eat-fill"
+            style={[
+              { backgroundColor: k <= 0.2 ? c.energyLow : k <= 0.5 ? c.energyMid : c.energyHigh },
+              barFill(k, 18 * u),
+            ]}
           />
         </View>
         <T s={10.5} w={700} color={c.note} style={{ textAlign: 'center', marginTop: 4 * u }}>

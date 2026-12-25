@@ -131,9 +131,9 @@ describe('Quests screen', () => {
     await render(<Quests />)
     expect(screen.getByTestId('card-read-luke-2-bar').props.children).toBe('2 steps')
     expect(screen.getByTestId('card-memorize-verse-bar').props.children).toBe('Step 2 of 3')
-    expect(screen.getByTestId('card-memorize-verse-fill').props.style.width).toBe(
-      '33.33333333333333%',
-    )
+    expect(screen.getByTestId('card-memorize-verse-fill')).toHaveStyle({
+      width: '33.33333333333333%',
+    })
     expect(screen.getByLabelText('Resume quest: Memorize a verse')).toBeTruthy()
     expect(
       screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, not done'),

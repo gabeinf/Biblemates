@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { barFill } from '../../lib/bar-fill'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
 import { Box, EASE_OUT, Slab, Txt } from '../quests/parts'
@@ -120,14 +121,11 @@ export function Progress({
       }}
     >
       <LinearGradient
+        testID={testID && `${testID}-fill`}
         colors={[qc.green, qc.gold]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={{
-          width: `${Math.max(0, Math.min(100, pct))}%`,
-          height: '100%',
-          borderRadius: 9 * u,
-        }}
+        style={barFill(pct / 100, h * u)}
       />
     </View>
   )

@@ -23,6 +23,7 @@ import {
   type DailyQuestId,
   type QuestState,
 } from '../../lib/quests'
+import { barFill } from '../../lib/bar-fill'
 import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-scripts'
 import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
 import { SeedIcon } from '../ui/SeedIcon'
@@ -71,6 +72,9 @@ export function DailyBody({
   )
 }
 
+/** Short enough that the last crate, centered on its end, stays inside the card. */
+const HERO_BAR_W = 189
+
 /** Today's Harvest with its crates: stays still above the Daily quests. */
 export function Harvest({
   state,
@@ -82,12 +86,12 @@ export function Harvest({
   const u = useDesignScale()
   const n = doneCount(state)
   const reduce = useReducedMotion()
-  const fill = useSharedValue((n / DAILY_TOTAL) * 193)
+  const fill = useSharedValue(n / DAILY_TOTAL)
   useEffect(() => {
-    const to = (n / DAILY_TOTAL) * 193
+    const to = n / DAILY_TOTAL
     fill.value = reduce ? to : withTiming(to, { duration: 600, easing: EASE_OUT })
   }, [n, reduce, fill])
-  const fillStyle = useAnimatedStyle(() => ({ width: fill.value * u }))
+  const fillStyle = useAnimatedStyle(() => barFill(fill.value, 8 * u))
 
   return (
     <Rise
@@ -119,7 +123,7 @@ export function Harvest({
         testID="hero-bar"
         x={72}
         y={57}
-        w={193}
+        w={HERO_BAR_W}
         h={8}
         style={{ borderRadius: 9 * u, backgroundColor: qc.heroTrack, overflow: 'hidden' }}
       >
@@ -130,10 +134,7 @@ export function Harvest({
           accessibilityValue={{ min: 0, max: DAILY_TOTAL, now: n }}
           style={{ flex: 1 }}
         >
-          <Animated.View
-            testID="hero-fill"
-            style={[{ height: '100%', borderRadius: 9 * u, overflow: 'hidden' }, fillStyle]}
-          >
+          <Animated.View testID="hero-fill" style={[{ overflow: 'hidden' }, fillStyle]}>
             <LinearGradient
               colors={[qc.green, qc.gold]}
               start={{ x: 0, y: 0 }}
@@ -192,7 +193,7 @@ function CrateButton({
       )
   }, [ready, reduce, pulse])
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }))
-  const left = 72 + 193 * fraction - 13 - (tier === 2 ? 4 : 0)
+  const left = 72 + HERO_BAR_W * fraction - 13 // centered where the fill ends when it opens
   const bg = status === 'locked' ? qc.button : status === 'ready' ? qc.crateReady : qc.doneBg
   return (
     <Box
@@ -362,14 +363,10 @@ function QuestCard({
           <View
             testID={`card-${quest.id}-fill`}
             pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${bar.fill * 100}%`,
-              backgroundColor: qc.doneBg,
-            }}
+            style={[
+              { position: 'absolute', left: 0, top: 0, backgroundColor: qc.doneBg },
+              barFill(bar.fill, 14 * u),
+            ]}
           />
           <Txt
             size={8.5}

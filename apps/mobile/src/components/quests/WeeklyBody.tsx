@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { barFill } from '../../lib/bar-fill'
 import { WEEKLY_QUESTS, weeklyProgress, type QuestState } from '../../lib/quests'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Box, QuestGlyph, Rise, Slab, Txt } from './parts'
@@ -63,12 +64,7 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                 >
                   <View
                     testID={`weekly-${q.id}-fill`}
-                    style={{
-                      width: `${(n / q.target) * 100}%`,
-                      height: '100%',
-                      borderRadius: 9 * u,
-                      backgroundColor: qc.green,
-                    }}
+                    style={[{ backgroundColor: qc.green }, barFill(n / q.target, 10 * u)]}
                   />
                 </Box>
                 <Box style={{ right: 9 * u, top: 20 * u }}>

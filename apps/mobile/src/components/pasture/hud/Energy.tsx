@@ -50,7 +50,12 @@ export function Energy({ farm: f, show }: { farm: Farm; show: boolean }) {
       }),
     [still, u, x],
   )
-  const level = useAnimatedStyle(() => ({ height: `${fill.value * 100}%` }))
+  // barFill's rule, upright: never shorter than the bar is wide
+  const level = useAnimatedStyle(() => ({
+    height: `${fill.value * 100}%`,
+    minHeight: fill.value > 0 ? 16 * u : 0,
+    borderRadius: 8 * u,
+  }))
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
   if (!show) return null
   return (

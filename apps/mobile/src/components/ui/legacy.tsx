@@ -1,11 +1,20 @@
 /**
  * Small shared building blocks so screens stay focused on layout + data.
  */
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import type { ReactNode } from 'react';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
-import { initials } from '../../lib/format';
-import { ChunkyButton } from './ChunkyButton';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import type { ReactNode } from 'react'
+import { colors, radii, spacing, typography } from '../../theme/tokens'
+import { initials } from '../../lib/format'
+import { ChunkyButton } from './ChunkyButton'
 
 export function Eyebrow({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
@@ -13,29 +22,36 @@ export function Eyebrow({ children, right }: { children: ReactNode; right?: Reac
       <Text style={styles.eyebrow}>{children}</Text>
       {right ? <Text style={styles.eyebrowRight}>{right}</Text> : null}
     </View>
-  );
+  )
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+  return <Text style={styles.sectionTitle}>{children}</Text>
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: any }) {
-  return <Text style={[styles.muted, style]}>{children}</Text>;
+  return <Text style={[styles.muted, style]}>{children}</Text>
 }
 
 type ButtonProps = {
-  label: string;
-  onPress?: () => void;
-  variant?: 'solid' | 'outline' | 'ghost';
+  label: string
+  onPress?: () => void
+  variant?: 'solid' | 'outline' | 'ghost'
   /** 'lg' is the full-width call to action used on onboarding screens. */
-  size?: 'md' | 'lg';
-  loading?: boolean;
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
-};
+  size?: 'md' | 'lg'
+  loading?: boolean
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
+}
 
-export function Button({ label, onPress, variant = 'solid', loading, disabled, style }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  variant = 'solid',
+  loading,
+  disabled,
+  style,
+}: ButtonProps) {
   // Solid and outline are the chunky kit button; ghost stays a quiet text button.
   if (variant !== 'ghost') {
     return (
@@ -47,26 +63,35 @@ export function Button({ label, onPress, variant = 'solid', loading, disabled, s
         disabled={disabled}
         style={style}
       />
-    );
+    )
   }
-  const isDisabled = disabled || loading;
+  const isDisabled = disabled || loading
   return (
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
-      style={({ pressed }) => [styles.button, styles.buttonGhost, (pressed || isDisabled) && { opacity: 0.6 }, style]}
+      style={({ pressed }) => [
+        styles.button,
+        styles.buttonGhost,
+        (pressed || isDisabled) && { opacity: 0.6 },
+        style,
+      ]}
     >
-      {loading ? <ActivityIndicator color={colors.Gold} /> : <Text style={styles.buttonText}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator color={colors.Gold} />
+      ) : (
+        <Text style={styles.buttonText}>{label}</Text>
+      )}
     </Pressable>
-  );
+  )
 }
 
-type AvatarProps = { name?: string | null; uri?: string | null; size?: number; dim?: boolean };
+type AvatarProps = { name?: string | null; uri?: string | null; size?: number; dim?: boolean }
 
 export function Avatar({ name, uri, size = 36, dim }: AvatarProps) {
-  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const shape = { width: size, height: size, borderRadius: size / 2 }
   return (
     <View
       style={[
@@ -78,13 +103,21 @@ export function Avatar({ name, uri, size = 36, dim }: AvatarProps) {
       {uri ? (
         <Image source={{ uri }} style={[shape, dim && { opacity: 0.45 }]} />
       ) : (
-        <Text style={[styles.avatarText, { fontSize: size * 0.36 }, dim && { color: colors.muted }]}>{initials(name)}</Text>
+        <Text
+          style={[styles.avatarText, { fontSize: size * 0.36 }, dim && { color: colors.muted }]}
+        >
+          {initials(name)}
+        </Text>
       )}
     </View>
-  );
+  )
 }
 
-export function AvatarStack({ people }: { people: { id: string; name?: string | null; uri?: string | null; active?: boolean }[] }) {
+export function AvatarStack({
+  people,
+}: {
+  people: { id: string; name?: string | null; uri?: string | null; active?: boolean }[]
+}) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {people.map((p, i) => (
@@ -93,15 +126,7 @@ export function AvatarStack({ people }: { people: { id: string; name?: string | 
         </View>
       ))}
     </View>
-  );
-}
-
-export function ProgressTrack({ value }: { value: number }) {
-  return (
-    <View style={styles.track}>
-      <View style={[styles.trackFill, { width: `${Math.min(100, Math.max(0, value))}%` }]} />
-    </View>
-  );
+  )
 }
 
 export function Loading() {
@@ -109,7 +134,7 @@ export function Loading() {
     <View style={styles.center}>
       <ActivityIndicator color={colors.Gold} />
     </View>
-  );
+  )
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -118,7 +143,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       <Muted>{message}</Muted>
       {onRetry ? <Button label="Try again" variant="outline" onPress={onRetry} /> : null}
     </View>
-  );
+  )
 }
 
 export const styles = StyleSheet.create({
@@ -130,9 +155,22 @@ export const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
-  eyebrowRight: { fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.caption, color: colors.muted },
-  sectionTitle: { fontFamily: typography.fontFamily.display, fontSize: typography.fontSize.subTitle, color: colors.Ink },
-  muted: { fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
+  eyebrowRight: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.caption,
+    color: colors.muted,
+  },
+  sectionTitle: {
+    fontFamily: typography.fontFamily.display,
+    fontSize: typography.fontSize.subTitle,
+    color: colors.Ink,
+  },
+  muted: {
+    fontFamily: typography.fontFamily.body,
+    fontSize: 14,
+    color: colors.muted,
+    lineHeight: 20,
+  },
   button: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -145,7 +183,11 @@ export const styles = StyleSheet.create({
   buttonSolid: { backgroundColor: colors.Gold },
   buttonOutline: { borderColor: colors.Gold, borderWidth: 2 },
   buttonGhost: {},
-  buttonText: { color: colors.Gold, fontFamily: typography.fontFamily.body, fontSize: typography.fontSize.bodySmall },
+  buttonText: {
+    color: colors.Gold,
+    fontFamily: typography.fontFamily.body,
+    fontSize: typography.fontSize.bodySmall,
+  },
   avatar: {
     backgroundColor: colors.goldSoft,
     borderColor: colors.paper,
@@ -155,7 +197,5 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarText: { fontFamily: typography.fontFamily.body, color: colors.Gold },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.Mat, overflow: 'hidden' },
-  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.Gold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-});
+})

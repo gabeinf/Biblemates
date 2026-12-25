@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { BN, COSTS, GY, PA, TH, TW, WL } from '@biblemates/pasture'
+import { barFill } from '../../../lib/bar-fill'
 import { ARROW, HAMMER, HOE, sheetColors as c, TICK } from '../../../theme/pasture/sheets'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
@@ -257,7 +258,7 @@ function Bar({
       : 0
   }, [to, full, still, delay, p, tick])
   const fill = useAnimatedStyle(() => ({
-    width: `${p.value * 100}%`,
+    ...barFill(p.value, 9 * u),
     backgroundColor: interpolateColor(tick.value, [0, 1], [c.trackFill, c.trackDone]),
   }))
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: tick.value }] }))
@@ -289,7 +290,7 @@ function Bar({
           boxShadow: full ? `0 0 0 ${3 * u}px ${c.trackRing}` : undefined,
         }}
       >
-        <Animated.View style={[{ height: '100%', borderRadius: 5 * u }, fill]} />
+        <Animated.View style={fill} />
       </View>
       <T s={13} w={700}>{`${have}/${need}`}</T>
       {full && (

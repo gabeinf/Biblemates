@@ -6,8 +6,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { barFill } from '../../lib/bar-fill'
 import { sc } from '../../theme/study'
 import { ss } from '../../theme/session'
 import { EASE_OUT, Txt } from '../quests/parts'
@@ -156,7 +156,27 @@ export function TextLink({
   )
 }
 
-/** The step pips: done fill the script color, the current one is 40% filled, the rest are white. */
+/** A filled pip. The newest one fills from the left in 250 ms; none with reduce-motion. */
+function PipFill({ newest, color }: { newest: boolean; color: string }) {
+  const u = useDesignScale()
+  const reduce = useReducedMotion()
+  const p = useSharedValue(newest && !reduce ? 0 : 1)
+  useEffect(() => {
+    p.set(newest && !reduce ? withTiming(1, { duration: 250, easing: EASE_OUT }) : 1)
+  }, [newest, reduce, p])
+  const fill = useAnimatedStyle(() => barFill(p.get(), 8 * u))
+  return (
+    <Animated.View
+      testID="pip-fill"
+      style={[
+        { backgroundColor: color, borderBottomWidth: 2 * u, borderBottomColor: ss.pipEdge },
+        fill,
+      ]}
+    />
+  )
+}
+
+/** The step pips: at step k of n, bars 1 to k are full in the script color and the rest are empty. */
 export function Pips({ i, total, color }: { i: number; total: number; color: string }) {
   const u = useDesignScale()
   return (
@@ -173,25 +193,7 @@ export function Pips({ i, total, color }: { i: number; total: number; color: str
           testID={k < i ? 'pip-done' : k === i ? 'pip-current' : 'pip-todo'}
           style={{ flex: 1, borderRadius: 9 * u, overflow: 'hidden', backgroundColor: ss.track }}
         >
-          {k < i && (
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: color,
-                borderBottomWidth: 2 * u,
-                borderBottomColor: ss.pipEdge,
-              }}
-            />
-          )}
-          {k === i && (
-            <LinearGradient
-              colors={[color, color, ss.track, ss.track]}
-              locations={[0, 0.4, 0.4, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={{ flex: 1 }}
-            />
-          )}
+          {k <= i && <PipFill newest={k === i} color={color} />}
         </View>
       ))}
     </View>
