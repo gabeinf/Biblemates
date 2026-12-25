@@ -4,7 +4,6 @@
  * Unknown ids always fall back to the default, so an old client never breaks on a newer look.
  */
 import { RINGS, SKINS, WOOLS } from '../theme/sheep'
-import { NOT_IN_RIV } from './rive-contract'
 import { TINT_HEXES } from './sheep-tint'
 
 export { WOOLS, SKINS, RINGS }
@@ -238,17 +237,15 @@ export function shadedColors(look: SheepLook, shade: number): Record<string, num
   )
 }
 
-const drawn = (id: string) => (NOT_IN_RIV.includes(id) ? 'none' : id)
-
 /** Writes a look to a sheep's view-model instance. Each Rive instance has its own, so Circle can show six different looks. */
 export function applySheepLook(instance: LookTarget, look: SheepLook, shade = 0): void {
   if (!instance) return
   const colors = shade ? shadedColors(look, shade) : lookColors(look)
   try {
     for (const [name, v] of Object.entries(colors)) instance.colorProperty(name)?.set(v)
-    instance.enumProperty('hat')?.set(drawn(look.hat))
+    instance.enumProperty('hat')?.set(look.hat)
     instance.enumProperty('glasses')?.set(look.glasses)
-    instance.enumProperty('neck')?.set(drawn(look.neck))
+    instance.enumProperty('neck')?.set(look.neck)
     instance.booleanProperty('lashes')?.set(look.lashes)
   } catch (e) {
     console.warn('sheep: could not apply look', e) // the base look stays

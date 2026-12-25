@@ -43,12 +43,6 @@ export const RIVE_CONTRACT = {
   },
 } as const
 
-/**
- * Hats, glasses and neckwear drawn in rive/sheep/acc but not yet in the exported sheep.riv: the sheep wears none in their
- * place. Empty it with the next export (`rive . --publish`, which needs `rive login`); the contract test says when.
- */
-export const NOT_IN_RIV: readonly string[] = ['star', 'wreath']
-
 export type Character = keyof typeof RIVE_CONTRACT
 
 /** The sheep's `mood` number input: index = value. Order is the file's. */

@@ -1,13 +1,12 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import {
   CHIBI_SHEEP_MOOD,
-  NOT_IN_RIV,
   RIVE_CONTRACT,
   SHEEP_MOOD,
   SHEEP_MOODS,
   setSheepMood,
 } from './rive-contract'
-import { applySheepLook, DEFAULT_LOOK, GLASSES, HATS, NECKS } from './sheepLook'
+import { GLASSES, HATS, NECKS } from './sheepLook'
 import { TINT_HEXES } from './sheep-tint'
 
 // The app has no Node types; Jest runs from apps/mobile.
@@ -36,22 +35,11 @@ describe('rive contract', () => {
     }
   })
 
-  it('has every hat, pair of glasses and neckwear inside the shipped .riv, but the ones that wait for the next export', () => {
+  it('has every hat, pair of glasses and neckwear inside the shipped .riv', () => {
     // a string in the file comes after its length
     const has = (id: string) => sheepRiv.includes(String.fromCharCode(id.length) + id)
     const all = [...HATS, ...GLASSES, ...NECKS].filter((id) => id !== 'none')
-    expect(all.filter((id) => !has(id))).toEqual(NOT_IN_RIV)
-  })
-
-  it('shows none in the place of one that waits, never the hat before it', () => {
-    const set = jest.fn()
-    const prop = (name: string) => ({ set: (v: unknown) => set(name, v) })
-    const vm = { colorProperty: prop, enumProperty: prop, booleanProperty: prop }
-    applySheepLook(vm, { ...DEFAULT_LOOK, hat: 'star', neck: 'wreath', glasses: 'sun' })
-    const drawn = (id: string) => (NOT_IN_RIV.includes(id) ? 'none' : id)
-    expect(set).toHaveBeenCalledWith('hat', drawn('star'))
-    expect(set).toHaveBeenCalledWith('neck', drawn('wreath'))
-    expect(set).toHaveBeenCalledWith('glasses', 'sun')
+    expect(all.filter((id) => !has(id))).toEqual([])
   })
 
   it('has unique input names per character', () => {
