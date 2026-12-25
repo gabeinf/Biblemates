@@ -26,11 +26,11 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select throws_ok($$select public.pasture_open('Mars/Olympus')$$, 'bad tz', 'an unknown zone is refused');
 select throws_ok($$select public.pasture_open(null)$$, 'bad tz', 'a missing zone is refused');
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{}'), '[]')$$, 'no farm', 'nothing to save before the first visit');
-select is(public.pasture_open('America/New_York') - 'state', jsonb_build_object('ok', true, 'rev', 0, 'tz', 'America/New_York', 'now', 1798045200000, 'offset', -18000, 'goals', 0), 'a new farm: the server clock, the zone and no saves');
+select is(public.pasture_open('America/New_York') - 'state', jsonb_build_object('ok', true, 'rev', 0, 'tz', 'America/New_York', 'now', 1798045200000, 'offset', -18000, 'goals', 0, 'gifts', '[]'::jsonb, 'freezes', 0), 'a new farm: the server clock, the zone and no saves');
 select is(public.pasture_open('America/New_York')->'state', 'null'::jsonb, 'a new farm has no state');
 
 -- saving
-select is(public.pasture_commit(0, pg_temp.farm('{"box": {"wheat": 6}}'), '[]') - '{now,offset,tz,state,goals}'::text[], '{"ok": true, "rev": 1}'::jsonb, 'the first save');
+select is(public.pasture_commit(0, pg_temp.farm('{"box": {"wheat": 6}}'), '[]') - '{now,offset,tz,state,goals,gifts,freezes}'::text[], '{"ok": true, "rev": 1}'::jsonb, 'the first save');
 select is(public.pasture_commit(0, pg_temp.farm('{"box": {}}'), '[]')->>'ok', 'false', 'a stale save is turned away');
 select is(public.pasture_commit(0, pg_temp.farm('{"box": {}}'), '[]')->'state'->'box', '{"wheat": 6}'::jsonb, 'and gets the current farm back');
 select throws_ok($$select public.pasture_commit(1, '[]', '[]')$$, 'bad state', 'a save must be an object');
@@ -39,7 +39,7 @@ select throws_ok($$select public.pasture_commit(1, '[]', '[]')$$, 'bad state', '
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 9999}'), '[]')$$, 'bad coins', 'coins cannot appear without an event');
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 19}'), '[{"t":"seed","d":1,"k":"wheat","n":1,"c":1}]')$$, 'bad price', 'the server prices seeds itself');
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 0}'), '[{"t":"piece","d":1,"k":"path","c":60}]')$$, 'bad coins', 'nobody goes into debt');
-select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 20}'), '[{"t":"gift","d":1,"c":50}]')$$, 'bad event', 'unknown events are refused');
+select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 20}'), '[{"t":"bonus","d":1,"c":50}]')$$, 'bad event', 'unknown events are refused');
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 0}'), '[{"t":"seed","d":1,"k":"melon","n":1,"c":80}]')$$, 'bad event', 'chapter 2 seeds stay locked in chapter 1');
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 104, "earned": 84}'), '[{"t":"sale","d":1,"box":{"wheat":6},"c":84}]')$$, 'bad price', 'the box is not sold before dawn');
 select is(public.pasture_commit(1, pg_temp.farm('{"coins": 10, "box": {"wheat": 6}}'), '[{"t":"seed","d":1,"k":"wheat","n":1,"c":10}]')->>'rev', '2', 'an honest purchase saves');

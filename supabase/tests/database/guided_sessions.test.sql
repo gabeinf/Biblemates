@@ -1,4 +1,4 @@
--- pgTAP, run by scripts/db-test.sh. Guided sessions: one completion, one 5-seed payment and one streak day per user,
+-- pgTAP, run by scripts/db-test.sh. Guided sessions: one completion, one gift and one streak day per user,
 -- session and day; Resume points; goal sessions share the daily-goal row; a prayer posts to the Circle once.
 begin;
 select plan(36);
@@ -30,8 +30,8 @@ select pg_temp.as_user(1);
 select is((public.complete_guided_session(current_date, 'q1') ->> 'inserted'), 'true', 'the first completion inserts');
 select is((public.complete_guided_session(current_date, 'q1') ->> 'inserted'), 'false', 'a double tap inserts nothing');
 select is((public.complete_guided_session(current_date, 'q1') ->> 'seeds'), '0', 'and pays nothing');
-select is((public.complete_guided_session(current_date, 'q2') ->> 'seeds'), '5', 'another quest session pays on its own');
-select is((public.complete_guided_session(current_date - 1, 'q1') ->> 'seeds'), '5', 'the same session on another day pays again');
+select is((public.complete_guided_session(current_date, 'q2') ->> 'seeds'), '1', 'another quest session pays on its own');
+select is((public.complete_guided_session(current_date - 1, 'q1') ->> 'seeds'), '1', 'the same session on another day pays again');
 select is((public.complete_guided_session(current_date - 1, 'q1') ->> 'inserted'), 'false', 'its offline replay inserts nothing');
 select is((select count(*)::int from public.guided_session_completions where session_id = 'q1' and day = current_date), 1,
   'exactly one completion row per user, session and day');
@@ -45,10 +45,10 @@ select throws_ok($$select public.save_session_progress(current_date, 'q1', 9)$$,
 select throws_ok($$select public.save_session_progress(current_date, 'q3', 1, '[1]')$$, 'bad step', 'a ctx that is not an object is rejected');
 
 -- ---------------------------------------------------------------- goal sessions share the daily-goal row
-select is((public.complete_guided_session(current_date, 'love') ->> 'seeds'), '5', 'a goal session pays 5');
+select is((public.complete_guided_session(current_date, 'love') ->> 'seeds'), '1', 'a goal session pays');
 select is((select count(*)::int from public.daily_goal_completions where goal_key = 'love' and day = current_date), 1, 'and marks the daily goal');
 select is(public.complete_daily_goal(current_date, 'love'), 0, 'the goal path pays nothing after the session did');
-select is(public.complete_daily_goal(current_date, 'pray'), 5, 'the goal path first ...');
+select is(public.complete_daily_goal(current_date, 'pray'), 1, 'the goal path first ...');
 select is((public.complete_guided_session(current_date, 'pray', '{}') ->> 'seeds'), '0', '... and then the session pays nothing');
 select is((select count(*)::int from public.guided_session_completions where session_id = 'pray' and day = current_date), 1,
   'but still records the session');
@@ -106,8 +106,8 @@ reset role;
 select is(public.current_streak('00000000-0000-0000-0000-0000000000a4', current_date), 1, 'a session day counts as a streak day');
 select ok(public.did_read_on('00000000-0000-0000-0000-0000000000a1', 'UTC', current_date), 'did_read_on sees a session day');
 select is(
-  (select sum(amount)::int from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000a1' and reason in ('goal', 'session')),
-  55, 'the ledger holds exactly eleven 5-seed payments for the first user, none doubled');
+  (select sum((contents->>'mixed')::int)::int from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000a1'),
+  11, 'exactly eleven mixed seeds wait for the first user, none doubled');
 
 select * from finish();
 rollback;

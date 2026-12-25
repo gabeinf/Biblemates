@@ -46,8 +46,8 @@ select is(public.current_streak(), 1, 'forged old completed_at does not extend t
 
 reset role;
 select is(
-  (select count(*)::int from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000a2'), 3,
-  'seeds only for the three valid days');
+  (select count(*)::int from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000a2'), 1,
+  'three days caught up at once are one reading day: one gift');
 
 select * from finish();
 rollback;

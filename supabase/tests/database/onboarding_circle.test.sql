@@ -21,7 +21,7 @@ select is((select c.stakes_kind from public.circles c join public.circle_members
 select is((select role from public.circle_members where user_id = '00000000-0000-0000-0000-0000000000d1'), 'owner', 'the creator owns it');
 select is((select sheep_look ->> 'name' from public.profiles where id = '00000000-0000-0000-0000-0000000000d1'), 'Pip', 'the sheep look is saved on the profile');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000d1'), 'Ruth', 'with the display name');
-select is((select sum(amount) from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000d1'), 5::bigint, 'and the lesson’s 5 seeds');
+select is((select sum((contents->>'mixed')::int) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000d1'), 1::bigint, 'and the lesson’s mixed seed');
 
 select is((select c.name from public.circles c join public.circle_members m on m.circle_id = c.id
            where m.user_id = '00000000-0000-0000-0000-0000000000d2'), 'Sam''s circle', 'create with no name falls back to "<name>''s circle"');
