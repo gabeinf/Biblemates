@@ -19,6 +19,7 @@ import { clearDraft } from '../../../lib/onboarding-draft'
 import { setOnboardingTail } from '../../../lib/onboarding-tail'
 import { planViews, shortDate, type PlanView } from '../../../lib/paywall'
 import { loadTrialOffer, privacyUrl, purchase, restore, termsUrl, type TrialOffer } from '../../../lib/purchases'
+import { getWelcome } from '../../../lib/welcome-store'
 import { oc } from '../../../theme/onboarding'
 import { ss } from '../../../theme/session'
 import { sc } from '../../../theme/study'
@@ -89,7 +90,7 @@ export default function FreeTrial() {
 
   /** In: the trial has started (or the player already has access, or the gate cannot work). Nothing here goes back. */
   const enter = useCallback(() => {
-    router.replace('/today')
+    router.replace(getWelcome()?.full ? '/circle' : '/today')
     setOnboardingTail(false)
     clearDraft()
   }, [router])

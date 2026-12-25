@@ -17,7 +17,7 @@ export function TabError({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** What a pushed screen shows until its data is here. A request ends in 12 s at the latest (lib/time-limit.ts), so this does too. */
+/** What a pushed screen shows until its data is here. A request ends in 10 s at the latest (lib/time-limit.ts), so this does too. */
 export function Waiting({ q }: { q: { isError: boolean; refetch: () => unknown } }) {
   return q.isError ? <TabError onRetry={() => void q.refetch()} /> : <Loading />
 }

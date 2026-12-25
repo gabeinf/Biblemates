@@ -201,13 +201,15 @@ does not fit.
 - **Layout:** back chevron; the sheep and a bubble; a code field (6 to 10 hex characters, uppercase, monospace); helper text.
 - **Behaviour:** when the code has a valid shape the circle is looked up (`preview_circle`, read-only, works signed out) and shown as a
   green chip "Found: <circle name> · N sheep". A wrong code shows a friendly inline message; a failed lookup says so. Never a blank screen.
+  A circle of six is full: it says so, and the button becomes "Start your own" → 9. If the last seat goes during the sign-up, the account is
+  made without a circle and 14 leads to the Circle tab, which says the same (migration `20261225170000_circle_limit`).
 - **Buttons:** "Join circle", enabled only for a found circle → saves `inviteCode`, `circleName` → 12. A link
   `…/onboarding/11?code=XXXXXX` prefills the field.
 
 **Acceptance**
 
 - [ ] Nothing is looked up until the shape is valid; only a found circle can be joined.
-- [ ] A missing circle and a network error each show their own message.
+- [ ] A missing circle, a full one and a network error each show their own message.
 
 ## 12 · Save your progress (sign up / log in)
 

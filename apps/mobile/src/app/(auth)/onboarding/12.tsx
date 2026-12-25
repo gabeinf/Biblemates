@@ -28,9 +28,10 @@ import {
   signUpErrorMessage,
 } from '../../../lib/onboarding-signup'
 import { privacyUrl, termsUrl } from '../../../lib/purchases'
-import { createScratchClient, supabase } from '../../../lib/supabase'
+import { createScratchClient, storedUserId, supabase } from '../../../lib/supabase'
 import { usePlacement } from '../../../lib/superwall'
 import { setWelcome } from '../../../lib/welcome-store'
+import { getMyCircle } from '../../../services/circles'
 import { oc } from '../../../theme/onboarding'
 import { ss } from '../../../theme/session'
 
@@ -61,8 +62,11 @@ export default function SaveProgress() {
   const friends = draft.friends?.length ?? 0
 
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
-  const accountCreated = (shown: string) => {
-    setWelcome(shown)
+  const accountCreated = async (shown: string) => {
+    // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
+    const me = join ? storedUserId() : null
+    const mine = me ? await getMyCircle(me).catch(() => undefined) : undefined
+    setWelcome(shown, mine === null)
     registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
     track('onboarding_completed')
     router.replace(stepHref(join ? 14 : 13))
@@ -93,13 +97,14 @@ export default function SaveProgress() {
       options: { data: { display_name: next.displayName, onboarding: answers } },
     })
     if (e) return fail(signUpErrorMessage(e.message, join))
-    setLoading(false)
     // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).
     if (!data.session) {
       setOnboardingTail(false)
+      setLoading(false)
       return setConfirmSent(true)
     }
-    accountCreated(next.displayName!)
+    await accountCreated(next.displayName!)
+    setLoading(false)
   }
 
   async function logIn() {
@@ -129,8 +134,8 @@ export default function SaveProgress() {
         getMyLook(),
       )
       if (message) return fail(message)
+      await accountCreated(shown ?? 'friend')
       setLoading(false)
-      accountCreated(shown ?? 'friend')
     } catch (e) {
       setOnboardingTail(false)
       setLoading(false)

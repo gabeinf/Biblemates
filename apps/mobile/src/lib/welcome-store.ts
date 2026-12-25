@@ -4,7 +4,8 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type Welcome = { name: string }
+/** `full`: the circle they signed up for had no seat left by then, so they have none yet. */
+export type Welcome = { name: string; full?: boolean }
 
 let welcome: Welcome | null = null
 const listeners = new Set<() => void>()
@@ -13,7 +14,7 @@ const set = (next: Welcome | null) => {
   listeners.forEach((l) => l())
 }
 
-export const setWelcome = (name: string) => set({ name })
+export const setWelcome = (name: string, full = false) => set(full ? { name, full } : { name })
 export const clearWelcome = () => set(null)
 export const getWelcome = () => welcome
 

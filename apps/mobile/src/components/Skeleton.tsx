@@ -32,7 +32,7 @@ type BoneProps = { width?: DimensionValue; height?: number; radius?: number; sty
 
 export function Bone({ width = '100%', height = 14, radius = radii.xs, style }: BoneProps) {
   const opacity = useContext(PulseContext) ?? 1;
-  return <Animated.View style={[{ width, height, borderRadius: radius, backgroundColor: colors.Mat, opacity }, style]} />;
+  return <Animated.View testID="bone" style={[{ width, height, borderRadius: radius, backgroundColor: colors.Mat, opacity }, style]} />;
 }
 
 export function Lines({ count = 3, height = 12, last = '60%' }: { count?: number; height?: number; last?: DimensionValue }) {

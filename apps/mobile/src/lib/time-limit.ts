@@ -2,11 +2,13 @@
  * No request waits for ever: a server that takes the connection and never answers would leave a screen loading with no way out.
  * No native modules here, so the Bible text and the query client can use it too.
  */
-export const GIVE_UP_MS = 12_000
+export const GIVE_UP_MS = 10_000
 /** What the player reads when it happens. */
 export const NO_ANSWER = 'The server did not answer. Check your connection and try again.'
 
-const isNoAnswer = (e: unknown) => e instanceof Error && e.message.includes(NO_ANSWER)
+// some services throw the library's own error, which is a plain object
+const isNoAnswer = (e: unknown) =>
+  !!(e as { message?: string } | null)?.message?.includes(NO_ANSWER)
 
 /** fetch that fails after `ms`, also when the answer stops half way. */
 export async function fetchInTime(

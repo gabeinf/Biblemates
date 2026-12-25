@@ -31,6 +31,9 @@ import { colors, typography } from '../../theme/tokens'
 /** The longest the splash waits for the first tab's data; after that its placeholders do. */
 export const LAUNCH_CAP_MS = 2500
 
+// A screen opened by a link or a push has the tabs under it, so its back button leads somewhere.
+export const unstable_settings = { initialRouteName: '(tabs)' }
+
 export default function MainLayout() {
   const { userId } = useAuthContext()
   const circle = useMyCircle()

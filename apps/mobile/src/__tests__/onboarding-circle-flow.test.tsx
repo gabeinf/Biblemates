@@ -14,6 +14,7 @@ let mockStep = 8
 let mockParams: { code?: string } = {}
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
+  useRouter: () => ({ push: mockPush }),
 }))
 jest.mock('../hooks/use-onboarding', () => ({
   useOnboardingNav: () => ({
@@ -212,6 +213,31 @@ describe('11 · Join with a code', () => {
       expect.objectContaining({ path: 'join', inviteCode: '4F9A2C7E', circleName: 'Sunday Crew' }),
     )
     expect(mockPush).toHaveBeenCalledWith('/onboarding/12')
+  })
+
+  it('a full circle says so before joining, and leads to starting one', async () => {
+    mockPreview.mockResolvedValue({ name: 'Sunday Crew', members: 6 })
+    await render(<JoinWithCode />)
+    await type('4F9A2C7E')
+    await settle()
+    expect(
+      await screen.findByText('This circle is full. Start your own, or ask for another code.'),
+    ).toBeTruthy()
+    expect(screen.queryByTestId('join')).toBeNull()
+    expect(screen.queryByTestId('found')).toBeNull()
+    await fireEvent.press(screen.getByTestId('start-own'))
+    expect(getDraft()).toMatchObject({ path: 'create' })
+    expect(getDraft().inviteCode).toBeUndefined()
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/9')
+  })
+
+  it('five sheep: there is one seat left', async () => {
+    mockPreview.mockResolvedValue({ name: 'Sunday Crew', members: 5 })
+    await render(<JoinWithCode />)
+    await type('4F9A2C7E')
+    await settle()
+    expect(await screen.findByTestId('found')).toBeTruthy()
+    expect(screen.getByTestId('join').props.accessibilityState.disabled).toBe(false)
   })
 
   it('a wrong code says so in words and cannot be joined', async () => {

@@ -364,7 +364,7 @@ select public.study_catch_up(); -- what came in between the first look and the t
 -- ---------------------------------------------------------------- the app
 -- Everything the app shows of the streak, for the caller's own date. p_seen is the last day of each full-screen moment this phone
 -- has shown ({first, roll, repair, mended, lost}); the answer's `seen` adds what other phones have.
---   people: at most six, me first; in, of: how many are in today, of those the day waits for (and whoever studied anyway)
+--   people: everyone the day waits for, me first; in, of: how many are in today, of those the day waits for (and whoever studied anyway)
 --   last:   the last complete day in `n`     repair: the missed day to mend first, whether it was me, how many there are
 --   fixed:  the last repair in `n`           lost:   the last missed day that ended a streak of 2 or more
 -- Errors: 'not allowed'.
@@ -396,7 +396,7 @@ begin
       'in', count(*) filter (where w.studied), 'of', count(*) filter (where w.counted or w.studied or w.user_id = uid),
       'people', (select jsonb_agg(jsonb_build_object('id', q.user_id, 'name', f.display_name, 'in', q.studied) order by q.user_id <> uid, q.joined, q.user_id)
                    from (select * from streak_day(s.gid, d) x where x.counted or x.studied or x.user_id = uid
-                          order by x.user_id <> uid, x.joined, x.user_id limit 6) q left join profiles f on f.id = q.user_id))
+                          order by x.user_id <> uid, x.joined, x.user_id) q left join profiles f on f.id = q.user_id))
     from streak_day(s.gid, d) w
   ) || jsonb_build_object(
     'full', exists (select 1 from streak_days where gid = s.gid and day = d and state = 'complete'),
@@ -569,7 +569,7 @@ begin
         left join profiles p on p.id = cm.user_id
         left join studied_days l on l.user_id = cm.user_id and l.day = p_day
         where cm.circle_id = cid
-        order by ord limit 6
+        order by ord
       ) m), '[]'::jsonb),
     'prayer', (
       select jsonb_build_object('id', r.id, 'body', r.body, 'userId', r.user_id, 'authorName', p.display_name,

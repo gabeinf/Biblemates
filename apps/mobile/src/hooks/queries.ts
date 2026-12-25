@@ -503,7 +503,7 @@ export async function prefetchLaunchData(qc: QueryClient, circleId: string) {
       // Download avatar photos too, so Home's faces don't pop in after the splash.
       const uris = list.map((m) => m.profile?.avatar_url).filter((u): u is string => !!u)
       await Promise.allSettled(uris.map((u) => Image.prefetch(u)))
-    })()
+    })().catch(() => undefined) // it may fail before anyone waits for it
     const cs = await qc.fetchQuery({
       queryKey: qk.circleStudy(circleId),
       queryFn: () => study.getActiveCircleStudy(circleId),

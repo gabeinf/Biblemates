@@ -18,6 +18,8 @@ One streak for the whole circle, and the only one in the app. The rules live in 
 - Gifted repairs: at most 2 (`streak_people.repairs`). Give one with `{"repair": 1}` in a `pasture_gifts` row. Nothing does yet.
 
 ## Coming and going
+- At most six in a circle, held by the server (`20261225170000_circle_limit.sql`). A larger one from before keeps everyone, and all of them
+  are counted and named.
 - A new circle starts with its founder's streak. Whoever joins has the circle's as it is. Whoever leaves keeps the number, and the
   circle goes on without them.
 - The first day of the rule: `streak_begin()` starts every circle from the "Day N together" it saw, and players without a circle
