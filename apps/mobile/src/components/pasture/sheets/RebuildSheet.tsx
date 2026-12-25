@@ -290,7 +290,7 @@ function Bar({
           boxShadow: full ? `0 0 0 ${3 * u}px ${c.trackRing}` : undefined,
         }}
       >
-        <Animated.View style={fill} />
+        <Animated.View testID="rebuild-fill" style={fill} />
       </View>
       <T s={13} w={700}>{`${have}/${need}`}</T>
       {full && (

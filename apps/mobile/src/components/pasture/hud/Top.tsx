@@ -197,7 +197,10 @@ function Bar({ k, have, need, delay }: { k: string; have: number; need: number; 
           overflow: 'hidden',
         }}
       >
-        <Animated.View style={[{ backgroundColor: done ? c.matDone : c.barFill }, fill]} />
+        <Animated.View
+          testID="mat-fill"
+          style={[{ backgroundColor: done ? c.matDone : c.barFill }, fill]}
+        />
       </View>
       <Label size={10} weight={800} color={c.guideText}>{`${have}/${need}`}</Label>
       {done && <ArtImage svg={hudIcons.tick} size={13} />}

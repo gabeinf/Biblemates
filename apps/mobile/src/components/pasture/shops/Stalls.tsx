@@ -316,7 +316,10 @@ export function Story() {
                     marginBottom: 4 * u,
                   }}
                 >
-                  <View style={[{ backgroundColor: c.barFill }, barFill(sold / ch.goal, 8 * u)]} />
+                  <View
+                    testID="story-fill"
+                    style={[{ backgroundColor: c.barFill }, barFill(sold / ch.goal, 8 * u)]}
+                  />
                 </View>
                 <Label
                   size={9.5}
