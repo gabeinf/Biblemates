@@ -3,39 +3,6 @@ import { qc } from '../../theme/quests'
 
 /** Icons from the Quests reference (reference/icons-and-nav.js), as react-native-svg. `size` is the rendered height in px. */
 
-export function Almond({ size }: { size: number }) {
-  return (
-    <Svg
-      width={Math.round(size * 0.72)}
-      height={size}
-      viewBox="0 0 24 34"
-      accessibilityLabel="Seed"
-    >
-      <Path
-        d="M12 1.5C18 8 23 18 21 26c-1 5-5 6.5-9 6.5S4 31 3 26C1 18 6 8 12 1.5z"
-        fill={qc.almond}
-      />
-      <Path
-        d="M12 1.5C18 8 23 18 21 26c-.6 3-2.6 4.6-5 5.6 3.6-6 3-18-4-30z"
-        fill={qc.almondShade}
-      />
-      <G fill={qc.almondHi}>
-        <Ellipse cx={8.5} cy={17} rx={2.1} ry={7.5} opacity={0.9} />
-        <Ellipse cx={14} cy={19} rx={1.6} ry={5.5} opacity={0.7} />
-        <Ellipse cx={10} cy={28} rx={3} ry={1.8} opacity={0.65} />
-        <Ellipse cx={11} cy={6.5} rx={1.3} ry={2.6} opacity={0.7} />
-      </G>
-      <Path
-        d="M12 1.5C18 8 23 18 21 26c-1 5-5 6.5-9 6.5S4 31 3 26C1 18 6 8 12 1.5z"
-        fill="none"
-        stroke={qc.almondLine}
-        strokeWidth={1.6}
-        strokeLinejoin="round"
-      />
-    </Svg>
-  )
-}
-
 export function Arrow({ size }: { size: number }) {
   return (
     <Svg

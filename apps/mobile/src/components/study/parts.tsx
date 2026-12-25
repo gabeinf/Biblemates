@@ -16,7 +16,8 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { Almond, Flame } from '../quests/icons'
+import { SeedIcon } from '../ui/SeedIcon'
+import { Flame } from '../quests/icons'
 import { Box, EASE_OUT, Slab, Txt } from '../quests/parts'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
@@ -66,7 +67,7 @@ export function GreenButton({
   )
 }
 
-/** "+15 seeds": the gold pill with the almond. */
+/** "+15 seeds": the gold pill with the seed packet. */
 export function RewardPill({ text, iconAfter }: { text: string; iconAfter?: boolean }) {
   const u = useDesignScale()
   return (
@@ -83,11 +84,11 @@ export function RewardPill({ text, iconAfter }: { text: string; iconAfter?: bool
         alignSelf: 'flex-start',
       }}
     >
-      {!iconAfter && <Almond size={10 * u} />}
+      {!iconAfter && <SeedIcon size={10 * u} />}
       <Txt size={8.5} weight={700} color={sc.rewardText}>
         {text}
       </Txt>
-      {iconAfter && <Almond size={10 * u} />}
+      {iconAfter && <SeedIcon size={10 * u} />}
     </View>
   )
 }
@@ -160,7 +161,7 @@ export function StatChip({
         paddingHorizontal: 10 * u,
       }}
     >
-      {icon === 'flame' ? <Flame size={13 * u} /> : <Almond size={13 * u} />}
+      {icon === 'flame' ? <Flame size={13 * u} /> : <SeedIcon size={13 * u} />}
       <Txt size={10} weight={700} color={qc.white} numberOfLines={1}>
         {value}
       </Txt>

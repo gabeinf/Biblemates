@@ -11,7 +11,8 @@ import { GOAL_SEEDS, goalsLeftCopy, type Goal } from '../../lib/today-goals'
 import { resumeLabel, type Progress } from '../../lib/session-state'
 import { tc } from '../../theme/today'
 import { Slab, Txt } from '../quests/parts'
-import { Almond, Book, Pray } from '../quests/icons'
+import { SeedIcon } from '../ui/SeedIcon'
+import { Book, Pray } from '../quests/icons'
 import { CalendarIcon, Check, Heart, Sliders } from './icons'
 
 /** Goals header (reference left 19, top 387): calendar, "n goals left for today!" and the sliders icon. */
@@ -184,7 +185,7 @@ export function GoalCard({
               <Txt size={10} weight={400} color={tc.reward}>
                 {GOAL_SEEDS}
               </Txt>
-              <Almond size={13 * u} />
+              <SeedIcon size={13 * u} />
             </View>
             <Slab
               testID={`goal-${goal.key}-check`}
