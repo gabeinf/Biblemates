@@ -14,6 +14,7 @@ import { markAppReady } from '../lib/splash'
 import { SuperwallRoot } from '../lib/superwall'
 import { initAnalytics } from '../lib/analytics'
 import { useOnboardingTail } from '../lib/onboarding-tail'
+import { bindClothes } from '../lib/closet'
 import { bindLook } from '../lib/look-store'
 import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
 import { warmSheep } from '../components/SheepPfp'
@@ -49,7 +50,9 @@ function RootNavigator() {
   // The last known answers of this account, ready before its first screen; on sign-out everything cached goes.
   if (!isLoading) bindSaved(queryClient, userId)
   useEffect(() => {
-    if (!isLoading) bindLook(userId)
+    if (isLoading) return
+    bindLook(userId)
+    bindClothes(userId)
   }, [isLoading, userId])
 
   // Signed-out users go straight to onboarding. Signed-in users keep the splash

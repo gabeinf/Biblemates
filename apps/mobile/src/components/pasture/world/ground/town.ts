@@ -2,9 +2,9 @@
 import { BN, BX, DAYS_TO_BUILD, GY, PA, TH, TW, WL, type Farm } from '@biblemates/pasture'
 import { Z } from '../../stage'
 import { CLOSED_BOARD, NOTE } from '../../../../theme/pasture/ground'
-import { LAMPS } from './land'
+import { HOME13, LAMPS } from './land'
 
-export const SHOPS = ['barn', 'smith', 'bakery', 'market', 'carp'] as const
+export const SHOPS = ['barn', 'smith', 'bakery', 'market', 'carp', 'tailor'] as const
 export type Shop = (typeof SHOPS)[number]
 export const KEEPERS: Record<Shop, [string, string]> = {
   barn: ['Barnaby’s seed shop', 'Barnaby'],
@@ -12,6 +12,7 @@ export const KEEPERS: Record<Shop, [string, string]> = {
   bakery: ['Hattie’s bakery', 'Hattie'],
   market: ['Lydia’s market', 'Lydia'],
   carp: ['Noa’s workshop', 'Noa'],
+  tailor: ['Tabitha’s clothes shop', 'Tabitha'],
 }
 /** Left and top of each shop's 92 x 96 front. */
 const FRONTS: Record<Shop, [number, number]> = {
@@ -20,8 +21,16 @@ const FRONTS: Record<Shop, [number, number]> = {
   bakery: [7.2 * TW, 170],
   market: [10.7 * TW, 170],
   carp: [139, 378],
+  tailor: [333, 378],
 }
-const SIGN_TOP: Record<Shop, number> = { barn: 17, smith: 14, bakery: 15, market: 12, carp: 12 }
+const SIGN_TOP: Record<Shop, number> = {
+  barn: 17,
+  smith: 14,
+  bakery: 15,
+  market: 12,
+  carp: 12,
+  tailor: 13,
+}
 
 export type Building = { k: string; c: number; r: number; d: number; done: boolean; z?: number[] }
 /** Height of a building's drawing. */
@@ -32,6 +41,8 @@ export type Town = {
   wellok: number
   season: number
   water: boolean
+  /** Tabitha has come to town: the server sells clothes. */
+  tailor: boolean
   /** Shops never visited: their signs swing. */
   fresh: Shop[]
   /** Orders still waiting at the bakery. */
@@ -41,6 +52,9 @@ export type Town = {
   lights: [string, number, number][]
 }
 
+/** The shops that stand. */
+const standing = (t: Pick<Town, 'tailor'>) => SHOPS.filter((k) => k !== 'tailor' || t.tailor)
+
 export function townOf(farm: Farm): Town {
   const { st, sea } = farm
   return {
@@ -49,6 +63,7 @@ export function townOf(farm: Farm): Town {
     wellok: st.wellok,
     season: sea(),
     water: st.well > 0,
+    tailor: !!farm.clothes,
     fresh: SHOPS.filter((k) => !st.seen[k]),
     slips: farm.orders().filter((o) => !o.done).length,
     bl: st.bl.map((b) => ({ k: b.k, c: b.c, r: b.r, d: b.d, done: !!b.done, z: b.z })),
@@ -107,7 +122,7 @@ export function things(t: Town, shut: boolean, boxOpen: boolean): Thing[] {
       motion: t.wellok ? 'pond' : undefined,
     },
   ]
-  for (const k of SHOPS) {
+  for (const k of standing(t)) {
     const [x, y] = FRONTS[k],
       fresh = t.fresh.includes(k)
     out.push({
@@ -197,7 +212,7 @@ export const chimneys = (ch: number) =>
     ...(ch >= 3
       ? [
           [8.9, 510],
-          [12.7, 398],
+          [HOME13[0] / TW, HOME13[1] - 62],
         ]
       : []),
   ].map(([c, y]) => [c * TW + 10, y - 6])
@@ -221,9 +236,10 @@ export function glows(t: Town, asleep: boolean): [number, number, number, number
     ...(t.ch >= 3 && !asleep
       ? [
           [6.6 * TW, 448, 50, 40],
-          [12.4 * TW, 442, 50, 40],
+          [HOME13[0] - 8, HOME13[1] - 18, 50, 40],
         ]
       : []),
+    ...(t.tailor && !asleep ? [[389, 446, 60, 46]] : []),
     ...(t.ch >= 5 ? [[11.3 * TW, 345, 120, 56]] : []),
     ...t.lights.map(([o, c, r]) =>
       o === 'lamp'
@@ -258,7 +274,7 @@ export function spots(t: Town): Spot[] {
     order = row,
   ): Spot => ({ id, target, label, x, y, w, h, order })
   return [
-    ...SHOPS.map((k) => at(k, k, KEEPERS[k][0], [...FRONTS[k], 92, 96])),
+    ...standing(t).map((k) => at(k, k, KEEPERS[k][0], [...FRONTS[k], 92, 96])),
     ...t.bl.map((b, i) => {
       const [w, h] = b.z ?? [4, 3],
         H = heightOf(b),

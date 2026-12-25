@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { Gift, PastureEvent } from '@biblemates/pasture'
+import type { Clothes, Gift, PastureEvent } from '@biblemates/pasture'
 import { createPastureSync, SEND_EVENTS_MS, SEND_MS, type PastureIo } from './pasture-sync'
 
 /** A server with the same promises as pasture_open / pasture_commit: one rev at a time, coins only by events. */
@@ -11,6 +11,7 @@ function server() {
     ev: [] as PastureEvent[],
     gifts: undefined as Gift[] | undefined,
     freezes: undefined as number | undefined,
+    clothes: undefined as Clothes | undefined,
   }
   const view = (ok: boolean) => ({
     ok,
@@ -21,6 +22,7 @@ function server() {
     goals: 1,
     gifts: db.gifts,
     freezes: db.freezes,
+    clothes: db.clothes,
   })
   return {
     db,
@@ -33,10 +35,18 @@ function server() {
       )
       const ids = ev.filter((e) => e.t === 'gift').map((e) => e.id)
       if (ids.some((id) => !db.gifts?.some((g) => g.id === id))) throw new Error('bad coins')
+      const worn = ev.filter((e) => e.t === 'wear')
+      if (worn.some((e) => !db.clothes || db.clothes.have.includes(e.k!)))
+        throw new Error('bad coins')
       if ((state as { coins: number }).coins !== coins) throw new Error('bad coins')
       Object.assign(db, { rev: rev + 1, state, coins, ev: [...db.ev, ...ev] })
       if (db.gifts) db.gifts = db.gifts.filter((g) => !ids.includes(g.id))
       if (db.freezes !== undefined) db.freezes += ev.filter((e) => e.t === 'freeze').length
+      if (db.clothes)
+        db.clothes = {
+          have: [...db.clothes.have, ...worn.map((e) => e.k!)],
+          free: db.clothes.free && worn.every((e) => e.c > 0),
+        }
       return view(true)
     },
   }
@@ -51,6 +61,7 @@ let disk: string | null
 let ids: number
 const device = (s: ReturnType<typeof server>, over: Partial<PastureIo> = {}) => {
   const replaced = jest.fn()
+  const clothes = jest.fn<(c: Clothes | null) => void>()
   const sync = createPastureSync(
     {
       open: s.open,
@@ -63,8 +74,9 @@ const device = (s: ReturnType<typeof server>, over: Partial<PastureIo> = {}) => 
       ...over,
     },
     replaced,
+    clothes,
   )
-  return { sync, replaced }
+  return { sync, replaced, clothes }
 }
 
 describe('pasture sync', () => {
@@ -278,6 +290,89 @@ describe('pasture sync', () => {
       expect(sync.farm()?.clock.freezes).toBe(2)
       await sync.flush()
       expect(sync.farm()?.clock.freezes).toBe(2)
+    })
+  })
+
+  describe('clothes', () => {
+    const wear = (k: string, c = 0): PastureEvent => ({ t: 'wear', d: 1, k, c })
+    const now = (d: ReturnType<typeof device>) => d.clothes.mock.lastCall![0]
+    const shop = () => {
+      const s = server()
+      s.db.clothes = { have: ['wool:cream'], free: true }
+      return s
+    }
+
+    it('are unknown on a server that sells none', async () => {
+      const d = device(server())
+      await d.sync.refresh()
+      expect(now(d)).toBeNull()
+      expect(d.sync.farm()?.clock.clothes).toBeUndefined()
+    })
+
+    it('are owned at once, and due until the server has heard', async () => {
+      const s = shop()
+      const d = device(s)
+      await d.sync.refresh()
+      expect(now(d)).toEqual({ have: ['wool:cream'], free: true, due: [] })
+      d.sync.push(save(20, [wear('hat:beanie')]))
+      expect(now(d)).toEqual({
+        have: ['wool:cream', 'hat:beanie'],
+        free: false,
+        due: ['hat:beanie'],
+      })
+      await d.sync.flush()
+      expect(now(d)).toEqual({ have: ['wool:cream', 'hat:beanie'], free: false, due: [] })
+      expect(s.db.ev).toEqual([wear('hat:beanie')])
+    })
+
+    it('bought offline are kept across a relaunch, and paid once', async () => {
+      const s = shop()
+      await device(s).sync.refresh()
+      const down = async () => Promise.reject(new Error('Network request failed'))
+      const off = device(s, { open: down, commit: down })
+      off.sync.push(save(10, [wear('neck:bow', 10)]))
+      await expect(off.sync.refresh()).rejects.toThrow('Network')
+      const back = device(s)
+      expect(back.sync.farm()?.clock.clothes).toMatchObject({
+        have: ['wool:cream', 'neck:bow'],
+        free: true,
+        due: ['neck:bow'],
+      })
+      await back.sync.refresh()
+      expect(now(back)!.due).toEqual([])
+      expect(s.db).toMatchObject({ coins: 10, ev: [wear('neck:bow', 10)] })
+    })
+
+    it('are not bought twice when the answer was lost', async () => {
+      const s = shop()
+      let drop = true
+      const d = device(s, {
+        commit: async (...a) => {
+          const r = await s.commit(...a)
+          if (!drop) return r
+          drop = false
+          throw new Error('timeout')
+        },
+      })
+      await d.sync.refresh()
+      d.sync.push(save(20, [wear('hat:beanie')]))
+      await expect(d.sync.flush()).rejects.toThrow('timeout')
+      expect(now(d)!.due).toEqual(['hat:beanie'])
+      await d.sync.flush()
+      expect(d.replaced).not.toHaveBeenCalled()
+      expect(now(d)).toEqual({ have: ['wool:cream', 'hat:beanie'], free: false, due: [] })
+      expect(s.db.ev).toHaveLength(1)
+    })
+
+    it('go back to the shop when the other phone saved first', async () => {
+      const s = shop()
+      const d = device(s)
+      await d.sync.refresh()
+      await s.commit(0, { coins: 20 }, [wear('hat:beanie')])
+      d.sync.push(save(20, [wear('neck:bow')]))
+      await d.sync.flush()
+      expect(d.replaced).toHaveBeenCalledTimes(1)
+      expect(now(d)).toEqual({ have: ['wool:cream', 'hat:beanie'], free: false, due: [] })
     })
   })
 

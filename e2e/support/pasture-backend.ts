@@ -2,7 +2,7 @@
 // It keeps the promises the app relies on (one rev at a time, coins only by events); the full rules are in
 // supabase/tests/database/pasture.test.sql.
 import type { Page } from '@playwright/test'
-import { SUPABASE, type GiftsBackend } from './signed-in'
+import { SUPABASE, type ClothesBackend, type GiftsBackend } from './signed-in'
 
 type Ev = { t: string; c: number; k?: string; id?: string }
 type Farm = Record<string, unknown> & { coins?: number }
@@ -20,6 +20,8 @@ export type PastureBackend = {
   /** The gifts of signIn's backend; none on a server without them. */
   gifts?: GiftsBackend | null
   freezes: number
+  /** The clothes of signIn's backend; none on a server without the shop. */
+  clothes?: ClothesBackend | null
 }
 
 export const at = (iso: string) => Date.parse(iso)
@@ -59,6 +61,12 @@ export async function fakePasture(
           .map(([id, g]) => ({ id, from: g.source, c: g.contents })),
         freezes: db.freezes,
       }),
+      ...(db.clothes && {
+        clothes: {
+          have: db.clothes.map((c) => `${c.kind}:${c.id}`),
+          free: !db.clothes.some((c) => c.source === 'gift'),
+        },
+      }),
     })
     if (req.url().includes('pasture_open'))
       return route.fulfill({ json: view(true, db.state), headers: cors })
@@ -68,11 +76,24 @@ export async function fakePasture(
       (n, e) => n + (e.t === 'sale' || e.t === 'order' ? e.c : -e.c),
       db.coins,
     )
+    // each thing to wear once, one of them free
+    const worn = a.p_events.filter((e) => e.t === 'wear')
+    const canWear = () => {
+      const have = (db.clothes ?? []).map((c) => `${c.kind}:${c.id}`).concat(worn.map((e) => e.k!)),
+        gifts = (db.clothes ?? []).filter((c) => c.source === 'gift').length
+      return (
+        !worn.length ||
+        (!!db.clothes &&
+          new Set(have).size === have.length &&
+          gifts + worn.filter((e) => !e.c).length < 2)
+      )
+    }
     // each gift once: a second try is refused, like the SQL
     const ids = a.p_events.filter((e) => e.t === 'gift').map((e) => e.id!)
     if (
       new Set(ids).size < ids.length ||
-      ids.some((id) => db.gifts?.get(id)?.claimed_at !== null)
+      ids.some((id) => db.gifts?.get(id)?.claimed_at !== null) ||
+      !canWear()
     ) {
       db.refused.push('bad event')
       return route.fulfill({
@@ -90,6 +111,10 @@ export async function fakePasture(
       })
     }
     for (const id of ids) db.gifts!.get(id)!.claimed_at = new Date().toISOString()
+    for (const e of worn) {
+      const [kind, id] = e.k!.split(':')
+      db.clothes!.push({ kind, id, source: e.c ? 'shop' : 'gift' })
+    }
     db.freezes += a.p_events.filter((e) => e.t === 'freeze').length
     Object.assign(db, {
       rev: db.rev + 1,

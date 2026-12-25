@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
+  AccessibilityInfo,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,8 +12,7 @@ import Svg, { Circle, Path } from 'react-native-svg'
 import { SvgXml } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PA } from '@biblemates/pasture/prices'
-import { owns, priceOf, type ClothesKind } from '../lib/closet'
-import { ACCESSORY_SVG } from '../lib/sheep-accessory-art'
+import { getClothes, owns, priceOf, useClothes, type ClothesKind } from '../lib/closet'
 import {
   BLUSHES,
   GLASSES,
@@ -32,6 +32,7 @@ import {
 import { shopIcons } from '../theme/pasture/shops'
 import { sheepColors } from '../theme/sheep'
 import { colors, radii, spacing } from '../theme/tokens'
+import { ClothesArt, Dot } from './ClothesArt'
 import { Screen, useBodyHeight } from './onboarding/Screen'
 import { AppText, ChunkyButton } from './ui'
 import { LambView } from './ui/LambView'
@@ -47,7 +48,6 @@ const CATS: { id: ClothesKind; label: string }[] = [
   { id: 'ring', label: 'Backdrop' },
 ]
 const ONBOARDING_CATS: ClothesKind[] = ['wool', 'skin', 'blush']
-const VIEWBOX = { hat: '30 6 140 110', glasses: '46 76 108 60', neck: '36 100 128 96' } as const
 // The creator is its own little world: sky, sun and meadow, not part of the app palette.
 const sky = sheepColors
 
@@ -92,7 +92,7 @@ function Tile({
 }: {
   label: string
   selected: boolean
-  /** Not yours yet: a lock, and what the shop asks for it. */
+  /** Not yours yet: a lock, and what the shop asks for it. A tap says who has it. */
   locked: boolean
   price?: number
   onPress: () => void
@@ -101,14 +101,13 @@ function Tile({
   return (
     <Pressable
       onPress={onPress}
-      disabled={locked}
       accessibilityRole="button"
       accessibilityLabel={
         locked
           ? `${label}, locked${price ? `, ${price.toLocaleString('en-US')} coins` : ''}`
           : label
       }
-      accessibilityState={{ selected, disabled: locked }}
+      accessibilityState={{ selected }}
       style={[styles.tile, selected && styles.tileOn]}
     >
       <View style={[styles.tileArt, locked && styles.tileLocked]}>{children}</View>
@@ -140,8 +139,6 @@ function Tile({
   )
 }
 
-const Dot = ({ hex }: { hex: string }) => <View style={[styles.dot, { backgroundColor: hex }]} />
-
 /** A surprise, less what is not yours. */
 function surprise(look: SheepLook, onboarding?: boolean): SheepLook {
   const next = onboarding ? randomOnboardingLook(look) : randomLook(look)
@@ -150,6 +147,7 @@ function surprise(look: SheepLook, onboarding?: boolean): SheepLook {
 }
 
 /** The sheep's tap line in the creator: a bubble, never a hop. */
+const GIFT = 'Tabitha has a gift waiting!'
 const TAPS = ['Baa!', 'That tickles!', 'Do I look good?', 'Baa-eautiful!']
 
 /** The sheep creator of onboarding: wool, face and cheeks, a required name and no close button. */
@@ -191,22 +189,34 @@ export function Dresser({
   setLook,
   onboarding,
   onClose,
+  onLocked,
 }: {
   look: SheepLook
   setLook: Dispatch<SetStateAction<SheepLook>>
   onboarding?: boolean
   /** Draws a close button in the corner. */
   onClose?: () => void
+  /** A tap on something that is not the player's yet. */
+  onLocked?: (kind: ClothesKind, id: string) => void
 }) {
+  useClothes() // `owns` below answers from it
   const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
   const bodyH = useBodyHeight()
   const [mood, setMood] = useState<SheepMood>('idle')
-  const [bubble, setBubble] = useState<string | null>(null)
+  const [bubble, setBubble] = useState<string | null>(() =>
+    !onboarding && getClothes()?.free ? GIFT : null,
+  )
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const taps = useRef(0)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (ms: number, fn: () => void) => void timers.current.push(setTimeout(fn, ms))
+  useEffect(() => {
+    if (bubble !== GIFT) return
+    AccessibilityInfo.announceForAccessibility(GIFT)
+    const t = setTimeout(() => setBubble(null), 5000)
+    return () => clearTimeout(t)
+  }, [bubble])
   const cats = onboarding ? ONBOARDING_CATS : CATS.map((c) => c.id)
   const [cat, setCat] = useState<ClothesKind>(cats[0])
   /** A pick smiles for a moment, then the sheep is idle again. */
@@ -235,13 +245,7 @@ export function Dresser({
 
   const options = useMemo(() => {
     const art = (kind: 'hat' | 'glasses' | 'neck', id: string) =>
-      id === 'none' ? null : (
-        <SvgXml
-          xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEWBOX[kind]}">${ACCESSORY_SVG[kind][id]}</svg>`}
-          width={64}
-          height={52}
-        />
-      )
+      id === 'none' ? null : <ClothesArt kind={kind} id={id} width={64} height={52} />
     const list = (kind: 'hat' | 'glasses' | 'neck', ids: readonly string[]) =>
       ids.map((id) => ({
         id,
@@ -411,9 +415,9 @@ export function Dresser({
               key={o.id}
               label={o.label}
               selected={look[cat] === o.id}
-              locked={!owns(cat, o.id)}
+              locked={!onboarding && !owns(cat, o.id)}
               price={priceOf(cat, o.id)}
-              onPress={() => pick(o.id)}
+              onPress={() => (!onboarding && !owns(cat, o.id) ? onLocked?.(cat, o.id) : pick(o.id))}
             >
               {o.art}
             </Tile>
@@ -547,13 +551,6 @@ const styles = StyleSheet.create({
   tileLocked: { opacity: 0.4 },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   lock: { backgroundColor: sky.chip },
-  dot: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 4,
-    borderColor: sheepColors.dotLine,
-  },
   check: {
     position: 'absolute',
     right: -6,

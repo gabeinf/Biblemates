@@ -36,12 +36,15 @@
  *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, OutlinedTitle, Coin.
  * GIFTS    `giftsReady()` rewards from the rest of the app wait and nothing else has the screen; `landGifts()` puts the next
  *          kind into the bag and says so. Drawn by hud/Gifts.
+ * CLOTHES  `farm().clothes` what Tabitha has sold (null: no shop here), `useUi(canRide)` can the closet take the player to her,
+ *          `giftWaits()` and `tellOfGift()` Barnaby's one word about her present.
  * NIGHT    `dawn()` settles missed days and opens the night. Night calls `run(f => f.turn())` at 60 %, then `endScene()`.
  * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), and ?scene=art for the art kit.
  */
 import { useSyncExternalStore } from 'react'
 import { Easing, makeMutable, ReduceMotion, withTiming } from 'react-native-reanimated'
 import {
+  type Clothes,
   DAWN,
   Farm,
   type Fx,
@@ -59,7 +62,7 @@ import { camRange, camStart, GUIDE_TOWN } from './stage'
 
 export type Place = 'farm' | 'town'
 export type Phase = 'late' | 'dawn' | 'day' | 'gold' | 'eve'
-export type ShopKey = 'barn' | 'smith' | 'bakery' | 'market' | 'carp' | 'story'
+export type ShopKey = 'barn' | 'smith' | 'bakery' | 'market' | 'carp' | 'tailor' | 'story'
 export type SheetState =
   | { k: 'box' }
   | { k: 'bag'; tab?: number }
@@ -119,6 +122,7 @@ export type Clock = {
   at: number
   gifts?: Gift[]
   freezes?: number
+  clothes?: Clothes
 }
 export type SpotName = 'tool' | 'coins' | 'day' | 'chapter' | 'energy' | 'travel'
 export type Box = { x: number; y: number; w: number; h: number }
@@ -247,6 +251,7 @@ export function setClock(next: Clock) {
 function hear(next: Clock) {
   at = next
   current.freezes = next.freezes ?? null
+  current.clothes = next.clothes ?? null
 }
 /** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
 export function tick() {
@@ -286,6 +291,20 @@ export function landGifts(): Pack[] | null {
   const coins = now.reduce((n, g) => n + (g.c.coins ?? 0), 0)
   say(giftLine(kind, packs, coins, current.st.day), 4600)
   return packs
+}
+
+/** Tabitha's present is unclaimed after the guided first days, and Barnaby has not said so. He waits for a free screen. */
+export const giftWaits = () =>
+  !!current.clothes?.free &&
+  !current.st.cnt.tabitha &&
+  free() &&
+  !state.line &&
+  !!current.st.intro &&
+  current.st.g >= GUIDE_DONE
+export function tellOfGift() {
+  if (!giftWaits()) return
+  run((f) => void (f.st.cnt.tabitha = 1))
+  say('Barnaby: “Tabitha sews clothes in town now. She has a gift waiting for you.”', 5600)
 }
 
 /** What the other tabs say about the farm. */
@@ -375,6 +394,14 @@ export function openCloset(): boolean {
   setUi({ room: 'house', sheet: { k: 'closet' } })
   return true
 }
+/** From the open closet: can the cart take the player to Tabitha now, and is her door open? */
+export const canRide = () =>
+  state.sheet?.k === 'closet' &&
+  !!current.clothes &&
+  current.st.g >= GUIDE_TOWN &&
+  !state.shut &&
+  !state.ride &&
+  !state.scene
 export function close(what: 'sheet' | 'room' | 'build') {
   if (!state[what]) return
   setUi({ [what]: null })
@@ -441,6 +468,7 @@ export function openFarm(o: {
   clearTimeout(saving)
   clearTimeout(quiet)
   saving = undefined
+  const had = (o.again && current.clothes?.have) || []
   at = o.clock
   goalsDay = farmDay()
   current = new Farm(farmDay(), o.state)
@@ -453,4 +481,7 @@ export function openFarm(o: {
   camera.x.value = camStart(state.place)
   changed()
   look()
+  // bought here, and refused, or the other phone's farm came first
+  if (!state.scene && current.clothes && had.some((k) => !current.clothes!.have.includes(k)))
+    say('That did not go through. Tabitha still has it.', 4600)
 }

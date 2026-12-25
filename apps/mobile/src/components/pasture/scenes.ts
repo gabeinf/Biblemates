@@ -1,12 +1,19 @@
 /**
- * The 40 named states of the design (lab-source/scenes.js), the closet and gifts landing, for checking a slot beside its reference picture.
+ * The 40 named states of the design (lab-source/scenes.js), the closet, gifts landing and the clothes shop, for checking a slot beside its reference picture.
  * Development builds only: /pasture?scene=<name>. No server, nothing saved. `make` shapes the farm, `go` opens the screen.
  */
-import { DAWN, fresh, PA, type Gift, type State } from '@biblemates/pasture'
+import { DAWN, fresh, PA, type Clothes, type Gift, type State } from '@biblemates/pasture'
 import { camera, openCloset, openFarm, run, setUi, travel, type ShopKey } from './store'
 
 type Make = (st: State) => void
-type Scene = { h: number; make?: Make; cam?: number; go?: () => void; gifts?: Gift[] }
+type Scene = {
+  h: number
+  make?: Make
+  cam?: number
+  go?: () => void
+  gifts?: Gift[]
+  clothes?: Clothes
+}
 const { C } = PA
 
 /** A farm past the guide, in chapter `ch`, on farm day `day`. */
@@ -29,7 +36,7 @@ const past =
       mat: { wood: 85, stone: 42 },
       seeds: { wheat: 12, carrot: 5, radish: 3, mixed: 4 },
       bag: { wheat: 9, carrot: 4 },
-      seen: { barn: 1, smith: 1, bakery: 1, market: 1, carp: 1 },
+      seen: { barn: 1, smith: 1, bakery: 1, market: 1, carp: 1, tailor: 1 },
     })
     for (let r = 3; r < 9; r++) for (let c = 66; c < 77; c++) delete st.t[`${c},${r}`]
   }
@@ -140,6 +147,14 @@ export const SCENES: Record<string, Scene> = {
     go: shop('carp'),
   },
   'shop-noa-hens': { ...inTown, make: all(past(2), hens, town), go: shop('carp') },
+  'shop-clothes': { ...inTown, make: all(past(2), town), go: shop('tailor') },
+  'shop-clothes-night': { ...inTown, h: 21, make: all(past(5), town), go: shop('tailor') },
+  'shop-clothes-gift': {
+    ...inTown,
+    make: all(past(1), town),
+    go: shop('tailor'),
+    clothes: { have: ['wool:cream'], free: true },
+  },
   'our-story': { h: 11, make: ch2, go: shop('story') },
   'talk-sheep': { h: 11, make: ch2, go: talk('Clover') },
   'talk-barnaby': { h: 11, make: ch2, go: talk('Barnaby') },
@@ -195,7 +210,15 @@ export function openScene(name: string): boolean {
   s.make?.(state)
   openFarm({
     state,
-    clock: { now, offset: 0, goals: 0, at: Date.now(), gifts: s.gifts, freezes: 1 },
+    clock: {
+      now,
+      offset: 0,
+      goals: 0,
+      at: Date.now(),
+      gifts: s.gifts,
+      freezes: 1,
+      clothes: s.clothes ?? { have: ['wool:cream', 'neck:bandana'], free: false },
+    },
   })
   if (s.cam !== undefined) camera.x.value = s.cam
   s.go?.()

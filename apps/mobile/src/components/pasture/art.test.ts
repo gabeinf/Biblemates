@@ -88,6 +88,29 @@ describe('the art kit', () => {
     expect(smoke).toHaveLength(3)
   })
 
+  it('moves Tabitha as it moves Lydia: ears, eyes, smile and mouth, by day and by night', () => {
+    const all = clips as unknown as Record<string, Clip>
+    const paths = (svg: string, mode: string) => {
+      const { nodes } = parseArt(svg),
+        c = all[mode]!
+      const d = (i: number) => nodes.find((n) => n.i === i)?.d
+      // what only a clip shows: the two smiles and the open mouth
+      expect(
+        Object.keys(c.op ?? {}).every((i) => nodes.some((n) => n.i === +i && n.op === 0)),
+      ).toBe(true)
+      expect((c.an ?? []).every((t) => nodes.some((n) => n.i === t.n))).toBe(true)
+      return Object.keys(c.op ?? {}).map((i) => d(+i))
+    }
+    for (const mode of ['idle', 'talk', 'happy'])
+      for (const night of [0, 1]) {
+        const key = `${mode}${night ? '/night' : ''}`
+        const hers = paths(PA.keeper.tailor({ night }), `keeper/tailor/${key}`)
+        expect(hers).toHaveLength(paths(PA.keeper.market({ night }), `keeper/market/${key}`).length)
+        expect(hers.every(Boolean)).toBe(true)
+      }
+    expect(PA.keeper.tailor({ night: 1 })).not.toBe(PA.keeper.tailor({}))
+  })
+
   it('has every node that a sheep clip moves', () => {
     const has = new Set(parseArt(scenery.qsvg(2)).nodes.map((n) => n.i))
     for (const k of ['wk', 'gz', 'zz']) {

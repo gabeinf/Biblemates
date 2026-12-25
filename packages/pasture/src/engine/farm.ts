@@ -6,7 +6,7 @@
  * the event the server prices again (SQL pasture_commit).
  */
 import { PA } from '../art'
-import type { PastureEvent } from '../types'
+import type { Clothes, PastureEvent } from '../types'
 import { giftPacks, type Gift, type Pack } from './gifts'
 
 export const DAWN = 6,
@@ -251,6 +251,8 @@ export class Farm {
   undo: string[] = []
   /** Streak freezes held. The server counts them; null while it does not sell them here. */
   freezes: number | null = null
+  /** What Tabitha has sold. The server keeps it; null while it has no clothes shop. */
+  clothes: Clothes | null = null
 
   /** `saved` may lack fields that are newer than it: they get their defaults. */
   constructor(
@@ -706,6 +708,27 @@ export class Farm {
     this.tx({ t: 'freeze', c: E.freeze })
     this.freezes++
     return yes([], 'Tuck that away for a hard day.')
+  }
+  /** What one thing costs here and now. `ch`: the chapter that opens it, once it is not open yet. Null: never sold. */
+  wear(k: string): { price: number; owned: boolean; ch?: number } | null {
+    const [price, ch] = (E.wear[k] ?? []) as number[]
+    if (!price || !this.clothes) return null
+    const free = this.clothes.free && ch === 1 && !k.startsWith('wool:')
+    return {
+      price: free ? 0 : price,
+      owned: this.clothes.have.includes(k),
+      ch: ch > this.st.ch ? ch : undefined,
+    }
+  }
+  buyWear(k: string): Result {
+    const w = this.wear(k)
+    if (!w || !this.clothes) return no()
+    if (w.owned) return no('That one is yours already.')
+    if (w.ch) return no(`Oh, that one is still on my table. It opens in chapter ${w.ch}.`)
+    if (this.st.coins < w.price) return no('Not quite enough coins. I will keep it on the hook.')
+    this.tx({ t: 'wear', k, c: w.price })
+    this.clothes = { have: [...this.clothes.have, k], free: this.clothes.free && !!w.price }
+    return yes()
   }
   deliver(i: number): Result {
     const o = this.orders()[i],

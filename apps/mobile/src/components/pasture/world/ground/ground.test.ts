@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals'
-import { fresh, parseArt, type State } from '@biblemates/pasture'
+import { fresh, parseArt, TW, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../../jest.skia'
 import { drawing } from '../../art'
 import { farm, flush, openFarm, setUi, ui } from '../../store'
 import { HILL_FAR, HILL_NEAR } from '../../../../theme/pasture/ground'
-import { flat, landBase, landSvg } from './land'
+import { flat, HOME13, landBase, landSvg } from './land'
 import { moonAt, skyAt, sunAt } from './sky'
 import { tapGround } from './taps'
 import { hello } from './hello'
@@ -168,6 +168,56 @@ describe('places', () => {
     setUi({ build: { mode: 'place', k: 'fence', cat: 0 } })
     expect(tapGround(150, 220)).toBe(false)
     expect(ui().sheet).toBeNull()
+  })
+})
+
+describe('Tabitha’s clothes shop', () => {
+  const withShop = (h: number, set?: Partial<State>) => {
+    open(h, { place: 'town', ch: 5, ...set })
+    farm().clothes = { have: ['wool:cream'], free: true }
+  }
+  const at = [380, 440] as const
+
+  it('stands only where the server sells clothes', () => {
+    open(11)
+    expect(things(town(), false, false).some((t) => t.id.startsWith('tailor'))).toBe(false)
+    expect(under(spots(town()), ...at)).toBeUndefined()
+    expect(tapGround(...at)).toBe(false)
+    withShop(11)
+    expect(things(town(), false, false).map((t) => t.id)).toEqual(
+      expect.arrayContaining(['tailor', 'tailor-sign']),
+    )
+    expect(tapGround(...at)).toBe(true)
+    expect(ui().sheet).toEqual({ k: 'shop', shop: 'tailor' })
+    expect(farm().st.seen.tailor).toBe(1)
+  })
+
+  it('covers no door and no home, and is on the screen of every phone', () => {
+    withShop(11)
+    const all = spots(town()),
+      me = all.find((s) => s.id === 'tailor')!
+    const apart = (o: { x: number; y: number; w: number; h: number }) =>
+      o.x + o.w <= me.x || me.x + me.w <= o.x || o.y + o.h <= me.y || me.y + me.h <= o.y
+    expect(all.filter((s) => s !== me && !apart(s))).toEqual([])
+    // the homes of town, 80 x 84 at .8 of their size, from their ground point
+    for (const [x, y] of [[2.2 * TW, 458], [249, 572], HOME13])
+      expect(apart({ x: x - 32, y: y - 67, w: 64, h: 67 })).toBe(true)
+    expect(me.x + me.w).toBeLessThanOrEqual(184 + 299)
+    expect(me.y + me.h).toBeLessThan(500) // above the tab bar
+  })
+
+  it('is shut at night, with its lights out', () => {
+    withShop(23)
+    expect(things(town(), true, false).map((t) => t.id)).toContain('tailor-closed')
+    expect(tapGround(...at)).toBe(true)
+    expect(ui().sheet).toBeNull()
+    expect(ui().line!.text).toBe('Closed for the night. Tabitha opens at 6 AM.')
+    const lit = (asleep: boolean) =>
+      glows(town(), asleep).some(
+        ([x, y]) => x > me().x && x < me().x + 92 && y > me().y && y < me().y + 96,
+      )
+    const me = () => spots(town()).find((s) => s.id === 'tailor')!
+    expect([lit(false), lit(true)]).toEqual([true, false])
   })
 })
 

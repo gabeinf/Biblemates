@@ -10,13 +10,15 @@ export const LAND_HEIGHT = 647
 
 /** Town props. x = center for trees and homes, left edge for pots; y = ground. */
 const HOME9 = [249, 572]
+/** The second family’s home. */
+export const HOME13 = [372, 572]
 const TREES = [
   [266, 450, 0.55],
-  [432, 474, 0.55],
+  [452, 454, 0.55],
   [14, 508, 0.5],
   [56, 548, 0.62],
   [176, 574, 0.6],
-  [356, 566, 0.62],
+  [318, 606, 0.62],
   [434, 596, 0.6],
   [22, 628, 0.6],
   [272, 640, 0.55],
@@ -24,7 +26,7 @@ const TREES = [
 const POTS = [
   [9, 459],
   [119, 468],
-  [387, 461],
+  [423, 472],
   [195, 573],
   [281, 573],
   [10, 375],
@@ -156,7 +158,7 @@ export function landSvg({ ch, barn, wellok, season }: Land): string {
     shut
       ? `<g filter="url(#pdull)">${scenery.cottage(x, y, 0.8, k)}</g>`
       : scenery.cottage(x, y, 0.8, k)
-  const town = `<path d="M0 262Q0 252 14 252H${T0 - 6}Q${T0 + 22} 252 ${T0 + 14} 268V372Q${T0 + 4} 398 ${T0 - 60} 396H60Q0 398 0 372Z" fill="${ART.square}"/><path d="M0 390Q0 398 60 396H${T0 - 60}Q${T0 + 4} 398 ${T0 + 14} 372V376Q${T0 + 4} 403 ${T0 - 60} 401H60Q0 403 0 396Z" fill="${ART.squareEdge}"/>${cobbles}<path d="M${4 * TW} 396V492M${4 * TW} 492H${15 * TW}M${11 * TW} 396V492" stroke="${ART.square}" stroke-width="16" stroke-linecap="round"/>${home(2.2 * TW, 458, 0, false)}${home(12.7 * TW, 460, 0, ch < 3)}${TREES.map(([x, y, k]) => tree(x, y, k)).join('')}${home(HOME9[0], HOME9[1], 1, ch < 3)}${scenery.hay(392, 532, 0.7)}${POTS.map(([x, y]) => `<g transform="translate(${x} ${y - 24.8}) scale(.8)">${DRAWN.flowers.art}</g>`).join('')}${LAMPS.map(([x, y]) => scenery.lamp(x, y, 0.62)).join('')}${[
+  const town = `<path d="M0 262Q0 252 14 252H${T0 - 6}Q${T0 + 22} 252 ${T0 + 14} 268V372Q${T0 + 4} 398 ${T0 - 60} 396H60Q0 398 0 372Z" fill="${ART.square}"/><path d="M0 390Q0 398 60 396H${T0 - 60}Q${T0 + 4} 398 ${T0 + 14} 372V376Q${T0 + 4} 403 ${T0 - 60} 401H60Q0 403 0 396Z" fill="${ART.squareEdge}"/>${cobbles}<path d="M${4 * TW} 396V492M${4 * TW} 492H${15 * TW}M${11 * TW} 396V492" stroke="${ART.square}" stroke-width="16" stroke-linecap="round"/>${home(2.2 * TW, 458, 0, false)}${home(HOME13[0], HOME13[1], 0, ch < 3)}${TREES.map(([x, y, k]) => tree(x, y, k)).join('')}${home(HOME9[0], HOME9[1], 1, ch < 3)}${scenery.hay(428, 534, 0.7)}${POTS.map(([x, y]) => `<g transform="translate(${x} ${y - 24.8}) scale(.8)">${DRAWN.flowers.art}</g>`).join('')}${LAMPS.map(([x, y]) => scenery.lamp(x, y, 0.62)).join('')}${[
     [1.3, 330],
     [8.2, 342],
   ]

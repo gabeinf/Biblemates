@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
+import { noteClothes } from '../lib/closet'
 import { farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
@@ -72,7 +73,7 @@ export function usePasture(userId: string, focused: boolean) {
   }, [start])
 
   useLayoutEffect(() => {
-    const mine = createPastureSync(io(userId), () => sync.current === mine && start())
+    const mine = createPastureSync(io(userId), () => sync.current === mine && start(), noteClothes)
     sync.current = mine
     return () => {
       if (started.current) flush()
