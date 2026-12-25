@@ -214,5 +214,8 @@ describe('the phone’s clock and battery', () => {
     await at(20.8)
     await act(() => setUi({ sheet: { k: 'shop', shop: 'barn' } }))
     expect(screen.getByTestId('status')).toHaveTextContent('light')
+    // the sale collected late: its sunrise is pale at any hour
+    await act(() => setUi({ sheet: null, scene: { k: 'morning' } }))
+    expect(screen.getByTestId('status')).toHaveTextContent('dark')
   })
 })

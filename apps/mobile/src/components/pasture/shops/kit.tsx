@@ -132,12 +132,12 @@ export function Heading({ children, right }: { children: string; right?: string 
       }}
     >
       <View accessible accessibilityRole="header" accessibilityLabel={children}>
-        <Label size={9.5} weight={800} color={c.head} style={{ letterSpacing: 0.6 * u }}>
+        <Label size={11} weight={800} color={c.head} style={{ letterSpacing: 0.77 * u }}>
           {children}
         </Label>
       </View>
       {right ? (
-        <Label size={9.5} weight={800} color={c.head}>
+        <Label size={11} weight={800} color={c.head}>
           {right}
         </Label>
       ) : null}

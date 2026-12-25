@@ -88,6 +88,10 @@ test('buying seeds pays the server once, and leaving gives the tab bar back', as
   await page.getByRole('tab', { name: 'Today' }).click()
   await expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 })
   await barBack(page)
+  // time enough for a second send: still one event, one price
+  await page.waitForTimeout(2000)
+  expect(db.events).toHaveLength(1)
+  expect(db).toMatchObject({ coins: 620, refused: [] })
 })
 
 test('a dawn sells the box, and nothing before it does', async ({ page }) => {
@@ -99,7 +103,9 @@ test('a dawn sells the box, and nothing before it does', async ({ page }) => {
   })
   await open(page)
   await expect(page.getByLabel(/^Spring 3,/)).toBeVisible()
+  await page.waitForTimeout(2000) // a sale would have been sent by now
   expect(db.events).toEqual([])
+  expect(db.coins).toBe(640)
   db.now = at('2026-12-24T07:00:00Z')
   await open(page)
   await expect(page.getByRole('heading', { name: 'GOOD MORNING!' })).toBeVisible()
@@ -117,6 +123,9 @@ test('late at night the shops are shut and the bar is dark', async ({ page }) =>
   await open(page)
   await tapPlace(page, 'Tubal’s tool shop')
   await expect(page.getByText('Closed for the night. Tubal opens at 6 AM.')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('heading', { name: 'TOOL SHOP' })).toHaveCount(0)
+  await barBack(page)
   await expect(bar(page)).toHaveCSS('background-color', 'rgba(46, 71, 64, 0.95)')
   await shot(page, 'pasture-late')
 })
@@ -127,9 +136,13 @@ test('plays on without a connection and catches up', async ({ page }) => {
   await open(page)
   db.offline = true
   await tapPlace(page, 'Market box')
+  const tried = page.waitForRequest(/pasture_commit/)
   await page.getByRole('button', { name: 'Put everything in' }).click()
-  await page.waitForTimeout(6000)
-  expect(db.rev).toBe(1)
+  await expect(page.getByLabel(/^Wheat, .* 0 in hand, 9 in the box$/)).toBeVisible() // the game goes on
+  await tried // and the send that failed did not take it back
+  await page.waitForTimeout(1000)
+  await expect(page.getByLabel(/^Wheat, .* 0 in hand, 9 in the box$/)).toBeVisible()
+  expect(db.state?.box).toBeUndefined()
   db.offline = false
   await open(page) // a relaunch: the device copy goes up first
   await expect.poll(() => db.state?.box).toEqual({ wheat: 9 })
