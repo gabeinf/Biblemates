@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { EmptyState } from './ui'
+import { EmptyState, Loading } from './ui'
 import { useTheme } from '../theme'
 
 /** Kind retry state for a tab whose data failed to load. */
@@ -15,6 +15,11 @@ export function TabError({ onRetry }: { onRetry: () => void }) {
       />
     </View>
   )
+}
+
+/** What a pushed screen shows until its data is here. A request ends in 12 s at the latest (lib/time-limit.ts), so this does too. */
+export function Waiting({ q }: { q: { isError: boolean; refetch: () => unknown } }) {
+  return q.isError ? <TabError onRetry={() => void q.refetch()} /> : <Loading />
 }
 
 /** Route-level `ErrorBoundary` export for the main tabs: `export { TabErrorBoundary as ErrorBoundary }`. */

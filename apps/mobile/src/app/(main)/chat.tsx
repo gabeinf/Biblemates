@@ -30,6 +30,7 @@ import { useShowPaywallOnChatLimit } from '../../hooks/use-paywall'
 import { ServerError } from '../../lib/server'
 import { sendAsk } from '../../services/chat'
 import { Lines } from '../../components/Skeleton'
+import { TabError } from '../../components/TabError'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline } from '../../lib/online'
 import { Eyebrow, LambView, Muted } from '../../components/ui'
@@ -242,8 +243,8 @@ export default function Chat() {
     setShowJump(false)
   }, [params.id])
 
-  // Offline, the history fetch is paused (pending forever): show the notice instead of endless skeletons.
-  const loadingHistory = !!conversationId && history.isPending && messages.length === 0 && online
+  const loadingHistory = !!conversationId && history.isPending && messages.length === 0
+  const lost = !!conversationId && history.isError && !history.data && messages.length === 0
   const empty = !conversationId && messages.length === 0
 
   return (
@@ -277,6 +278,8 @@ export default function Chat() {
             <Lines count={3} />
             <Lines count={4} />
           </View>
+        ) : lost ? (
+          <TabError onRetry={() => void history.refetch()} />
         ) : empty ? (
           <View style={styles.welcome}>
             <Animated.View style={[styles.lamb, lambSlot]}>

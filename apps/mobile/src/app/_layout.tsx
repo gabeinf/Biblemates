@@ -17,6 +17,7 @@ import { useOnboardingTail } from '../lib/onboarding-tail'
 import { bindClothes } from '../lib/closet'
 import { bindLook } from '../lib/look-store'
 import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
+import { retryQuick } from '../lib/time-limit'
 import { warmSheep } from '../components/SheepPfp'
 import { FONTS } from '../theme/fonts'
 
@@ -28,7 +29,15 @@ SplashScreen.setOptions({ duration: 0, fade: false })
 const queryClient = new QueryClient({
   defaultOptions: {
     // What was shown once stays known until sign-out: a tab opened late never falls back to placeholders.
-    queries: { staleTime: 30_000, retry: 2, gcTime: Infinity },
+    queries: {
+      staleTime: 30_000,
+      retry: retryQuick,
+      gcTime: Infinity,
+      // Offline a request fails, and the screen says so with "Try again". The default would hold it back and load for ever.
+      networkMode: 'always',
+      refetchOnReconnect: true,
+    },
+    mutations: { networkMode: 'always' },
   },
 })
 keepSaved(queryClient)

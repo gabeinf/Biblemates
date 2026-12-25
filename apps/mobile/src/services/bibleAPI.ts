@@ -9,6 +9,7 @@
  * function signatures and swap the implementation of `fetchFromProvider`.
  */
 import { getBook } from '../constants/books';
+import { fetchInTime } from '../lib/time-limit';
 import type { BibleApiResponse, BibleChapter, TranslationId } from '../types/bible';
 
 const BASE_URL = 'https://bible-api.com/data';
@@ -39,7 +40,7 @@ async function fetchFromProvider(translation: TranslationId, bookId: string, cha
   const book = getBook(bookId);
   // /data/{translation}/{BOOK}/{chapter} always returns the whole chapter, including
   // single-chapter books (the name-based endpoint reads "Jude 1" as verse 1).
-  const res = await fetch(`${BASE_URL}/${translation}/${bookId}/${chapter}`);
+  const res = await fetchInTime(`${BASE_URL}/${translation}/${bookId}/${chapter}`);
   if (res.status === 429) throw new Error('Too many requests — try again in a few seconds.');
   if (!res.ok) throw new Error(`Couldn't load ${book.name} ${chapter} (${res.status})`);
   const data = (await res.json()) as BibleApiResponse;

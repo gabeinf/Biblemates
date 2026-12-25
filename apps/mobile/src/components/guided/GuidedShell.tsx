@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardScreen } from '../KeyboardScreen'
 import { Chibi, ChunkyButton, ProgressBar } from '../ui'
 import { useMarkDayComplete, useSharedStreak } from '../../hooks/queries'
+import { useLeave } from '../../hooks/use-leave'
 import { showCelebration } from '../../lib/celebrations'
+import { errorText } from '../../lib/time-limit'
 import {
   GUIDED_STEPS,
   guidedReducer,
@@ -32,6 +34,7 @@ const STEP_VIEWS = {
 /** Full-screen guided Today: progress, close, chibi, the current step, and a sticky Continue. */
 export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onReady'>) {
   const router = useRouter()
+  const leave = useLeave()
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const markDay = useMarkDayComplete(circleStudy.id)
@@ -54,7 +57,7 @@ export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onRe
       'Your place is saved. You can pick up where you left off.',
       [
         { text: 'Stay', style: 'cancel' },
-        { text: 'Leave', style: 'destructive', onPress: () => router.back() },
+        { text: 'Leave', style: 'destructive', onPress: leave },
       ],
     )
 
@@ -63,13 +66,12 @@ export function GuidedShell({ day, circleStudy, members }: Omit<StepProps, 'onRe
     try {
       await markDay.mutateAsync(day.day_number)
     } catch (e) {
-      return Alert.alert('Couldn’t save your day', e instanceof Error ? e.message : 'Try again.')
+      return Alert.alert('Couldn’t save your day', e instanceof Error ? errorText(e) : 'Try again.')
     }
     saveGuidedStep(circleStudy.id, day.day_number, null)
     if (shared === null) return showCelebration(router, 'checkin')
     // back where it was opened from, and the streak's own moment (use-moments.ts) comes there
-    if (router.canGoBack()) router.back()
-    else router.replace('/today')
+    leave()
   }
 
   return (

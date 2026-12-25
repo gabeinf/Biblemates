@@ -9,9 +9,11 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { useCircle, useCircleStudy, useCreateReflection } from '../../hooks/queries'
+import { useLeave } from '../../hooks/use-leave'
 import { currentDayNumber } from '../../lib/study-day'
+import { errorText } from '../../lib/time-limit'
 import { formatRef } from '../../constants/books'
 import { Button, Chibi, Eyebrow, Muted } from '../../components/ui'
 import { TabError } from '../../components/TabError'
@@ -25,7 +27,7 @@ import type { Visibility } from '../../types/db'
  *  /reflect?mode=verse&book=JHN&chapter=15&verse=4[&visibility=private]
  */
 export default function Reflect() {
-  const router = useRouter()
+  const leave = useLeave()
   const params = useLocalSearchParams<{
     mode: 'day' | 'verse'
     day?: string
@@ -66,7 +68,7 @@ export default function Reflect() {
             chapter: Number(params.chapter),
             verse: Number(params.verse),
           },
-      { onSuccess: () => router.back() },
+      { onSuccess: leave },
     )
   }
 
@@ -116,7 +118,7 @@ export default function Reflect() {
             : 'Only you can see this note.'}
         </Muted>
 
-        {create.error && <Text style={styles.error}>{create.error.message}</Text>}
+        {create.error && <Text style={styles.error}>{errorText(create.error)}</Text>}
         <Button
           label={visibility === 'circle' ? 'Share' : 'Save note'}
           disabled={!body.trim() || (isDay && !cs.data)}

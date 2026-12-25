@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { useCircle, useCreateReflection } from '../../../hooks/queries'
+import { errorText } from '../../../lib/time-limit'
 import { useRewards } from '../../../lib/rewards'
 import { radius, space, type, useTheme } from '../../../theme'
 import type { Visibility } from '../../../types/db'
@@ -69,7 +70,7 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
       )}
       {create.error && (
         <AppText variant="caption" color="error">
-          {create.error.message}
+          {errorText(create.error)}
         </AppText>
       )}
       {saved ? (

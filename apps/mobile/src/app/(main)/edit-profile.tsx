@@ -10,17 +10,18 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
 import { qk, useMyCircle } from '../../hooks/queries'
+import { useLeave } from '../../hooks/use-leave'
+import { errorText } from '../../lib/time-limit'
 import { removeAvatar, updateProfile, uploadAvatar } from '../../services/profile'
 import { Avatar, Button, Muted } from '../../components/ui'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 
 export default function EditProfile() {
-  const router = useRouter()
+  const leave = useLeave('/profile')
   const qc = useQueryClient()
   const userId = useUserId()
   const circle = useMyCircle().data
@@ -70,9 +71,9 @@ export default function EditProfile() {
       await updateProfile(userId, patch)
       await refreshProfile()
       if (circle) qc.invalidateQueries({ queryKey: qk.members(circle.id) })
-      router.back()
+      leave()
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e))
+      Alert.alert('Could not save', e instanceof Error ? errorText(e) : String(e))
     } finally {
       setSaving(false)
     }

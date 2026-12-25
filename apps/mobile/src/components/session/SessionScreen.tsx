@@ -10,6 +10,7 @@ import Svg, { Path } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useLeave } from '../../hooks/use-leave'
 import { useMembers, useMyCircle, usePrayerRequests, useSharedStreak, useStreak } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useSessionState } from '../../hooks/use-session-state'
@@ -73,6 +74,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const insets = useSafeAreaInsets()
   const reduce = useReducedMotion()
   const script = getScript(id)
+  const goBack = useLeave(script.from === 'today' ? '/today' : '/quests')
   const total = script.steps.length
   const circle = useMyCircle().data // none yet for a player who has not made or joined a circle
   const { userId } = useAuthContext()
@@ -164,8 +166,8 @@ export function SessionScreen({ id }: { id: SessionId }) {
     const r = runRef.current
     if (needsLeaveSheet(r)) leaveSession(id, r.i, ctxRef.current)
     track('session_left', { session: id, step: r.i })
-    router.back()
-  }, [id, router])
+    goBack()
+  }, [id, goBack])
 
   const onClose = useCallback(() => {
     if (needsLeaveSheet(runRef.current)) setSheet(true)
@@ -268,7 +270,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
     ? {
         label: `Back to ${script.from === 'today' ? 'Today' : 'Quests'}`,
         ready: true,
-        go: () => router.back(),
+        go: goBack,
       }
     : dock
 

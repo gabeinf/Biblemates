@@ -5,7 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { MOODS } from '@biblemates/shared'
 import { useConversations, useDeleteConversation } from '../../hooks/queries'
 import { RowSkeleton } from '../../components/Skeleton'
-import { EmptyState, ErrorState } from '../../components/ui'
+import { TabError } from '../../components/TabError'
+import { EmptyState } from '../../components/ui'
 import { timeAgo } from '../../lib/format'
 import { colors, spacing, typography } from '../../theme/tokens'
 
@@ -32,11 +33,7 @@ export default function ChatHistory() {
       </View>
     )
   }
-  if (conversations.isError) {
-    return (
-      <ErrorState message={conversations.error.message} onRetry={() => conversations.refetch()} />
-    )
-  }
+  if (!conversations.data) return <TabError onRetry={() => void conversations.refetch()} />
 
   return (
     <View style={styles.screen}>

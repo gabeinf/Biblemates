@@ -30,6 +30,7 @@ import { useRewardState } from '../../lib/rewards'
 import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
+import { errorText } from '../../lib/time-limit'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
@@ -137,6 +138,9 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
       </Pressable>
       <Button label="Invite someone" onPress={shareInvite} />
       {members.isPending && <RowSkeleton count={3} avatar={30} />}
+      {members.isError && !members.data && (
+        <Button label="Try again" variant="outline" onPress={() => members.refetch()} />
+      )}
       {(members.data ?? []).map((m) => (
         <View key={m.user_id} style={styles.member}>
           <Avatar name={m.profile?.display_name} uri={m.profile?.avatar_url} size={30} />
@@ -156,7 +160,7 @@ function LeaveCircleButton({ circle }: { circle: Circle }) {
   const confirmLeave = () =>
     Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate() },
+      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate(undefined, { onError: (e) => Alert.alert('Could not leave', errorText(e)) }) },
     ])
   return <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
 }

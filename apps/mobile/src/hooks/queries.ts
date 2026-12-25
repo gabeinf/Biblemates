@@ -10,8 +10,9 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { getLastPosition, getLastTranslation } from '../lib/reader-prefs'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Image } from 'react-native'
+import { newPostId } from '../lib/circle-wall'
 import { currentDayNumber } from '../lib/study-day'
 import { supabase } from '../lib/supabase'
 import { useAuthContext, useUserId } from './use-auth-context'
@@ -32,7 +33,7 @@ import { getSeen, noteSeen } from '../lib/moments'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
-import type { NotificationPrefs } from '../types/db'
+import type { DayCompletion, NotificationPrefs } from '../types/db'
 
 export const qk = {
   circle: (userId: string) => ['circle', userId] as const,
@@ -96,6 +97,8 @@ export function useCreateCircle() {
       qc.setQueryData(qk.circle(userId), c)
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
+    // the answer may be all that was lost: then I am in one
+    onError: () => qc.invalidateQueries({ queryKey: qk.circle(userId) }),
   })
 }
 
@@ -108,6 +111,8 @@ export function useJoinCircle() {
       qc.setQueryData(qk.circle(userId), c)
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
+    // the answer may be all that was lost: then I am in one
+    onError: () => qc.invalidateQueries({ queryKey: qk.circle(userId) }),
   })
 }
 
@@ -240,7 +245,8 @@ export function useMarkDayComplete(csId: string) {
       // Optimistic: the checkmark should feel instant.
       const key = qk.completions(csId)
       await qc.cancelQueries({ queryKey: key })
-      qc.setQueryData(key, (old: any[] = []) => [
+      const before = qc.getQueryData<DayCompletion[]>(key)
+      qc.setQueryData(key, (old: DayCompletion[] = []) => [
         ...old,
         {
           user_id: userId,
@@ -249,7 +255,10 @@ export function useMarkDayComplete(csId: string) {
           completed_at: new Date().toISOString(),
         },
       ])
+      return { before }
     },
+    // the screen says so; the check must not stay
+    onError: (_e, _day, ctx) => qc.setQueryData(qk.completions(csId), ctx?.before ?? []),
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: qk.completions(csId) }),
@@ -368,11 +377,25 @@ export function useChapterReflections(circleId: string, bookId: string, chapter:
   })
 }
 
+/** The same words sent again (the answer was lost) keep their id, so they are saved once. Edited or new words get a new one. */
+function useWordsId() {
+  const last = useRef({ words: '', id: '' })
+  const idFor = useCallback((words: string) => {
+    if (words !== last.current.words) last.current = { words, id: newPostId() }
+    return last.current.id
+  }, [])
+  const saved = useCallback(() => void (last.current = { words: '', id: '' }), [])
+  return { idFor, saved }
+}
+
 export function useCreateReflection() {
   const qc = useQueryClient()
+  const { idFor, saved } = useWordsId()
   return useMutation({
-    mutationFn: refl.createReflection,
+    mutationFn: (r: Omit<refl.NewReflection, 'id'>) =>
+      refl.createReflection({ ...r, id: idFor(JSON.stringify(r)) }),
     onSuccess: (_d, vars) => {
+      saved()
       // A reflection on a study day is the day's question answered.
       if (vars.dayNumber != null) questEvents.questionAnswered()
       return Promise.all([
@@ -413,9 +436,13 @@ export function usePrayerRequests(circleId: string | undefined) {
 
 export function useCreatePrayerRequest(circleId: string) {
   const qc = useQueryClient()
+  const { idFor, saved } = useWordsId()
   return useMutation({
-    mutationFn: (body: string) => refl.createPrayerRequest(circleId, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.prayers(circleId) }),
+    mutationFn: (body: string) => refl.createPrayerRequest(idFor(body), circleId, body),
+    onSuccess: () => {
+      saved()
+      return qc.invalidateQueries({ queryKey: qk.prayers(circleId) })
+    },
   })
 }
 
@@ -586,10 +613,11 @@ export function useDeleteConversation() {
   return useMutation({
     mutationFn: chat.deleteConversation,
     onMutate: (id) => {
-      qc.setQueryData(qk.conversations, (old: chat.ConversationSummary[] | undefined) =>
-        old?.filter((c) => c.id !== id),
-      )
+      const before = qc.getQueryData<chat.ConversationSummary[]>(qk.conversations)
+      qc.setQueryData(qk.conversations, before?.filter((c) => c.id !== id))
+      return { before }
     },
+    onError: (_e, _id, ctx) => qc.setQueryData(qk.conversations, ctx?.before),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.conversations }),
   })
 }

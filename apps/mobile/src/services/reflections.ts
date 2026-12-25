@@ -28,6 +28,8 @@ export async function getChapterReflections(circleId: string, bookId: string, ch
 }
 
 export type NewReflection = {
+  /** Made on the phone: sent again after a lost answer, it is still one row. */
+  id: string;
   circleId: string;
   body: string;
   visibility: Visibility;
@@ -40,6 +42,7 @@ export type NewReflection = {
 
 export async function createReflection(r: NewReflection) {
   const { error } = await supabase.from('reflections').insert({
+    id: r.id,
     circle_id: r.circleId,
     body: r.body.trim(),
     visibility: r.visibility,
@@ -49,7 +52,7 @@ export async function createReflection(r: NewReflection) {
     chapter: r.chapter ?? null,
     verse: r.verse ?? null,
   });
-  if (error) throw new Error(error.message);
+  if (error && error.code !== '23505') throw new Error(error.message);
 }
 
 export async function deleteReflection(id: string) {
@@ -87,9 +90,9 @@ export async function getPrayerRequests(circleId: string): Promise<PrayerRequest
   return data;
 }
 
-export async function createPrayerRequest(circleId: string, body: string) {
-  const { error } = await supabase.from('prayer_requests').insert({ circle_id: circleId, body: body.trim() });
-  if (error) throw new Error(error.message);
+export async function createPrayerRequest(id: string, circleId: string, body: string) {
+  const { error } = await supabase.from('prayer_requests').insert({ id, circle_id: circleId, body: body.trim() });
+  if (error && error.code !== '23505') throw new Error(error.message);
 }
 
 export async function markPrayerAnswered(id: string) {

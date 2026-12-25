@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native'
-import { useRouter } from 'expo-router'
 import { useCircle, useCreatePrayerRequest } from '../../hooks/queries'
+import { useLeave } from '../../hooks/use-leave'
+import { errorText } from '../../lib/time-limit'
 import { Button, Muted } from '../../components/ui'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 
 export default function PrayerRequest() {
-  const router = useRouter()
+  const leave = useLeave()
   const circle = useCircle()
   const create = useCreatePrayerRequest(circle.id)
   const [body, setBody] = useState('')
@@ -31,12 +32,12 @@ export default function PrayerRequest() {
           onChangeText={setBody}
           maxLength={1000}
         />
-        {create.error && <Text style={styles.error}>{create.error.message}</Text>}
+        {create.error && <Text style={styles.error}>{errorText(create.error)}</Text>}
         <Button
           label="Share request"
           disabled={!body.trim()}
           loading={create.isPending}
-          onPress={() => create.mutate(body, { onSuccess: () => router.back() })}
+          onPress={() => create.mutate(body, { onSuccess: leave })}
         />
       </View>
     </KeyboardAvoidingView>

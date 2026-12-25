@@ -14,11 +14,10 @@ import {
   Card,
   Chibi,
   ChunkyButton,
-  ErrorState,
-  Loading,
   ScreenScaffold,
   StatTile,
 } from '../../components/ui'
+import { Waiting } from '../../components/TabError'
 import { control, icon, radius, space, useTheme } from '../../theme'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -39,16 +38,23 @@ export default function Streak() {
   const title = shown.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 
   const q = s === null ? history : shared
-  if (q.data === undefined && q.isError)
-    return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
-  if (q.data === undefined) return <Loading />
+  const header = (
+    <Stack.Screen options={{ headerShown: true, title: 'Streak', headerBackTitle: 'Today' }} />
+  )
+  if (q.data === undefined)
+    return (
+      <>
+        {header}
+        <Waiting q={q} />
+      </>
+    )
 
   const weeks = monthGrid(shown.getFullYear(), shown.getMonth(), s ? s.days : ownDays(completedAt, frozen), today)
   const next = nextMilestone(streak)
 
   return (
     <ScreenScaffold>
-      <Stack.Screen options={{ headerShown: true, title: 'Streak', headerBackTitle: 'Today' }} />
+      {header}
       <View style={styles.sheep}>
         <Chibi
           mood="idle"

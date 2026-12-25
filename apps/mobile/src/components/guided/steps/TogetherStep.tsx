@@ -4,6 +4,7 @@ import { useCircle, useCompletions, useDayReflections, useEncourage } from '../.
 import { useUserId } from '../../../hooks/use-auth-context'
 import { firstName } from '../../../lib/format'
 import { isDayDone } from '../../../lib/study-day'
+import { errorText } from '../../../lib/time-limit'
 import { space } from '../../../theme'
 import { NudgeSheet } from '../../NudgeSheet'
 import { AppText, Card, Chibi, ChunkyButton, Reveal, type ChibiMood } from '../../ui'
@@ -97,6 +98,11 @@ export function TogetherStep({ day, circleStudy, members, onReady }: StepProps) 
             )
           })}
         </>
+      )}
+      {encourage.error && (
+        <AppText variant="caption" color="error">
+          {errorText(encourage.error)}
+        </AppText>
       )}
       <NudgeSheet name={nudged} onClose={() => setNudged(null)} />
     </View>

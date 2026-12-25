@@ -17,11 +17,10 @@ import {
   Card,
   ChunkyButton,
   Chibi,
-  ErrorState,
-  Loading,
   ScreenScaffold,
   SeedIcon,
 } from '../../components/ui'
+import { Waiting } from '../../components/TabError'
 import { blank } from '../../components/quests/parts'
 import { space } from '../../theme'
 
@@ -43,14 +42,21 @@ function GiftList() {
   const router = useRouter()
   const gifts = useGifts()
   const { bag } = useRewardState()
-  if (gifts.isError)
-    return <ErrorState message={gifts.error.message} onRetry={() => gifts.refetch()} />
-  if (gifts.isPending) return <Loading />
+  const header = (
+    <Stack.Screen options={{ headerShown: true, title: 'Gifts', headerBackTitle: 'Back' }} />
+  )
+  if (!gifts.data)
+    return (
+      <>
+        {header}
+        <Waiting q={gifts} />
+      </>
+    )
   const days = groupGiftsByDay(gifts.data, farmAt(bag, new Date()))
   const mixed = bag?.mixed ?? 0
   return (
     <ScreenScaffold>
-      <Stack.Screen options={{ headerShown: true, title: 'Gifts', headerBackTitle: 'Back' }} />
+      {header}
       <View style={styles.sheep}>
         <Chibi mood="idle" sheep="happy" size={96} />
       </View>
@@ -101,15 +107,22 @@ function Balance() {
   const balance = useSeedBalance()
   const history = useSeedHistory()
 
-  if (history.isError)
-    return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
-  if (history.isPending) return <Loading />
+  const header = (
+    <Stack.Screen options={{ headerShown: true, title: 'Seeds', headerBackTitle: 'Today' }} />
+  )
+  if (!history.data)
+    return (
+      <>
+        {header}
+        <Waiting q={history} />
+      </>
+    )
 
   const days = groupSeedsByDay(history.data)
 
   return (
     <ScreenScaffold>
-      <Stack.Screen options={{ headerShown: true, title: 'Seeds', headerBackTitle: 'Today' }} />
+      {header}
       <View style={styles.sheep}>
         <Chibi mood="idle" sheep="happy" size={96} />
       </View>

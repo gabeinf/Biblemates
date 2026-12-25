@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -33,11 +34,12 @@ import { saveReadingPosition } from '../../services/annotations'
 import { currentDay, isDayDone } from '../../lib/study-day'
 import BookPicker from '../../components/bible/BookPicker'
 import VerseActionSheet from '../../components/bible/VerseActionSheet'
-import { ErrorState } from '../../components/ui'
+import { TabError } from '../../components/TabError'
 import { haptic } from '../../components/ui/haptics'
 import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
 import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
+import { errorText } from '../../lib/time-limit'
 import { todayEvents } from '../../lib/today-events'
 import { getLastPosition, getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import type { BibleVerse, PassageRef, TranslationId } from '../../types/bible'
@@ -120,9 +122,10 @@ export default function Bible() {
   const doneToday = !!today && isDayDone(completions.data ?? [], userId, today.day_number)
 
   useEffect(() => {
-    if (!pos) return
+    // the place could not be read: John 1 is a stand-in, and must not take the place of the real one
+    if (!pos || (!picked && savedPosition.isError)) return
     saveReadingPosition({ book_id: bookId, chapter: chapterNum, translation })
-  }, [bookId, chapterNum, translation, pos])
+  }, [bookId, chapterNum, translation, pos, picked, savedPosition.isError])
 
   // Scroll to a requested verse once the chapter is loaded.
   useEffect(() => {
@@ -232,7 +235,7 @@ export default function Bible() {
       {chapter.isPending ? (
         <VersesSkeleton />
       ) : chapter.isError ? (
-        <ErrorState message={chapter.error.message} onRetry={() => chapter.refetch()} />
+        <TabError onRetry={() => void chapter.refetch()} />
       ) : (
         <FlatList
           ref={listRef}
@@ -299,6 +302,7 @@ export default function Bible() {
                       // the shared streak has its own moment, once back on a tab (use-moments.ts)
                       onSuccess: () =>
                         shared === null ? showCelebration(router, 'checkin') : haptic.success(),
+                      onError: (e) => Alert.alert('Couldn’t save your day', errorText(e)),
                     })
                   }
                 >
