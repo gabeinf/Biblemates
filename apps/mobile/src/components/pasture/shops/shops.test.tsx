@@ -66,6 +66,20 @@ describe('buying', () => {
     expect(screen.getByText('Not enough coins yet. It will keep.')).toBeTruthy()
   })
 
+  it('sells two streak freezes at most, and none before the server does', async () => {
+    const shop = await visit('shop-market', 'market')
+    await press('Buy a streak freeze, 150 coins')
+    expect(farm()).toMatchObject({ freezes: 2, st: { coins: 490 } })
+    await press('Streak freeze, you hold the most')
+    expect(farm().st.coins).toBe(490)
+    expect(screen.getByText('Two is all I let anyone carry, love.')).toBeTruthy()
+    await shop.unmount()
+    openScene('shop-market')
+    farm().freezes = null
+    await render(<ShopSheet open shop="market" />)
+    expect(screen.queryByText('Streak freeze')).toBeNull()
+  })
+
   it('sells bread, lumber and pieces', async () => {
     await visit('shop-bakery', 'bakery')
     await press('Buy a loaf, 40 coins')

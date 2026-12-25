@@ -34,6 +34,8 @@
  *          rooms/{House,Coop}Room, build/BuildMode, ride/CartRide, night/{Night,GoodMorning}
  * ART      art.ts: `drawing(svg)`, `still(svg)`, `clip(key)`, `bake(svg, px)`.
  *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, OutlinedTitle, Coin.
+ * GIFTS    `giftsReady()` rewards from the rest of the app wait and nothing else has the screen; `landGifts()` puts the next
+ *          kind into the bag and says so. Drawn by hud/Gifts.
  * NIGHT    `dawn()` settles missed days and opens the night. Night calls `run(f => f.turn())` at 60 %, then `endScene()`.
  * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), and ?scene=art for the art kit.
  */
@@ -43,9 +45,13 @@ import {
   DAWN,
   Farm,
   type Fx,
+  type Gift,
+  giftLine,
+  type Pack,
   type PastureSave,
   type Result,
   type State,
+  sumPacks,
   type Tool,
 } from '@biblemates/pasture'
 import { haptic } from '../ui/haptics'
@@ -106,7 +112,14 @@ export type Ui = {
   shut: boolean
   bar: boolean
 }
-export type Clock = { now: number; offset: number; goals: number; at: number }
+export type Clock = {
+  now: number
+  offset: number
+  goals: number
+  at: number
+  gifts?: Gift[]
+  freezes?: number
+}
 export type SpotName = 'tool' | 'coins' | 'day' | 'chapter' | 'energy' | 'travel'
 export type Box = { x: number; y: number; w: number; h: number }
 
@@ -125,6 +138,8 @@ const START: Ui = {
   bar: true,
 }
 const SAVE_MS = 500
+/** `g` once the guided first days are over. */
+const GUIDE_DONE = 99
 
 let current = new Farm(0)
 let state: Ui = START
@@ -224,9 +239,13 @@ export function toDawn() {
 
 /** Every answer of the server lands here: its clock, and how many Today goals are done. */
 export function setClock(next: Clock) {
-  at = next
+  hear(next)
   goalsDay = farmDay()
   tick()
+}
+function hear(next: Clock) {
+  at = next
+  current.freezes = next.freezes ?? null
 }
 /** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
 export function tick() {
@@ -247,6 +266,32 @@ function goals() {
   changed()
   save(false)
 }
+
+/** Gifts wait for the guided first days to end, and for whatever has the screen, the message included. */
+export const giftsReady = () =>
+  !!at.gifts?.length && free() && !state.line && !!current.st.intro && current.st.g >= GUIDE_DONE
+const together = (g: Gift) => (g.from === 'quest' ? 'session' : g.from)
+/** The oldest gift and all of its kind go into the bag. Answers what to show, or null when none can land now. */
+export function landGifts(): Pack[] | null {
+  if (!giftsReady()) return null
+  const all = at.gifts!,
+    kind = together(all[0]),
+    now = all.filter((g) => together(g) === kind)
+  at = { ...at, gifts: all.filter((g) => together(g) !== kind) } // first, so nothing can land twice
+  let packs: Pack[] = []
+  run((f) => {
+    packs = sumPacks(now.flatMap((g) => f.gift(g)))
+  })
+  const coins = now.reduce((n, g) => n + (g.c.coins ?? 0), 0)
+  say(giftLine(kind, packs, coins, current.st.day), 4600)
+  return packs
+}
+
+/** What the other tabs say about the farm. */
+export const farmNow = () => ({
+  mixed: (current.st.seeds.mixed ?? 0) + (at.gifts ?? []).reduce((n, g) => n + (g.c.mixed ?? 0), 0),
+  farm: { day: current.st.day, fd: current.st.fd, ch: current.st.ch },
+})
 
 // ------------------------------------------------------------------ screen
 export const ui = () => state
@@ -398,6 +443,7 @@ export function openFarm(o: {
   at = o.clock
   goalsDay = farmDay()
   current = new Farm(farmDay(), o.state)
+  hear(o.clock)
   sink = o.save ?? null
   const dressing = o.again && state.sheet?.k === 'closet'
   state = { ...START, place: current.st.place, phase: phase(), shut: shut() }

@@ -7,6 +7,7 @@ import {
   useCircleStudy,
   useCompletions,
   useMembers,
+  useMixedToday,
   useSeedsEarnedToday,
   useStreak,
 } from '../../hooks/queries'
@@ -14,6 +15,7 @@ import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
 import { celebrationClosed, celebrationMood } from '../../lib/celebrations'
+import { IN_BAG, useRewardState } from '../../lib/rewards'
 import { answerPushPriming, shouldPrimePush } from '../../services/notifications'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 
@@ -45,14 +47,15 @@ function useSeedCount(target: number) {
 }
 
 function SeedsPhase({ seeds, onContinue }: { seeds: number; onContinue: () => void }) {
+  const { on } = useRewardState()
   const count = useSeedCount(seeds)
   return (
     <CelebrationScaffold
       silent
       lamb={<LambView view="front" look="default" size={140} mood={celebrationMood('seeds')} />}
-      eyebrow="Seeds earned"
+      eyebrow={on ? 'Mixed seeds earned' : 'Seeds earned'}
       headline={`+${count}`}
-      body="For showing up today."
+      body={on ? `${IN_BAG}.` : 'For showing up today.'}
       primary={{ label: 'Continue', onPress: onContinue }}
     />
   )
@@ -71,7 +74,10 @@ export default function Celebrate() {
   const cs = useCircleStudy(circle.id)
   const completions = useCompletions(cs.data?.id)
 
-  const seeds = useSeedsEarnedToday().data ?? 0
+  const { on } = useRewardState()
+  const mixed = useMixedToday(on).data
+  const old = useSeedsEarnedToday(!on).data
+  const seeds = (on ? mixed : old) ?? 0
   const memberList = members.data ?? []
   const done = completions.data ?? []
   const day = cs.data ? currentDay(cs.data) : undefined

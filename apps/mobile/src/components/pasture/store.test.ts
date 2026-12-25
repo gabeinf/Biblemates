@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { fresh, type PastureSave, type State } from '@biblemates/pasture'
+import { fresh, type Gift, type PastureSave, type State } from '@biblemates/pasture'
 import { openScene, SCENES } from './scenes'
 import { camRange, camStart, stageOf } from './stage'
 import {
@@ -11,8 +11,11 @@ import {
   endScene,
   farm,
   farmDay,
+  farmNow,
   flush,
+  giftsReady,
   hour,
+  landGifts,
   light,
   lock,
   onFx,
@@ -267,6 +270,67 @@ describe('the screen', () => {
   })
 })
 
+describe('gifts', () => {
+  const G: Gift[] = [
+    { id: 'session:x:q1', from: 'session', c: { mixed: 1 } },
+    { id: 'goal:x:love', from: 'goal', c: { mixed: 1 } },
+    { id: 'crate:x:1', from: 'quest', c: { mixed: 2 } },
+  ]
+  const openWith = (state: Partial<State>) =>
+    openFarm({ state, clock: { ...at(NOON), gifts: G }, save: (s) => void saves.push(s) })
+
+  it('land one kind at a time, grouped, each saved once', () => {
+    openWith(played({ seeds: { mixed: 4 } }))
+    expect(farmNow()).toMatchObject({ mixed: 8, farm: { ch: 1 } })
+    expect(landGifts()).toEqual([{ k: 'mixed', n: 3 }])
+    expect(ui().line?.text).toBe('From your quests: 3 mixed seeds.')
+    expect(landGifts()).toBeNull() // the message is still up
+    jest.advanceTimersByTime(5000)
+    expect(landGifts()).toEqual([{ k: 'mixed', n: 1 }])
+    jest.advanceTimersByTime(5000)
+    expect(landGifts()).toBeNull()
+    expect(farm().st.seeds.mixed).toBe(8)
+    expect(farmNow().mixed).toBe(8)
+    expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual([
+      'session:x:q1',
+      'crate:x:1',
+      'goal:x:love',
+    ])
+  })
+
+  it.each([
+    ['the guided first days', { g: 98 }, {}],
+    ['the story', { intro: 0 }, {}],
+    ['a chapter', { pend: 3 }, {}],
+    ['a sheet', {}, { sheet: { k: 'bag' } }],
+    ['the house', {}, { room: 'house' }],
+    ['a milestone', {}, { locked: true }],
+    ['a ride', {}, { ride: { to: 'town' } }],
+    ['build mode', {}, { build: { mode: 'place', k: null, cat: 0 } }],
+  ] as const)('wait for %s, and are not lost', (_, st, screen) => {
+    openWith(played(st as Partial<State>))
+    setUi(screen as Parameters<typeof setUi>[0])
+    expect(giftsReady()).toBe(false)
+    expect(landGifts()).toBeNull()
+    expect(farm().events).toEqual([])
+    expect(farmNow().mixed).toBe(4)
+  })
+
+  it('waits for the well to have its say', () => {
+    openFarm({ state: played(), clock: { ...at(NOON), goals: 1, gifts: G } })
+    expect(ui().line?.text).toMatch(/well rose/)
+    expect(giftsReady()).toBe(false)
+    jest.advanceTimersByTime(5000)
+    expect(giftsReady()).toBe(true)
+  })
+
+  it('knows no gifts from a server that has none', () => {
+    open(played())
+    expect(giftsReady()).toBe(false)
+    expect(farm().freezes).toBeNull()
+  })
+})
+
 describe('the closet', () => {
   it('opens over the house, once, and leaves the player in it', () => {
     open(played())
@@ -368,7 +432,7 @@ describe('the stage', () => {
 
 describe('scenes for checking', () => {
   const names = Object.keys(SCENES)
-  it('has all 40, and the closet', () => expect(names).toHaveLength(41))
+  it('has all 40, the closet and the gifts', () => expect(names).toHaveLength(42))
 
   it.each(names)('%s opens', (name) => {
     expect(openScene(name)).toBe(true)

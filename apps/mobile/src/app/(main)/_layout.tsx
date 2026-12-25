@@ -22,6 +22,7 @@ import { useQuestSync } from '../../hooks/use-quests'
 import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
 import { useReadingSync } from '../../hooks/use-reading-sync'
+import { useRewardsSync } from '../../hooks/use-rewards'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { colors, typography } from '../../theme/tokens'
 
@@ -51,6 +52,7 @@ export default function MainLayout() {
   useTodaySync(userId)
   useReadingSync(userId)
   useSessionSync(userId)
+  useRewardsSync(userId)
 
   useAutoLightFire(userId, hasCircle)
   const priming = usePushPriming(userId)

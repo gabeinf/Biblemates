@@ -17,6 +17,7 @@ import { PA } from './art/pa.js'
     coopStone: 40,
     hen: 250,
     egg: 15,
+    freeze: 150 /* a streak freeze, at Lydia's */,
     wood10: 60,
     stone10: 80,
     ordBase: [0, 30, 45, 70, 100, 130],

@@ -25,6 +25,7 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import * as seeds from '../services/seeds'
+import { getGifts, getMixedToday } from '../services/rewards'
 import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory } from '../services/streak'
 import { currentStreak } from '../lib/streak'
@@ -246,13 +247,14 @@ export function useMarkDayComplete(csId: string) {
 }
 
 // ---------------------------------------------------------------- seeds (server-awarded ledger)
+// Only until the server gives gifts for the pasture instead (lib/rewards.ts): `on` is false from then.
 
 export const seedBalanceQuery = (userId: string) =>
   queryOptions({ queryKey: [...qk.seeds, 'balance', userId], queryFn: seeds.getSeedBalance })
 
-export function useSeedBalance() {
+export function useSeedBalance(on = true) {
   const userId = useUserId()
-  return useQuery({ ...seedBalanceQuery(userId), enabled: !!userId })
+  return useQuery({ ...seedBalanceQuery(userId), enabled: !!userId && on })
 }
 
 /** Server streak; until it loads (or offline) falls back to the device calculation over `completedAt`. */
@@ -302,12 +304,32 @@ export function useBuyStreakFreeze() {
   })
 }
 
-export function useSeedsEarnedToday() {
+export function useSeedsEarnedToday(on = true) {
   const userId = useUserId()
   return useQuery({
     queryKey: [...qk.seeds, 'today', userId],
     queryFn: seeds.getSeedsEarnedToday,
+    enabled: !!userId && on,
+  })
+}
+
+/** The newest gifts for the pasture (lib/rewards.ts). */
+export function useGifts() {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: [...qk.seeds, 'gifts', userId],
+    queryFn: getGifts,
     enabled: !!userId,
+  })
+}
+
+/** Mixed seeds given today. `on`: the server gives gifts. */
+export function useMixedToday(on: boolean) {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: [...qk.seeds, 'mixed-today', userId],
+    queryFn: getMixedToday,
+    enabled: !!userId && on,
   })
 }
 

@@ -21,7 +21,7 @@ select is((select count(*) from public.circle_members where user_id = '00000000-
 select is((select sum((contents->>'mixed')::int) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint,
   'and the lesson’s mixed seed');
 select is((select source || ':' || ref from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b1'),
-  'session:onboarding-lesson', 'written as the onboarding lesson');
+  'reading:onboarding-lesson', 'written as the onboarding lesson');
 
 select is((select count(*) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b2'), 0::bigint,
   'a sign-up with no onboarding answers gets no gift');

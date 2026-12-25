@@ -45,7 +45,7 @@ import {
 } from '../../../lib/circle-fire'
 import { checkOnline } from '../../../lib/online'
 import { setTabBarTint } from '../../../lib/tab-bar'
-import { SEEDS_PER_QUEST } from '../../../lib/quests'
+import { getRewards } from '../../../lib/rewards'
 import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
 import { cc } from '../../../theme/circle'
 
@@ -158,7 +158,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const onPray = useCallback(
     (card: PrayerCard) => {
       haptic.success()
-      const seeds = quests.done.includes('circle-prayed') ? 0 : SEEDS_PER_QUEST
+      const seeds = quests.done.includes('circle-prayed') ? 0 : getRewards().quest.n
       setPinned({
         card: {
           ...card,

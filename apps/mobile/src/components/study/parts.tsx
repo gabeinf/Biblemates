@@ -228,7 +228,7 @@ export function Toast({
           anim,
         ]}
       >
-        <Txt size={10} weight={600} color={qc.white} numberOfLines={1}>
+        <Txt size={10} weight={600} color={qc.white} numberOfLines={2} style={{ textAlign: 'center' }}>
           {text}
         </Txt>
       </Animated.View>

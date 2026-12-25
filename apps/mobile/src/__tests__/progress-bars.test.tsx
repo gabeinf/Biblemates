@@ -157,7 +157,7 @@ describe('every bar draws value / total', () => {
 
   it.each([0, 1, 3, 7])('Weekly with %p read days', async (n) => {
     const state = { ...emptyState(new Date()), readDays: Array.from({ length: n }, String) }
-    await settled(() => <WeeklyBody state={state} />)
+    await settled(() => <WeeklyBody now={new Date()} state={state} />)
     const { max, now } = screen.getByLabelText(/^Read.*, \d+ of \d+/, hidden).props
       .accessibilityValue
     expect(now).toBe(Math.min(n, max))

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { useCircle, useCreateReflection } from '../../../hooks/queries'
-import { SEEDS_PER_REFLECTION } from '../../../lib/seeds'
+import { useRewards } from '../../../lib/rewards'
 import { radius, space, type, useTheme } from '../../../theme'
 import type { Visibility } from '../../../types/db'
 import { AppText, ChunkyButton, SeedIcon } from '../../ui'
@@ -10,6 +10,7 @@ import type { StepProps } from './types'
 /** Today's question: answer it (shared or private) or skip. Saving or skipping unlocks Continue. */
 export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
   const theme = useTheme()
+  const { words } = useRewards().reflection
   const circle = useCircle()
   const create = useCreateReflection()
   const [body, setBody] = useState('')
@@ -63,7 +64,7 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
       {visibility === 'circle' && (
         <View style={styles.hint}>
           <SeedIcon size={20} />
-          <AppText variant="caption" color="textSecondary">{`+${SEEDS_PER_REFLECTION} seeds for sharing`}</AppText>
+          <AppText variant="caption" color="textSecondary">{`+${words} for sharing`}</AppText>
         </View>
       )}
       {create.error && (

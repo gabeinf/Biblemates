@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { BackHandler, Platform } from 'react-native'
 import { useCurrentStep, useOnboardingNav } from '../../../hooks/use-onboarding'
+import { useGiftsProbe } from '../../../hooks/use-rewards'
 import { colors } from '../../../theme/tokens'
 
 /**
@@ -12,6 +13,7 @@ export default function OnboardingLayout() {
   const step = useCurrentStep()
   const { goBack } = useOnboardingNav()
   const router = useRouter()
+  useGiftsProbe()
 
   // Android back: let the stack pop when it can; with no history (a deep link) go to the previous step like the
   // chevron, instead of leaving the app. After sign-up (13, 14) there is nowhere to go back to.

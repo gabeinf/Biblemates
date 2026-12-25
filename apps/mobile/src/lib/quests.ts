@@ -28,7 +28,7 @@ export const DAILY_QUESTS: readonly {
 export const CIRCLE_QUEST = {
   id: 'circle-prayed',
   title: 'Pray for Rachel’s exam',
-  subtitle: 'Circle quest · 5 seeds',
+  subtitle: 'Circle quest',
 } as const
 
 /** Crates open at 2 / 4 / 5 finished quests. `fraction` is where the crate sits on the harvest bar. */
@@ -176,10 +176,11 @@ export function crateStatus(s: QuestState, tier: number): CrateStatus {
 export const claimableCrates = (s: QuestState) =>
   CRATES.filter((c) => crateStatus(s, c.tier) === 'ready').length
 
-/** "2 more quests to open the next crate", or the all-claimed line at five. */
-export function harvestMessage(n: number): string {
+/** "2 more quests to open the next crate", or the all-claimed line at five. `last`: what the last one holds, if it has a name. */
+export function harvestMessage(n: number, last?: string): string {
   if (n >= DAILY_TOTAL) return 'Every crate is yours today!'
   const left = (CRATES.find((c) => c.need > n)?.need ?? DAILY_TOTAL) - n
+  if (last && n === DAILY_TOTAL - 1) return `1 more quest for the last crate: ${last}`
   return `${left} more ${left === 1 ? 'quest' : 'quests'} to open the next crate`
 }
 

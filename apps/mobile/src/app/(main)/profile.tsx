@@ -26,6 +26,7 @@ import {
   useStreakHistory,
   useUpdatePrefs,
 } from '../../hooks/queries'
+import { useRewardState } from '../../lib/rewards'
 import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
@@ -192,7 +193,8 @@ export default function Profile() {
   const history = useStreakHistory()
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
-  const seeds = useSeedBalance()
+  const { on, bag } = useRewardState()
+  const seeds = useSeedBalance(!on)
 
   // Same on-device preference the Bible screen reads when it opens.
   const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)
@@ -319,8 +321,8 @@ export default function Profile() {
           />
           <StatTile
             kind="seed"
-            label="Seeds"
-            value={seeds.data ?? blank(2)}
+            label={on ? 'Mixed seeds' : 'Seeds'}
+            value={(on ? bag?.mixed : seeds.data) ?? blank(2)}
             icon={<SeedIcon />}
             index={1}
             onPress={() => router.push('/seeds')}

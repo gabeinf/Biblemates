@@ -191,6 +191,8 @@ export type ReadResult = {
   state: ReadingState
   /** First read of this chapter today: 15 seeds are on their way. */
   paid: boolean
+  /** The first chapter of the day: the one that gives a mixed seed, once rewards go to the pasture (lib/rewards.ts). */
+  first: boolean
   /** The plan day this reading finished, if any. */
   finished: { plan: Plan; day: number } | null
 }
@@ -207,15 +209,18 @@ export function readChapter(s: ReadingState, book: string, chapter: number, now:
   const finishes =
     !!t && !t.doneToday && !!t.day && t.passage?.bookId === book && t.passage.chapter === chapter
   const paid = !v.log.some((e) => sameReading(e, day, book, chapter))
-  if (!paid && !finishes) return { state: s, paid: false, finished: null }
+  if (!paid && !finishes) return { state: s, paid: false, first: false, finished: null }
   const state = withOp(
     s,
     finishes && t?.day
       ? { t: 'read', day, book, chapter, plan: t.plan.id, planDay: t.day }
       : { t: 'read', day, book, chapter },
   )
-  return { state, paid, finished: finishes && t?.day ? { plan: t.plan, day: t.day } : null }
+  return { state, paid, first: !readOn(v, day), finished: finishes && t?.day ? { plan: t.plan, day: t.day } : null }
 }
+
+/** Was any chapter finished on that day? */
+export const readOn = (v: Base, day: string) => v.log.some((e) => e.day === day)
 
 /** Did the user already finish this chapter today? (Done reading shows its done state.) */
 export const readToday = (v: Base, book: string, chapter: number, now: Date) =>
@@ -242,6 +247,10 @@ export function pendingSeeds(s: ReadingState): number {
   }
   return n
 }
+
+/** Days whose first chapter is still on its way to the server: a mixed seed each. */
+export const pendingFirsts = (s: ReadingState): number =>
+  new Set(s.outbox.flatMap((o) => (o.t === 'read' && !readOn(s.base, o.day) ? [o.day] : []))).size
 
 // ---- week strip
 

@@ -7,6 +7,7 @@ import {
   emptyReading,
   mergeServer,
   parseReading,
+  pendingFirsts,
   pendingSeeds,
   pushRecent,
   readChapter,
@@ -60,6 +61,20 @@ describe('reading a chapter', () => {
     const reopened = readChapter(parseReading(JSON.stringify(first.state)), 'JHN', 3, MON) // relaunch, reopen
     expect(reopened.paid).toBe(false)
     expect(pendingSeeds(reopened.state)).toBe(15)
+  })
+
+  it('knows the first chapter of each day, which is all that pays once there are gifts', () => {
+    const first = readChapter(emptyReading(), 'JHN', 3, MON)
+    expect(first.first).toBe(true)
+    expect(pendingFirsts(first.state)).toBe(1)
+    const second = readChapter(first.state, 'JHN', 4, MON)
+    expect(second).toMatchObject({ paid: true, first: false })
+    expect(pendingFirsts(second.state)).toBe(1)
+    const settled = settleOp(second.state, second.state.outbox[0].id)
+    expect(pendingFirsts(settled)).toBe(0) // the server has that day's
+    const next = readChapter(settled, 'JHN', 3, day(1))
+    expect(next.first).toBe(true)
+    expect(pendingFirsts(next.state)).toBe(1)
   })
 
   it('pays again for the same chapter the next day, and for another chapter the same day', () => {

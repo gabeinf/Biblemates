@@ -1,6 +1,7 @@
 // Screen test for the success moments. Lives outside app/ so expo-router doesn't treat it as a route.
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { setGiftsOn } from '../lib/rewards'
 import Celebrate from '../app/(main)/celebrate'
 import { NudgeSheet } from '../components/NudgeSheet'
 
@@ -60,7 +61,8 @@ jest.mock('../hooks/queries', () => ({
         ],
       },
     }),
-  useSeedsEarnedToday: () => mockQuery(mockSeeds),
+  useSeedsEarnedToday: (on: boolean) => mockQuery(on ? mockSeeds : undefined),
+  useMixedToday: (on: boolean) => mockQuery(on ? 2 : undefined),
   useStreak: (c: string[]) => require('../lib/streak').currentStreak(c),
   useCompletions: () =>
     mockQuery([{ user_id: 'u1', day_number: 1, completed_at: new Date().toISOString() }]),
@@ -107,6 +109,18 @@ describe('Celebrate', () => {
     expect(mockHaptic.success).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+  })
+
+  it('counts mixed seeds once the server gives gifts', async () => {
+    mockKind = 'checkin'
+    mockReduce = true
+    setGiftsOn(true)
+    await render(<Celebrate />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByText('Mixed seeds earned')).toBeTruthy()
+    expect(screen.getByText('+2')).toBeTruthy()
+    expect(screen.getByText('In your bag at the pasture.')).toBeTruthy()
+    setGiftsOn(false)
   })
 
   it('check-in, Reduce Motion: final count at once and one haptic', async () => {

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
-import { flush, openFarm, setClock, tick } from '../components/pasture/store'
+import { farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
+import { noteFarm } from '../lib/rewards'
 import { commitPasture, isPastureRefusal, openPasture } from '../services/pasture'
 import { useTodayState } from './use-today-state'
 
@@ -89,7 +90,10 @@ export function usePasture(userId: string, focused: boolean) {
   useEffect(() => {
     if (!focused) return
     const send = () => {
-      if (started.current) flush()
+      if (started.current) {
+        flush()
+        noteFarm(farmNow())
+      }
       sync.current?.flush().catch(() => undefined)
     }
     const first = setTimeout(

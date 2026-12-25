@@ -19,6 +19,9 @@ version, and what failed.
 6. **Bad signal.** Turn on airplane mode, fill the market box, close the app. Turn airplane mode off, open the app. Good: you
    could play on, the box is still full, and nothing was paid twice.
 
+7. **Gifts.** Finish a Today goal, then open Pasture. Good: a packet flies into the bag once, with "From your goals: 1 mixed
+   seed." Close and open the app: it does not come again.
+
 ## When the time comes
 
 - **After 8 PM: night ride.** Ride home from town. Good: Woolly is as dark as the cart, and the phone's clock and battery are

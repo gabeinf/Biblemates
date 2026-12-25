@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). Rewards as gifts for the farm: every source gives once, a gift is
 -- collected once, weekly quests are counted from server records, and the old balance is turned over once.
 begin;
-select plan(54);
+select plan(55);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- plays
@@ -125,7 +125,7 @@ insert into public.pasture_gifts (user_id, source, ref, contents, claimed_at)
   select pg_temp.uid(3), 'weekly', 'weekly:earlier-' || n || ':all', '{"tree": 1}', now() from generate_series(1, 6) n;
 delete from public.pasture_gifts where user_id = pg_temp.uid(3) and ref = (select 'weekly:' || w || ':all' from public.t_week);
 set local role authenticated;
-select public.claim_weekly_quests();
+select is(public.claim_weekly_quests() ->> 'tree', 'false', 'and says there is no sapling to win');
 select is((select contents from public.pasture_gifts where ref = (select 'weekly:' || w || ':all' from public.t_week)), '{"rich": 5}', 'after six saplings it is a rich packet');
 reset role;
 select set_config('request.jwt.claim.sub', '', true);

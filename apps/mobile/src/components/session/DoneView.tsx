@@ -9,7 +9,6 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { SEEDS_PER_SESSION } from '../../lib/session-scripts'
 import { sproutCaption, sproutStrip } from '../../lib/session-engine'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
@@ -22,7 +21,9 @@ export type DoneInfo = {
   line: string
   /** Sessions finished today, this one included. */
   sprouts: number
-  seeds: number
+  /** "5 seeds" or "1 mixed seed", and where they went. */
+  reward: string
+  pouch: string
   streak: string
   streakDays: string
   left: string
@@ -128,12 +129,14 @@ export function DoneView({ d }: { d: DoneInfo }) {
             ))}
         </Box>
       </Box>
-      <Tile x={12} testID="tile-seeds" label={`${SEEDS_PER_SESSION} seeds earned`}>
+      <Tile x={12} testID="tile-seeds" label={`${d.reward} earned. ${d.pouch}`}>
         <SeedIcon size={22 * u} />
-        <View>
-          <Txt size={11} weight={700} color={ss.ink}>{`+${d.seeds} seeds`}</Txt>
-          <Txt size={8.5} weight={500} color={ss.muted}>
-            Added to your pouch
+        <View style={{ flex: 1 }}>
+          <Txt size={11} weight={700} color={ss.ink} numberOfLines={1} fit>
+            {`+${d.reward}`}
+          </Txt>
+          <Txt size={8.5} weight={500} lineHeight={10} color={ss.muted} numberOfLines={2} fit>
+            {d.pouch}
           </Txt>
         </View>
       </Tile>

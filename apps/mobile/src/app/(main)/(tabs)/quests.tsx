@@ -18,10 +18,12 @@ import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { markSeasonSeen, openCrate } from '../../../lib/quest-store'
 import { DAILY_TOTAL, doneCount, type DailyQuestId } from '../../../lib/quests'
+import { getRewards, getRewardState, IN_BAG } from '../../../lib/rewards'
 import { qc } from '../../../theme/quests'
 
 export { TabErrorBoundary as ErrorBoundary }
 
+const NOTE_MS = 4000
 const SUBTITLE = [
   'Your flock grows with every quest.',
   'Slow and steady wins the pasture.',
@@ -71,10 +73,18 @@ export default function Quests() {
     [play],
   )
 
+  // What the crate just opened held, for a moment.
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setNote(null), NOTE_MS)
+    return () => clearTimeout(t)
+  }, [note])
   const onClaim = useCallback(
     (tier: number) => {
       if (openCrate(tier) == null) return // locked or already opened: a double tap never pays twice
       haptic.success()
+      if (getRewardState().on) setNote(`${getRewards().crates[tier].words}. ${IN_BAG}`)
       play(MOOD_PLAYS.celebrate)
     },
     [play],
@@ -111,7 +121,7 @@ export default function Quests() {
                 seasonDot={!state.seasonSeen}
               />
             </View>
-            {segment === 0 && <Harvest state={state} onClaim={onClaim} />}
+            {segment === 0 && <Harvest state={state} onClaim={onClaim} note={note} />}
           </>
         }
       >
@@ -123,7 +133,7 @@ export default function Quests() {
             onOpenCircle={() => router.navigate('/circle')}
           />
         )}
-        {segment === 1 && <WeeklyBody state={state} />}
+        {segment === 1 && <WeeklyBody state={state} now={now} />}
         {segment === 2 && (
           <SeasonBody state={state} now={now} onViewEvent={() => router.push('/season-event')} />
         )}

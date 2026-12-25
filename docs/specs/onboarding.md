@@ -125,7 +125,7 @@ does not fit.
 
 ## 6 · Lesson done
 
-- **Layout:** meadow, falling leaves (none with reduce-motion), "LESSON DONE!", a "+5 seeds" pill, the sheep celebrating, a pot
+- **Layout:** meadow, falling leaves (none with reduce-motion), "LESSON DONE!", a "+5 seeds" pill ("+1", a mixed seed, once the server gives gifts: `docs/specs/pasture-gifts.md`), the sheep celebrating, a pot
   with the first sprout growing.
 - **Data:** writes `seeds: 5` to the in-memory draft. The seeds are paid at sign-up (see 12).
 - **Buttons:** "Make my sheep" → 7.
@@ -218,7 +218,7 @@ does not fit.
   password (`MIN_PASSWORD`); "Other ways to continue" returns. Validation is `isEmail` and `MIN_PASSWORD`.
 - **Data:** the payload is `{ path: 'create', circleName, daysPerWeek, look }` or `{ path: 'join', inviteCode, look }`. The database
   (migration `20261223120000_onboarding_circle`) makes the profile with the display name and `sheep_look`, creates the circle (the
-  player owns it) or joins it, and grants the lesson’s 5 seeds once (ledger reason `session`, ref `onboarding-lesson`). Apple signs in
+  player owns it) or joins it, and gives the lesson’s mixed seed once (`pasture_gifts`, ref `onboarding-lesson`). Apple signs in
   on a scratch client and writes in one `complete_onboarding` call before the real client gets the session, so the auth guard does not
   move the player mid-write. The onboarding tail (`lib/onboarding-tail.ts`) goes up before the account exists.
 - **Log in:** an existing account skips the draft write → 14.

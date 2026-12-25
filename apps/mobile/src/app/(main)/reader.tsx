@@ -33,6 +33,15 @@ import {
   openedChapter,
 } from '../../lib/reading-store'
 import { questEvents } from '../../lib/quest-events'
+import {
+  getRewards,
+  getRewardState,
+  IN_BAG,
+  readingPays,
+  seedWords,
+  useRewards,
+  useRewardState,
+} from '../../lib/rewards'
 import { readFinishedInStudy } from '../../lib/session-events'
 import { todayEvents } from '../../lib/today-events'
 import { completeTodayGoal } from '../../lib/today-store'
@@ -110,6 +119,8 @@ export default function Reader() {
     [params.verse, verses, u],
   )
 
+  const { reading } = useRewards()
+  const pays = readingPays(useRewardState(), view, now)
   const t = todaysReading(view, now)
   const planChip =
     t?.day && t.passage?.bookId === bookId && t.passage.chapter === chapter
@@ -165,11 +176,16 @@ export default function Reader() {
       ? completeTodayGoal('read')
       : todayEvents.chapterRead(bookId, chapter)
     if (goalDone) readFinishedInStudy()
-    const seeds = r.paid ? '+15 seeds. ' : ''
+    const what = r.finished
+      ? `${planShortName(r.finished.plan)} day ${r.finished.day} is done`
+      : `${chapterLabel(bookId, chapter)} read`
+    const { on } = getRewardState(),
+      { goal } = getRewards()
+    const gave = (r.first ? reading.n : 0) + (goalDone ? goal.n : 0)
     toast.show(
-      r.finished
-        ? `${seeds}${planShortName(r.finished.plan)} day ${r.finished.day} is done`
-        : `${seeds}${chapterLabel(bookId, chapter)} read`,
+      on
+        ? `${what}${gave ? `\n${seedWords(on, gave)}. ${IN_BAG}` : ''}`
+        : `${r.paid ? `+${reading.words}. ` : ''}${what}`,
     )
     play([
       { mood: 'celebrate', ms: 2700 },
@@ -474,7 +490,7 @@ export default function Reader() {
                   <Txt size={11} weight={600} color={qc.white}>
                     Done reading
                   </Txt>
-                  <RewardPill text="+15" iconAfter />
+                  {pays && <RewardPill text={`+${reading.n}`} iconAfter />}
                 </View>
               )}
             </GreenButton>

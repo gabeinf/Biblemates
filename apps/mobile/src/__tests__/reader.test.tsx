@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Share } from 'react-native'
 import Reader from '../app/(main)/reader'
+import { setGiftsOn } from '../lib/rewards'
 import { emptyBase, viewOf } from '../lib/reading-state'
 import {
   applyServerReading,
@@ -224,6 +225,25 @@ describe('Reader: Done reading', () => {
     ])
     expect(getTodayState().done).toEqual(['read']) // Today’s "Read Psalm 23" ticks
     expect(mockSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what waits in the bag once rewards go to the pasture, and offers nothing for a second chapter', async () => {
+    setGiftsOn(true)
+    onDaySix()
+    const first = await render(<Reader />)
+    expect(screen.getByText('+1')).toBeTruthy()
+    await fireEvent.press(screen.getByLabelText('Done reading'))
+    // the first chapter of the day, and Today's goal with it
+    expect(screen.getByTestId('toast')).toHaveTextContent(
+      /Psalms day 6 is done\s*2 mixed seeds. In your bag at the pasture/,
+    )
+    await act(async () => first.unmount())
+    mockParams = { book: 'JHN', chapter: '3' }
+    await render(<Reader />)
+    expect(screen.queryByText('+1')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Done reading'))
+    expect(screen.getByTestId('toast')).toHaveTextContent('John 3 read')
+    setGiftsOn(false)
   })
 
   it('pays nothing the second time: a double tap, then a reopen', async () => {

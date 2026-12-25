@@ -36,7 +36,7 @@ Cards: "Read the Word 5 days" 4/5 (80%, tile `#FFE4B0`), "Pray 3 times" 2/3 (66%
 Blue card top 212, 275x118, bg `#3B4A93`: "The Road to Bethlehem" (13/700 white), "9d 21h left · stop 6 of 14" (9.5 `#C9D1FF`), progress 43% fill `#FFD75E` on `#ffffff33`, "View Event" button (28 tall, `#5AA5D8`, shadow `0 3px 0 #3C7FAE`, white text) that opens the season popup. Footer at top 344: "New season stops unlock as the flock keeps walking".
 
 ## Behavior
-- Daily seed rewards: 5 per quest; crates +10 (2 quests), +20 (4), +40 (5). Claiming a crate adds seeds to the global seed balance (single source of truth shared with Pasture).
+- **Replaced by `docs/specs/pasture-gifts.md`.** Daily seed rewards: 5 per quest; crates +10 (2 quests), +20 (4), +40 (5). Claiming a crate adds seeds to the global seed balance (single source of truth shared with Pasture).
 - Mood (main sheep): idle(0) default. Segment switch: excited(2) if Season else happy(1), back to idle after 1.6s. Quest completed (not the 5th): jump(10) then excited(2) after 2.3s then idle. Fifth quest or crate claimed: celebrate(3) for 2.4s then idle. Never leave a mood stuck: cancel the pending reset when a new mood starts.
 - Moods: 0 idle, 1 happy, 2 excited, 3 celebrate, 4 sad, 5 sleepy, 6 surprised, 7 determined, 8 proud, 9 peek, 10 jump, 11 thinking, 12 curious, 13 encouraging.
 - Tapping a quest's arrow in the lab simulates completion. In the app each quest deep-links to its real task (Read Luke 2 opens the Bible reader at that chapter, and so on) and completes from the real event.

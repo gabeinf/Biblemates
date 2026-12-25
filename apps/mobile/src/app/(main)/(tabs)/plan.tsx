@@ -15,6 +15,7 @@ import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingView } from '../../../hooks/use-reading-state'
 import { getPlan, nextPlanDay, passageLabel, planDay } from '../../../lib/plans'
 import { activePlanId, todaysReading } from '../../../lib/reading-state'
+import { readingPays, useRewards, useRewardState } from '../../../lib/rewards'
 import { qc } from '../../../theme/quests'
 import { sc } from '../../../theme/study'
 
@@ -49,6 +50,9 @@ export default function PlanDetail() {
     },
     [plan, router],
   )
+
+  const { reading } = useRewards()
+  const pays = readingPays(useRewardState(), view, now)
 
   if (!plan)
     return (
@@ -230,9 +234,11 @@ export default function PlanDetail() {
               </Box>
               {!doneCard && (
                 <>
-                  <Box x={56} y={56}>
-                    <RewardPill text="+15 seeds" />
-                  </Box>
+                  {pays && (
+                    <Box x={56} y={56}>
+                      <RewardPill text={`+${reading.words}`} />
+                    </Box>
+                  )}
                   <Box x={201} y={44}>
                     <GreenButton
                       testID="today-read"

@@ -1,5 +1,6 @@
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useMyLook } from '../../lib/look-store'
+import { seedWords, useRewardState } from '../../lib/rewards'
 import type { SheepMood } from '../../lib/rive-contract'
 import { LambView } from '../ui/LambView'
 import { SheepPfp } from '../SheepPfp'
@@ -22,6 +23,7 @@ export function StudyHeader({
 }) {
   const u = useDesignScale()
   const look = useMyLook()
+  const { on } = useRewardState()
   return (
     <>
       <Box x={0} y={0}>
@@ -38,7 +40,9 @@ export function StudyHeader({
           testID="chip-seeds"
           icon="seed"
           value={seeds ?? blank(3)}
-          label={seeds === undefined ? 'Seeds' : `${seeds} seeds`}
+          label={
+            seeds === undefined ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
+          }
         />
       </Box>
       <Box x={255} y={14} rise={0}>

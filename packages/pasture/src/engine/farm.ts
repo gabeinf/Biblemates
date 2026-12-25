@@ -7,6 +7,7 @@
  */
 import { PA } from '../art'
 import type { PastureEvent } from '../types'
+import { giftPacks, type Gift, type Pack } from './gifts'
 
 export const DAWN = 6,
   TW = 28,
@@ -25,6 +26,7 @@ export const MIXN = 4,
   DAYS_TO_BUILD = 3,
   MAX_HENS = 4,
   NAME_MAX = 12,
+  MAX_FREEZES = 2,
   UNDO = 25
 export const COSTS = { barn: [50, 25], well: [10, 10] } as const
 const KEEP = [
@@ -247,6 +249,8 @@ export class Farm {
   /** Build mode: the piece in hand, and what Undo goes back to. */
   held: Held | null = null
   undo: string[] = []
+  /** Streak freezes held. The server counts them; null while it does not sell them here. */
+  freezes: number | null = null
 
   /** `saved` may lack fields that are newer than it: they get their defaults. */
   constructor(
@@ -348,8 +352,8 @@ export class Farm {
   // ------------------------------------------------------------------ the field
   private tx(e: Omit<PastureEvent, 'd'>) {
     const earns = e.t === 'sale' || e.t === 'order'
-    this.st.coins += earns ? e.c : -e.c
-    if (earns) this.st.earned += e.c
+    this.st.coins += earns || e.t === 'gift' ? e.c : -e.c
+    if (earns) this.st.earned += e.c // the coins in a gift open no chapter
     this.events.push({ ...e, d: this.st.day })
   }
   private spend(n: number) {
@@ -610,6 +614,13 @@ export class Farm {
       st.well = this.cap() * (1 + (st.goals || 0))
     }
   }
+  /** Puts a gift from the rest of the app into the bag. The save that carries its event claims it (once, SQL pasture_commit). */
+  gift(g: Gift): Pack[] {
+    const packs = giftPacks(g, this.st)
+    packs.forEach((p) => add(this.st.seeds, p.k, p.n))
+    this.tx({ t: 'gift', id: g.id, c: g.c.coins ?? 0 })
+    return packs
+  }
   /** Coins from last night's haul. */
   collect() {
     const { st } = this,
@@ -687,6 +698,14 @@ export class Farm {
     this.tx({ t: 'mat', k: m, c })
     this.st.mat[m] = (this.st.mat[m] || 0) + 10
     return yes([], 'Straight-grained. Good stuff.')
+  }
+  buyFreeze(): Result {
+    if (this.freezes === null) return no()
+    if (this.freezes >= MAX_FREEZES) return no('Two is all I let anyone carry, love.')
+    if (this.st.coins < E.freeze) return no('A few more coins, love.')
+    this.tx({ t: 'freeze', c: E.freeze })
+    this.freezes++
+    return yes([], 'Tuck that away for a hard day.')
   }
   deliver(i: number): Result {
     const o = this.orders()[i],

@@ -3,6 +3,7 @@ import { useDesignScale } from '../../hooks/use-design-scale'
 import { PLANS, passageLabel, planSubtitle, type Plan } from '../../lib/plans'
 import { activePlanId, todaysReading, weekStrip, type Base } from '../../lib/reading-state'
 import type { ReadingStatus } from '../../lib/reading-store'
+import { readingPays, useRewards, useRewardState } from '../../lib/rewards'
 import { Box, Rise, Slab, Txt } from '../quests/parts'
 import { Check, Cover, DoneMark, PlanGlyph } from './icons'
 import { GreenButton, Progress, RewardPill } from './parts'
@@ -129,6 +130,8 @@ export function PlansBody({
 }) {
   const u = useDesignScale()
   const card = continueCard(view, now)
+  const { reading } = useRewards()
+  const pays = readingPays(useRewardState(), view, now)
   const done = card.kind === 'done' || card.kind === 'finished'
   const total = card.plan.days.length
   const week = weekStrip(view, now)
@@ -184,9 +187,11 @@ export function PlansBody({
             </Box>
             {!done && (
               <>
-                <Box x={66} y={66}>
-                  <RewardPill text="+15 seeds" />
-                </Box>
+                {pays && (
+                  <Box x={66} y={66}>
+                    <RewardPill text={`+${reading.words}`} />
+                  </Box>
+                )}
                 <Box x={209} y={55}>
                   <GreenButton
                     testID="continue-read"

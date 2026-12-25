@@ -217,7 +217,7 @@ end $$;
 create or replace function public.grant_onboarding_seeds(uid uuid)
 returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  perform give_gift(uid, 'session', 'onboarding-lesson', '{"mixed": 1}');
+  perform give_gift(uid, 'reading', 'onboarding-lesson', '{"mixed": 1}');
 end $$;
 
 -- ---------------------------------------------------------------- weekly quests
@@ -262,7 +262,8 @@ $$;
 revoke all on function public.weekly_progress(uuid, date) from public, anon, authenticated;
 
 -- Gives what the caller's weekly quests have earned, this week and the one before (so Sunday evening takes nothing away),
--- once per quest and week. Takes no arguments: there is nothing to tamper with. Returns this week's {week, n}.
+-- once per quest and week. Takes no arguments: there is nothing to tamper with. Returns this week's {week, n, tree}: how far each quest
+-- is, and whether all three give a sapling.
 -- Errors: 'not allowed'.
 create or replace function public.claim_weekly_quests() returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -292,7 +293,8 @@ begin
              then '{"tree": 1}'::jsonb else '{"rich": 5}'::jsonb end);
     end if;
   end loop;
-  return jsonb_build_object('week', this_week, 'n', n);
+  return jsonb_build_object('week', this_week, 'n', n, 'tree',
+    (select count(*) from pasture_gifts where user_id = uid and contents ? 'tree' and ref <> 'weekly:' || this_week || ':all') < 6);
 end $$;
 revoke all on function public.claim_weekly_quests() from public, anon;
 grant execute on function public.claim_weekly_quests() to authenticated;

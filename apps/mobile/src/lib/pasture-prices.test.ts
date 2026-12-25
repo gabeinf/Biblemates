@@ -6,8 +6,9 @@ const { readFileSync } = jest.requireActual('node:fs') as {
   readFileSync: (path: string, encoding: string) => string
 }
 const sql = readFileSync('../../supabase/migrations/20261224120000_pasture.sql', 'utf8')
+const gifts = readFileSync('../../supabase/migrations/20261225120000_pasture_gifts.sql', 'utf8')
 const rows = new Map(
-  [...sql.matchAll(/^ {2}\('(\w+)', '(\w+)', (\w+), (\w+), (\d+)\)/gm)].map((m) => [
+  [...(sql + gifts).matchAll(/^ {2}\('(\w+)', '(\w+)', (\w+), (\w+), (\d+)\)/gm)].map((m) => [
     `${m[1]}:${m[2]}`,
     [m[3], m[4], m[5]].map((v) => (v === 'null' ? null : Number(v))),
   ]),
@@ -24,7 +25,7 @@ describe('pasture prices: package = SQL', () => {
   it('building pieces', () => {
     for (const k of PIECES) expect([k, rows.get(`piece:${k}`)?.[0]]).toEqual([k, D[k].price])
   })
-  it('tools, materials, bread, hens and the coop', () => {
+  it('tools, materials, bread, hens, the coop and the streak freeze', () => {
     const want = {
       ...Object.fromEntries(E.can.map((c: number, i: number) => [`tool:can${i + 1}`, c])),
       'tool:sharp': E.sharp,
@@ -35,13 +36,17 @@ describe('pasture prices: package = SQL', () => {
       'one:bread': E.bread,
       'one:hen': E.hen,
       'one:coop': E.coop,
+      'one:freeze': E.freeze,
     }
     for (const [k, price] of Object.entries(want)) expect([k, rows.get(k)?.[0]]).toEqual([k, price])
     expect(rows.size).toBe(Object.keys(C).length + PIECES.length + Object.keys(want).length)
   })
   it('chapter goals and Hattie’s order sizes', () => {
-    expect(sql).toContain(`array[${E.goal.slice(1).join(', ')}]`)
-    expect(sql).toContain(`array[${E.ordBase.slice(1).join(', ')}]`)
-    expect(sql).toContain(`p.sell * n * ${E.ordMul}`)
+    // both versions of pasture_commit
+    for (const s of [sql, gifts]) {
+      expect(s).toContain(`array[${E.goal.slice(1).join(', ')}]`)
+      expect(s).toContain(`array[${E.ordBase.slice(1).join(', ')}]`)
+      expect(s).toContain(`p.sell * n * ${E.ordMul}`)
+    }
   })
 })

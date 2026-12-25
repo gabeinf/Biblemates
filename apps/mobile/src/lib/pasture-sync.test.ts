@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import type { PastureEvent } from '@biblemates/pasture'
+import type { Gift, PastureEvent } from '@biblemates/pasture'
 import { createPastureSync, SEND_EVENTS_MS, SEND_MS, type PastureIo } from './pasture-sync'
 
 /** A server with the same promises as pasture_open / pasture_commit: one rev at a time, coins only by events. */
@@ -9,6 +9,8 @@ function server() {
     state: null as Record<string, unknown> | null,
     coins: 20,
     ev: [] as PastureEvent[],
+    gifts: undefined as Gift[] | undefined,
+    freezes: undefined as number | undefined,
   }
   const view = (ok: boolean) => ({
     ok,
@@ -17,6 +19,8 @@ function server() {
     now: 1000,
     offset: 0,
     goals: 1,
+    gifts: db.gifts,
+    freezes: db.freezes,
   })
   return {
     db,
@@ -24,11 +28,15 @@ function server() {
     commit: async (rev: number, state: object, ev: PastureEvent[]) => {
       if (rev !== db.rev) return view(false)
       const coins = ev.reduce(
-        (n, e) => n + (e.t === 'sale' || e.t === 'order' ? e.c : -e.c),
+        (n, e) => n + (e.t === 'sale' || e.t === 'order' || e.t === 'gift' ? e.c : -e.c),
         db.coins,
       )
+      const ids = ev.filter((e) => e.t === 'gift').map((e) => e.id)
+      if (ids.some((id) => !db.gifts?.some((g) => g.id === id))) throw new Error('bad coins')
       if ((state as { coins: number }).coins !== coins) throw new Error('bad coins')
       Object.assign(db, { rev: rev + 1, state, coins, ev: [...db.ev, ...ev] })
+      if (db.gifts) db.gifts = db.gifts.filter((g) => !ids.includes(g.id))
+      if (db.freezes !== undefined) db.freezes += ev.filter((e) => e.t === 'freeze').length
       return view(true)
     },
   }
@@ -162,6 +170,115 @@ describe('pasture sync', () => {
     expect(replaced).toHaveBeenCalledTimes(1)
     expect(sync.waiting()).toBe(false)
     expect(s.db.rev).toBe(0)
+  })
+
+  describe('gifts', () => {
+    const G: Gift[] = [
+      { id: 'a', from: 'goal', c: { mixed: 1 } },
+      { id: 'b', from: 'quest', c: { mixed: 2 } },
+    ]
+    const take = (id: string): PastureEvent => ({ t: 'gift', d: 1, id, c: 0 })
+    const waiting = (d: ReturnType<typeof device>) => d.sync.farm()?.clock.gifts?.map((g) => g.id)
+
+    it('a collected one stops waiting at once, and is claimed once', async () => {
+      const s = server()
+      s.db.gifts = G
+      const d = device(s)
+      await d.sync.refresh()
+      expect(waiting(d)).toEqual(['a', 'b'])
+      d.sync.push(save(20, [take('a')]))
+      expect(waiting(d)).toEqual(['b'])
+      await d.sync.flush()
+      expect(waiting(d)).toEqual(['b'])
+      expect(s.db.ev).toEqual([take('a')])
+    })
+
+    it('stays collected offline and across a relaunch', async () => {
+      const s = server()
+      s.db.gifts = G
+      await device(s).sync.refresh()
+      const off = device(s, {
+        open: async () => Promise.reject(new Error('Network request failed')),
+        commit: async () => Promise.reject(new Error('Network request failed')),
+      })
+      off.sync.push(save(20, [take('a')]))
+      await expect(off.sync.refresh()).rejects.toThrow('Network')
+      const back = device(s)
+      expect(waiting(back)).toEqual(['b'])
+      await back.sync.refresh()
+      expect(waiting(back)).toEqual(['b'])
+      expect(s.db.ev).toEqual([take('a')])
+    })
+
+    it('is not paid twice when the answer to its save was lost', async () => {
+      const s = server()
+      s.db.gifts = G
+      let drop = true
+      const d = device(s, {
+        commit: async (...a) => {
+          const r = await s.commit(...a)
+          if (!drop) return r
+          drop = false
+          throw new Error('timeout')
+        },
+      })
+      await d.sync.refresh()
+      d.sync.push(save(20, [take('a')]))
+      await expect(d.sync.flush()).rejects.toThrow('timeout')
+      expect(waiting(d)).toEqual(['b']) // unsure, so not offered again
+      d.sync.push(save(20, [take('b')]))
+      await d.sync.flush()
+      expect(d.replaced).not.toHaveBeenCalled()
+      expect(s.db.ev).toEqual([take('a'), take('b')])
+      expect(waiting(d)).toEqual([])
+    })
+
+    it('goes to the phone that saved first; the other takes that farm', async () => {
+      const s = server()
+      s.db.gifts = G
+      const mine = device(s)
+      await mine.sync.refresh()
+      await s.commit(0, { coins: 20, x: 'other' }, [take('a')])
+      mine.sync.push(save(20, [take('a'), take('b')]))
+      await mine.sync.flush()
+      expect(mine.replaced).toHaveBeenCalledTimes(1)
+      expect(mine.sync.farm()?.state).toMatchObject({ x: 'other' })
+      expect(waiting(mine)).toEqual(['b']) // not lost: it waits again
+      expect(s.db.ev).toEqual([take('a')])
+    })
+
+    it('ignores an answer that is older than our own save', async () => {
+      const s = server()
+      s.db.gifts = G
+      let hold: (() => void) | undefined
+      const d = device(s, {
+        open: async () => {
+          const r = await s.open()
+          if (s.db.rev === 0 && d.sync.farm()) await new Promise<void>((ok) => (hold = ok))
+          return r
+        },
+      })
+      await d.sync.refresh()
+      const slow = d.sync.refresh()
+      await new Promise((ok) => setTimeout(ok))
+      d.sync.push(save(20, [take('a')], 1))
+      await d.sync.flush()
+      hold!()
+      expect(await slow).toBe(false)
+      expect(waiting(d)).toEqual(['b'])
+      expect(d.sync.farm()?.state).toMatchObject({ x: 1 })
+    })
+
+    it('counts a freeze that is still on its way', async () => {
+      const s = server()
+      s.db.freezes = 1
+      const { sync } = device(s)
+      await sync.refresh()
+      sync.push(save(5, [{ t: 'freeze', d: 1, c: 15 }]))
+      expect(sync.farm()?.clock.freezes).toBe(2)
+      await sync.flush()
+      expect(sync.farm()?.clock.freezes).toBe(2)
+    })
   })
 
   it('starts clean from a corrupt copy', () => {

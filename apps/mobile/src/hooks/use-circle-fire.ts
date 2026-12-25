@@ -68,6 +68,7 @@ export function useAutoLightFire(userId: string | null, enabled: boolean) {
         () => {
           if (getBoundQuestUser() === userId) questEvents.circleFireLit()
           qc.invalidateQueries({ queryKey: circleKey(userId, d) })
+          qc.invalidateQueries({ queryKey: ['seeds'] }) // a night of the weekly quest
         },
         (e) => {
           if (!isPermanentCircleError(e)) autoLit.delete(k)
@@ -147,6 +148,7 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
     onError: rollback('light'),
     onSuccess: () => {
       if (stillMe()) questEvents.circleFireLit()
+      qc.invalidateQueries({ queryKey: ['seeds'] })
     },
     onSettled: settle,
   })
@@ -166,6 +168,7 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
     onError: rollback('pray'),
     onSuccess: () => {
       if (stillMe()) questEvents.circlePrayed()
+      qc.invalidateQueries({ queryKey: ['seeds'] })
     },
     onSettled: settle,
   })

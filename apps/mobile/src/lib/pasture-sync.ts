@@ -3,7 +3,7 @@
  * it a moment later, one request at a time. Coins are only ever moved by the events, so they are never dropped or sent twice.
  * No React and no native modules here: `io` brings the network, the storage and the clock.
  */
-import type { PastureEvent, PastureSave } from '@biblemates/pasture'
+import type { Gift, PastureEvent, PastureSave } from '@biblemates/pasture'
 import type { PastureServer } from '../services/pasture'
 
 type State = Record<string, unknown> & { sid?: string }
@@ -15,7 +15,15 @@ type Saved = {
   dirty: boolean
   /** Saves whose answer never came: any of them may have landed. n = how many events each carried. */
   lost?: { sid: string; n: number }[]
-  clock: { now: number; offset: number; goals: number; at: number }
+  clock: {
+    now: number
+    offset: number
+    goals: number
+    at: number
+    /** As the server last said. `farm()` leaves out what this phone has collected since. */
+    gifts?: Gift[]
+    freezes?: number
+  }
 }
 export type PastureIo = {
   open: () => Promise<PastureServer>
@@ -42,7 +50,9 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
     if (s) io.write(JSON.stringify(s))
   }
   const hear = (r: PastureServer) => {
-    if (s) s.clock = { now: r.now, offset: r.offset, goals: r.goals, at: io.now() }
+    if (!s) return
+    const { now, offset, goals, gifts, freezes } = r
+    s.clock = { now, offset, goals, gifts, freezes, at: io.now() }
   }
   /** The server's farm wins: the game starts again from it. */
   const adopt = (r: PastureServer) => {
@@ -109,9 +119,20 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
     return sending
   }
 
+  /** The last answer, less the gifts and plus the freezes whose events are still on their way. */
+  const clock = ({ clock: c, ev }: Saved): PastureClockAt => {
+    const taken = new Set(ev.filter((e) => e.t === 'gift').map((e) => e.id))
+    return {
+      ...c,
+      gifts: c.gifts?.filter((g) => !taken.has(g.id)),
+      freezes:
+        c.freezes === undefined ? undefined : c.freezes + ev.filter((e) => e.t === 'freeze').length,
+    }
+  }
+
   return {
     /** The farm on this device, or null before the first visit. */
-    farm: () => (s ? { state: s.state, clock: s.clock } : null),
+    farm: () => (s ? { state: s.state, clock: clock(s) } : null),
     waiting: () => !!s?.dirty,
     push({ state, ev }: PastureSave) {
       if (!s || stopped) return
@@ -132,6 +153,7 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
       if (s?.dirty) await flush()
       const r = await io.open()
       if (stopped) return false
+      if (s && r.rev < s.rev) return false // asked before our own save landed: it knows less than we do
       if (s && !s.dirty && s.rev === r.rev) {
         hear(r)
         keep()

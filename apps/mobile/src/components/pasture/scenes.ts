@@ -1,12 +1,12 @@
 /**
- * The 40 named states of the design (lab-source/scenes.js) and the closet, for checking a slot beside its reference picture.
+ * The 40 named states of the design (lab-source/scenes.js), the closet and gifts landing, for checking a slot beside its reference picture.
  * Development builds only: /pasture?scene=<name>. No server, nothing saved. `make` shapes the farm, `go` opens the screen.
  */
-import { DAWN, fresh, PA, type State } from '@biblemates/pasture'
+import { DAWN, fresh, PA, type Gift, type State } from '@biblemates/pasture'
 import { camera, openCloset, openFarm, run, setUi, travel, type ShopKey } from './store'
 
 type Make = (st: State) => void
-type Scene = { h: number; make?: Make; cam?: number; go?: () => void }
+type Scene = { h: number; make?: Make; cam?: number; go?: () => void; gifts?: Gift[] }
 const { C } = PA
 
 /** A farm past the guide, in chapter `ch`, on farm day `day`. */
@@ -146,6 +146,20 @@ export const SCENES: Record<string, Scene> = {
   'home-inside': { h: 11, make: past(2), go: () => setUi({ room: 'house' }) },
   'home-inside-night': { h: 21, make: past(2), go: () => setUi({ room: 'house' }) },
   closet: { h: 11, make: past(2), go: () => void openCloset() },
+  gifts: {
+    h: 11,
+    make: ch2,
+    gifts: [
+      { id: 'old-seeds', from: 'old', c: { mixed: 12 } },
+      { id: 'session:2026-12-23:q1', from: 'session', c: { mixed: 1 } },
+      { id: 'crate:2026-12-23:1', from: 'quest', c: { mixed: 2 } },
+      { id: 'crate:2026-12-23:2', from: 'quest', c: { good: 1 } },
+      { id: 'weekly:2026-12-20:read-word', from: 'weekly', c: { rich: 5 } },
+      { id: 'weekly:2026-12-20:pray', from: 'weekly', c: { rich: 5 } },
+      { id: 'weekly:2026-12-20:circle-fire', from: 'weekly', c: { rich: 5 } },
+      { id: 'weekly:2026-12-20:all', from: 'weekly', c: { tree: 1 } },
+    ],
+  },
   'coop-inside': { h: 11, make: all(past(2), hens), go: () => setUi({ room: 'coop' }) },
   'place-coop': { h: 11, make: all(past(2), (st) => void ((st.plan = 'coop'), (st.coins = 2000))) },
   'build-mode': {
@@ -179,7 +193,10 @@ export function openScene(name: string): boolean {
   const now = NOON + s.h * 3600e3
   const state = fresh(Math.floor((now / 1000 - DAWN * 3600) / 86400))
   s.make?.(state)
-  openFarm({ state, clock: { now, offset: 0, goals: 0, at: Date.now() } })
+  openFarm({
+    state,
+    clock: { now, offset: 0, goals: 0, at: Date.now(), gifts: s.gifts, freezes: 1 },
+  })
   if (s.cam !== undefined) camera.x.value = s.cam
   s.go?.()
   return true
