@@ -307,14 +307,15 @@ export default function Reader() {
               const on = selected === v.verse
               return (
                 <Text
-                  key={v.verse}
+                  // iOS can keep a nested Text's old background: a new color remounts it
+                  key={`${v.verse}-${c}`}
                   testID={`verse-${v.verse}`}
                   onPress={() => select(v.verse)}
                   accessibilityRole={Platform.OS === 'web' ? 'link' : 'button'}
                   accessibilityLabel={`Verse ${v.verse}${c ? ', highlighted' : ''}${view.notes[verseKey(bookId, chapter, v.verse)] ? ', has a note' : ''}. ${v.text}`}
                   accessibilityState={{ selected: on }}
                   style={{
-                    backgroundColor: on ? sc.selectedVerse : c,
+                    backgroundColor: c ?? (on ? sc.selectedVerse : undefined),
                     textDecorationLine: on ? 'underline' : 'none',
                     textDecorationColor: qc.gold,
                   }}
@@ -418,8 +419,12 @@ export default function Reader() {
                     height: 18 * u,
                     borderRadius: 9 * u,
                     backgroundColor: c,
-                    borderWidth: (colorOf(selected) === c ? 2.5 : 1.5) * u,
-                    borderColor: colorOf(selected) === c ? qc.white : sc.actionRing,
+                    borderWidth: 1.5 * u,
+                    borderColor: sc.actionRing,
+                    outlineWidth: colorOf(selected) === c ? 2 * u : 0,
+                    outlineStyle: 'solid',
+                    outlineColor: qc.white,
+                    outlineOffset: 1.5 * u,
                   }}
                 />
               ))}

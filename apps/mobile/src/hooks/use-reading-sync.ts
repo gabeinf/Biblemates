@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { AppState } from 'react-native'
+import { Alert, AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   applyServerReading,
@@ -45,6 +45,7 @@ export function useReadingSync(userId: string | null) {
           if (!same()) break
           if (!isPermanentReadingError(e)) break // offline or a server blip: keep it and retry later
           dropReadingOp(op.id)
+          if (op.t === 'hl') Alert.alert('Highlight not saved', 'Tap the color again to retry.')
           continue
         }
         if (!same()) break // the account changed while this was in flight: leave it alone
