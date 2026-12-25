@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { COUNT_FROM, POST_MAX, type Board } from '../../lib/circle-wall'
+import { useHold } from '../../lib/moments'
 import { cc } from '../../theme/circle'
 import { sc } from '../../theme/study'
 import { Txt, rubik } from '../quests/parts'
@@ -36,6 +37,7 @@ export function PostSheet({
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
   const reduce = useReducedMotion()
+  useHold(true) // written half: nothing may cover it
   const dirty = !!text.trim()
   const close = () => {
     if (!dirty) return onClose()

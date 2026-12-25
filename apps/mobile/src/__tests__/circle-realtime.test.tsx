@@ -111,7 +111,8 @@ describe('useCircleRealtime', () => {
     await renderHook(() => useCircleRealtime('c1'), { wrapper: w })
     mockHandlers.circle_fire_lights()
     mockHandlers.encouragements()
-    expect(invalidate).toHaveBeenCalledTimes(3)
+    expect(invalidate).toHaveBeenCalledTimes(4)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['streak'] }) // somebody studied
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleTonight'] })
   })
 })

@@ -32,7 +32,9 @@ jest.mock('../components/bible/BookPicker', () => ({ __esModule: true, default: 
 jest.mock('../lib/tab-bar', () => ({ setTabBarHidden: jest.fn() }))
 
 const q = <T,>(data: T) => ({ data, isPending: false, isError: false })
+let mockShared: unknown = null // a server without the shared streak
 jest.mock('../hooks/queries', () => ({
+  useSharedStreak: () => ({ data: mockShared }),
   useBookmarks: () => q([]),
   useChapter: () =>
     q({
@@ -74,6 +76,15 @@ describe('Bible check-in', () => {
     await render(<Bible />)
     await fireEvent.press(await screen.findByText('Mark Day 1 as read'))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/celebrate', params: { kind: 'checkin' } })
+  })
+
+  it('with the shared streak nothing covers the reader: the moment waits for a tab', async () => {
+    mockShared = { n: 3 }
+    mockPush.mockClear()
+    await render(<Bible />)
+    await fireEvent.press(await screen.findByText('Mark Day 1 as read'))
+    expect(mockPush).not.toHaveBeenCalled()
+    mockShared = null
   })
 })
 

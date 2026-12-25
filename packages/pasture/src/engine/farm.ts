@@ -26,7 +26,6 @@ export const MIXN = 4,
   DAYS_TO_BUILD = 3,
   MAX_HENS = 4,
   NAME_MAX = 12,
-  MAX_FREEZES = 2,
   UNDO = 25
 export const COSTS = { barn: [50, 25], well: [10, 10] } as const
 const KEEP = [
@@ -249,8 +248,6 @@ export class Farm {
   /** Build mode: the piece in hand, and what Undo goes back to. */
   held: Held | null = null
   undo: string[] = []
-  /** Streak freezes held. The server counts them; null while it does not sell them here. */
-  freezes: number | null = null
   /** What Tabitha has sold. The server keeps it; null while it has no clothes shop. */
   clothes: Clothes | null = null
 
@@ -703,13 +700,11 @@ export class Farm {
     this.st.mat[m] = (this.st.mat[m] || 0) + 10
     return yes([], 'Straight-grained. Good stuff.')
   }
-  buyFreeze(): Result {
-    if (this.freezes === null) return no()
-    if (this.freezes >= MAX_FREEZES) return no('Two is all I let anyone carry, love.')
-    if (this.st.coins < E.freeze) return no('A few more coins, love.')
-    this.tx({ t: 'freeze', c: E.freeze })
-    this.freezes++
-    return yes([], 'Tuck that away for a hard day.')
+  /** Mends the streak's missed `day` (YYYY-MM-DD). Bought outside the pasture; like all spending it leaves `earned` alone. */
+  repair(day: string): Result {
+    if (this.st.coins < E.repair) return no()
+    this.tx({ t: 'repair', id: day, c: E.repair })
+    return yes()
   }
   /** What one thing costs here and now. `ch`: the chapter that opens it, once it is not open yet. Null: never sold. */
   wear(k: string): { price: number; owned: boolean; ch?: number } | null {

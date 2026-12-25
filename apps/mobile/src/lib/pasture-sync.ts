@@ -22,7 +22,6 @@ type Saved = {
     at: number
     /** As the server last said. `farm()` leaves out what this phone has collected since. */
     gifts?: Gift[]
-    freezes?: number
     clothes?: Clothes
   }
 }
@@ -57,8 +56,8 @@ export function createPastureSync(
   }
   const hear = (r: PastureServer) => {
     if (!s) return
-    const { now, offset, goals, gifts, freezes, clothes } = r
-    s.clock = { now, offset, goals, gifts, freezes, clothes, at: io.now() }
+    const { now, offset, goals, gifts, clothes } = r
+    s.clock = { now, offset, goals, gifts, clothes, at: io.now() }
     onClothes(clock(s).clothes ?? null)
   }
   /** The server's farm wins: the game starts again from it. */
@@ -126,7 +125,7 @@ export function createPastureSync(
     return sending
   }
 
-  /** The last answer, less the gifts and plus the freezes and clothes whose events are still on their way. */
+  /** The last answer, less the gifts and plus the clothes whose events are still on their way. */
   const clock = ({ clock: c, ev }: Saved): PastureClockAt => {
     const taken = new Set(ev.filter((e) => e.t === 'gift').map((e) => e.id))
     const worn = ev.filter((e) => e.t === 'wear'),
@@ -134,14 +133,28 @@ export function createPastureSync(
     return {
       ...c,
       gifts: c.gifts?.filter((g) => !taken.has(g.id)),
-      freezes:
-        c.freezes === undefined ? undefined : c.freezes + ev.filter((e) => e.t === 'freeze').length,
       clothes: c.clothes && {
         have: [...new Set([...c.clothes.have, ...due])],
         free: c.clothes.free && !worn.some((e) => !e.c),
         due,
       },
     }
+  }
+
+  /** Sends what is waiting, then hears the clock and picks up a farm that moved on elsewhere. True if the farm was replaced. */
+  async function refresh(): Promise<boolean> {
+    if (s?.dirty) await flush()
+    const r = await io.open()
+    if (stopped) return false
+    if (s && r.rev < s.rev) return false // asked before our own save landed: it knows less than we do
+    if (s && !s.dirty && s.rev === r.rev) {
+      hear(r)
+      keep()
+      return false
+    }
+    if (s?.dirty) return false // the player kept playing; the next answer sorts it out
+    adopt(r)
+    return true
   }
 
   return {
@@ -163,20 +176,48 @@ export function createPastureSync(
       timer ??= setTimeout(() => flush().catch(() => undefined), soon ? SEND_EVENTS_MS : SEND_MS)
     },
     flush,
-    /** Sends what is waiting, then hears the clock and picks up a farm that moved on elsewhere. True if the farm was replaced. */
-    async refresh(): Promise<boolean> {
-      if (s?.dirty) await flush()
-      const r = await io.open()
-      if (stopped) return false
-      if (s && r.rev < s.rev) return false // asked before our own save landed: it knows less than we do
-      if (s && !s.dirty && s.rev === r.rev) {
-        hear(r)
-        keep()
-        return false
+    refresh,
+    /**
+     * Buys one thing from outside the pasture, with the newest farm. All or nothing: it is the player's once the server has said
+     * so, and until then nothing changes here, so a failure needs no undoing. Rejects with the server's reason.
+     * `handOver`: the open farm pushes what was played while the purchase was on its way.
+     */
+    async buy(
+      change: (farm: { state: State | null; clock: PastureClockAt }) => PastureSave,
+      handOver: () => void = () => undefined,
+    ): Promise<void> {
+      if (sending) await sending.catch(() => undefined) // a save on its way: the refresh reports what is wrong, if anything
+      if (await refresh()) onReplaced()
+      if (!s || s.dirty || sending || stopped) throw new Error('farm in use')
+      const cur = s
+      const pay = async () => {
+        const save = change({ state: cur.state, clock: clock(cur) })
+        const state = { ...(JSON.parse(save.state) as State), sid: io.id() }
+        // shortcut: if this answer is lost, play made in the open pasture in those seconds gives way to the server's farm; keep the
+        // purchase in `lost` with its change if that ever shows
+        const r = await io.commit(cur.rev, state, save.ev)
+        if (stopped) return
+        handOver()
+        if (r.ok && cur.dirty) {
+          // played meanwhile: the purchase goes on top of it, its event is the server's already
+          try {
+            cur.state = JSON.parse(change({ state: cur.state, clock: clock(cur) }).state) as State
+            cur.rev = r.rev
+            hear(r)
+            keep()
+          } catch {
+            adopt({ ...r, state }) // the coins went twice: the purchase is the server's, so it stands
+          }
+        } else adopt(r.ok ? { ...r, state } : r)
+        onReplaced()
+        if (!r.ok) throw new Error('farm in use') // another phone saved in between
       }
-      if (s?.dirty) return false // the player kept playing; the next answer sorts it out
-      adopt(r)
-      return true
+      // saves wait for it, like for any other
+      sending = pay().finally(() => {
+        sending = null
+        if (s?.dirty && !stopped) flush().catch(() => undefined)
+      })
+      return sending
     },
     stop() {
       stopped = true

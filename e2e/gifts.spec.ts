@@ -98,41 +98,6 @@ for (const size of [
     expect(db.events).toHaveLength(1)
     expect(db.refused).toEqual([])
   })
-
-  test(`Lydia sells the streak freeze, at ${name}`, async ({ page }) => {
-    await page.setViewportSize(size)
-    const backend = await signIn(page, { gifts: true })
-    const db = await fakePasture(page, {
-      rev: 1,
-      state: grownFarm(NOON, { place: 'town' }),
-      now: NOON,
-      gifts: backend.gifts,
-      freezes: 1,
-    })
-    await page.goto('/pasture', { waitUntil: 'networkidle' })
-    const market = page.getByRole('button', { name: /Lydia/ })
-    await expect(market).toBeAttached({ timeout: 20_000 })
-    const middle = async () => {
-      const b = (await market.boundingBox())!
-      return [b.x + b.width / 2, b.y + b.height * 0.3]
-    }
-    for (let i = 0; i < 6 && (await middle())[0] < 40; i++) {
-      await page.mouse.move(60, 480)
-      await page.mouse.down()
-      await page.mouse.move(300, 480, { steps: 8 })
-      await page.mouse.up()
-      await page.waitForTimeout(120)
-    }
-    const [x, y] = await middle()
-    await page.mouse.click(x, y)
-    const buy = page.getByRole('button', { name: 'Buy a streak freeze, 150 coins' })
-    await buy.scrollIntoViewIfNeeded()
-    await page.waitForTimeout(500)
-    await shot(page, `gifts-freeze-${name}`)
-    await buy.click()
-    await expect(page.getByText('You hold 2 of 2', { exact: false })).toBeVisible()
-    await expect.poll(() => db).toMatchObject({ freezes: 2, coins: 490, refused: [] })
-  })
 }
 
 test('a gift lands in a pasture that was open already', async ({ page }) => {

@@ -168,16 +168,21 @@ describe('collecting', () => {
     expect(f.events).toEqual([{ t: 'gift', id: 'purse', c: 500, d: 1 }])
   })
 
-  it('sells two streak freezes at most, and none until the server does', () => {
+  it('a repair costs 300 coins, and the chapter stays where it was', () => {
     const f = farm()
-    expect(f.buyFreeze().ok).toBe(false)
-    f.freezes = 1
-    expect(f.buyFreeze().ok).toBe(true)
-    expect(f).toMatchObject({ freezes: 2, st: { coins: 490 } })
-    expect(f.buyFreeze()).toMatchObject({ ok: false, say: expect.stringContaining('Two') })
-    f.freezes = 0
-    f.st.coins = 149
-    expect(f.buyFreeze().ok).toBe(false)
-    expect(f.events).toEqual([{ t: 'freeze', c: 150, d: 1 }])
+    f.st.earned = 90
+    expect(f.repair('2026-12-24').ok).toBe(true)
+    expect(f.st).toMatchObject({ coins: 340, earned: 90 })
+    expect(f.events).toEqual([{ t: 'repair', id: '2026-12-24', c: 300, d: 1 }])
+    f.st.coins = 299
+    expect(f.repair('2026-12-25').ok).toBe(false)
+    expect(f.events).toHaveLength(1)
+  })
+
+  it('passes a gifted repair by: it is held already, the rest of the gift lands', () => {
+    const f = farm()
+    const g = { id: 'r', from: 'weekly', c: { mixed: 1, repair: 1 } }
+    expect(knowsGift(g)).toBe(true)
+    expect(f.gift(g)).toEqual([{ k: 'mixed', n: 1 }])
   })
 })

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
+type Rows = { data: unknown; error: { message: string; code?: string } | null }
 const mockRpc =
-  jest.fn<(fn: string) => Promise<{ data: unknown; error: { message: string } | null }>>()
-type Rows = { data: unknown; error: { message: string } | null }
+  jest.fn<(fn: string, args?: unknown) => Promise<Rows>>()
 const rows: Record<string, Rows> = {}
 jest.mock('../lib/supabase', () => ({
   supabase: {
-    rpc: (fn: string) => mockRpc(fn),
+    rpc: (fn: string, args?: unknown) => mockRpc(...((args ? [fn, args] : [fn]) as [string])),
     from: (table: string) => {
       const q = {
         select: () => q,
@@ -18,7 +18,7 @@ jest.mock('../lib/supabase', () => ({
   },
 }))
 
-import { getStreak, getStreakHistory, useStreakFreeze } from './streak'
+import { getStreak, getStreakHistory, giftRepair, openStreak } from './streak'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -33,17 +33,35 @@ describe('streak service', () => {
     await expect(getStreak()).resolves.toBe(0)
   })
 
-  it('spends the freeze and reports whether it was applied', async () => {
-    mockRpc.mockResolvedValueOnce({ data: true, error: null })
-    await expect(useStreakFreeze()).resolves.toBe(true)
-    expect(mockRpc).toHaveBeenCalledWith('use_streak_freeze')
-    mockRpc.mockResolvedValueOnce({ data: false, error: null })
-    await expect(useStreakFreeze()).resolves.toBe(false)
+  it.each(['PGRST202', 'PGRST204', '42703', '42883'])(
+    'has no shared streak before the migration (%s)',
+    async (code) => {
+      mockRpc.mockResolvedValueOnce({ data: null, error: { code, message: 'no function' } })
+      await expect(openStreak({})).resolves.toBeNull()
+    },
+  )
+
+  it('opens the shared streak, telling what this phone has shown', async () => {
+    const s = { n: 3, people: [] }
+    mockRpc.mockResolvedValueOnce({ data: s, error: null })
+    await expect(openStreak({ roll: '2026-12-24' })).resolves.toEqual(s)
+    expect(mockRpc).toHaveBeenCalledWith('streak_open', { p_seen: { roll: '2026-12-24' } })
   })
 
-  it('throws the server error', async () => {
-    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'not allowed' } })
-    await expect(useStreakFreeze()).rejects.toThrow('not allowed')
+  it.each([
+    ['an error', { data: null, error: { message: 'boom' } }, 'boom'],
+    ['nonsense', { data: {}, error: null }, 'bad streak_open answer'],
+  ])('throws on %s: the last known streak stays', async (_n, answer, why) => {
+    mockRpc.mockResolvedValueOnce(answer)
+    await expect(openStreak({})).rejects.toThrow(why)
+  })
+
+  it('uses a gifted repair, or says why not', async () => {
+    mockRpc.mockResolvedValueOnce({ data: {}, error: null })
+    await expect(giftRepair('2026-12-24')).resolves.toBeUndefined()
+    expect(mockRpc).toHaveBeenCalledWith('repair_streak', { p_day: '2026-12-24' })
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'already mended' } })
+    await expect(giftRepair('2026-12-24')).rejects.toThrow('already mended')
   })
 
   describe('history', () => {

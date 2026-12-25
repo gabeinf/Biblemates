@@ -9,11 +9,10 @@ export type PastureServer = {
   now: number
   offset: number
   goals: number
-  /** Waiting gifts, oldest first, and the streak freezes held. Missing until the server gives gifts. */
+  /** Waiting gifts, oldest first. Missing until the server gives gifts. */
   gifts?: Gift[]
   /** Waiting gifts with a decoration in them, kept apart because an app from before seasons would lose them. */
   pieces?: Gift[]
-  freezes?: number
   /** What is owned of Tabitha's clothes. Missing until the server has her shop. */
   clothes?: Clothes
 }

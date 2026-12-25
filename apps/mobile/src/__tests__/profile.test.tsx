@@ -55,6 +55,7 @@ jest.mock('../hooks/queries', () => ({
   }),
   useSeedBalance: () => ({ data: 0 }),
   useStreak: () => mockStreak,
+  useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useStreakHistory: () => ({ data: { completedAt: [] } }),
   useUpdatePrefs: () => ({ mutate: mockMutate }),
 }))

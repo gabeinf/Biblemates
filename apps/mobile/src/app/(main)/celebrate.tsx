@@ -85,7 +85,8 @@ export default function Celebrate() {
   const readToday = memberList.filter(
     (m) => !!dayNumber && isDayDone(done, m.user_id, dayNumber),
   ).length
-  const streak = useStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at))
+  // only a server without the shared streak still comes here for a check-in
+  const streak = useStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at)) ?? 0
   const shown = kind === 'study' ? 'study' : 'checkin'
   useEffect(() => () => celebrationClosed(shown), [shown])
   const [phase, setPhase] = useState<'congrats' | 'seeds'>('congrats')

@@ -58,6 +58,7 @@ export function useTodaySync(userId: string | null) {
         if (!same()) break // the account changed while this was in flight: leave it alone
         settlePendingGoal(g)
         qc.invalidateQueries({ queryKey: qk.seeds })
+        qc.invalidateQueries({ queryKey: qk.streak(userId) })
       }
       const w = getTodayState().pendingWeather
       if (w && same()) {

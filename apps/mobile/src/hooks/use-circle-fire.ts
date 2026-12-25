@@ -50,6 +50,7 @@ export function useLocalDay(): string {
 const autoLit = new Set<string>() // `${userId}|${day}`: one auto-light call per user and local day
 
 /**
+ * Only for a server without the shared streak (`enabled`): there studying lights the fire, by itself.
  * "Logged in for the day" is lighting the fire: on the first foreground of each local day (and at midnight while open)
  * the signed-in member's fire is lit once. The server call is idempotent, so a restart or a second device is harmless;
  * a failed call (offline) is tried again on the next foreground. It fires the same quest event as a tap.
@@ -169,6 +170,7 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
     onSuccess: () => {
       if (stillMe()) questEvents.circlePrayed()
       qc.invalidateQueries({ queryKey: ['seeds'] })
+      qc.invalidateQueries({ queryKey: ['streak'] }) // a prayer is a quest, and a quest is studying
     },
     onSettled: settle,
   })

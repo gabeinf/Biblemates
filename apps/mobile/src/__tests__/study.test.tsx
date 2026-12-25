@@ -33,7 +33,9 @@ jest.mock('../components/ui/LambView', () => ({
     }),
 }))
 const yesterday = (n: number) => dayKey(new Date(Date.now() - n * 86_400_000))
+let mockShared: { n: number } | null | undefined = null // a server without the shared streak
 jest.mock('../hooks/queries', () => ({
+  useSharedStreak: () => ({ data: mockShared }),
   qk: { seeds: ['seeds'] },
   useMyCircle: () => ({ data: { id: 'c1' } }),
   useMembers: () => ({ data: [{}, {}, {}, {}] }),
@@ -119,6 +121,20 @@ describe('Study: Plans', () => {
     expect(screen.getByTestId('week-count')).toHaveTextContent('1 of 7 days')
     expect(screen.getByLabelText('6 day streak')).toBeTruthy() // +1 on the first reading of the day
     expect(screen.getByLabelText('255 seeds')).toBeTruthy() // +15 before the server confirms
+  })
+
+  it('shows the circle’s streak, which a reading of mine alone does not move', async () => {
+    mockShared = { n: 12 }
+    onDaySix()
+    const view = await render(<Study />)
+    await act(async () => {
+      finishReading('PSA', 23)
+    })
+    expect(screen.getByLabelText('12 day streak')).toBeTruthy()
+    mockShared = undefined // not known yet: never my own number instead
+    await view.rerender(<Study />)
+    expect(screen.queryByLabelText(/day streak/)).toBeNull()
+    mockShared = null
   })
 
   it('starts the first plan card where the "Your plans" heading starts, with the same gap on the right', async () => {

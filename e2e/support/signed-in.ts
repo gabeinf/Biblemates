@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { referenceCircle, FakeError } from './circle-backend'
+import { study as studied, type StreakBackend } from './streak-backend'
 
 // Fakes the signed-in backend for the exported web build: session, REST rows and passage text, all at the
 // network layer. Shared by screens.spec.ts and quests-audit.spec.ts.
@@ -96,6 +97,8 @@ export type TodayBackend = {
   clothes: ClothesBackend | null
   /** What season_open answers; null: a server without that migration. */
   season: SeasonBackend | null
+  /** What streak_open answers; null: a server without that migration. */
+  streak: StreakBackend | null
   /** profiles.sheep_look as last written, checked like the SQL trigger does. */
   look: Record<string, unknown> | null
 }
@@ -196,6 +199,7 @@ export async function signIn(
     gifts = false,
     clothes,
     season = null,
+    streak = null,
   }: {
     done?: boolean
     step?: number
@@ -206,6 +210,8 @@ export async function signIn(
     clothes?: string[]
     /** The global season (migration 20261225150000). Without it the tab keeps its old card. */
     season?: SeasonBackend | null
+    /** The shared streak (migration 20261225160000). Without it the personal one, as before. */
+    streak?: StreakBackend | null
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -240,6 +246,7 @@ export async function signIn(
         return { kind, id, source }
       }) ?? null,
     season,
+    streak,
     look: null,
   }
   if (study?.psalmsDay)
@@ -439,6 +446,15 @@ export async function signIn(
         json: { code, message: 'Could not find it in the schema cache' },
         headers: { 'access-control-allow-origin': '*' },
       })
+    if (rpcName === 'streak_open' || rpcName === 'repair_streak') {
+      const s = backend.streak
+      if (!s) return missing('PGRST202')
+      if (rpcName === 'repair_streak') s.repairs--
+      if (rpcName === 'repair_streak') s.mend()
+      s.see((route.request().postDataJSON() as { p_seen?: Record<string, string> }).p_seen ?? {})
+      return json(s.answer())
+    }
+    if (/^complete_(reading|guided_session|daily_goal)$/.test(rpcName ?? '')) studied(backend.streak)
     if (rpcName?.startsWith('season_')) {
       const s = backend.season
       if (!s) return missing('PGRST202')

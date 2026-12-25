@@ -7,9 +7,13 @@ import { todayIso } from '../lib/study-day'
 
 const mockServer = jest.fn<() => Promise<number>>()
 jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => async () => {} }))
-jest.mock('./use-auth-context', () => ({ useAuthContext: () => ({}), useUserId: () => 'u1' }))
+jest.mock('./use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }), useUserId: () => 'u1' }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
-jest.mock('../services/streak', () => ({ getStreak: () => mockServer() }))
+const mockShared = jest.fn<() => Promise<unknown>>()
+jest.mock('../services/streak', () => ({
+  getStreak: () => mockServer(),
+  openStreak: () => mockShared(),
+}))
 jest.mock('../services/study', () => ({}))
 jest.mock('../services/reflections', () => ({}))
 jest.mock('../services/seeds', () => ({}))
@@ -27,9 +31,18 @@ const done = [daysAgo(0), daysAgo(1), daysAgo(2)]
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockShared.mockResolvedValue(null) // a server without the shared streak
 })
 
 describe('useStreak', () => {
+  it('is the circle’s, and unknown until the server has said it: never my own number', async () => {
+    mockShared.mockResolvedValue({ n: 12, people: [], seen: {} })
+    const { result } = await renderHook(() => useStreak(done), { wrapper })
+    expect(result.current).toBeUndefined()
+    await waitFor(() => expect(result.current).toBe(12))
+    expect(mockServer).not.toHaveBeenCalled()
+  })
+
   it('uses the server value once loaded', async () => {
     mockServer.mockResolvedValue(9)
     const { result } = await renderHook(() => useStreak(done), { wrapper })
@@ -39,8 +52,8 @@ describe('useStreak', () => {
   it('falls back to the device calculation while loading and when the server fails', async () => {
     mockServer.mockRejectedValue(new Error('offline'))
     const { result } = await renderHook(() => useStreak(done), { wrapper })
-    expect(result.current).toBe(currentStreak(done, todayIso()))
     await waitFor(() => expect(mockServer).toHaveBeenCalled())
+    expect(result.current).toBe(currentStreak(done, todayIso()))
     await new Promise((r) => setTimeout(r, 0)) // let the rejection settle
     expect(result.current).toBe(3)
   })

@@ -1,10 +1,7 @@
 import { describe, expect, it } from '@jest/globals'
 import {
-  FREEZE_COST,
-  MAX_BANKED_FREEZES,
   SEED_REASON_LABEL,
   SEEDS_PER_DAY,
-  freezeBlockedReason,
   groupSeedsByDay,
   SEEDS_PER_REFLECTION,
   startOfTodayIso,
@@ -16,15 +13,6 @@ const migration = (name: string): string =>
   require('fs').readFileSync(`../../supabase/migrations/${name}`, 'utf8')
 
 describe('seeds', () => {
-  it('explains why a freeze cannot be bought, cap first', () => {
-    expect(freezeBlockedReason(FREEZE_COST, 0)).toBeNull()
-    expect(freezeBlockedReason(FREEZE_COST + 100, 1)).toBeNull()
-    expect(freezeBlockedReason(FREEZE_COST - 1, 0)).toBe('You need 1 more seed.')
-    expect(freezeBlockedReason(0, MAX_BANKED_FREEZES - 2)).toBe('You need 50 more seeds.')
-    expect(freezeBlockedReason(1000, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
-    expect(freezeBlockedReason(0, MAX_BANKED_FREEZES)).toMatch(/already hold 2/)
-  })
-
   it('uses the agreed defaults', () => {
     expect(SEEDS_PER_DAY).toBe(10)
     expect(SEEDS_PER_REFLECTION).toBe(5)
@@ -48,12 +36,6 @@ describe('seeds', () => {
     expect(sql).toContain(`values (new.user_id, ${SEEDS_PER_REFLECTION}, 'reflection'`)
   })
 
-  it('keeps the freeze price and bank cap in sync with redeem()', () => {
-    const sql = migration('20261213050000_seed_spend.sql')
-    expect(sql).toContain(`price := ${FREEZE_COST}`)
-    expect(sql).toContain(`banked between 0 and ${MAX_BANKED_FREEZES}`)
-    expect(sql).toContain(`banked < ${MAX_BANKED_FREEZES}`)
-  })
 })
 
 describe('seed ledger labels', () => {

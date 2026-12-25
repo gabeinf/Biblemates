@@ -17,6 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { barFill } from '../../lib/bar-fill'
+import { useHold } from '../../lib/moments'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
 import { Box, EASE_OUT, Slab, Txt } from '../quests/parts'
@@ -263,6 +264,7 @@ export function BottomSheet({
   const [mounted, setMounted] = useState(visible)
   const p = useSharedValue(0)
   const h = Math.min(height * u + insets.bottom, screenH * 0.9)
+  useHold(mounted)
   if (visible && !mounted) setMounted(true) // mount for the slide-in (derived state, set during render)
   useEffect(() => {
     p.value = withTiming(visible ? 1 : 0, {

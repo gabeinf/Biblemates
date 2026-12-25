@@ -1,20 +1,15 @@
 import { StyleSheet, View } from 'react-native'
 import { Stack, useRouter } from 'expo-router'
 import {
-  useBankedFreezes,
-  useBuyStreakFreeze,
   useGifts,
   useSeedBalance,
   useSeedHistory,
 } from '../../hooks/queries'
 import { farmAt, groupGiftsByDay, IN_BAG, seedWords, useRewardState } from '../../lib/rewards'
 import {
-  FREEZE_COST,
-  MAX_BANKED_FREEZES,
   SEED_REASON_LABEL,
   SEEDS_PER_DAY,
   SEEDS_PER_REFLECTION,
-  freezeBlockedReason,
   groupSeedsByDay,
 } from '../../lib/seeds'
 import {
@@ -105,20 +100,12 @@ function GiftList() {
 function Balance() {
   const balance = useSeedBalance()
   const history = useSeedHistory()
-  const banked = useBankedFreezes()
-  const buy = useBuyStreakFreeze()
 
   if (history.isError)
     return <ErrorState message={history.error.message} onRetry={() => history.refetch()} />
   if (history.isPending) return <Loading />
 
   const days = groupSeedsByDay(history.data)
-  const bankedCount = banked.data ?? 0
-  // An unknown bank count or balance (still loading or failed) blocks the buy; the server re-checks anyway.
-  const blocked =
-    banked.data === undefined || balance.data === undefined
-      ? 'Checking your freezes…'
-      : freezeBlockedReason(balance.data, bankedCount)
 
   return (
     <ScreenScaffold>
@@ -134,29 +121,6 @@ function Balance() {
         <SeedIcon size={56} />
         <AppText variant="display">{balance.data ?? blank(2)}</AppText>
       </View>
-
-      <Card>
-        <AppText variant="headline">Streak freeze</AppText>
-        <AppText variant="body">
-          Covers one missed day so your streak survives. {FREEZE_COST} seeds each, up to{' '}
-          {MAX_BANKED_FREEZES} banked.
-        </AppText>
-        <AppText variant="callout" color="textSecondary">
-          Banked: {banked.data ?? blank(1)} of {MAX_BANKED_FREEZES}
-        </AppText>
-        <ChunkyButton
-          variant="reward"
-          label={`Buy for ${FREEZE_COST} seeds`}
-          disabled={!!blocked}
-          loading={buy.isPending}
-          onPress={() => buy.mutate()}
-        />
-        {(blocked ?? buy.error) && (
-          <AppText variant="callout" color="textSecondary" accessibilityLiveRegion="polite">
-            {blocked ?? 'Couldn’t buy a freeze. Try again.'}
-          </AppText>
-        )}
-      </Card>
 
       <Card>
         <AppText variant="headline">How to earn</AppText>

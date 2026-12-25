@@ -1,17 +1,27 @@
 // deno-lint-ignore-file no-explicit-any
 // Invoked hourly by pg_cron. Sends at most one reminder per user per local day,
 // at their chosen hour, and only if they haven't already done today's reading.
-// Also an evening nudge (EVENING_HOUR local) when a streak of 3+ would end tonight; skipped in quiet hours.
+// Also about the shared streak (SQL streak_reminder), for a streak of 2 or more and outside quiet hours: in the evening to
+// whoever the day still waits for, and once on the morning after a missed day that can be repaired. Never says who missed it.
 import { adminClient, inQuietHours, isAuthorized, localNow, type PushMessage, sendExpoPush } from "../_shared/push.ts";
 
 const EVENING_HOUR = 20;
-const MIN_STREAK = 3;
+const MORNING_HOUR = 9;
+const MIN_STREAK = 2;
 
 function daysBetween(fromIso: string, toIso: string) {
   return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000);
 }
 
-async function streakAtRisk(admin: any): Promise<number> {
+type Streak = { n: number; circle: boolean; in: number; of: number; waiting: boolean; repair: string | null };
+
+function eveningBody(s: Streak) {
+  return s.circle
+    ? `${s.in} of ${s.of} are in. Your circle is waiting for you.`
+    : `Your ${s.n} day streak is waiting for you.`;
+}
+
+async function streakPushes(admin: any): Promise<number> {
   const { data: prefs } = await admin
     .from("notification_prefs")
     .select("user_id, timezone, quiet_start, quiet_end, last_streak_nudge_on")
@@ -19,25 +29,27 @@ async function streakAtRisk(admin: any): Promise<number> {
   const due = (prefs ?? [])
     .map((p: any) => ({ ...p, local: localNow(p.timezone) }))
     .filter((p: any) =>
-      p.local.hour === EVENING_HOUR && p.last_streak_nudge_on !== p.local.date &&
+      (p.local.hour === MORNING_HOUR || (p.local.hour === EVENING_HOUR && p.last_streak_nudge_on !== p.local.date)) &&
       !inQuietHours(p.local.hour, p.quiet_start, p.quiet_end)
     );
   if (!due.length) return 0;
   const { data: tokens } = await admin.from("push_tokens").select("token, user_id").in("user_id", due.map((p: any) => p.user_id));
   const messages: PushMessage[] = [];
   for (const p of due) {
-    const { data: streak } = await admin.rpc("streak_at_risk", { p_user: p.user_id });
-    if ((streak ?? 0) < MIN_STREAK) continue;
+    const { data } = await admin.rpc("streak_reminder", { p_user: p.user_id });
+    const s = data as Streak | null;
+    const morning = p.local.hour === MORNING_HOUR;
+    if (!s || s.n < MIN_STREAK || (morning ? !s.repair : !s.waiting)) continue;
     for (const t of tokens?.filter((t: any) => t.user_id === p.user_id) ?? []) {
       messages.push({
         to: t.token,
-        title: `Your ${streak}-day streak ends tonight`,
-        body: "Take 5 minutes in the Word to keep it going.",
+        body: morning ? `Your ${s.circle ? "circle's " : ""}streak needs a repair.` : eveningBody(s),
         sound: "default",
-        data: { url: "/today" },
+        data: { url: morning ? "/streak" : "/today" },
       });
     }
-    await admin.from("notification_prefs").update({ last_streak_nudge_on: p.local.date }).eq("user_id", p.user_id);
+    if (morning) await admin.from("streak_people").update({ pushed: s.repair }).eq("user_id", p.user_id);
+    else await admin.from("notification_prefs").update({ last_streak_nudge_on: p.local.date }).eq("user_id", p.user_id);
   }
   await sendExpoPush(admin, messages);
   return messages.length;
@@ -53,11 +65,11 @@ Deno.serve(async (req) => {
     .eq("daily_reminder", true);
   if (error) return new Response(error.message, { status: 500 });
 
-  const evening = await streakAtRisk(admin);
+  const streaks = await streakPushes(admin);
   const due = (prefs ?? [])
     .map((p) => ({ ...p, local: localNow(p.timezone) }))
     .filter((p) => p.local.hour === p.reminder_hour && p.last_reminder_on !== p.local.date);
-  if (!due.length) return Response.json({ sent: evening });
+  if (!due.length) return Response.json({ sent: streaks });
 
   const userIds = due.map((p) => p.user_id);
   const { data: memberships } = await admin.from("circle_members").select("user_id, circle_id").in("user_id", userIds);
@@ -109,5 +121,5 @@ Deno.serve(async (req) => {
   for (const r of reminded) {
     await admin.from("notification_prefs").update({ last_reminder_on: r.date }).eq("user_id", r.user_id);
   }
-  return Response.json({ sent: messages.length + evening });
+  return Response.json({ sent: messages.length + streaks });
 });

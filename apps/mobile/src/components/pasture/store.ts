@@ -17,6 +17,7 @@
  *          ride     the cart is on its way to `to`     bar     the tab bar shows
  *          `close('sheet' | 'room' | 'build')` and `endScene()` when done: they also open whatever has been waiting (a dawn,
  *          a chapter, the sale), and so does `lock(false)`. Close nothing any other way.
+ *          `busy()` anything but the plain farm has the screen: the rest of the app waits with its own (hooks/use-moments.ts).
  *          `say(text, ms)`, `lock(on)`, `travel(to)` starts a ride, `arrive(to)` when the cart is there.
  * ON THE UI THREAD (shared values, design px or ms; never copy them into React state)
  *          `camera.x`, `camera.y` the world is moved by minus these. `glide(x)` moves the view.
@@ -122,7 +123,6 @@ export type Clock = {
   goals: number
   at: number
   gifts?: Gift[]
-  freezes?: number
   clothes?: Clothes
 }
 export type SpotName = 'tool' | 'coins' | 'day' | 'chapter' | 'energy' | 'travel'
@@ -247,11 +247,10 @@ export function setClock(next: Clock) {
   hear(next)
   goalsDay = farmDay()
   tick()
-  changed() // new gifts and freezes, although nothing else moved
+  changed() // new gifts and clothes, although nothing else moved
 }
 function hear(next: Clock) {
   at = { ...next, gifts: next.gifts?.filter(knowsGift) }
-  current.freezes = next.freezes ?? null
   current.clothes = next.clothes ?? null
 }
 /** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
@@ -331,6 +330,7 @@ const free = (but?: Ui['room']) =>
   !state.ride &&
   !state.build &&
   !state.locked
+export const busy = () => !free()
 /** Hidden while a tool is held, or anything covers the world, or the player put it away. */
 const barShows = () =>
   free() && !!current.st.nav && (current.st.tool === 'hand' || state.place === 'town')

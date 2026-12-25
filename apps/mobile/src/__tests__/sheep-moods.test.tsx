@@ -23,6 +23,7 @@ jest.mock('../components/ui/Chibi', () => ({
 jest.mock('../hooks/queries', () => ({
   useStreakHistory: () => ok({ completedAt: [], frozen: [] }),
   useStreak: () => mockStreak,
+  useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useSeedBalance: () => ok(10),
   useSeedHistory: () => ok([]),
   useBankedFreezes: () => ok(0),

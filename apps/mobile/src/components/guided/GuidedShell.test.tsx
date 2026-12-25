@@ -19,8 +19,14 @@ Object.defineProperty(globalThis, 'localStorage', {
 const mockBack = jest.fn()
 const mockMark = jest.fn((_day: number) => Promise.resolve())
 const mockCelebrate = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }))
+const mockReplace = jest.fn()
+let mockCanGoBack = true
+let mockShared: unknown = null // a server without the shared streak
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, replace: mockReplace, canGoBack: () => mockCanGoBack }),
+}))
 jest.mock('../../hooks/queries', () => ({
+  useSharedStreak: () => ({ data: mockShared }),
   useMarkDayComplete: () => ({ mutateAsync: mockMark, isPending: false }),
 }))
 jest.mock('../../lib/celebrations', () => ({
@@ -91,6 +97,25 @@ describe('GuidedShell', () => {
     expect(mockMark).toHaveBeenCalledWith(2)
     expect(mockCelebrate).toHaveBeenCalledWith(expect.anything(), 'checkin')
     expect(loadGuidedStep('cs1', 2)).toBe(0)
+  })
+
+  it.each([
+    ['back where it was opened from', true],
+    ['on Today, opened from a link', false],
+  ])('with the shared streak it ends %s, and the moment comes there', async (_n, can) => {
+    mockShared = { n: 3 }
+    mockCanGoBack = can
+    await render(<GuidedShell day={day} circleStudy={cs} members={[]} />)
+    await fireEvent.press(continueBtn())
+    await fireEvent.press(continueBtn())
+    await fireEvent.press(screen.getByText('Reflect'))
+    await fireEvent.press(continueBtn())
+    await fireEvent.press(continueBtn('Finish'))
+    mockShared = null
+    mockCanGoBack = true
+    expect(mockCelebrate).not.toHaveBeenCalled()
+    expect(mockBack).toHaveBeenCalledTimes(can ? 1 : 0)
+    expect(mockReplace.mock.calls).toEqual(can ? [] : [['/today']])
   })
 
   it('the sheep thinks on Reflect until it is done, then is proud', async () => {

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
-import type { State } from '@biblemates/pasture'
+import { Farm, type State } from '@biblemates/pasture'
 import { noteClothes, withFirst } from '../lib/closet'
-import { farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
+import { farmDay, farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
 import { noteFarm } from '../lib/rewards'
@@ -34,6 +34,24 @@ export async function warmFarm(userId: string) {
     if (!readFarm(userId)) writeFarm(userId, v)
   }
   await createPastureSync({ ...io(userId), write }, () => undefined).refresh()
+}
+
+/** The farm of the open Pasture tab, if there is one: a purchase from elsewhere must go through the same copy. */
+let live: { userId: string; sync: ReturnType<typeof createPastureSync> } | null = null
+
+/**
+ * Pays for a repair of the streak's missed `day` with farm coins, from anywhere in the app. Needs a connection. Rejects with
+ * 'bad coins' when there are too few, 'already mended' or 'too late'; then nothing was paid.
+ */
+export async function payRepair(userId: string, day: string) {
+  const mine = live?.userId === userId ? live.sync : null
+  if (mine) flush()
+  const sync = mine ?? createPastureSync(io(userId), () => undefined, noteClothes)
+  await sync.buy(({ state }) => {
+    const farm = new Farm(farmDay(), state as Partial<State> | null)
+    if (!farm.repair(day).ok) throw new Error('bad coins')
+    return { state: JSON.stringify(farm.st), ev: farm.events }
+  }, mine ? flush : undefined)
 }
 
 /**
@@ -79,9 +97,15 @@ export function usePasture(userId: string, focused: boolean) {
   }, [start])
 
   useLayoutEffect(() => {
-    const mine = createPastureSync(io(userId), () => sync.current === mine && start(), noteClothes)
+    const mine = createPastureSync(
+      io(userId),
+      () => sync.current === mine && started.current && start(),
+      noteClothes,
+    )
     sync.current = mine
+    live = { userId, sync: mine }
     return () => {
+      if (live?.sync === mine) live = null
       if (started.current) flush()
       started.current = false
       sync.current = null

@@ -26,7 +26,8 @@ import {
   type WriteFailure,
 } from '../../../hooks/use-circle-fire'
 import { useUserId } from '../../../hooks/use-auth-context'
-import { useMyCircle } from '../../../hooks/queries'
+import { useMyCircle, useSharedStreak } from '../../../hooks/queries'
+import { RepairCard } from '../../../components/streak/RepairCard'
 import { NoCircle } from '../../../components/circle/NoCircle'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useQuestState } from '../../../hooks/use-quest-state'
@@ -76,6 +77,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const quests = useQuestState()
   const tonight = useCircleTonight(day)
   const { mood, play } = useSheepMood('idle')
+  const shared = useSharedStreak().data
 
   // Tonight of this very circle (a copy from one the player has left does not count), once everyone's sheep is known too.
   const found = tonight.data?.circleId === circle.data?.id ? tonight.data : undefined
@@ -138,6 +140,10 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
         say(m.userId === userId ? litTimeLabel(m.litAt) : TOAST.litBy(firstName(m.displayName)))
         play(CIRCLE_PLAYS.happy)
       } else if (m.userId === userId) {
+        if (shared !== null) {
+          haptic.tap()
+          return say(TOAST.study)
+        }
         if (fire.lighting) return
         haptic.success()
         fire.light()
@@ -152,7 +158,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
         play(CIRCLE_PLAYS.bleat)
       }
     },
-    [data, userId, fire, say, play],
+    [data, userId, fire, shared, say, play],
   )
 
   const onPray = useCallback(
@@ -288,6 +294,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
                   onPress={onMember}
                   looks={looks}
                   gap={10 - tight * 0.1}
+                  byStudy={shared !== null}
                 />
               </>
             ) : (
@@ -296,6 +303,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
           </View>
         }
       >
+        {data && shared?.repair && <RepairCard s={shared} />}
         {data && wall.data ? (
           <Wall
             posts={wall.data}

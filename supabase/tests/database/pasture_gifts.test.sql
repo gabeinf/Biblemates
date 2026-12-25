@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). Rewards as gifts for the farm: every source gives once, a gift is
 -- collected once, weekly quests are counted from server records, and the old balance is turned over once.
 begin;
-select plan(57);
+select plan(53);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- plays
@@ -91,15 +91,6 @@ select is(public.pasture_commit(0, pg_temp.farm('{"coins": 70, "seeds": {"mixed"
 select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 120}'), jsonb_build_array(pg_temp.gift('purse', 50)))$$, 'bad event', 'and a collected gift cannot be collected on a new save');
 select is((select coins from public.pasture_farms), 70, 'the coins came once');
 
--- ---------------------------------------------------------------- the streak freeze at Lydia's
-reset role;
-update public.pasture_farms set coins = 460 where user_id = pg_temp.uid(1);
-set local role authenticated;
-select throws_ok($$select public.pasture_commit(1, pg_temp.farm('{"coins": 459}'), '[{"t": "freeze", "d": 1, "c": 1}]')$$, 'bad price', 'the server prices the freeze');
-select is(public.pasture_commit(1, pg_temp.farm('{"coins": 160}'), '[{"t": "freeze", "d": 1, "c": 150}, {"t": "freeze", "d": 1, "c": 150}]') ->> 'freezes', '2', 'two can be held');
-select throws_ok($$select public.pasture_commit(2, pg_temp.farm('{"coins": 10}'), '[{"t": "freeze", "d": 1, "c": 150}]')$$, 'bad event', 'and no more');
-select is((select coins from public.pasture_farms), 160, 'the refused one costs nothing');
-
 -- ---------------------------------------------------------------- weekly quests, from server records
 reset role;
 select is(public.quest_week('2026-12-20', '2026-12-20 17:59+00', 'UTC'), date '2026-12-13', 'Sunday before 6 PM ends a week');
@@ -148,7 +139,7 @@ select is((select contents from public.pasture_gifts where user_id = pg_temp.uid
 select is((select count(*)::int from public.pasture_gifts where user_id = pg_temp.uid(6)), 0, 'under ten there is nothing to give');
 select is((select sum(amount)::int from public.seed_ledger where user_id = pg_temp.uid(5)), 0, 'the balance is spent');
 select pg_temp.as_user(5);
-select throws_ok($$select public.redeem('streak_freeze')$$, 'insufficient seeds', 'so an older app cannot spend it again');
+select throws_ok($$select public.redeem('streak_freeze')$$, 'bank full', 'so an older app cannot spend it again');
 
 -- ----------------------------------------------------------------
 delete from auth.users where id = pg_temp.uid(3);

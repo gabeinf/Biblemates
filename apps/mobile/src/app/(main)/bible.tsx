@@ -21,6 +21,7 @@ import {
   useCompletions,
   useMarkDayComplete,
   useReadingPosition,
+  useSharedStreak,
   useToggleBookmark,
 } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
@@ -33,6 +34,7 @@ import { currentDay, isDayDone } from '../../lib/study-day'
 import BookPicker from '../../components/bible/BookPicker'
 import VerseActionSheet from '../../components/bible/VerseActionSheet'
 import { ErrorState } from '../../components/ui'
+import { haptic } from '../../components/ui/haptics'
 import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
 import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
@@ -54,6 +56,7 @@ export default function Bible() {
   const circle = useCircle()
   const params = useLocalSearchParams<{ book?: string; chapter?: string; verse?: string }>()
   const savedPosition = useReadingPosition()
+  const shared = useSharedStreak().data
 
   const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)
   // Open instantly on the on-device last position (its chapter was prefetched
@@ -293,7 +296,9 @@ export default function Bible() {
                   style={styles.doneBanner}
                   onPress={() =>
                     markDone.mutate(today!.day_number, {
-                      onSuccess: () => showCelebration(router, 'checkin'),
+                      // the shared streak has its own moment, once back on a tab (use-moments.ts)
+                      onSuccess: () =>
+                        shared === null ? showCelebration(router, 'checkin') : haptic.success(),
                     })
                   }
                 >

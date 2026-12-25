@@ -227,7 +227,6 @@ export function openScene(name: string): boolean {
       goals: 0,
       at: Date.now(),
       gifts: s.gifts,
-      freezes: 1,
       clothes: s.clothes ?? { have: ['wool:cream', 'neck:bandana'], free: false },
     },
   })

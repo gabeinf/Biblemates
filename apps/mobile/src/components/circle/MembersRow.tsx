@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { firstName, type TonightMember } from '../../lib/circle-fire'
+import { firstName, TOAST, type TonightMember } from '../../lib/circle-fire'
 import { cc } from '../../theme/circle'
 import { DEFAULT_LOOK, type SheepLook } from '../../lib/sheepLook'
 import { Rise, Txt } from '../quests/parts'
@@ -17,6 +17,7 @@ export function MembersRow({
   onPress,
   looks,
   gap = 10,
+  byStudy,
 }: {
   members: readonly TonightMember[]
   youId: string
@@ -24,6 +25,8 @@ export function MembersRow({
   looks?: Readonly<Record<string, SheepLook>>
   /** Reference px above the row. */
   gap?: number
+  /** The fire lights by studying, not by a tap. */
+  byStudy?: boolean
 }) {
   const u = useDesignScale()
   return (
@@ -45,7 +48,9 @@ export function MembersRow({
         const label = m.lit
           ? `${name}, lit the fire`
           : you
-            ? 'You, asleep. Light the fire'
+            ? byStudy
+              ? `You, asleep. ${TOAST.study}`
+              : 'You, asleep. Light the fire'
             : sent
               ? `${name}, nudge sent`
               : `${name}, asleep. Send a nudge`

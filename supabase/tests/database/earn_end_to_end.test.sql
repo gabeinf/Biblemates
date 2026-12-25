@@ -1,8 +1,8 @@
 -- pgTAP, run by scripts/db-test.sh. One signed-in user with a circle earns everything in a day: the three goal sessions,
--- four quest sessions, a plan day and the three crates, lights the fire and has a streak of 1. Replaying every call pays
+-- four quest sessions, a plan day and the three crates, which lights the fire, and has a streak of 1. Replaying every call pays
 -- nothing and changes nothing (offline retries, double taps, a second device).
 begin;
-select plan(14);
+select plan(13);
 
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c9');
 update public.notification_prefs set timezone = 'UTC' where user_id = '00000000-0000-0000-0000-0000000000c9';
@@ -29,7 +29,7 @@ $$;
 set local role authenticated;
 select pg_temp.as_user();
 
-select is(public.light_circle_fire(current_date) ->> 'inserted', 'true', 'the fire is lit');
+select is(public.light_circle_fire(current_date) ->> 'lit', 'false', 'opening the app lights nothing');
 -- 3 goals + 4 quest sessions + the first chapter + crates 1 + 2 + a good packet
 select is(pg_temp.earn(), 12, 'the day gives 12 packets');
 select is(pg_temp.waiting(), '11 mixed, 1 good', 'the gifts hold exactly that');
@@ -41,7 +41,6 @@ select is((select completed_days from public.reading_plan_progress where plan_id
 select is((select count(*) from public.quest_crate_claims), 3::bigint, 'the three crates are claimed');
 
 -- a replay of everything
-select is(public.light_circle_fire(current_date) ->> 'inserted', 'false', 'lighting again inserts nothing');
 select is(pg_temp.earn(), 0, 'replaying every call pays nothing');
 select is(pg_temp.waiting(), '11 mixed, 1 good', 'the gifts are unchanged');
 select is(public.current_streak(), 1, 'the streak is unchanged');

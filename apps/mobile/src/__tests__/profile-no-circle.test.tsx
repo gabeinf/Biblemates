@@ -25,6 +25,7 @@ jest.mock('../hooks/queries', () => ({
   useJoinCircle: () => ({ mutate: jest.fn(), isPending: false }),
   useStreakHistory: () => ({ data: { completedAt: [], frozen: [] } }),
   useStreak: () => 0,
+  useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useSeedBalance: () => ({ data: 0 }),
 }))
 const mockReplace = jest.fn()

@@ -11,6 +11,8 @@ type Answer = { data: unknown; error: { code: string; message: string } | null }
 let mockWall: WallPost[] | null = []
 let mockRefuse: string | null = null
 let mockFocused = true
+const mockPush = jest.fn()
+let mockLit = true
 const mockCalls: [string, Record<string, unknown>][] = []
 const mockOk = (data: unknown): Answer => ({ data, error: null })
 
@@ -23,7 +25,7 @@ jest.mock('../lib/supabase', () => ({
           circleId: 'c1',
           memberCount: 2,
           streak: 1,
-          members: [{ userId: 'u1', displayName: 'Ruth', lit: true, litAt: null, nudged: false }],
+          members: [{ userId: 'u1', displayName: 'Ruth', lit: mockLit, litAt: null, nudged: false }],
           prayer: null,
           praise: { id: 'old', body: 'Old card praise', userId: 'u2', authorName: 'Boaz' },
         })
@@ -40,7 +42,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useNavigation: () => ({ getParent: () => ({ setOptions: () => undefined }) }),
   useFocusEffect: () => undefined,
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
@@ -54,7 +56,11 @@ jest.mock('../hooks/use-my-look', () => ({
   useMyLook: () =>
     jest.requireActual<typeof import('../lib/sheepLook')>('../lib/sheepLook').DEFAULT_LOOK,
 }))
-jest.mock('../hooks/queries', () => ({ useMyCircle: () => ({ data: { id: 'c1' } }) }))
+jest.mock('../hooks/queries', () => ({
+  useMyCircle: () => ({ data: { id: 'c1' } }),
+  useSharedStreak: () => ({ data: mockShared }),
+}))
+let mockShared: unknown = null // a server without the shared streak
 
 const post = (over: Partial<WallPost>): WallPost => ({
   id: 'p1',
@@ -95,7 +101,41 @@ beforeEach(() => {
   mockRefuse = null
   mockFocused = true
   mockCalls.length = 0
+  mockShared = null
+  mockPush.mockClear()
   alert.mockClear()
+})
+
+describe('the fire', () => {
+  const asleep = async (shared: unknown) => {
+    mockLit = false
+    mockShared = shared
+    await open()
+    mockLit = true
+  }
+
+  it('lights by studying: a tap on yourself says how, and asks the server for nothing', async () => {
+    await asleep({ n: 12, repair: null })
+    await press('You, asleep. Finish one study to light your fire')
+    expect(screen.getByTestId('toast')).toHaveTextContent('Finish one study to light your fire')
+    expect(calls('light_circle_fire')).toEqual([])
+    expect(screen.queryByTestId('repair-card')).toBeNull()
+  })
+
+  it('lights by a tap on a server without the shared streak', async () => {
+    await asleep(null)
+    await press('You, asleep. Light the fire')
+    await waitFor(() => expect(calls('light_circle_fire')).toHaveLength(1))
+  })
+
+  it('offers the repair for as long as there is one, once per tap', async () => {
+    mockShared = { n: 12, repair: { day: '2026-12-24', newest: '2026-12-24', count: 1, you: true } }
+    await open()
+    expect(screen.getByText('Your 12 day streak needs a repair.')).toBeTruthy()
+    await press('Repair the streak')
+    await press('Repair the streak')
+    expect(mockPush.mock.calls).toEqual([['/together']])
+  })
 })
 
 describe('the boards', () => {

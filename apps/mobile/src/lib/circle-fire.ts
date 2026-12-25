@@ -173,6 +173,7 @@ export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, num
 /** Toast copy (the reference's). */
 export const TOAST = {
   nudge: (name: string) => `Nudge sent to ${name}`,
+  study: 'Finish one study to light your fire',
   litBy: (name: string) => `${name} lit the fire`,
   litNow: (name: string) => `${name} lit the fire!`,
   prayed: (author: string) => `${author} will see you prayed`,
