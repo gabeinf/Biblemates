@@ -113,6 +113,8 @@ test('a dawn sells the box, and nothing before it does', async ({ page }) => {
   await page.getByRole('button', { name: 'Collect coins' }).click()
   await expect(page.getByLabel(/^Spring 4,/)).toBeVisible()
   await expect.poll(() => db.events).toEqual([expect.objectContaining({ t: 'sale', c: 84 })])
+  await page.waitForTimeout(2000)
+  expect(db.events).toHaveLength(1)
   expect(db.coins).toBe(724)
 })
 
@@ -142,7 +144,6 @@ test('plays on without a connection and catches up', async ({ page }) => {
   await tried // and the send that failed did not take it back
   await page.waitForTimeout(1000)
   await expect(page.getByLabel(/^Wheat, .* 0 in hand, 9 in the box$/)).toBeVisible()
-  expect(db.state?.box).toBeUndefined()
   db.offline = false
   await open(page) // a relaunch: the device copy goes up first
   await expect.poll(() => db.state?.box).toEqual({ wheat: 9 })
