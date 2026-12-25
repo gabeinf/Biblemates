@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { sheepColors } from '../../../theme/sheep'
 import { Closet, useCloset } from '../../Closet'
 import { Sheet } from '../parts/Sheet'
-import { close } from '../store'
+import { canRide, close, travel, useUi } from '../store'
 
 const leave = () => close('sheet')
+/** Out of the house and onto the cart. */
+const ride = () => {
+  close('room')
+  travel('town')
+}
 
 /** The wardrobe at home. Every visit starts from what the sheep really wears. */
 export function ClosetSheet({ open }: { open: boolean }) {
@@ -15,6 +20,8 @@ export function ClosetSheet({ open }: { open: boolean }) {
 
 function Visit({ open }: { open: boolean }) {
   const closet = useCloset(leave, open)
+  const can = useUi(canRide)
+  const shut = useUi((s) => s.shut)
   return (
     <Sheet
       open={open}
@@ -23,7 +30,7 @@ function Visit({ open }: { open: boolean }) {
       color={sheepColors.sky}
       onClose={closet.close}
     >
-      <Closet closet={closet} inSheet />
+      <Closet closet={closet} inSheet ride={can ? ride : undefined} shut={shut} />
     </Sheet>
   )
 }

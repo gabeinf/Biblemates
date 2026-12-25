@@ -1,10 +1,11 @@
-/** Rewards from the rest of the app fly into the bag, one kind at a time, whenever nothing else has the screen. */
+/** Rewards from the rest of the app fly into the bag, one kind at a time, whenever nothing else has the screen. Then Barnaby
+    mentions the present that waits at Tabitha's. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 import { PA } from '@biblemates/pasture'
 import { Flights, type Flight } from '../shops/Flights'
 import { useStage } from '../stage'
-import { giftsReady, landGifts, spot, useUi } from '../store'
+import { giftsReady, giftWaits, landGifts, spot, tellOfGift, useUi } from '../store'
 
 /** Long enough to see the farm first, and between two kinds. */
 const WAIT_MS = 700
@@ -15,12 +16,13 @@ const MANY = 3
 export function Gifts({ focused }: { focused: boolean }) {
   const { u, height } = useStage()
   const still = useReducedMotion()
-  const ready = useUi(giftsReady)
+  const ready = useUi(() => giftsReady() || giftWaits())
   const [items, setItems] = useState<Flight[]>([])
   const next = useRef(0)
   useEffect(() => {
     if (!focused || !ready) return
     const t = setTimeout(() => {
+      if (!giftsReady()) return tellOfGift()
       const packs = landGifts()
       const bag = spot('tool')
       if (!packs || !bag || still) return

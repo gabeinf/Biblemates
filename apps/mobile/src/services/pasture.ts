@@ -1,4 +1,4 @@
-import type { Gift, PastureEvent } from '@biblemates/pasture'
+import type { Clothes, Gift, PastureEvent } from '@biblemates/pasture'
 import { supabase } from '../lib/supabase'
 
 /** What both pasture functions answer (SQL `pasture_view`). `now` is epoch ms, `offset` the home zone's seconds from UTC. */
@@ -12,6 +12,8 @@ export type PastureServer = {
   /** Waiting gifts, oldest first, and the streak freezes held. Missing until the server gives gifts. */
   gifts?: Gift[]
   freezes?: number
+  /** What is owned of Tabitha's clothes. Missing until the server has her shop. */
+  clothes?: Clothes
 }
 
 /** Reads the farm and the server clock (SQL `pasture_open`). `tz` is the device's IANA zone. */

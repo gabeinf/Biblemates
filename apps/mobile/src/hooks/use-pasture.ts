@@ -2,17 +2,24 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
+import { noteClothes, withFirst } from '../lib/closet'
 import { farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
 import { noteFarm } from '../lib/rewards'
-import { commitPasture, isPastureRefusal, openPasture } from '../services/pasture'
+import {
+  commitPasture,
+  isPastureRefusal,
+  openPasture,
+  type PastureServer,
+} from '../services/pasture'
 import { useTodayState } from './use-today-state'
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const heard = (r: PastureServer) => (r.clothes ? { ...r, clothes: withFirst(r.clothes) } : r)
 const io = (userId: string) => ({
-  open: () => openPasture(zone()),
-  commit: commitPasture,
+  open: () => openPasture(zone()).then(heard),
+  commit: (...a: Parameters<typeof commitPasture>) => commitPasture(...a).then(heard),
   isRefusal: isPastureRefusal,
   read: () => readFarm(userId),
   write: (v: string) => writeFarm(userId, v),
@@ -72,7 +79,7 @@ export function usePasture(userId: string, focused: boolean) {
   }, [start])
 
   useLayoutEffect(() => {
-    const mine = createPastureSync(io(userId), () => sync.current === mine && start())
+    const mine = createPastureSync(io(userId), () => sync.current === mine && start(), noteClothes)
     sync.current = mine
     return () => {
       if (started.current) flush()

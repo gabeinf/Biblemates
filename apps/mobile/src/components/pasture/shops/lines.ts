@@ -8,6 +8,7 @@ export const SHOPS: Record<ShopKey, { title: string; keeper: string }> = {
   bakery: { title: 'BAKERY', keeper: 'Hattie' },
   market: { title: 'MARKET', keeper: 'Lydia' },
   carp: { title: 'WORKSHOP', keeper: 'Noa' },
+  tailor: { title: 'CLOTHES', keeper: 'Tabitha' },
   story: { title: 'OUR STORY', keeper: 'Barnaby' },
 }
 
@@ -20,6 +21,12 @@ export const BUY = [
 export const POOR = 'Not quite enough coins. The box pays at dawn.'
 export const LOCKED = 'Not yet. The road to that one is still closed.'
 export const PLACED = ['Oh, that will look lovely.', 'It is in your bag.', 'Good eye.']
+export const SEWN = [
+  'Oh, it suits you. It really does.',
+  'I hoped you would pick that one.',
+  'There. I only pricked my hoof once.',
+]
+export const ON_THE_HOUSE = 'Pick one, it’s on the house.'
 const PET = [
   'Hee-haw! Ahem. Pardon me.',
   'Left ear. Little lower. There.',
@@ -42,12 +49,18 @@ const HI: Record<Exclude<ShopKey, 'barn'>, string[]> = {
     'Purple goes with everything.',
     'Buy it here, build it at home.',
   ],
+  tailor: [
+    'Oh! Hello. I was talking to a button.',
+    'I sew for everyone. Even the grumpy ones.',
+    'Try anything on. The mirror is kind.',
+  ],
   story: ['Every place has a story. This one is ours.'],
 }
 
 export const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 
-export function greeting(k: ShopKey, h: number) {
+export function greeting(k: ShopKey, h: number, gift = false) {
+  if (k === 'tailor' && gift) return ON_THE_HOUSE
   if (k !== 'barn') return any(HI[k])
   if (isNight(h)) return 'Up late too? I leave for market soon. Pick something nice.'
   if (h < 11) return 'Morning! I dusted off the good seeds for you.'

@@ -132,6 +132,41 @@ test('late at night the shops are shut and the bar is dark', async ({ page }) =>
   await shot(page, 'pasture-late')
 })
 
+/** How light the middle of the screen is, 0 to 255. */
+const brightness = async (page: Page) => {
+  const png = await page.screenshot({ clip: { x: 20, y: 330, width: 200, height: 160 } })
+  return page.evaluate(async (src) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${src}`
+    await img.decode()
+    const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
+    c.imageSmoothingQuality = 'high'
+    c.drawImage(img, 0, 0, 1, 1)
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data
+    return (r! + g! + b!) / 3
+  }, png.toString('base64'))
+}
+for (const [when, now, dark] of [
+  ['at night it is night', at('2026-12-23T23:00:00Z'), true],
+  ['by day it is day', NOON, false],
+] as const)
+  test(`the ride from town to the farm: ${when} in both places`, async ({ page }) => {
+    await signIn(page)
+    await fakePasture(page, { rev: 1, state: grownFarm(now, { place: 'town', cam: 0 }), now })
+    await open(page)
+    await page.waitForTimeout(800)
+    const town = await brightness(page)
+    await page.getByText('Home', { exact: true }).click()
+    await expect(page.getByText('Town', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await page.waitForTimeout(800)
+    const farm = await brightness(page)
+    await shot(page, `pasture-home-${dark ? 'night' : 'day'}`)
+    for (const light of [town, farm]) {
+      if (dark) expect(light).toBeLessThan(115)
+      else expect(light).toBeGreaterThan(140)
+    }
+  })
+
 test('plays on without a connection and catches up', async ({ page }) => {
   await signIn(page)
   const db = await fakePasture(page, { rev: 1, state: grownFarm(NOON), now: NOON })

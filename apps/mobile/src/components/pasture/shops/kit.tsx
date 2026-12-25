@@ -226,6 +226,7 @@ export function Card({
   bg,
   height = 154,
   faded,
+  bare,
   art,
   children,
   button,
@@ -235,6 +236,8 @@ export function Card({
   bg: string
   height?: number
   faded?: boolean
+  /** No bed of soil under the picture. */
+  bare?: boolean
   art: ReactNode
   children: ReactNode
   button: ReactNode
@@ -276,9 +279,11 @@ export function Card({
             opacity: faded ? 0.55 : 1,
           }}
         >
-          <View style={{ position: 'absolute', bottom: -13 * u }}>
-            <ArtImage svg={shopIcons.mound} />
-          </View>
+          {bare ? null : (
+            <View style={{ position: 'absolute', bottom: -13 * u }}>
+              <ArtImage svg={shopIcons.mound} />
+            </View>
+          )}
           <View style={{ marginBottom: 6 * u }}>{art}</View>
         </View>
         <View style={{ paddingHorizontal: 10 * u, paddingTop: 5 * u }}>{children}</View>

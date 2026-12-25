@@ -3,7 +3,7 @@
  * it a moment later, one request at a time. Coins are only ever moved by the events, so they are never dropped or sent twice.
  * No React and no native modules here: `io` brings the network, the storage and the clock.
  */
-import type { Gift, PastureEvent, PastureSave } from '@biblemates/pasture'
+import type { Clothes, Gift, PastureEvent, PastureSave } from '@biblemates/pasture'
 import type { PastureServer } from '../services/pasture'
 
 type State = Record<string, unknown> & { sid?: string }
@@ -23,6 +23,7 @@ type Saved = {
     /** As the server last said. `farm()` leaves out what this phone has collected since. */
     gifts?: Gift[]
     freezes?: number
+    clothes?: Clothes
   }
 }
 export type PastureIo = {
@@ -40,7 +41,12 @@ export type PastureClockAt = Saved['clock']
 export const SEND_EVENTS_MS = 700
 export const SEND_MS = 5_000
 
-export function createPastureSync(io: PastureIo, onReplaced: () => void) {
+/** `onClothes`: what the player owns may have changed, here or on the server. */
+export function createPastureSync(
+  io: PastureIo,
+  onReplaced: () => void,
+  onClothes: (c: Clothes | null) => void = () => undefined,
+) {
   let s: Saved | null = parse(io.read())
   let sending: Promise<void> | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -51,8 +57,9 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
   }
   const hear = (r: PastureServer) => {
     if (!s) return
-    const { now, offset, goals, gifts, freezes } = r
-    s.clock = { now, offset, goals, gifts, freezes, at: io.now() }
+    const { now, offset, goals, gifts, freezes, clothes } = r
+    s.clock = { now, offset, goals, gifts, freezes, clothes, at: io.now() }
+    onClothes(clock(s).clothes ?? null)
   }
   /** The server's farm wins: the game starts again from it. */
   const adopt = (r: PastureServer) => {
@@ -119,14 +126,21 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
     return sending
   }
 
-  /** The last answer, less the gifts and plus the freezes whose events are still on their way. */
+  /** The last answer, less the gifts and plus the freezes and clothes whose events are still on their way. */
   const clock = ({ clock: c, ev }: Saved): PastureClockAt => {
     const taken = new Set(ev.filter((e) => e.t === 'gift').map((e) => e.id))
+    const worn = ev.filter((e) => e.t === 'wear'),
+      due = worn.map((e) => e.k!)
     return {
       ...c,
       gifts: c.gifts?.filter((g) => !taken.has(g.id)),
       freezes:
         c.freezes === undefined ? undefined : c.freezes + ev.filter((e) => e.t === 'freeze').length,
+      clothes: c.clothes && {
+        have: [...new Set([...c.clothes.have, ...due])],
+        free: c.clothes.free && !worn.some((e) => !e.c),
+        due,
+      },
     }
   }
 
@@ -140,6 +154,7 @@ export function createPastureSync(io: PastureIo, onReplaced: () => void) {
       s.ev = [...s.ev, ...ev]
       s.dirty = true
       keep()
+      if (ev.some((e) => e.t === 'wear')) onClothes(clock(s).clothes ?? null)
       const soon = ev.length > 0
       if (soon) {
         clearTimeout(timer)

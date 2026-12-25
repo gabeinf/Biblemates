@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { AppState } from 'react-native'
+import { noteClothes, useClothes, wearsDue } from '../lib/closet'
 import {
   adoptRemoteLook,
   getMyLook,
@@ -9,7 +10,7 @@ import {
   setMyLook,
   useMyLook,
 } from '../lib/look-store'
-import { fetchLooks, fetchMyLook, saveMyLook } from '../services/sheep-look'
+import { fetchLooks, fetchMyClothes, fetchMyLook, saveMyLook } from '../services/sheep-look'
 import type { SheepLook } from '../lib/sheepLook'
 
 export { setMyLook, useMyLook }
@@ -17,21 +18,26 @@ export { setMyLook, useMyLook }
 /** Mounted once in the signed-in area: adopts the server's look on a fresh device and pushes local picks whenever they change. */
 export function useLookSync(userId: string | null) {
   const look = useMyLook()
+  // Bought and put on, but the server has not heard of it: it would save the look without it. The farm's save goes first.
+  const early = wearsDue(useClothes(), look)
   useEffect(() => {
     if (!userId) return
     let live = true
+    fetchMyClothes()
+      .then((clothes) => live && noteClothes(clothes))
+      .catch((e) => console.warn('sheep clothes fetch', e)) // the copy on the device stands
     fetchMyLook(userId)
       .then((remote) => live && remote && adoptRemoteLook(remote))
       .catch((e) => console.warn('sheep look fetch', e))
     return () => void (live = false)
   }, [userId])
   useEffect(() => {
-    if (!userId || !isLookDirty()) return
+    if (!userId || early || !isLookDirty()) return
     const push = () => saveMyLook(userId, look).then(() => markLookSynced(look)).catch((e) => console.warn('sheep look save', e))
     push()
     const sub = AppState.addEventListener('change', (s) => s === 'active' && isLookDirty() && push())
     return () => sub.remove()
-  }, [userId, look])
+  }, [userId, look, early])
 }
 
 /** Also used to warm the Circle tab up (use-warm-tabs.ts). */

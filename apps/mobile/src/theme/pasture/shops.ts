@@ -1,4 +1,4 @@
-/** Colors and drawings of the five shops and our story (card 8). */
+/** Colors and drawings of the six shops and our story (card 8). */
 import { PA } from '@biblemates/pasture'
 import type { ShopKey } from '../../components/pasture/store'
 
@@ -46,6 +46,11 @@ export const shopColors = {
   henBg: '#FBEFD8',
   orderBg: '#FBEFD8',
   marketBg: '#E3F0CC',
+  clothesBg: '#E4F2EE',
+  mirror: '#CFE9F7',
+  mirrorEdge: '#D29A5E',
+  /** An item of a later chapter: only its shape. */
+  shape: '#B9CFC9',
   detailGrab: '#00000022',
 } as const
 
@@ -83,6 +88,7 @@ const LOOK: Partial<Record<ShopKey, Look>> = {
   smith: { w: '#5C6874', b: '#3B4651', l: '#75828E', f: '#8B949B', g: '#6B757D', p: '#E4E8EA' },
   bakery: { w: '#E08E77', b: '#B5604E', l: '#EDAA96', f: '#F6D9A8', g: '#D9AE6C', p: '#FBEBD6' },
   market: { w: '#6B4A86', b: '#4A3162', l: '#8464A0', f: '#B9A2D6', g: '#8F74B2', p: '#EFE6F6' },
+  tailor: { w: '#3F8F86', b: '#28605C', l: '#5DA69D', f: '#E9CFA0', g: '#C4A062', p: '#E3F1ED' },
 }
 export const shopLook = (k: ShopKey, night: boolean): Look =>
   LOOK[k] ?? {
@@ -110,6 +116,21 @@ function shelf(k: ShopKey) {
         (d, i) => `<g transform="translate(${i * 31} -8)">${(PA.D[d] as { art?: string }).art}</g>`,
       )
       .join('')}</g>`
+  if (k === 'tailor')
+    return `<g transform="translate(20 122)">${(
+      [
+        ['#8B5BB5', '#C9A6E6'],
+        ['#F6C443', '#FCE3A0'],
+        ['#D96C86', '#F0A3B5'],
+      ] as const
+    )
+      .map(
+        ([a, b], i) =>
+          `<g transform="translate(${i * 15} ${i % 2 ? 0 : 3})"><path d="M0 4V32H12V4Z" fill="${a}" stroke="#5A3322" stroke-width="1.600"/><path d="M4 8V29" stroke="${b}" stroke-width="2" stroke-linecap="round"/><ellipse cx="6" cy="4" rx="6" ry="2.600" fill="${b}" stroke="#5A3322" stroke-width="1.600"/><circle cx="6" cy="4" r="1" fill="#5A3322"/></g>`,
+      )
+      .join(
+        '',
+      )}<path d="M66 35V20M58 35H74" stroke="#6F4524" stroke-width="3" stroke-linecap="round"/><ellipse cx="66" cy="18" rx="15" ry="4" fill="#E8C36A" stroke="#5A3322" stroke-width="1.600"/><path d="M57 17Q57 5 66 5T75 17Z" fill="#F0D283" stroke="#5A3322" stroke-width="1.600"/><path d="M57.500 14Q66 17.500 74.500 14" stroke="#D9534A" stroke-width="3" fill="none"/><path d="M104 35V28M95 35H113" stroke="#6F4524" stroke-width="3" stroke-linecap="round"/><path d="M95 2Q104 8 113 2L109 13 115 28H93L99 13Z" fill="#6C7BD9" stroke="#5A3322" stroke-width="1.600" stroke-linejoin="round"/><path d="M98.500 13.500Q104 16 109.500 13.500" stroke="#F6C443" stroke-width="2.400" fill="none"/></g>`
   return ''
 }
 

@@ -68,6 +68,37 @@ import { PA, artCss } from './pa.js'
   <g transform="translate(104 50)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-9" rx="7" ry="9" transform="rotate(${a})" fill="#F7C2DC" ${S}/>`).join('')}<circle r="6" fill="#F6C443" ${S}/></g><g transform="translate(80 54) scale(.62)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-9" rx="7" ry="9" transform="rotate(${a})" fill="#C9A6E6" ${S}/>`).join('')}<circle r="6" fill="#fff" ${S}/></g>`,
     )
   }
+  /* Tabitha the gazelle, who sews for everyone. At night: a shawl, and something warm on her horns */
+  const tabitha = ({ night = 0, cls = '' } = {}) => {
+    const F = '#D9A066',
+      L = '#FFF3E2',
+      M = '#8F5E38'
+    const ear = (s) =>
+      `<g transform="translate(${s < 0 ? 58 : 142} 74)"><g class="bn-ear ${s < 0 ? 'l' : 'r'}"><g transform="rotate(${s * 66})"><path d="M-10 4C-16-16-11-42 0-48C11-42 16-16 10 4Z" fill="${F}" ${S}/><path d="M-5-2C-8-16-5-32 0-37C5-32 8-16 5-2Z" fill="#EFB9AE"/></g></g></g>`
+    const horn = (s) =>
+      `<path d="M${100 + s * 9} 54C${100 + s * 8} 38 ${100 + s * 26} 30 ${100 + s * 19} 6C${100 + s * 36} 16 ${100 + s * 38} 38 ${100 + s * 25} 56Z" fill="#7A5F4A" ${S}/><path d="M${100 + s * 16} 40l${s * 13} 4M${100 + s * 20} 32l${s * 13} 2M${100 + s * 23} 23l${s * 9} 0" stroke="#A98B6C" stroke-width="2.600" stroke-linecap="round"/>${night ? `<path d="M${100 + s * 20} 27C${100 + s * 22} 18 ${100 + s * 20} 12 ${100 + s * 18} 4C${100 + s * 30} 6 ${100 + s * 36} 16 ${100 + s * 35} 28Z" fill="#6C7BD9" ${S}/><circle cx="${100 + s * 18}" cy="5" r="5.500" fill="#EDEBFA" ${S}/>` : ''}`
+    return wrap(
+      cls,
+      `<path d="M138 164C154 164 166 152 162 134C152 138 144 146 138 152Z" fill="${M}" ${S}/>`,
+      body4(F, L, M),
+      `<path d="M72 132Q100 144 128 132L132 172Q100 184 68 172Z" fill="#D96C86" ${S}/><path d="M86 154H114V168Q100 173 86 168Z" fill="#F0A3B5" ${S}/><path d="M94 156V142H106V156" fill="#6DB0A6" ${S}/><path d="M90 141H110" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M91 141H109" stroke="#D29A5E" stroke-width="3.600" stroke-linecap="round"/>` +
+        (night
+          ? `<path d="M60 124Q100 150 140 124L150 158Q126 170 104 154L98 162L90 154Q70 168 50 156Z" fill="#6C7BD9" ${S}/><path d="M64 146q12 4 22-2M116 146q12 5 24 0" stroke="#B9C2F2" stroke-width="3" stroke-linecap="round" fill="none"/>`
+          : `<path d="M64 126Q56 148 66 170M136 126Q144 148 134 170" fill="none" stroke="${INK}" stroke-width="12.500" stroke-linecap="round"/><path d="M64 126Q56 148 66 170M136 126Q144 148 134 170" fill="none" stroke="#F6C443" stroke-width="6" stroke-linecap="round"/><path d="M58 140h4M58.500 149h4M60.500 158h4M142 140h-4M141.500 149h-4M139.500 158h-4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`) +
+        horn(-1) +
+        horn(1) +
+        ear(-1) +
+        ear(1) +
+        headP(F) +
+        `<path d="M100 46C112 48 113 66 108 86Q100 94 92 86C87 66 88 48 100 46Z" fill="${M}" opacity=".45"/><path d="M66 103Q67 116 77 124M134 103Q133 116 123 124" fill="none" stroke="${M}" stroke-width="5" stroke-linecap="round"/>` +
+        eye(77, 92, M, '#F6E3C4') +
+        eye(123, 92, M, '#F6E3C4') +
+        blush(108) +
+        `<path d="M100 101C116 101 126 107 126 117S114 133 100 133 74 127 74 117 84 101 100 101Z" fill="${L}" ${S}/><path d="M91 103Q100 98 109 103Q108 111 100 112Q92 111 91 103Z" fill="#3B2116" ${S}/>` +
+        mouth(119, 9) +
+        `<path d="M55 70Q100 46 145 70" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M55 70Q100 46 145 70" fill="none" stroke="#3F8F86" stroke-width="6.500" stroke-linecap="round"/><circle cx="126" cy="62" r="9" fill="#F6C443" ${S}/><path d="M123 60v.1M129 60v.1M123 65v.1M129 65v.1" stroke="${INK}" stroke-width="2.800" stroke-linecap="round"/>`,
+    )
+  }
   /* Hattie the hen, bakery */
   const hattie = ({ cls = '' } = {}) => {
     const F = '#FFF5E3',
@@ -89,6 +120,7 @@ import { PA, artCss } from './pa.js'
     smith: tubal,
     bakery: hattie,
     market: lydia,
+    tailor: tabitha,
     story: (o) => A.barnaby(o),
   }
   /* shop fronts, 100 x 104, ground y 96 */
@@ -142,6 +174,19 @@ import { PA, artCss } from './pa.js'
         .join(
           '',
         )}<path d="M46 78v-7h9v7z" fill="#E3C08C" stroke="#6F4524"/><path d="M4 40L12 18H88L96 40Z" fill="#8B5BB5"/>${[0, 1, 2, 3].map((i) => `<path d="M${17 + i * 18} 18h9l${(i - 1.5) * 2 + 1} 22h-10z" fill="#fff" opacity=".9"/>`).join('')}<path d="M4 40L12 18H88L96 40Z" fill="none" stroke="#4E3560" stroke-width="1.800" stroke-linejoin="round"/>${stripes(4, 39, 92, 11, 9, '#8B5BB5', '#fff')}<path d="M50 18V6M50 6l12 4-12 4z" stroke="#4E3560" stroke-width="1.800" fill="#F6C443" stroke-linejoin="round"/>`,
+    tailor: () =>
+      `<ellipse cx="52" cy="96" rx="46" ry="5" fill="#1d3b10" opacity=".22"/><path d="M10 96V44H90V96Z" fill="#FBEFD9" stroke="#8A6A3A" stroke-width="1.800"/><path d="M2 48L16 18H84L98 48Z" fill="#3F8F86" stroke="#28605C" stroke-width="1.800" stroke-linejoin="round"/><path d="M8 38H92M12 28H88" stroke="#6DB0A6" stroke-width="1.800"/><path d="M71 6H85V18H71Z" fill="#E0788F" stroke="#7E3247" stroke-width="1.600"/><path d="M71 9.500H85M71 13H85" stroke="#B4506A" stroke-width="1.400"/><rect x="68" y="2" width="20" height="5" rx="2" fill="#D29A5E" stroke="#6F4524" stroke-width="1.600"/><rect x="38" y="60" width="46" height="24" rx="2" fill="#FFE6A6" stroke="#8A6A3A" stroke-width="2"/><path d="M50 84V77" stroke="#6F4524" stroke-width="2.200"/><ellipse cx="50" cy="76" rx="9" ry="2.600" fill="#E8C36A" stroke="#6F4524" stroke-width="1.200"/><path d="M44.500 75.500Q44.500 68 50 68T55.500 75.500Z" fill="#F0D283" stroke="#6F4524" stroke-width="1.200"/><path d="M45 73.500Q50 75.500 55 73.500" stroke="#D9534A" stroke-width="2" fill="none"/><path d="M71 84V79" stroke="#6F4524" stroke-width="2.200"/><path d="M66 67Q71 70 76 67L74 73 77 80H65L68 73Z" fill="#D96C86" stroke="#7E3247" stroke-width="1.200" stroke-linejoin="round"/>${stripes(35, 53, 52, 12, 6, '#3F8F86', '#fff')}<path d="M15 96V68Q15 60 24 60T33 68V96Z" fill="#A9653C" stroke="#6F4524" stroke-width="1.800"/><circle cx="29" cy="80" r="1.500" fill="#F6C443"/><path d="M38 88H88V95H38Z" fill="#B87C46" stroke="#6F4524" stroke-width="1.500"/>${[
+        [44, '#8B5BB5'],
+        [53, '#F5C842'],
+        [62, '#6F9DEB'],
+        [71, '#F27F9B'],
+        [80, '#7CC05A'],
+      ]
+        .map(
+          ([x, c]) =>
+            `<circle cx="${x}" cy="88" r="4" fill="${c}" stroke="#6F4524" stroke-width="1.200"/><circle cx="${x}" cy="88" r="1.200" fill="#FFF7E4"/>`,
+        )
+        .join('')}`,
   }
   const fountain = () =>
     `<svg width="76" height="58" viewBox="0 0 76 58" aria-hidden="true"><ellipse cx="38" cy="46" rx="37" ry="11" fill="#0002"/><path d="M4 36V44Q38 60 72 44V36Z" fill="#B4BCC2" stroke="#6D7780" stroke-width="1.600"/><ellipse cx="38" cy="36" rx="34" ry="10" fill="#D3D9DC" stroke="#6D7780" stroke-width="1.600"/><ellipse cx="38" cy="36" rx="29" ry="7.500" fill="#6FC0E8"/><path class="pa-rip" d="M18 37q5-2 10 0t10 0M40 40q5-2 10 0" stroke="#D6F0FF" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M34 36V18h8V36Z" fill="#C3CACE" stroke="#6D7780" stroke-width="1.500"/><ellipse cx="38" cy="18" rx="13" ry="4" fill="#D3D9DC" stroke="#6D7780" stroke-width="1.500"/><g fill="none" stroke="#9AD6F4" stroke-width="2.200" stroke-linecap="round" class="wtr"><path d="M38 14Q36 4 28 8T22 32"/><path d="M38 14Q40 4 48 8T54 32"/><path d="M38 14V5"/></g></svg>`
@@ -213,6 +258,11 @@ import { PA, artCss } from './pa.js'
       '#C9A6DE',
       'M34 0L64 12V34H4V12Z',
       '<path d="M34 9V13" stroke="#4E3560" stroke-width="2"/><path d="M26 14H42L39 9H29Z" fill="#4E3560"/><rect x="26" y="14" width="16" height="15" rx="4" fill="#FFD66B" stroke="#4E3560" stroke-width="1.800"/><path d="M31 18v6" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/><circle cx="15" cy="25" r="4" fill="#F27F9B"/><circle cx="15" cy="25" r="1.400" fill="#fff"/><circle cx="53" cy="25" r="4" fill="#F5C842"/><circle cx="53" cy="25" r="1.400" fill="#fff"/>',
+    ],
+    tailor: [
+      '#BFE3DB',
+      'M34 0C55 0 67 8 67 19S55 39 34 39 1 30 1 19 13 0 34 0Z',
+      '<path d="M43 25Q52 34 53 13" stroke="#B4506A" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M53 9L57 31" stroke="#38465A" stroke-width="4" stroke-linecap="round"/><path d="M53 9L57 31" stroke="#E8EDF2" stroke-width="1.600" stroke-linecap="round"/><path d="M19 12H41V27H19Z" fill="#E0788F" stroke="#5A3322" stroke-width="1.800"/><path d="M20 17H40M20 22H40" stroke="#B4506A" stroke-width="1.600"/><path d="M16 7H44V12H16ZM16 27H44V32H16Z" fill="#D29A5E" stroke="#5A3322" stroke-width="1.800" stroke-linejoin="round"/>',
     ],
   }
   const sgn = (k, fresh, slips = 0) =>

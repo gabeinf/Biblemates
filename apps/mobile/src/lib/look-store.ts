@@ -48,6 +48,10 @@ export const isLookDirty = () => state.dirty
 export const subscribeLook = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
 /** A pick by the player: applies at once, and waits to be synced. */
 export const setMyLook = (look: SheepLook) => commit({ look, dirty: true })
+/** Takes off what is not the player's. Not a pick: nothing new waits to be synced. */
+export const undress = (off: Partial<SheepLook>) => {
+  if (Object.keys(off).length) commit({ look: { ...state.look, ...off } })
+}
 /** The server's copy, adopted only while nothing local is waiting to be synced. */
 export const adoptRemoteLook = (look: SheepLook) => {
   if (!state.dirty) commit({ look, dirty: false })

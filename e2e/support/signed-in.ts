@@ -92,7 +92,12 @@ export type TodayBackend = {
   /** What claim_weekly_quests counts, and the farm's row. */
   weekly: Record<'read-word' | 'pray' | 'circle-fire', number>
   farm: { day: number; farm_day: number; chapter: number; mixed: number } | null
+  /** The table sheep_clothes; null: a server without that migration. */
+  clothes: ClothesBackend | null
+  /** profiles.sheep_look as last written, checked like the SQL trigger does. */
+  look: Record<string, unknown> | null
 }
+export type ClothesBackend = { kind: string; id: string; source: string }[]
 export type FakeGift = {
   source: string
   contents: Record<string, number>
@@ -135,12 +140,15 @@ export async function signIn(
     circle,
     study,
     gifts = false,
+    clothes,
   }: {
     done?: boolean
     step?: number
     noCircle?: boolean
     /** Rewards are gifts for the pasture (migration 20261225130000). Without it the old seeds, as before that migration. */
     gifts?: boolean
+    /** Tabitha's shop is open (migration 20261225140000) and these are owned: "hat:beanie:gift". Without it everything is free. */
+    clothes?: string[]
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -169,6 +177,12 @@ export async function signIn(
     gifts: gifts ? new Map() : null,
     weekly: { 'read-word': 0, pray: 0, 'circle-fire': 0 },
     farm: null,
+    clothes:
+      clothes?.map((c) => {
+        const [kind, id, source = 'shop'] = c.split(':')
+        return { kind, id, source }
+      }) ?? null,
+    look: null,
   }
   if (study?.psalmsDay)
     backend.study.plans.set('psalms-30', {
@@ -295,6 +309,7 @@ export async function signIn(
     daily_goal_completions: () =>
       [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
     pasture_gifts: () => [...(backend.gifts ?? [])].reverse().map(([ref, g]) => ({ ref, ...g })),
+    sheep_clothes: () => backend.clothes ?? [],
     pasture_farms: () => (backend.farm ? [backend.farm] : []),
     daily_heart_weather: (_select) =>
       [...backend.weather].map(([day, weather]) => ({ day, weather })),
@@ -368,6 +383,21 @@ export async function signIn(
       })
     if (!backend.gifts && rpcName === 'claim_weekly_quests') return missing('PGRST202')
     if (!backend.gifts && url.pathname === '/rest/v1/pasture_gifts') return missing('PGRST205')
+    if (!backend.clothes && url.pathname === '/rest/v1/sheep_clothes') return missing('PGRST205')
+    if (url.pathname === '/rest/v1/profiles' && route.request().method() === 'PATCH') {
+      const { sheep_look: look } = route.request().postDataJSON() as {
+        sheep_look?: TodayBackend['look']
+      }
+      if (look)
+        for (const kind of ['hat', 'glasses', 'neck'])
+          if (
+            backend.clothes &&
+            !backend.clothes.some((c) => c.kind === kind && c.id === look[kind])
+          )
+            look[kind] = 'none'
+      backend.look = look ?? backend.look
+      return json([])
+    }
     if (rpcName === 'claim_weekly_quests') {
       const now = new Date(),
         back = now.getDay() === 0 && now.getHours() < 18 ? 7 : now.getDay()

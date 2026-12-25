@@ -86,7 +86,7 @@ device and in `guided_session_progress`, and end at local midnight. `read` also 
 **Custom sheep:** `apps/mobile/assets/rive/sheep.riv` is the one Rive sheep (artboard `Sheep` 400x480: 80 units of headroom
 for tall hats). ViewModel `Sheep`: number `mood` (0-13), enums `hat`, `glasses`, `neck`, boolean `lashes` (lashes + the
 shorter girl proportions) and colour properties `tint_<hex>` (wool, swirls, face, ear and leg tones, cheeks), which
-`lib/sheepLook.ts` fills from `profiles.sheep_look` (`supabase/sheep_look.sql`, run by hand). Accessories ride the Head and
+`lib/sheepLook.ts` fills from `profiles.sheep_look` (`supabase/sheep_look.sql`, run by hand). What it may wear is owned: `docs/specs/pasture-clothes.md`. Accessories ride the Head and
 Body bones; lashes are derived from each eye pose, so they follow blink, wink, look and every mood. The source pipeline
 is `rive/sheep/` (accessory art, placement table, build patch) over the `biblemates-sheep-vm` project; contact sheets are in
 `rive/checks/`. The file is 1.9 MB (target 600 KB not met: the size is the keyed face geometry of 14 moods, not images).

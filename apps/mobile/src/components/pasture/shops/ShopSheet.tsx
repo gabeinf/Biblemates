@@ -1,4 +1,4 @@
-/** The five shops and our story: one header with its keeper, and each one's shelves under it. */
+/** The six shops and our story: one header with its keeper, and each one's shelves under it. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Platform, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,6 +19,7 @@ import { Sheet } from '../parts/Sheet'
 import { useStage } from '../stage'
 import {
   close,
+  farm,
   hour,
   isNight,
   say,
@@ -36,11 +37,12 @@ import { Host, type ShopHost } from './kit'
 import { greeting, petting, SHOPS } from './lines'
 import { Seeds } from './Seeds'
 import { Bakery, Market, Story, Tools } from './Stalls'
+import { Tailor } from './Tailor'
 import { Workshop, type Naming } from './Workshop'
 
 const HEIGHT = 617
 
-/** The five shops and our story. `seed` opens on that seed's detail. */
+/** The six shops and our story. `seed` opens on that seed's detail. */
 export function ShopSheet({ open, shop, seed }: { open: boolean; shop: ShopKey; seed?: string }) {
   // every visit starts fresh, and the last one stays on screen while it slides away
   const [visit, setVisit] = useState({ open, n: 0 })
@@ -132,7 +134,7 @@ function Visit({
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text)
   }, [])
   useEffect(() => {
-    const t = setTimeout(() => talk(greeting(shop, hour())), 350)
+    const t = setTimeout(() => talk(greeting(shop, hour(), farm().clothes?.free)), 350)
     return () => {
       clearTimeout(t)
       clearTimeout(quiet.current)
@@ -248,31 +250,35 @@ function Visit({
             paddingTop: 12 * u,
           }}
         >
-          <KeyboardAwareScrollView
-            ref={scroll}
-            bottomOffset={(46 + 13 + 20) * u}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingTop: 4 * u,
-              paddingHorizontal: 12 * u,
-              paddingBottom: 40 * u + bottom,
-            }}
-          >
-            {shop === 'barn' ? (
-              <Seeds open={setDetail} />
-            ) : shop === 'smith' ? (
-              <Tools />
-            ) : shop === 'bakery' ? (
-              <Bakery />
-            ) : shop === 'market' ? (
-              <Market goBuild={goBuild} />
-            ) : shop === 'carp' ? (
-              <Workshop naming={naming} setNaming={setNaming} />
-            ) : (
-              <Story />
-            )}
-          </KeyboardAwareScrollView>
+          {shop === 'tailor' ? (
+            <Tailor />
+          ) : (
+            <KeyboardAwareScrollView
+              ref={scroll}
+              bottomOffset={(46 + 13 + 20) * u}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{
+                paddingTop: 4 * u,
+                paddingHorizontal: 12 * u,
+                paddingBottom: 40 * u + bottom,
+              }}
+            >
+              {shop === 'barn' ? (
+                <Seeds open={setDetail} />
+              ) : shop === 'smith' ? (
+                <Tools />
+              ) : shop === 'bakery' ? (
+                <Bakery />
+              ) : shop === 'market' ? (
+                <Market goBuild={goBuild} />
+              ) : shop === 'carp' ? (
+                <Workshop naming={naming} setNaming={setNaming} />
+              ) : (
+                <Story />
+              )}
+            </KeyboardAwareScrollView>
+          )}
         </View>
       </Sheet>
       {last && (

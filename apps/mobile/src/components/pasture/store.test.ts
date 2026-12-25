@@ -4,6 +4,7 @@ import { openScene, SCENES } from './scenes'
 import { camRange, camStart, stageOf } from './stage'
 import {
   arrive,
+  canRide,
   camera,
   clock,
   close,
@@ -14,6 +15,7 @@ import {
   farmNow,
   flush,
   giftsReady,
+  giftWaits,
   hour,
   landGifts,
   light,
@@ -29,6 +31,7 @@ import {
   setUi,
   shut,
   tapAt,
+  tellOfGift,
   tick,
   toDawn,
   travel,
@@ -395,6 +398,67 @@ describe('the closet', () => {
   })
 })
 
+describe('Tabitha', () => {
+  const NONE = { have: ['wool:cream'], free: true }
+  const openWith = (
+    state: Partial<State>,
+    clothes: Clock['clothes'] = NONE,
+    time = NOON,
+    again = false,
+  ) => openFarm({ state, clock: { ...at(time), clothes }, again })
+
+  it('is mentioned once by Barnaby after the guide, while her gift waits', () => {
+    openWith(played({ g: 13 }))
+    expect(giftWaits()).toBe(false)
+    openWith(played())
+    expect(giftWaits()).toBe(true)
+    tellOfGift()
+    expect(ui().line?.text).toMatch(/^Barnaby: “Tabitha .* She has a gift waiting for you\.”$/)
+    jest.advanceTimersByTime(6000)
+    expect(giftWaits()).toBe(false)
+    openWith({ ...farm().st }) // the next visit, or another phone
+    expect(giftWaits()).toBe(false)
+  })
+
+  it.each([
+    ['it is taken', { have: ['hat:beanie'], free: false }, {}],
+    ['there is no shop', undefined, {}],
+    ['a sheet is open', NONE, { sheet: { k: 'bag' } }],
+    ['the cart is moving', NONE, { ride: { to: 'town' } }],
+  ] as const)('is not mentioned while %s', (_, clothes, screen) => {
+    openFarm({ state: played(), clock: { ...at(NOON), clothes: clothes as Clock['clothes'] } })
+    setUi(screen as Parameters<typeof setUi>[0])
+    tellOfGift()
+    expect(ui().line).toBeNull()
+    expect(farm().st.cnt.tabitha).toBeUndefined()
+  })
+
+  it('can be visited from the closet only when the cart goes and her door is open', () => {
+    const from = (state: Partial<State>, clothes?: Clock['clothes'], time?: string) => {
+      openWith(played(state), clothes, time)
+      openCloset()
+      return canRide()
+    }
+    expect(from({})).toBe(true)
+    expect(from({ g: 12 })).toBe(true)
+    expect(from({ g: 11 })).toBe(false) // the road is quiet
+    expect(from({ place: 'town' })).toBe(false)
+    expect(from({}, NONE, '2026-12-23T23:00:00Z')).toBe(false)
+    open(played())
+    openCloset()
+    expect(canRide()).toBe(false) // no shop
+  })
+
+  it('still has what did not go through, and says so', () => {
+    openWith(played(), { have: ['wool:cream', 'hat:beanie'], free: false, due: ['hat:beanie'] })
+    openWith(played(), NONE, NOON, true)
+    expect(ui().line?.text).toBe('That did not go through. Tabitha still has it.')
+    expect(farm().clothes).toEqual(NONE)
+    openWith(played(), NONE, NOON, true)
+    expect(ui().line).toBeNull()
+  })
+})
+
 describe('the stage', () => {
   it.each([
     // the design's own numbers (styles.js phoneCss) for a current iPhone, an SE and a small Android
@@ -432,7 +496,8 @@ describe('the stage', () => {
 
 describe('scenes for checking', () => {
   const names = Object.keys(SCENES)
-  it('has all 40, the closet and the gifts', () => expect(names).toHaveLength(42))
+  it('has all 40, the closet, the gifts and three of the clothes shop', () =>
+    expect(names).toHaveLength(45))
 
   it.each(names)('%s opens', (name) => {
     expect(openScene(name)).toBe(true)

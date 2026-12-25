@@ -91,6 +91,29 @@ describe('gifts landing', () => {
     expect(ui().line?.text).toBe('From your goals: 1 mixed seed.')
   })
 
+  it('go first; then Barnaby mentions the one at Tabitha’s, once', async () => {
+    openFarm({
+      state: { ...fresh(20810), intro: 1, barn: 1, g: 99 },
+      clock: {
+        now: NOON,
+        offset: 0,
+        goals: 0,
+        at: Date.now(),
+        gifts: [G[1]],
+        clothes: { have: ['wool:cream'], free: true },
+      },
+    })
+    await render(<Gifts focused />)
+    await wait(800)
+    expect(ui().line?.text).toBe('From your goals: 1 mixed seed.')
+    await wait(4700)
+    await wait(800)
+    expect(ui().line?.text).toMatch(/^Barnaby: “Tabitha/)
+    await wait(6000)
+    await wait(5000)
+    expect(ui().line).toBeNull()
+  })
+
   it('with reduced motion nothing flies, and the message still says it', async () => {
     mockReduce = true
     open()
