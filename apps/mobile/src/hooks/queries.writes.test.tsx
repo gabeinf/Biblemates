@@ -81,6 +81,16 @@ describe('a prayer for a friend sent again after a lost answer', () => {
     expect(b).toBe(a)
     expect(alert).toHaveBeenCalledTimes(1)
   })
+  it('is the same row, also with a prayer for someone else in between', async () => {
+    mockInsert.mockResolvedValueOnce(lost).mockResolvedValue({ error: null })
+    const { result } = await renderHook(() => useEncourage(), { wrapper })
+    await act(() => result.current.mutateAsync(p).catch(() => undefined))
+    await act(() => result.current.mutateAsync({ ...p, toUser: 'u3' }))
+    await act(() => result.current.mutateAsync(p))
+    const [a, other, b] = mockInsert.mock.calls.map((c) => c[1].id)
+    expect(b).toBe(a)
+    expect(other).not.toBe(a)
+  })
 })
 
 describe('a finished day that could not be saved', () => {
@@ -106,6 +116,6 @@ describe('joining a circle when only the answer is lost', () => {
     mockRpc.mockResolvedValue({ data: { id: 'c2' }, error: null })
     const { result } = await renderHook(() => useJoinCircle(), { wrapper })
     await act(() => result.current.mutateAsync('ABC123'))
-    expect(getWelcome()).toBeNull()
+    expect(getWelcome()).toEqual({ name: 'Ruth' }) // still a first welcome
   })
 })

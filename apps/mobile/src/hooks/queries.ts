@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { Alert, Image } from 'react-native'
 import { newPostId } from '../lib/circle-wall'
 import { currentDayNumber } from '../lib/study-day'
-import { clearWelcome } from '../lib/welcome-store'
+import { seated } from '../lib/welcome-store'
 import { supabase } from '../lib/supabase'
 import { errorText } from '../lib/time-limit'
 import { useAuthContext, useUserId } from './use-auth-context'
@@ -100,7 +100,7 @@ export function useCreateCircle() {
     mutationFn: circles.createCircle,
     onSuccess: (c) => {
       qc.setQueryData(qk.circle(userId), c)
-      clearWelcome() // "that circle is full" is over
+      seated()
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
     // the answer may be all that was lost: then I am in one
@@ -115,7 +115,7 @@ export function useJoinCircle() {
     mutationFn: circles.joinCircle,
     onSuccess: (c) => {
       qc.setQueryData(qk.circle(userId), c)
-      clearWelcome() // "that circle is full" is over
+      seated()
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
     // the answer may be all that was lost: then I am in one
@@ -386,12 +386,16 @@ export function useChapterReflections(circleId: string, bookId: string, chapter:
 
 /** The same words sent again (the answer was lost) keep their id, so they are saved once. Edited or new words get a new one. */
 function useWordsId() {
-  const last = useRef({ words: '', id: '' })
-  const idFor = useCallback((words: string) => {
-    if (words !== last.current.words) last.current = { words, id: newPostId() }
-    return last.current.id
-  }, [])
-  const saved = useCallback(() => void (last.current = { words: '', id: '' }), [])
+  const ids = useRef(new Map<string, string>()).current
+  const idFor = useCallback(
+    (words: string) => {
+      const id = ids.get(words) ?? newPostId()
+      ids.set(words, id)
+      return id
+    },
+    [ids],
+  )
+  const saved = useCallback((words: string) => void ids.delete(words), [ids])
   return { idFor, saved }
 }
 
@@ -402,7 +406,7 @@ export function useCreateReflection() {
     mutationFn: (r: Omit<refl.NewReflection, 'id'>) =>
       refl.createReflection({ ...r, id: idFor(JSON.stringify(r)) }),
     onSuccess: (_d, vars) => {
-      saved()
+      saved(JSON.stringify(vars))
       // A reflection on a study day is the day's question answered.
       if (vars.dayNumber != null) questEvents.questionAnswered()
       return Promise.all([
@@ -431,7 +435,7 @@ export function useEncourage() {
       refl.encourage({ ...p, id: idFor(JSON.stringify(p)) }),
     onError: tell,
     onSuccess: (_d, vars) => {
-      saved()
+      saved(JSON.stringify(vars))
       qc.invalidateQueries({ queryKey: ['reflections'] })
       qc.invalidateQueries({ queryKey: qk.prayers(vars.circleId) })
     },
@@ -451,8 +455,8 @@ export function useCreatePrayerRequest(circleId: string) {
   const { idFor, saved } = useWordsId()
   return useMutation({
     mutationFn: (body: string) => refl.createPrayerRequest(idFor(body), circleId, body),
-    onSuccess: () => {
-      saved()
+    onSuccess: (_d, body) => {
+      saved(body)
       return qc.invalidateQueries({ queryKey: qk.prayers(circleId) })
     },
   })

@@ -62,7 +62,8 @@ export default function SaveProgress() {
   const circle = draft.circleName ?? (join ? 'your circle' : 'The Flock')
   const friends = draft.friends?.length ?? 0
 
-  const lost = useRef(false)
+  /** The email whose sign-up got no answer. */
+  const lost = useRef('')
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
   const accountCreated = async (shown: string) => {
     // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
@@ -93,8 +94,7 @@ export default function SaveProgress() {
     const next = updateDraft({ displayName: name.trim() })
     begin()
     const answers = onboardingPayload(next, getMyLook())
-    const lostBefore = lost.current
-    lost.current = false
+    const lostBefore = lost.current === email.trim()
     let { data, error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -104,7 +104,7 @@ export default function SaveProgress() {
     if (lostBefore && e && /already registered/i.test(e.message))
       ({ data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password }))
     if (e) {
-      lost.current = e.message.includes(NO_ANSWER)
+      if (e.message.includes(NO_ANSWER)) lost.current = email.trim()
       return fail(signUpErrorMessage(e.message, join))
     }
     // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).

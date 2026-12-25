@@ -216,6 +216,26 @@ describe('12 · Save your progress', () => {
     expect(getWelcome()).toEqual({ name: 'Ruth' })
   })
 
+  it('another email that has an account already is not signed in to', async () => {
+    updateDraft({ path: 'create', circleName: 'The Flock' })
+    mockSignUp
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: NO_ANSWER } })
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'User already registered' },
+      })
+    await render(<SaveProgress />)
+    await openEmail()
+    await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText(NO_ANSWER)).toBeTruthy()
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'old@b.co')
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText('User already registered')).toBeTruthy()
+    expect(mockSignIn).not.toHaveBeenCalled()
+  })
+
   it('with email confirmation on (no session yet) asks the player to check their inbox', async () => {
     updateDraft({ path: 'create', circleName: 'The Flock' })
     mockSignUp.mockResolvedValue({ data: { session: null }, error: null })
