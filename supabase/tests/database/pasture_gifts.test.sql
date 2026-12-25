@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). Rewards as gifts for the farm: every source gives once, a gift is
 -- collected once, weekly quests are counted from server records, and the old balance is turned over once.
 begin;
-select plan(55);
+select plan(57);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- plays
@@ -37,6 +37,11 @@ select is(public.complete_daily_goal(current_date, 'love'), 0, 'once');
 select is(public.complete_guided_session(current_date, 'love') ->> 'seeds', '0', 'and not again through its session');
 select is(public.pray_for_request('00000000-0000-0000-0000-00000000e001') ->> 'inserted', 'true', '"I prayed" on the wall');
 select is((select contents from public.pasture_gifts where ref = 'session:' || current_date || ':qc'), '{"mixed": 1}', 'gives the seed of the Circle quest');
+reset role;
+select is((public.weekly_progress(pg_temp.uid(1), public.quest_week(current_date, now(), 'UTC')) ->> 'pray')::int, 1, 'the prayer counts for the week');
+delete from public.prayer_requests;
+select is((public.weekly_progress(pg_temp.uid(1), public.quest_week(current_date, now(), 'UTC')) ->> 'pray')::int, 1, 'also after its author deleted the post');
+set local role authenticated;
 select is(public.complete_guided_session(current_date, 'qc') ->> 'seeds', '0', 'and the prayer session of that day gives none');
 select is(public.claim_quest_crate(current_date, 1, 4), 2, 'the second crate gives two');
 select is(public.claim_quest_crate(current_date, 2, 5), 1, 'the third one packet');

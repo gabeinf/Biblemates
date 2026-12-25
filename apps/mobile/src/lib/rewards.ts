@@ -1,6 +1,6 @@
 /**
  * What the app gives for goals, quests and reading, the same on every screen: packets for the farm, or, until the server has
- * the pasture_gifts migration, the old seeds. Amounts mirror supabase/migrations/20261225120000_pasture_gifts.sql (a Jest
+ * the pasture_gifts migration, the old seeds. Amounts mirror supabase/migrations/20261225130000_pasture_gifts.sql (a Jest
  * test keeps them in sync). Screens read `useRewards()`; hooks/use-rewards.ts keeps the store in step with the server.
  */
 import { useSyncExternalStore } from 'react'
@@ -41,7 +41,12 @@ export type Bag = {
   week: { week: string; n: Record<WeeklyId, number>; tree: boolean } | null
 }
 /** `on`: the server gives gifts. Off until it has said so once. */
-export type RewardState = { on: boolean; bag: Bag | null }
+export type RewardState = {
+  on: boolean
+  /** The server has said which: until then no balance is shown, since the old one may be spent. */
+  known?: boolean
+  bag: Bag | null
+}
 
 /** `n` packets of crop `k`. `words` say all of it ("5 melon seeds"); `name` is the crop's, empty for mixed seeds. */
 export type Reward = { n: number; k: string; words: string; name: string }
@@ -179,7 +184,8 @@ const ON = 'rewards:gifts'
 const bagKey = (userId: string) => `rewards:bag:${userId}`
 
 let user: string | null = null
-let state: RewardState = { on: readSaved(ON) === '1', bag: null }
+const saved = readSaved(ON)
+let state: RewardState = { on: saved === '1', known: saved !== null, bag: null }
 const listeners = new Set<() => void>()
 const commit = (next: RewardState) => {
   state = next
@@ -203,9 +209,9 @@ export function bindRewards(userId: string | null) {
 }
 /** Which rewards the server gives. */
 export function setGiftsOn(on: boolean) {
-  if (on === state.on) return
+  if (state.known && on === state.on) return
   writeSaved(ON, on ? '1' : '0')
-  commit({ ...state, on })
+  commit({ ...state, on, known: true })
 }
 /** The server's answer for `userId`. */
 export function setBag(userId: string, bag: Bag) {

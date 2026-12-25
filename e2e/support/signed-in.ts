@@ -139,7 +139,7 @@ export async function signIn(
     done?: boolean
     step?: number
     noCircle?: boolean
-    /** Rewards are gifts for the pasture (migration 20261225120000). Without it the old seeds, as before that migration. */
+    /** Rewards are gifts for the pasture (migration 20261225130000). Without it the old seeds, as before that migration. */
     gifts?: boolean
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }

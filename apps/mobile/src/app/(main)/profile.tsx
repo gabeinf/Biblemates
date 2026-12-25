@@ -193,8 +193,8 @@ export default function Profile() {
   const history = useStreakHistory()
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
-  const { on, bag } = useRewardState()
-  const seeds = useSeedBalance(!on)
+  const { on, known, bag } = useRewardState()
+  const seeds = useSeedBalance(!!known && !on)
 
   // Same on-device preference the Bible screen reads when it opens.
   const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)

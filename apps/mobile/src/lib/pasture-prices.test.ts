@@ -6,7 +6,7 @@ const { readFileSync } = jest.requireActual('node:fs') as {
   readFileSync: (path: string, encoding: string) => string
 }
 const sql = readFileSync('../../supabase/migrations/20261224120000_pasture.sql', 'utf8')
-const gifts = readFileSync('../../supabase/migrations/20261225120000_pasture_gifts.sql', 'utf8')
+const gifts = readFileSync('../../supabase/migrations/20261225130000_pasture_gifts.sql', 'utf8')
 const rows = new Map(
   [...(sql + gifts).matchAll(/^ {2}\('(\w+)', '(\w+)', (\w+), (\w+), (\d+)\)/gm)].map((m) => [
     `${m[1]}:${m[2]}`,

@@ -253,6 +253,10 @@ language sql stable security definer set search_path = public, pg_temp as $$
     select 'pray', (created_at at time zone z)::date, created_at from encouragements, tz
      where from_user = p_user and kind = 'praying' and created_at >= p_week
     union all
+    -- a prayer still counts after its author deletes the post: the day's gift stays
+    select 'pray', split_part(ref, ':', 2)::date, created_at from pasture_gifts
+     where user_id = p_user and ref like 'session:%:qc' and created_at >= p_week
+    union all
     select 'circle-fire', day, lit_at from circle_fire_lights where user_id = p_user and day >= p_week
   )
   select jsonb_build_object(

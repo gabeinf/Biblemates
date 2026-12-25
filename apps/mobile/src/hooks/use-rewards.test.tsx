@@ -39,7 +39,7 @@ describe('useRewardsSync', () => {
     mockBag.mockResolvedValue(BAG)
     const { qc, hook } = setup('u1')
     await hook
-    await waitFor(() => expect(getRewardState()).toEqual({ on: true, bag: BAG }))
+    await waitFor(() => expect(getRewardState()).toEqual({ on: true, known: true, bag: BAG }))
     mockBag.mockResolvedValue({ ...BAG, mixed: 5 })
     await qc.invalidateQueries({ queryKey: qk.seeds })
     await waitFor(() => expect(getRewardState().bag?.mixed).toBe(5))
@@ -49,7 +49,7 @@ describe('useRewardsSync', () => {
     mockBag.mockResolvedValue(null)
     await setup('u1').hook
     await waitFor(() => expect(mockBag).toHaveBeenCalled())
-    expect(getRewardState()).toEqual({ on: false, bag: null })
+    expect(getRewardState()).toEqual({ on: false, known: true, bag: null })
   })
 
   it('changes nothing when the server cannot be reached', async () => {

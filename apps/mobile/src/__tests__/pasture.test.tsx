@@ -8,6 +8,7 @@ import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
 import { close, farm, setUi, ui } from '../components/pasture/store'
 import { getMyLook, setMyLook } from '../lib/look-store'
+import { bindRewards, getRewardState, setBag } from '../lib/rewards'
 import { DEFAULT_LOOK } from '../lib/sheepLook'
 import { AppTabBar } from '../components/ui/AppTabBar'
 import { warmFarm } from '../hooks/use-pasture'
@@ -105,6 +106,33 @@ describe('Pasture tab', () => {
     expect(screen.getByTestId('pasture-world')).toBeTruthy()
     expect(farm().st.g).toBe(99)
     expect(JSON.parse(mockStored.u1).rev).toBe(3)
+  })
+
+  it('tells the other tabs what it holds on leaving, but not from a copy the server has not confirmed', async () => {
+    bindRewards('u1')
+    setBag('u1', { mixed: 5, farm: null, week: null })
+    const { state, ...clock } = server({ seeds: { mixed: 4 } })
+    mockStored.u1 = JSON.stringify({
+      rev: 3,
+      state,
+      ev: [],
+      dirty: false,
+      clock: { ...clock, at: Date.now() },
+    })
+    mockOpen.mockReturnValue(new Promise(() => undefined)) // no answer yet
+    const early = await render(<Tab />)
+    await settle()
+    mockFocused = false
+    await early.rerender(<Tab />)
+    expect(getRewardState().bag?.mixed).toBe(5)
+    mockOpen.mockResolvedValue(server({ seeds: { mixed: 4 } }))
+    mockFocused = true
+    await early.rerender(<Tab />)
+    await settle()
+    mockFocused = false
+    await early.rerender(<Tab />)
+    expect(getRewardState().bag?.mixed).toBe(4)
+    bindRewards(null)
   })
 
   it('offers a retry when there is neither a server nor a copy', async () => {

@@ -1,7 +1,7 @@
 # Rewards are gifts for the pasture
 
 Every reward in the app is a packet for the farm. There is no separate seed balance. Until migration
-`20261225120000_pasture_gifts.sql` is on the server, the app shows and pays the old seeds, exactly as before.
+`20261225130000_pasture_gifts.sql` is on the server, the app shows and pays the old seeds, exactly as before.
 
 ## What gives what (simulated on the real rules: do not raise it)
 

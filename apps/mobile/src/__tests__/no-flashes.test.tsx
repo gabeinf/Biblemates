@@ -14,6 +14,7 @@ import { useWarmTabs } from '../hooks/use-warm-tabs'
 import { dayKey } from '../lib/quests'
 import { emptyBase } from '../lib/reading-state'
 import { applyServerReading, bindReadingStore } from '../lib/reading-store'
+import { setGiftsOn } from '../lib/rewards'
 import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
 
 let mockUser = 'u1'
@@ -208,6 +209,7 @@ describe('the server has answered', () => {
   })
 
   it('Study: zero seeds and no plan are said once they are true', async () => {
+    setGiftsOn(false) // the server gives the old seeds
     serve({ seeds: async () => 0 })
     await show(Study)
     expect(await screen.findByLabelText('0 seeds')).toBeTruthy()

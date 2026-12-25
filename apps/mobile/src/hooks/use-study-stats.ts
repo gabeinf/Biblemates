@@ -16,8 +16,8 @@ import { useRewardState } from '../lib/rewards'
 export function useStudyStats() {
   const s = useReadingState()
   const history = useStreakHistory().data
-  const { on, bag } = useRewardState()
-  const balance = useSeedBalance(!on).data
+  const { on, known, bag } = useRewardState()
+  const balance = useSeedBalance(!!known && !on).data
   return useMemo(
     () => ({
       streak:

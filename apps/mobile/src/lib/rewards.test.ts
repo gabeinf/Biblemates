@@ -80,7 +80,7 @@ describe('what is given', () => {
   })
 
   it('mirrors the migration', () => {
-    const sql = readFileSync('../../supabase/migrations/20261225120000_pasture_gifts.sql', 'utf8')
+    const sql = readFileSync('../../supabase/migrations/20261225130000_pasture_gifts.sql', 'utf8')
     CRATE_GIFTS.forEach((c, i) =>
       expect(sql).toMatch(
         new RegExp(
@@ -176,12 +176,22 @@ describe('the store', () => {
     setGiftsOn(true)
     setBag('u1', bag())
     setBag('u2', bag({ mixed: 99 })) // an answer for someone who has left
-    expect(getRewardState()).toMatchObject({ on: true, bag: { mixed: 4 } })
+    expect(getRewardState()).toMatchObject({ on: true, known: true, bag: { mixed: 4 } })
     expect(getRewards(NOW).goal.words).toBe('1 mixed seed')
     bindRewards('u2')
     expect(getRewardState().bag).toBeNull()
     bindRewards('u1')
     expect(getRewardState().bag?.mixed).toBe(4)
+  })
+  it('says when the server has told which rewards it gives', async () => {
+    jest.resetModules()
+    const again = () => require('./rewards') as typeof import('./rewards')
+    const first = again()
+    expect(first.getRewardState()).toMatchObject({ on: false, known: false })
+    first.setGiftsOn(false) // no migration: still an answer
+    expect(first.getRewardState().known).toBe(true)
+    jest.resetModules()
+    expect(again().getRewardState()).toMatchObject({ on: false, known: true }) // a relaunch
   })
   it('takes what the pasture shows on leaving it', () => {
     noteFarm({ mixed: 9, farm: { day: 9, fd: 1, ch: 1 } }) // nobody signed in
