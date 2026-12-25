@@ -339,7 +339,10 @@ function CircleScreen() {
           text={draft.text}
           error={draft.error}
           visible={focused}
-          onChange={(text) => setDraft((d) => d && { ...d, text, error: undefined })}
+          onChange={(text) =>
+            // edited after a failure: a new post, in case the first one did reach the server
+            setDraft((d) => d && { ...d, id: d.error ? newPostId() : d.id, text, error: undefined })
+          }
           onClose={() => setDraft(null)}
           onSend={() => {
             haptic.success()

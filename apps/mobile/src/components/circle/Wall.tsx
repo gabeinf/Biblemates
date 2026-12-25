@@ -136,8 +136,15 @@ function Link({ label, a11y, onPress }: { label: string; a11y: string; onPress: 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      hitSlop={14}
-      style={{ paddingVertical: 2 }}
+      // a 44pt target that sits in the card's padding instead of making the card taller
+      style={{
+        minWidth: 44,
+        minHeight: 44,
+        marginTop: -12,
+        marginBottom: -8,
+        paddingTop: 12,
+        alignItems: 'flex-end',
+      }}
     >
       <Txt size={9} weight={600} color={cc.muted}>
         {label}

@@ -24,6 +24,11 @@ create policy bm_prayer_read on public.prayer_requests for select using (
   and not exists (select 1 from public.prayer_reports rp where rp.request_id = prayer_requests.id and rp.user_id = auth.uid())
 );
 
+-- An author cannot move a post into a circle they are not in (the wall shows posts in full).
+drop policy if exists bm_prayer_update on public.prayer_requests;
+create policy bm_prayer_update on public.prayer_requests for update using (user_id = auth.uid())
+  with check (user_id = auth.uid() and public.is_circle_member(circle_id));
+
 -- At most 10 posts a day (rolling 24 hours) per person, whichever way they are written. It counts the activity rows,
 -- which outlive a deleted post, so posting and deleting cannot push the circle without end.
 create or replace function public.limit_prayer_posts() returns trigger

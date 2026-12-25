@@ -61,7 +61,7 @@ export function createCircleBackend(opts: {
         at: opts.litAtIso ?? new Date().toISOString(),
       })
     for (let n = 1; n <= (opts.previousRun ?? 0); n++)
-      lights.set(`${opts.members[1].id}|${fmt(parse(day) - n * dayMs)}`, {
+      lights.set(`${(opts.members[1] ?? opts.members[0]).id}|${fmt(parse(day) - n * dayMs)}`, {
         circle: opts.circleId,
         at: opts.litAtIso ?? new Date().toISOString(),
       })

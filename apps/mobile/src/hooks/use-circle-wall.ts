@@ -45,7 +45,10 @@ export function useWallWrites(
     return qc.invalidateQueries({ queryKey: key })
   }
 
+  // Offline they fail at once (words kept) instead of pausing with "+" locked; one scope, so a delete waits for its post.
+  const queued = { networkMode: 'always', scope: { id: 'circle-wall' } } as const
   const post = useMutation({
+    ...queued,
     mutationFn: (p: NewPost) => postCirclePrayer(p.id, p.kind, p.text.trim()),
     onMutate: (p) =>
       optimistic((w) =>
@@ -68,6 +71,7 @@ export function useWallWrites(
     onSettled: settle,
   })
   const change = useMutation({
+    ...queued,
     mutationFn: (c: Change) => CHANGE[c.action].send(c.id),
     onMutate: (c) => optimistic((w) => CHANGE[c.action].apply(w, c.id)),
     onError: (_e, _c, ctx) => {

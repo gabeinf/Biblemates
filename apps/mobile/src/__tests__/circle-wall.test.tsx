@@ -1,7 +1,7 @@
 // The prayer wall and praise board on the real Circle tab and hooks; only the server is faked.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
 import Circle from '../app/(main)/(tabs)/circle'
@@ -193,6 +193,18 @@ describe('the post sheet', () => {
     await waitFor(() => expect(calls('post_circle_prayer')).toHaveLength(2))
     const [first, second] = calls('post_circle_prayer')
     expect(second.p_id).toBe(first.p_id)
+  })
+
+  it('offline it fails at once, keeping the words and freeing "+"', async () => {
+    mockRefuse = 'Network request failed'
+    await ready()
+    onlineManager.setOnline(false)
+    await press('Add a prayer request')
+    await type('No signal')
+    await press('Share with your circle')
+    await waitFor(() => expect(screen.getByTestId('post-input').props.value).toBe('No signal'))
+    expect(screen.getByTestId('add-prayer').props.accessibilityState).toEqual({ disabled: false })
+    onlineManager.setOnline(true)
   })
 
   it('closes at once when empty: Close, Android back or a swipe down', async () => {

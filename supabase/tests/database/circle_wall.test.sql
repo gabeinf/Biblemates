@@ -1,6 +1,6 @@
 -- pgTAP. Prayer wall and praise board: post, list, delete, answer, report, the daily limit and who may do what.
 begin;
-select plan(30);
+select plan(31);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'),
@@ -58,6 +58,10 @@ select throws_ok($$insert into public.prayer_reports (user_id, request_id) value
 reset role;
 
 select pg_temp.as_user(1);
+set local role authenticated;
+select throws_ok($$update public.prayer_requests set circle_id = '00000000-0000-0000-0000-0000000000c2' where id = pg_temp.post(1)$$,
+  '42501', null, 'a post cannot be moved into another circle');
+reset role;
 select throws_ok($$select public.report_circle_post(pg_temp.post(1))$$, 'P0001', 'not allowed', 'you cannot report your own');
 select is(public.answer_circle_post(pg_temp.post(1)) ->> 'answered', 'true', 'the author marks it answered');
 select is((select count(*) from jsonb_array_elements(public.circle_wall()) x where x ->> 'board' = 'praise'), 2::bigint,

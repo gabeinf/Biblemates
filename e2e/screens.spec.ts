@@ -461,7 +461,7 @@ const TABS = [
       'member-0-name',
     ],
     first: 'wall-prayer',
-    last: 'wall-praise',
+    last: 'post-req-job',
   },
   {
     path: '/study',

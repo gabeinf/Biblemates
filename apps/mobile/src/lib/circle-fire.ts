@@ -139,7 +139,7 @@ export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, num
   3: [
     [8, 128, 104, 100],
     [188, 130, 100, 98],
-    [109, 80, 82, 76],
+    [110, 84, 78, 72],
   ],
   4: [
     [8, 128, 104, 100],
