@@ -1,4 +1,4 @@
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
 import { tc, ti } from '../../theme/today'
 
 /** Icons from the Today reference (today.wire.js, icons-and-nav.js, today.template.html), as react-native-svg. */
@@ -16,21 +16,6 @@ export function Heart({ size }: { size: number }) {
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M12 21S2.5 15 2.5 8.5A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.5C21.5 15 12 21 12 21z" fill={ti.xEF6F6C} />
       <Circle cx={7.5} cy={8} r={1.7} fill={tc.white} opacity={0.7} />
-    </Svg>
-  )
-}
-
-/** The sheep head on the path marker. */
-export function Face({ size }: { size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Ellipse cx={3.5} cy={13} rx={3.5} ry={2.2} fill={ti.xA96F4E} />
-      <Ellipse cx={20.5} cy={13} rx={3.5} ry={2.2} fill={ti.xA96F4E} />
-      <Ellipse cx={12} cy={14} rx={8} ry={7.5} fill={ti.xDDA987} />
-      <Path d="M4 11C1 5 7 1 12 3c6-2 11 2 8 8-3-2-13-2-16 0z" fill={ti.xFFFDF8} stroke={ti.xE8DCCB} />
-      <Circle cx={9} cy={14} r={1.4} fill={ti.x2A1C14} />
-      <Circle cx={15} cy={14} r={1.4} fill={ti.x2A1C14} />
-      <Path d="M10.5 18q1.5 1.5 3 0" fill="none" stroke={ti.x2A1C14} strokeWidth={1.2} strokeLinecap="round" />
     </Svg>
   )
 }

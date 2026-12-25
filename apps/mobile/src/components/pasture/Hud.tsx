@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
-import { StatusBar } from 'expo-status-bar'
-import { useNavigation } from 'expo-router'
 import { hudColors as c } from '../../theme/pasture/hud'
+import { TabStatusBar } from '../TabStatusBar'
 import { Bubbles } from './hud/Bubbles'
 import { Energy } from './hud/Energy'
 import { Label } from './hud/shared'
@@ -22,30 +21,13 @@ export function Hud({ focused = true }: { focused?: boolean }) {
   const sunrise = useUi((s) => s.scene?.k === 'morning' && !s.scene.paid)
   const shade = !!scene && scene !== 'talk' && scene !== 'morning'
   const dark = !sunrise && (shade || phase === 'eve' || phase === 'late')
-  useScreenStatusBar(focused, dark)
   return (
     <>
-      {focused && <StatusBar style={dark ? 'light' : 'dark'} />}
+      <TabStatusBar focused={focused} style={dark ? 'light' : 'dark'} />
       <Floating focused={focused} />
       <Line />
     </>
   )
-}
-
-/**
- * iOS reads the status bar from the stack screen, not from `<StatusBar>`: the app is built with per-screen control.
- * The tab's parent is that screen; on leaving it goes back to the app's dark.
- */
-function useScreenStatusBar(focused: boolean, dark: boolean) {
-  const navigation = useNavigation()
-  useEffect(() => {
-    const screen = focused ? navigation.getParent() : undefined
-    if (!screen) return
-    const set = (statusBarStyle: 'light' | 'dark') =>
-      screen.setOptions({ statusBarStyle } as object)
-    set(dark ? 'light' : 'dark')
-    return () => set('dark')
-  }, [focused, dark, navigation])
 }
 
 function Floating({ focused }: { focused: boolean }) {

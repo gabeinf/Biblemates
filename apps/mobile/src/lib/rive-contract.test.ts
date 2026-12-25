@@ -27,8 +27,8 @@ describe('rive contract', () => {
     expect(RIVE_CONTRACT.lamb.triggers).toEqual(['hop'])
   })
 
-  it('has every sheep input and artboard name inside the shipped .riv', () => {
-    const { artboard, stateMachine, numbers, triggers, booleans, enums } = RIVE_CONTRACT.lamb
+  it.each(['lamb', 'pfp'] as const)('has every %s input and artboard name inside the shipped .riv', (c) => {
+    const { artboard, stateMachine, numbers, triggers, booleans, enums } = RIVE_CONTRACT[c]
     for (const name of [artboard, stateMachine, ...numbers, ...triggers, ...booleans, ...enums]) {
       expect(sheepRiv.includes(name)).toBe(true)
     }

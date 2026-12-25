@@ -13,7 +13,7 @@ import { CircleChip, Field, Segmented, SsoButton } from '../../../components/onb
 import { BackChevron, Headline, Screen } from '../../../components/onboarding/Screen'
 import { Txt } from '../../../components/quests/parts'
 import { DockButton, TextLink } from '../../../components/session/parts'
-import { SheepAvatar, ringColor } from '../../../components/SheepAvatar'
+import { SheepPfp } from '../../../components/SheepPfp'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { track } from '../../../lib/analytics'
@@ -219,19 +219,8 @@ export default function SaveProgress() {
   return (
     <Screen keyboard gap={14} header={<BackChevron onPress={email_ ? toMain : goBack} />} footer={footer}>
       <View style={{ alignItems: 'center' }}>
-        <View
-          style={{
-            width: 86 * u,
-            height: 86 * u,
-            borderRadius: 86 * u,
-            backgroundColor: ringColor(look.ring),
-            borderWidth: 4,
-            borderColor: oc.gold,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <SheepAvatar look={look} size={68 * u} />
+        <View style={{ borderRadius: 86 * u, borderWidth: 4, borderColor: oc.gold }}>
+          <SheepPfp look={look} size={86 * u - 8} />
         </View>
       </View>
       <Headline

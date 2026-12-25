@@ -23,12 +23,12 @@ import {
   WOOLS,
   randomLook,
   randomOnboardingLook,
+  ringColor,
   setLashes,
   type SheepLook,
 } from '../lib/sheepLook'
 import { sheepColors } from '../theme/sheep'
 import { colors, radii, spacing } from '../theme/tokens'
-import { ringColor } from './SheepAvatar'
 import { Screen, useBodyHeight } from './onboarding/Screen'
 import { AppText, ChunkyButton } from './ui'
 import { LambView } from './ui/LambView'

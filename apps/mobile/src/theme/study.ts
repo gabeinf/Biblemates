@@ -39,7 +39,6 @@ export const sc = {
   dot: '#9FB9CE',
   node: '#B8CCDC',
   cover: '#3B4A93',
-  avatarBg: '#F7E3D2',
   edge14: '#00000014',
   edge20: '#00000020',
   edge26: '#00000026',

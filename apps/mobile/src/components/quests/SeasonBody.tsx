@@ -1,10 +1,10 @@
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { SEASON, seasonProgress, type QuestState } from '../../lib/quests'
-import { Box, Slab, Txt } from './parts'
+import { Box, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
-/** Season tab: the blue event card (y 212, 275 x 118) and the footer note at y 344. */
+/** Season tab: the blue event card (275 x 118) and the footer note. */
 export function SeasonBody({
   state,
   now,
@@ -17,8 +17,8 @@ export function SeasonBody({
   const u = useDesignScale()
   const p = seasonProgress(state, now)
   return (
-    <>
-      <Box testID="season-card" x={12} y={212} w={275} h={118} rise={3}>
+    <View style={{ marginHorizontal: 12 * u, paddingTop: 6 * u, gap: 14 * u }}>
+      <Rise testID="season-card" index={3}>
         <Slab w={275} h={118} radius={14} bg={qc.night} edge={qc.cardEdge} lift={2}>
           <Box x={14} y={12} style={{ right: 14 * u }}>
             <Txt
@@ -88,8 +88,8 @@ export function SeasonBody({
             </Slab>
           </Box>
         </Slab>
-      </Box>
-      <Box x={12} y={344} w={275} rise={4}>
+      </Rise>
+      <Rise index={4}>
         <Txt
           testID="season-footer"
           size={9.5}
@@ -99,7 +99,7 @@ export function SeasonBody({
         >
           New season stops unlock as the flock keeps walking
         </Txt>
-      </Box>
-    </>
+      </Rise>
+    </View>
   )
 }

@@ -49,7 +49,7 @@ function SeedsPhase({ seeds, onContinue }: { seeds: number; onContinue: () => vo
   return (
     <CelebrationScaffold
       silent
-      lamb={<LambView view="front" size={140} mood={celebrationMood('seeds')} />}
+      lamb={<LambView view="front" look="default" size={140} mood={celebrationMood('seeds')} />}
       eyebrow="Seeds earned"
       headline={`+${count}`}
       body="For showing up today."
@@ -123,7 +123,7 @@ export default function Celebrate() {
   if (kind === 'study') {
     return (
       <CelebrationScaffold
-        lamb={<LambView view="front" mood={celebrationMood('study')} />}
+        lamb={<LambView view="front" look="default" mood={celebrationMood('study')} />}
         eyebrow={circle.name}
         headline="Study complete!"
         body={cs.data ? `${cs.data.study.title}, together.` : undefined}

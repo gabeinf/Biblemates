@@ -48,12 +48,8 @@ export function FireCard({ members }: { members: readonly TonightMember[] }) {
   const u = useDesignScale()
   const { title, subtitle } = fireCopy(members)
   return (
-    <Rise
-      index={2}
-      pointerEvents="box-none"
-      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-    >
-      <CardShell testID="fire-card" top={258} height={52} radius={13}>
+    <Rise index={2}>
+      <CardShell testID="fire-card" height={52} radius={13}>
         <View
           accessible
           accessibilityLabel={`${title}. ${subtitle}`}

@@ -530,7 +530,7 @@ function SheepBox({ done, mood, reduce }: { done: boolean; mood: SheepMood; redu
         anim,
       ]}
     >
-      <LambView view="front" size={86 * u} mood={mood} />
+      <LambView view="front" look="default" size={86 * u} mood={mood} />
     </Animated.View>
   )
 }

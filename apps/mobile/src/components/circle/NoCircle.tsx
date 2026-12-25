@@ -10,7 +10,7 @@ export function NoCircle() {
   const [mode, setMode] = useState<CircleMode>('choose')
   return (
     <SafeAreaView style={styles.screen} testID="no-circle">
-      {mode === 'choose' && <LambView view="front" size={120} style={{ alignSelf: 'center' }} />}
+      {mode === 'choose' && <LambView view="front" look="default" size={120} style={{ alignSelf: 'center' }} />}
       <Text style={styles.title}>Walk with a circle</Text>
       <Muted>
         Biblemates is better with a few people you love reading the same passage. Start a circle, or join one with an invite

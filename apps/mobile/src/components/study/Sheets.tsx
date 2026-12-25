@@ -5,8 +5,9 @@ import { getBook } from '../../constants/books'
 import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Book, Flame, Spark } from '../quests/icons'
-import { SheepHead } from '../circle/parts'
+import { useMyLook } from '../../lib/look-store'
 import { Box, Slab, Txt } from '../quests/parts'
+import { SheepPfp } from '../SheepPfp'
 import { Bell, Chev, Gear, PlanGlyph } from './icons'
 import { BottomSheet, GreenButton } from './parts'
 import { qc } from '../../theme/quests'
@@ -42,6 +43,7 @@ export function ProfileSheet({
   onGo: (to: '/streak' | '/seeds' | '/season-event' | '/profile') => void
 }) {
   const u = useDesignScale()
+  const look = useMyLook()
   const go = (to: Parameters<typeof onGo>[0]) => () => {
     onClose()
     onGo(to)
@@ -99,7 +101,7 @@ export function ProfileSheet({
   const stats = [
     { id: 'streak', icon: <Flame size={16 * u} />, n: streak, label: 'STREAK' },
     { id: 'seeds', icon: <SeedIcon size={16 * u} />, n: seeds, label: 'SEEDS' },
-    { id: 'flock', icon: <SheepHead size={16 * u} />, n: flock, label: 'FLOCK' },
+    { id: 'flock', icon: <SheepPfp look={look} size={16 * u} />, n: flock, label: 'FLOCK' },
     { id: 'chapters', icon: <Book size={16 * u} />, n: chapters, label: 'CHAPTERS' },
   ]
   return (
@@ -111,19 +113,8 @@ export function ProfileSheet({
       testID="profile-sheet"
     >
       <Box x={16} y={22} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-        <View
-          style={{
-            width: 49 * u,
-            height: 49 * u,
-            borderRadius: 24.5 * u,
-            backgroundColor: sc.avatarBg,
-            borderWidth: 2.5 * u,
-            borderColor: qc.gold,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <SheepHead size={34 * u} />
+        <View style={{ borderRadius: 24.5 * u, borderWidth: 2.5 * u, borderColor: qc.gold }}>
+          <SheepPfp look={look} size={44 * u} />
         </View>
         <View>
           <Txt size={13} weight={700} color={qc.text}>

@@ -15,7 +15,9 @@ import { useDesignScale } from '../../hooks/use-design-scale'
 import { ARC, ARC_LENGTH, END_T, PATH, STOP_T, arcPoint } from '../../lib/today-goals'
 import { tc } from '../../theme/today'
 import { EASE_IN_OUT, EASE_OUT, Txt } from '../quests/parts'
-import { Face, Moon, Sun, Sunrise } from './icons'
+import { useMyLook } from '../../lib/look-store'
+import { SheepPfp } from '../SheepPfp'
+import { Moon, Sun, Sunrise } from './icons'
 
 const NODE = 25
 const ARC_D = `M${ARC.p0[0]} ${ARC.p0[1]}Q${ARC.p1[0]} ${ARC.p1[1]} ${ARC.p2[0]} ${ARC.p2[1]}`
@@ -70,9 +72,10 @@ function Stop({ id, t, on, pulse, children }: { id: string; t: number; on: boole
   )
 }
 
-/** The sheep-head marker: it moves along the arc to `t` with a 0.6 s ease. */
+/** The player's own pfp as the marker: it moves along the arc to `t` with a 0.6 s ease. */
 function Marker({ t }: { t: number }) {
   const u = useDesignScale()
+  const look = useMyLook()
   const reduce = useReducedMotion()
   const v = useSharedValue(t)
   useEffect(() => {
@@ -104,7 +107,7 @@ function Marker({ t }: { t: number }) {
         anim,
       ]}
     >
-      <Face size={21 * u} />
+      <SheepPfp look={look} size={20 * u} ring={tc.marker} />
     </Animated.View>
   )
 }

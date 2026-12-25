@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { useIsFocused } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFonts } from 'expo-font'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
 import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
 import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OfflineNotice } from '../../../components/OfflineNotice'
 import { TabErrorBoundary } from '../../../components/TabError'
+import { TabScreen, useTighten } from '../../../components/TabScreen'
+import { TabStatusBar } from '../../../components/TabStatusBar'
 import { Campfire, DuskScene, Flock } from '../../../components/circle/CircleScene'
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
@@ -45,14 +46,12 @@ import {
 } from '../../../lib/circle-fire'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { SEEDS_PER_QUEST } from '../../../lib/quests'
+import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
 import { cc } from '../../../theme/circle'
 
 export { TabErrorBoundary as ErrorBoundary }
 
 const TOAST_MS = 2200
-/** Reference y where the cheer/prayer cards start, and the height of one slot (a hidden card lets the next one close up). */
-const WALL_TOP = 384
-const PRAYER_SLOT = 100
 
 type Pinned = { card: PrayerCard; seeds: number }
 
@@ -62,9 +61,15 @@ export default function CircleTab() {
   return circle.data ? <CircleScreen /> : <NoCircle />
 }
 
+/** Reference px below the status bar: the scene, then the pinned fire card 52 and members 56 with gaps of 12 and 10. */
+const STILL = 246 + 130
+
 function CircleScreen() {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
+  // On a short phone the scene slides up behind the title and the pinned gaps close.
+  const tight = useTighten(insets.top + STILL * u, 50)
+  const lift = tight * 0.75
   const focused = useIsFocused()
   const userId = useUserId()
   const day = useLocalDay()
@@ -165,101 +170,97 @@ function CircleScreen() {
 
   const mine = useMyLook()
   const others = useLooks((data?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
-  const looks = { ...others, [userId]: mine }
+  const looks: Record<string, SheepLook> = { ...others, [userId]: mine }
 
   // Text measured with a fallback font would clip once Rubik arrives, so draw nothing but the sky until it has.
   if (!fontsOk && !fontError)
     return <View testID="circle-fonts" style={{ flex: 1, backgroundColor: cc.skyTop }} />
 
   const members = data?.members ?? []
-  const indexOf = (id: string) =>
-    Math.max(
-      0,
-      members.findIndex((m) => m.userId === id),
-    )
+  const lookOf = (id: string) => looks[id] ?? DEFAULT_LOOK
   const prayer = pinned?.card ?? data?.prayer ?? null
   const praise = data?.praise ?? null
   const bonfire = isBonfire(members)
-  const praiseTop = prayer ? WALL_TOP + PRAYER_SLOT : WALL_TOP
 
   return (
     <View style={{ flex: 1, backgroundColor: cc.panel }}>
-      {focused && <StatusBar style="light" />}
+      <TabStatusBar focused={focused} style="light" />
       <OfflineNotice topInset />
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1, minHeight: insets.top + 566 * u }}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
+      <TabScreen
+        // the art runs on to y 262; the panel covers it from 246
+        headerHeight={276 - lift}
+        statusColor={cc.skyTop}
+        panelColor={cc.panel}
+        header={
+          <>
+            <Box x={0} y={-lift} w={299} h={262}>
+              <DuskScene width={299 * u} height={262 * u} />
+              <Campfire bonfire={bonfire} />
+              <Flock members={members} youId={userId} mood={mood} looks={looks} />
+            </Box>
+            <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
+              <View
+                testID="chip"
+                accessible
+                accessibilityLabel={`Day ${data?.streak ?? 1} together`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5 * u,
+                  backgroundColor: cc.chip,
+                  borderRadius: 99,
+                  paddingVertical: 3 * u,
+                  paddingHorizontal: 10 * u,
+                }}
+              >
+                <Clock size={12 * u} />
+                <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
+                  {`Day ${data?.streak ?? 1} together`}
+                </Txt>
+              </View>
+            </Box>
+            <Box x={0} y={46 - lift * 0.6} w={299} rise={1} style={{ alignItems: 'center' }}>
+              <View style={{ alignSelf: 'center' }}>
+                <OutlinedTitle size={21}>THE EVENING CIRCLE</OutlinedTitle>
+              </View>
+            </Box>
+          </>
+        }
+        front={<CircleToast text={toast} y={222 - lift} />}
+        pinned={
+          data && (
+            <View style={{ paddingTop: (12 - tight * 0.15) * u }}>
+              <FireCard members={members} />
+              <MembersRow
+                members={members}
+                youId={userId}
+                onPress={onMember}
+                looks={looks}
+                gap={10 - tight * 0.1}
+              />
+            </View>
+          )
+        }
       >
-        <View style={{ height: insets.top, backgroundColor: cc.skyTop }} />
-        <View style={{ flex: 1 }}>
-          <Box x={0} y={0}>
-            <DuskScene width={299 * u} height={262 * u} />
-          </Box>
-          <Campfire bonfire={bonfire} />
-          <Flock members={members} youId={userId} mood={mood} looks={looks} />
-          <Box x={0} y={20} w={299} rise={0} style={{ alignItems: 'center' }}>
-            <View
-              testID="chip"
-              accessible
-              accessibilityLabel={`Day ${data?.streak ?? 1} together`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5 * u,
-                backgroundColor: cc.chip,
-                borderRadius: 99,
-                paddingVertical: 3 * u,
-                paddingHorizontal: 10 * u,
-              }}
-            >
-              <Clock size={12 * u} />
-              <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
-                {`Day ${data?.streak ?? 1} together`}
-              </Txt>
-            </View>
-          </Box>
-          <Box x={0} y={46} w={299} rise={1} style={{ alignItems: 'center' }}>
-            <View style={{ alignSelf: 'center' }}>
-              <OutlinedTitle size={21}>THE EVENING CIRCLE</OutlinedTitle>
-            </View>
-          </Box>
-          <View
-            testID="panel"
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 246 * u,
-              bottom: 0,
-              borderTopLeftRadius: 16 * u,
-              borderTopRightRadius: 16 * u,
-              backgroundColor: cc.panel,
-            }}
-          />
+        <View style={{ paddingTop: data ? 0 : 12 * u }}>
           {data ? (
             <>
-              <FireCard members={members} />
-              <MembersRow members={members} youId={userId} onPress={onMember} looks={looks} />
               {prayer && (
                 <PrayerWallCard
-                  top={WALL_TOP}
                   rise={4}
                   prayer={prayer}
                   done={!!pinned}
                   seeds={pinned?.seeds ?? 0}
-                  headTints={prayer.prayerUserIds.slice(0, 3).map((id) => indexOf(id))}
+                  heads={prayer.prayerUserIds.slice(0, 3).map(lookOf)}
                   onPray={() => onPray(prayer)}
                 />
               )}
               {praise && (
                 <CheerCard
-                  top={praiseTop}
                   rise={5}
                   praise={praise}
                   done={praise.cheered}
-                  headTint={indexOf(praise.userId)}
+                  head={lookOf(praise.userId)}
                   onCheer={() => {
                     haptic.success()
                     fire.cheer(praise.id)
@@ -275,9 +276,8 @@ function CircleScreen() {
               onRetry={() => void tonight.refetch()}
             />
           )}
-          <CircleToast text={toast} />
         </View>
-      </ScrollView>
+      </TabScreen>
     </View>
   )
 }

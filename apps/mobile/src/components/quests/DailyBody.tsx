@@ -27,13 +27,10 @@ import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-
 import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
-import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Slab, Txt } from './parts'
+import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
-const CARD_LEFT = [12, 151]
-const CARD_TOP = [290, 396]
 export type DailyHandlers = {
-  onClaim: (tier: number) => void
   /** A quest card was tapped: opens its guided session (or, when done, cheers). */
   onOpenQuest: (id: DailyQuestId) => void
   onOpenCircle: () => void
@@ -42,48 +39,48 @@ export type DailyHandlers = {
 /** Resume points by session id: a quest card shows "Step 2 of 3" and a partly filled bar for one. */
 export type Resume = Partial<Record<SessionId, Progress>>
 
-/** Daily tab: the harvest hero with its crates, the four quest cards and the wide Circle card (reference y 210..554). */
+/** Daily tab: the four quest cards and the wide Circle card, 6 apart. */
 export function DailyBody({
   state,
   resume,
-  onClaim,
   onOpenQuest,
   onOpenCircle,
 }: { state: QuestState; resume: Resume } & DailyHandlers) {
-  const n = doneCount(state)
+  const u = useDesignScale()
   return (
-    <>
-      <Hero n={n} state={state} onClaim={onClaim} />
-      {DAILY_QUESTS.map((q, i) => (
-        <QuestCard
-          key={q.id}
-          index={i}
-          quest={q}
-          done={state.done.includes(q.id)}
-          part={resume[SESSION_FOR_QUEST[q.id]]}
-          onOpen={() => onOpenQuest(q.id)}
-        />
-      ))}
+    <View style={{ marginHorizontal: 12 * u, gap: 6 * u }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3 * u, rowGap: 6 * u }}>
+        {DAILY_QUESTS.map((q, i) => (
+          <QuestCard
+            key={q.id}
+            index={i}
+            quest={q}
+            done={state.done.includes(q.id)}
+            part={resume[SESSION_FOR_QUEST[q.id]]}
+            onOpen={() => onOpenQuest(q.id)}
+          />
+        ))}
+      </View>
       <CircleCard
         done={state.done.includes('circle-prayed')}
         part={resume[SESSION_FOR_QUEST['circle-prayed']]}
         onOpenQuest={() => onOpenQuest('circle-prayed')}
         onOpen={onOpenCircle}
       />
-    </>
+    </View>
   )
 }
 
-function Hero({
-  n,
+/** Today's Harvest with its crates: stays still above the Daily quests. */
+export function Harvest({
   state,
   onClaim,
 }: {
-  n: number
   state: QuestState
   onClaim: (tier: number) => void
 }) {
   const u = useDesignScale()
+  const n = doneCount(state)
   const reduce = useReducedMotion()
   const fill = useSharedValue((n / DAILY_TOTAL) * 193)
   useEffect(() => {
@@ -93,14 +90,17 @@ function Hero({
   const fillStyle = useAnimatedStyle(() => ({ width: fill.value * u }))
 
   return (
-    <Box
+    <Rise
       testID="hero"
-      x={12}
-      y={210}
-      w={275}
-      h={74}
-      rise={0}
-      style={{ borderRadius: 13 * u, backgroundColor: qc.white }}
+      index={0}
+      style={{
+        marginTop: 4 * u,
+        marginBottom: 6 * u, // a strip of panel under the white card, so rows never run into it
+        marginHorizontal: 12 * u,
+        height: 74 * u,
+        borderRadius: 13 * u,
+        backgroundColor: qc.white,
+      }}
     >
       <Box x={9} y={12} testID="hero-basket">
         <Basket u={u} />
@@ -153,7 +153,7 @@ function Hero({
           onPress={() => onClaim(c.tier)}
         />
       ))}
-    </Box>
+    </Rise>
   )
 }
 
@@ -280,14 +280,7 @@ function QuestCard({
   const u = useDesignScale()
   const bar = questBar(done, part, stepCount(SESSION_FOR_QUEST[quest.id]))
   return (
-    <Box
-      testID={`card-${quest.id}`}
-      x={CARD_LEFT[index % 2]}
-      y={CARD_TOP[Math.floor(index / 2)]}
-      w={136}
-      h={100}
-      rise={index + 3}
-    >
+    <Rise testID={`card-${quest.id}`} index={index + 3}>
       <Slab
         w={136}
         h={100}
@@ -405,7 +398,7 @@ function QuestCard({
           </Box>
         )}
       </Slab>
-    </Box>
+    </Rise>
   )
 }
 
@@ -425,7 +418,7 @@ function CircleCard({
   const sub =
     part && !done ? `${resumeLabel(part, stepCount('qc'))} · 5 seeds` : CIRCLE_QUEST.subtitle
   return (
-    <Box testID="card-circle" x={12} y={502} w={275} h={52} rise={8}>
+    <Rise testID="card-circle" index={8}>
       <Slab
         w={275}
         h={52}
@@ -505,6 +498,6 @@ function CircleCard({
           </Box>
         )}
       </Slab>
-    </Box>
+    </Rise>
   )
 }

@@ -121,7 +121,7 @@ export default function ChatBubble({
   return (
     <View style={[styles.assistant, message.live && styles.assistantLive]}>
       {message.live && !message.error ? (
-        <LambView view="front" size={SHEEP_SIZE} mood={sheepMoodFor(message)} />
+        <LambView view="front" look="default" size={SHEEP_SIZE} mood={sheepMoodFor(message)} />
       ) : null}
       <View style={styles.assistantBody}>
         {waiting ? (

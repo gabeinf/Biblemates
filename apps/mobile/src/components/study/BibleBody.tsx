@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Pressable, TextInput, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { BOOKS, formatRef, getBook, parseReference } from '../../constants/books'
 import { BOOK_META, CATEGORY_COLOR } from '../../constants/book-meta'
 import { searchVerses } from '../../lib/bible-text'
 import { SegmentedControl } from '../quests/SegmentedControl'
-import { Box, Slab, Txt, rubik } from '../quests/parts'
+import { Box, Rise, Slab, Txt, rubik } from '../quests/parts'
 import { SearchIcon } from './icons'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
@@ -25,45 +25,40 @@ export function recentLabel(key: string) {
   return `${name === 'Psalms' ? 'Psalm' : name} ${chapter}`
 }
 
-/** Bible segment: search, the last three chapters, the testament toggle and the book grid (reference y 210..). */
+/** What the list shows. The Study tab holds it, so coming back from Plans finds the same list at the same place. */
+export type BibleList = { testament: 'OT' | 'NT'; all: boolean; query: string }
+export const BIBLE_LIST: BibleList = { testament: 'OT', all: false, query: '' }
+
+/** Bible segment: search, the last three chapters, the testament toggle and the book grid. */
 export function BibleBody({
+  list,
+  onList,
   recent,
   lastBook,
   onOpenBook,
   onOpenVerse,
-  onBottom,
 }: {
+  list: BibleList
+  onList: (list: BibleList) => void
   recent: readonly string[]
   /** The book id of the last chapter opened: it gets the gold dot. */
   lastBook: string | null
   onOpenBook: (bookId: string) => void
   /** Opens the Reader at a chapter (and a verse, from a search result). */
   onOpenVerse: (bookId: string, chapter: number, verse?: number) => void
-  /** Where this body ends, in reference px: the screen sizes its scroll area from it. */
-  onBottom: (y: number) => void
 }) {
   const u = useDesignScale()
-  const [testament, setTestament] = useState<'OT' | 'NT'>('OT')
-  const [all, setAll] = useState(false)
-  const [query, setQuery] = useState('')
-  const [resultsH, setResultsH] = useState(0)
+  const { testament, all, query } = list
   const q = query.trim()
   const hits = useMemo(() => (q.length >= 2 ? searchVerses(q) : []), [q])
   const jump = useMemo(() => (q ? parseReference(q) : null), [q])
   const books = BOOK_META.filter((b) => b.testament === testament)
   const shown = all ? books : books.filter((b) => FEATURED.has(b.id))
-  const rows = Math.ceil(shown.length / 4)
-  const gridH = rows * 46 + (rows - 1) * 7
   const total = BOOKS.filter((b) => b.testament === testament).length
 
-  useEffect(
-    () => onBottom(q ? 252 + resultsH / u + 24 : 324 + gridH + 9 + 14 + 24),
-    [q, resultsH, u, gridH, onBottom],
-  )
-
   return (
-    <>
-      <Box x={12} y={210} w={275} h={34} rise={0}>
+    <View style={{ paddingTop: 4 * u }}>
+      <Rise index={0} style={{ marginLeft: 12 * u }}>
         <Slab w={275} h={34} radius={17} bg={qc.white} edge={qc.cardEdge} lift={2}>
           <View
             style={{
@@ -78,7 +73,7 @@ export function BibleBody({
             <TextInput
               testID="bible-search"
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(text) => onList({ ...list, query: text })}
               placeholder="Search a verse or word"
               placeholderTextColor={sc.muted}
               accessibilityLabel="Search a verse or word"
@@ -96,74 +91,78 @@ export function BibleBody({
             />
           </View>
         </Slab>
-      </Box>
+      </Rise>
 
       {q ? (
-        <Box x={12} y={252} w={275} testID="search-results" style={{ gap: 6 * u }}>
-          <View onLayout={(e) => setResultsH(e.nativeEvent.layout.height)} style={{ gap: 6 * u }}>
-            {jump && (
-              <Pressable
-                testID="search-jump"
-                onPress={() => onOpenVerse(jump.bookId, jump.chapter, jump.verseStart ?? undefined)}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${formatRef(jump)}`}
+        <View
+          testID="search-results"
+          style={{ marginTop: 8 * u, marginHorizontal: 12 * u, gap: 6 * u }}
+        >
+          {jump && (
+            <Pressable
+              testID="search-jump"
+              onPress={() => onOpenVerse(jump.bookId, jump.chapter, jump.verseStart ?? undefined)}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${formatRef(jump)}`}
+            >
+              <View
+                style={{
+                  width: 275 * u,
+                  borderRadius: 12 * u,
+                  backgroundColor: qc.white,
+                  padding: 10 * u,
+                }}
               >
-                <View
-                  style={{
-                    width: 275 * u,
-                    borderRadius: 12 * u,
-                    backgroundColor: qc.white,
-                    padding: 10 * u,
-                  }}
-                >
-                  <Txt size={10.5} weight={700} color={sc.recentText}>
-                    Open {formatRef(jump)}
-                  </Txt>
-                </View>
-              </Pressable>
-            )}
-            {hits.map((h) => (
-              <Pressable
-                key={`${h.bookId}:${h.chapter}:${h.verse}`}
-                onPress={() => onOpenVerse(h.bookId, h.chapter, h.verse)}
-                accessibilityRole="button"
-                accessibilityLabel={`${formatRef({ bookId: h.bookId, chapter: h.chapter, verseStart: h.verse })}. ${h.text}`}
+                <Txt size={10.5} weight={700} color={sc.recentText}>
+                  Open {formatRef(jump)}
+                </Txt>
+              </View>
+            </Pressable>
+          )}
+          {hits.map((h) => (
+            <Pressable
+              key={`${h.bookId}:${h.chapter}:${h.verse}`}
+              onPress={() => onOpenVerse(h.bookId, h.chapter, h.verse)}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatRef({ bookId: h.bookId, chapter: h.chapter, verseStart: h.verse })}. ${h.text}`}
+            >
+              <View
+                style={{
+                  width: 275 * u,
+                  borderRadius: 12 * u,
+                  backgroundColor: qc.white,
+                  padding: 10 * u,
+                  gap: 2 * u,
+                }}
               >
-                <View
-                  style={{
-                    width: 275 * u,
-                    borderRadius: 12 * u,
-                    backgroundColor: qc.white,
-                    padding: 10 * u,
-                    gap: 2 * u,
-                  }}
-                >
-                  <Txt size={9.5} weight={700} color={sc.indigo}>
-                    {formatRef({ bookId: h.bookId, chapter: h.chapter, verseStart: h.verse })}
-                  </Txt>
-                  <Txt size={9.5} weight={500} color={qc.text} numberOfLines={2} lineHeight={13}>
-                    {h.text}
-                  </Txt>
-                </View>
-              </Pressable>
-            ))}
-            {!hits.length && !jump && (
-              <Txt testID="search-empty" size={10} weight={600} color={sc.recent}>
-                {q.length < 2 ? 'Keep typing…' : 'No verses match those words.'}
-              </Txt>
-            )}
-          </View>
-        </Box>
+                <Txt size={9.5} weight={700} color={sc.indigo}>
+                  {formatRef({ bookId: h.bookId, chapter: h.chapter, verseStart: h.verse })}
+                </Txt>
+                <Txt size={9.5} weight={500} color={qc.text} numberOfLines={2} lineHeight={13}>
+                  {h.text}
+                </Txt>
+              </View>
+            </Pressable>
+          ))}
+          {!hits.length && !jump && (
+            <Txt testID="search-empty" size={10} weight={600} color={sc.recent}>
+              {q.length < 2 ? 'Keep typing…' : 'No verses match those words.'}
+            </Txt>
+          )}
+        </View>
       ) : (
         <>
           {recent.length > 0 && (
-            <Box
-              x={12}
-              y={252}
-              w={275}
-              h={24}
-              rise={1}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6 * u }}
+            <Rise
+              index={1}
+              style={{
+                marginTop: 8 * u,
+                marginHorizontal: 12 * u,
+                height: 24 * u,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6 * u,
+              }}
             >
               <Txt size={8.5} weight={700} color={sc.recent} style={{ marginRight: 2 * u }}>
                 Recent
@@ -195,30 +194,33 @@ export function BibleBody({
                   </Slab>
                 </Pressable>
               ))}
-            </Box>
+            </Rise>
           )}
-          <SegmentedControl
-            id="testament"
-            value={testament === 'OT' ? 0 : 1}
-            onChange={(i) => {
-              setTestament(i === 0 ? 'OT' : 'NT')
-              setAll(false)
-            }}
-            names={['Old Testament', 'New Testament']}
-            colors={{ off: sc.segOff, on: sc.segOn }}
-            y={288}
-            h={26}
-            size={10}
-            rise={2}
-          />
-          <Box
+          <View style={{ marginTop: 12 * u, height: 26 * u }}>
+            <SegmentedControl
+              id="testament"
+              value={testament === 'OT' ? 0 : 1}
+              onChange={(i) => onList({ ...list, testament: i === 0 ? 'OT' : 'NT', all: false })}
+              names={['Old Testament', 'New Testament']}
+              colors={{ off: sc.segOff, on: sc.segOn }}
+              y={0}
+              h={26}
+              size={10}
+              rise={2}
+            />
+          </View>
+          <Rise
             testID="book-grid"
-            x={12}
-            y={324}
-            w={275}
-            h={gridH}
-            rise={3}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 7 * u, rowGap: 7 * u }}
+            index={3}
+            style={{
+              marginTop: 10 * u,
+              marginLeft: 12 * u,
+              width: 275 * u,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              columnGap: 7 * u,
+              rowGap: 7 * u,
+            }}
           >
             {shown.map((b) => (
               <Pressable
@@ -265,16 +267,20 @@ export function BibleBody({
                 </Slab>
               </Pressable>
             ))}
-          </Box>
-          <Box x={0} y={324 + gridH + 9} w={299} rise={4} style={{ alignItems: 'center' }}>
-            <Pressable onPress={() => setAll((a) => !a)} accessibilityRole="button" hitSlop={8 * u}>
+          </Rise>
+          <Rise index={4} style={{ marginTop: 9 * u, alignItems: 'center' }}>
+            <Pressable
+              onPress={() => onList({ ...list, all: !all })}
+              accessibilityRole="button"
+              hitSlop={8 * u}
+            >
               <Txt size={9.5} weight={700} color={sc.link}>
                 {all ? 'Show fewer books' : `Show all ${total} books`}
               </Txt>
             </Pressable>
-          </Box>
+          </Rise>
         </>
       )}
-    </>
+    </View>
   )
 }

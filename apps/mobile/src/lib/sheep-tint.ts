@@ -37,7 +37,7 @@ export const TINT_HEXES = [
   'ffffff',
 ] as const
 
-/** Circle reference tints: the two scene sheep (circle.template.html) and the five member head tints (circle.wire.js). */
+/** Circle reference tints: the two scene sheep (circle.template.html). */
 export const SHEEP_TINTS = {
   none: [],
   friend: [{ sepia: 0.55 }, { saturate: 1.5 }, { brightness: 0.98 }],
@@ -47,7 +47,7 @@ export const SHEEP_TINTS = {
 /** Member i wears tint TINT_ORDER[i] (the lab's: You 0, Rachel 2, Gideon 1, Naomi 4, Ezra 3, Lydia 0); members have no stored tint. */
 export const TINT_ORDER = [0, 2, 1, 4, 3, 0] as const
 
-/** The scene sheep's tints (lab `stint`), same indices as MEMBER_TINTS, and what a sleeping sheep adds. */
+/** The scene sheep's tints (lab `stint`), and what a sleeping sheep adds. */
 export const SCENE_TINTS: readonly SheepTint[] = [
   [],
   SHEEP_TINTS.friend,
@@ -59,14 +59,6 @@ const ASLEEP: SheepTint = [{ brightness: 0.7 }, { saturate: 0.85 }]
 export const sceneTint = (i: number, asleep: boolean): SheepTint => [
   ...SCENE_TINTS[TINT_ORDER[i % TINT_ORDER.length]],
   ...(asleep ? ASLEEP : []),
-]
-
-export const MEMBER_TINTS: readonly SheepTint[] = [
-  [],
-  [{ sepia: 0.55 }, { saturate: 1.5 }],
-  [{ brightness: 0.65 }],
-  [{ grayscale: 0.7 }, { brightness: 0.95 }],
-  [{ sepia: 0.3 }, { hueRotate: -14 }, { saturate: 1.5 }],
 ]
 
 type Rgb = readonly [number, number, number]

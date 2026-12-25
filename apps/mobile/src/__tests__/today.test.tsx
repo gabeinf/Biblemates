@@ -23,6 +23,7 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useIsFocused: () => true,
+  useNavigation: () => ({ getParent: () => undefined }),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))

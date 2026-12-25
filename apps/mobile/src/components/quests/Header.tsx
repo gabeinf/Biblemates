@@ -24,10 +24,10 @@ export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: st
         <NightSky width={299 * u} height={190 * u} />
       </Box>
       <Box testID="sheep-friend" x={96} y={100} w={84} h={82}>
-        <LambView view="front" size={84 * u} mood="happy" />
+        <LambView view="front" look="default" size={84 * u} mood="happy" />
       </Box>
       <Box testID="sheep-main" x={176} y={70} w={112} h={110}>
-        <LambView view="front" size={112 * u} mood={mood} />
+        <LambView view="front" look="default" size={112 * u} mood={mood} />
       </Box>
       <Box testID="chip" x={16} y={20} rise={0}>
         <View

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
-import { StatusBar } from 'expo-status-bar'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFonts } from 'expo-font'
 import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
 import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
@@ -33,7 +33,9 @@ import { SESSION_FOR_GOAL, stepCount } from '../../../lib/session-scripts'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { HomeSkeleton } from '../../../components/Skeleton'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
-import { Box } from '../../../components/quests/parts'
+import { TabScreen, useTighten } from '../../../components/TabScreen'
+import { TabStatusBar } from '../../../components/TabStatusBar'
+import { Box, MAX_TEXT_SCALE, Rise } from '../../../components/quests/parts'
 import { GoalCard, GoalsHeader } from '../../../components/today/Goals'
 import { HeartStrip } from '../../../components/today/HeartStrip'
 import { MenuBars } from '../../../components/today/icons'
@@ -45,11 +47,16 @@ import { tc } from '../../../theme/today'
 
 export { TabErrorBoundary as ErrorBoundary }
 
-const GOAL_TOPS = [408, 462, 516]
 const WELCOME_MS = 9000
+/** Reference px: the scene with the sheep, then the pinned rows (path 104, heart 34, goals line 21, gaps 13). */
+const HEADER = 236
+const STILL = HEADER + 172
 
 export default function Today() {
   const u = useDesignScale()
+  const insets = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
+  const tight = useTighten(STILL * u, 84)
   const router = useRouter()
   const focused = useIsFocused()
   // A player who has not made or joined a circle yet still has Today: the study day just isn't there.
@@ -145,67 +152,93 @@ export default function Today() {
   // Text is measured once: laying it out before Rubik is ready clips the first words, so wait for the font.
   if ((circle && cs.isPending) || (!fontsReady && !fontError)) return <HomeSkeleton />
 
+  // On a short phone the still part takes the empty sky above the sheep: art and sheep move up together, and the sheep
+  // is a little smaller. While it says welcome it leaves room for three lines (68) below the status bar; larger text
+  // makes the lines both taller and more.
+  const textScale = Math.max(1, Math.min(fontScale, MAX_TEXT_SCALE))
+  const bubble = 68 * textScale * textScale
+  const underBubble = Math.max(60, (232 - tight - insets.top / u - bubble) * (135 / 130))
+  const sheep = Math.min(135 - tight * 0.25, welcome ? underBubble : 135)
+  const sheepTop = 232 - tight - sheep * (130 / 135)
+
   return (
-    <View style={{ flex: 1, backgroundColor: tc.meadow }}>
-      {focused && <StatusBar style="light" />}
-      <ScrollView
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ height: 647 * u }}
-        testID="today-screen"
+    <View style={{ flex: 1 }} testID="today-screen">
+      <TabStatusBar focused={focused} style="light" />
+      <TabScreen
+        headerHeight={HEADER - tight}
+        panelColor={tc.meadow}
+        scene={
+          <View style={{ marginTop: -tight * u }}>
+            <Scene width={299 * u} height={647 * u} />
+          </View>
+        }
+        header={
+          <>
+            <Box testID="menu" x={10} y={Math.max(insets.top / u + 6, 58 - tight)}>
+              <Pressable
+                onPress={() => router.push('/profile')}
+                hitSlop={12 * u}
+                accessibilityRole="button"
+                accessibilityLabel="Menu"
+              >
+                <MenuBars width={23 * u} height={17 * u} />
+              </Pressable>
+            </Box>
+            {welcome && (
+              // The bubble sits on its bottom edge, so a longer line grows upward and never over the sheep. It ends
+              // before the top right corner, which is kept free for a 40 pt round button.
+              <Box x={45} y={sheepTop - 72} w={209} h={70} style={{ justifyContent: 'flex-end' }}>
+                <Say
+                  line={`Day 1, ${welcome.name}. Welcome to the flock! Your first goal is already done.`}
+                  tail="down"
+                  center
+                />
+              </Box>
+            )}
+            <Box
+              testID="sheep-main"
+              x={149.5 - sheep / 2}
+              y={sheepTop}
+              w={sheep}
+              h={sheep * (130 / 135)}
+            >
+              <LambView view="front" look="mine" size={sheep * u} mood={mood} />
+            </Box>
+          </>
+        }
+        pinned={
+          <View style={{ marginHorizontal: 12 * u }}>
+            <Rise index={0}>
+              <PathCard
+                step={step}
+                message={weatherMsg !== null ? WEATHER[weatherMsg].message : PATH[step].message}
+                doneCount={doneCount}
+                total={goals.length}
+              />
+            </Rise>
+            <Rise index={2} style={{ marginTop: 6 * u }}>
+              <HeartStrip weather={state.weather} onPick={onWeather} />
+            </Rise>
+            <Rise index={2} style={{ marginTop: 7 * u, marginLeft: 7 * u, minHeight: 21 * u }}>
+              <GoalsHeader total={goals.length} done={doneCount} />
+            </Rise>
+          </View>
+        }
       >
-        <Box x={0} y={0}>
-          <Scene width={299 * u} height={647 * u} />
-        </Box>
-        <Box testID="menu" x={10} y={58}>
-          <Pressable
-            onPress={() => router.push('/profile')}
-            hitSlop={12 * u}
-            accessibilityRole="button"
-            accessibilityLabel="Menu"
-          >
-            <MenuBars width={23 * u} height={17 * u} />
-          </Pressable>
-        </Box>
-        {welcome && (
-          // The bubble sits on its bottom edge, so a longer line grows upward and never over the sheep.
-          <Box x={40} y={30} w={219} h={70} style={{ justifyContent: 'flex-end' }}>
-            <Say
-              line={`Day 1, ${welcome.name}. Welcome to the flock! Your first goal is already done.`}
-              tail="down"
-              center
-            />
-          </Box>
-        )}
-        <Box testID="sheep-main" x={82} y={102} w={135} h={130}>
-          <LambView view="front" size={135 * u} mood={mood} />
-        </Box>
-        <Box x={12} y={236} rise={0}>
-          <PathCard
-            step={step}
-            message={weatherMsg !== null ? WEATHER[weatherMsg].message : PATH[step].message}
-            doneCount={doneCount}
-            total={goals.length}
-          />
-        </Box>
-        <Box x={12} y={346} rise={2}>
-          <HeartStrip weather={state.weather} onPick={onWeather} />
-        </Box>
-        <Box x={19} y={387} rise={2}>
-          <GoalsHeader total={goals.length} done={doneCount} />
-        </Box>
-        {goals.map((g, i) => (
-          <Box key={g.key} x={12} y={GOAL_TOPS[i]} rise={3 + i}>
-            <GoalCard
-              goal={g}
-              done={shown.includes(g.key)}
-              part={sessions.progress[SESSION_FOR_GOAL[g.key]]}
-              steps={stepCount(SESSION_FOR_GOAL[g.key])}
-              onPress={() => onGoal(g.key)}
-            />
-          </Box>
-        ))}
-      </ScrollView>
+        <View style={{ marginHorizontal: 12 * u, gap: 4 * u }}>
+          {goals.map((g, i) => (
+            <Rise key={g.key} index={3 + i}>
+              <GoalCard
+                goal={g}
+                done={shown.includes(g.key)}
+                part={sessions.progress[SESSION_FOR_GOAL[g.key]]}
+                steps={stepCount(SESSION_FOR_GOAL[g.key])}
+                onPress={() => onGoal(g.key)}
+              />
+            </Rise>
+          ))}
+        </View>
+      </TabScreen>
     </View>
   )
 }

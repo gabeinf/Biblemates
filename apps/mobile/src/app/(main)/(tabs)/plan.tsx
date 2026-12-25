@@ -192,7 +192,7 @@ export default function PlanDetail() {
             </Txt>
           </Box>
           <Box x={188} y={78} w={96} h={86}>
-            <LambView view="front" size={96 * u} mood="happy" />
+            <LambView view="front" look="default" size={96 * u} mood="happy" />
           </Box>
 
           <Box x={12} y={172} rise={2}>

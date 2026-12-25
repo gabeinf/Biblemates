@@ -61,20 +61,15 @@ export const tc = {
 /** Icon and scene art colors that appear once or twice, keyed by hex (from icons-and-nav.js and today.wire.js). */
 export const ti = {
   x0002: '#0002',
-  x2A1C14: '#2A1C14',
   x5AA5D8: '#5AA5D8',
   x6E7A92: '#6E7A92',
   x8CA2B8: '#8CA2B8',
   x9AA6BC: '#9AA6BC',
   x9BB0C4: '#9BB0C4',
-  xA96F4E: '#A96F4E',
   xC99A1E: '#C99A1E',
   xCBD6E2: '#CBD6E2',
-  xDDA987: '#DDA987',
   xE4EAF0: '#E4EAF0',
-  xE8DCCB: '#E8DCCB',
   xEF6F6C: '#EF6F6C',
   xF2A93B: '#F2A93B',
   xFFD75E: '#FFD75E',
-  xFFFDF8: '#FFFDF8',
 } as const

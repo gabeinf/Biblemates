@@ -2,26 +2,18 @@ import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { WEEKLY_QUESTS, weeklyProgress, type QuestState } from '../../lib/quests'
 import { SeedIcon } from '../ui/SeedIcon'
-import { Box, QuestGlyph, Slab, Txt } from './parts'
+import { Box, QuestGlyph, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
-/** Weekly tab: three 275 x 68 cards from y 212 (8 apart) and the reset note at y 446. */
+/** Weekly tab: three 275 x 68 cards, 8 apart, and the reset note. */
 export function WeeklyBody({ state }: { state: QuestState }) {
   const u = useDesignScale()
   return (
-    <>
+    <View style={{ marginHorizontal: 12 * u, paddingTop: 6 * u, gap: 8 * u }}>
       {WEEKLY_QUESTS.map((q, i) => {
         const n = weeklyProgress(state, q.id)
         return (
-          <Box
-            key={q.id}
-            testID={`weekly-${q.id}`}
-            x={12}
-            y={212 + i * 76}
-            w={275}
-            h={68}
-            rise={i + 3}
-          >
+          <Rise key={q.id} testID={`weekly-${q.id}`} index={i + 3}>
             <Slab w={275} h={68} radius={14} bg={qc.white} edge={qc.cardEdge} lift={2}>
               <View
                 accessible
@@ -99,10 +91,10 @@ export function WeeklyBody({ state }: { state: QuestState }) {
                 </Box>
               </View>
             </Slab>
-          </Box>
+          </Rise>
         )
       })}
-      <Box x={12} y={446} w={275} rise={6}>
+      <Rise index={6} style={{ marginTop: 6 * u }}>
         <Txt
           testID="weekly-footer"
           size={9.5}
@@ -112,7 +104,7 @@ export function WeeklyBody({ state }: { state: QuestState }) {
         >
           Weekly quests reset on Sunday evening
         </Txt>
-      </Box>
-    </>
+      </Rise>
+    </View>
   )
 }

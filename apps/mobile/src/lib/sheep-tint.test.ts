@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import {
-  MEMBER_TINTS,
+  SCENE_TINTS,
   SHEEP_TINTS,
   TINT_HEXES,
   argbInt,
@@ -27,8 +27,8 @@ describe('sheep tint', () => {
     expect(g.slice(2, 4)).toBe(g.slice(4, 6))
   })
 
-  it('every member tint produces a valid hex for every base color', () => {
-    for (const t of [...MEMBER_TINTS, SHEEP_TINTS.friend, SHEEP_TINTS.sleeper])
+  it('every scene tint produces a valid hex for every base color', () => {
+    for (const t of [...SCENE_TINTS, SHEEP_TINTS.friend, SHEEP_TINTS.sleeper])
       for (const h of TINT_HEXES) expect(tintHex(h, t)).toMatch(/^[0-9a-f]{6}$/)
   })
 
@@ -58,7 +58,7 @@ describe('sheep tint', () => {
 
   it('exposes the same tint as an RN filter (hue-rotate in degrees)', () => {
     expect(tintFilter([])).toBeUndefined()
-    expect(tintFilter(MEMBER_TINTS[4])).toEqual([
+    expect(tintFilter(SCENE_TINTS[4])).toEqual([
       { sepia: 0.3 },
       { hueRotate: '-14deg' },
       { saturate: 1.5 },

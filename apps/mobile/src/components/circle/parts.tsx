@@ -6,46 +6,15 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg'
+import Svg, { Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { tintHex, type SheepTint } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { EASE_OUT, Txt } from '../quests/parts'
 
 const hexOf = (c: string) => c.slice(1)
-/** A palette color through a sheep tint (the lab tints the head icon with a CSS filter). */
+/** A palette color through a tint (the lab grays the unlit flame with a CSS filter). */
 const tinted = (c: string, tint: SheepTint) => (tint.length ? `#${tintHex(hexOf(c), tint)}` : c)
-
-/** The sheep-head icon (icons-and-nav.js `face`), `size` px tall and wide, tinted per member. */
-export function SheepHead({ size, tint = [] }: { size: number; tint?: SheepTint }) {
-  const ear = tinted(cc.headEar, tint)
-  const face = tinted(cc.headFace, tint)
-  const wool = tinted(cc.headWool, tint)
-  const edge = tinted(cc.headWoolEdge, tint)
-  const ink = tinted(cc.headInk, tint)
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-      <Ellipse cx={3.5} cy={13} rx={3.5} ry={2.2} fill={ear} />
-      <Ellipse cx={20.5} cy={13} rx={3.5} ry={2.2} fill={ear} />
-      <Ellipse cx={12} cy={14} rx={8} ry={7.5} fill={face} />
-      <Path
-        d="M4 11C1 5 7 1 12 3c6-2 11 2 8 8-3-2-13-2-16 0z"
-        fill={wool}
-        stroke={edge}
-        strokeWidth={1}
-      />
-      <Circle cx={9} cy={14} r={1.4} fill={ink} />
-      <Circle cx={15} cy={14} r={1.4} fill={ink} />
-      <Path
-        d="M10.5 18q1.5 1.5 3 0"
-        fill="none"
-        stroke={ink}
-        strokeWidth={1.2}
-        strokeLinecap="round"
-      />
-    </Svg>
-  )
-}
 
 /** The flame icon of the fire card and pips; `lit` false draws it grayed (the pips use opacity .25 + grayscale). */
 export function FlameIcon({ size, lit = true }: { size: number; lit?: boolean }) {
@@ -147,7 +116,7 @@ export function PlateButton({
 }
 
 /** The dark pill toast under the title: fades and rises in 300 ms, and the screen hides it after 2.2 s. */
-export function CircleToast({ text }: { text: string | null }) {
+export function CircleToast({ text, y = 222 }: { text: string | null; y?: number }) {
   const u = useDesignScale()
   const reduce = useReducedMotion()
   const p = useSharedValue(0)
@@ -165,7 +134,7 @@ export function CircleToast({ text }: { text: string | null }) {
         position: 'absolute',
         left: 0,
         right: 0,
-        top: 222 * u,
+        top: y * u,
         alignItems: 'center',
         zIndex: 6,
       }}
@@ -192,15 +161,13 @@ export function CircleToast({ text }: { text: string | null }) {
   )
 }
 
-/** A white card with the reference's hard 2 px shadow, at an absolute reference position. */
+/** A white card with the reference's hard 2 px shadow, 275 wide with the panel's 12 px side margin. */
 export function CardShell({
-  top,
   height,
   radius = 14,
   testID,
   children,
 }: {
-  top: number
   height: number
   radius?: number
   testID?: string
@@ -211,9 +178,7 @@ export function CardShell({
     <View
       testID={testID}
       style={{
-        position: 'absolute',
-        left: 12 * u,
-        top: top * u,
+        marginLeft: 12 * u,
         width: 275 * u,
         height: height * u,
       }}
@@ -254,7 +219,7 @@ export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () =
         accessibilityLabel="Loading your circle"
         accessibilityRole="progressbar"
       >
-        <CardShell top={258} height={52} radius={13}>
+        <CardShell height={52} radius={13}>
           <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u }}>
             <Txt size={11.5} weight={700} color={cc.muted}>
               Gathering your circle…
@@ -264,7 +229,7 @@ export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () =
       </View>
     )
   return (
-    <CardShell testID="circle-error" top={258} height={96} radius={13}>
+    <CardShell testID="circle-error" height={96} radius={13}>
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u, gap: 4 * u }}>
         <Txt size={11.5} weight={700} color={cc.title}>
           Your circle isn’t loading
