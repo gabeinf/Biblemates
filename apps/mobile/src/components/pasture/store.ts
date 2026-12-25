@@ -77,7 +77,17 @@ export type SceneState =
   | { k: 'season' }
   | { k: 'built' }
   | { k: 'story'; beats: Beat[]; done?: () => void }
-  | { k: 'talk'; who: string; line: string; verse: string; ref: string; role?: string }
+  | {
+      k: 'talk'
+      who: string
+      line: string
+      verse: string
+      ref: string
+      role?: string
+      /** A hen: her own name and color. */
+      name?: string
+      color?: string
+    }
   | { k: 'night' }
   | { k: 'morning'; paid?: boolean }
 export type BuildState = { mode: 'place' | 'move' | 'away' | 'coop'; k: string | null; cat: number }

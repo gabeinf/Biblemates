@@ -164,20 +164,4 @@ describe('scenes for checking', () => {
     expect(farm().st.coins).toBe(640)
     expect(mockOpen).not.toHaveBeenCalled()
   })
-
-  it('every slot renders its stub', async () => {
-    mockParams = { scene: 'farm-day' }
-    await render(<Tab />)
-    await settle()
-    const covers: [Parameters<typeof setUi>[0], string][] = [
-      [{ room: 'house' }, 'Your house'],
-      [{ room: 'coop' }, 'The coop'],
-    ]
-    for (const [open, name] of covers) {
-      await act(async () => setUi(open))
-      expect(screen.getByTestId(`slot-${name}`)).toBeTruthy()
-      await fireEvent.press(screen.getByRole('button', { name: 'Go on' }))
-      expect(screen.queryByTestId(`slot-${name}`)).toBeNull()
-    }
-  })
 })

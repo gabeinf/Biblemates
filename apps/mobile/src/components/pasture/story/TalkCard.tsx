@@ -45,7 +45,9 @@ function Card({ talk }: { talk: Talk }) {
   const { u } = useStage()
   const still = useReducedMotion()
   useFonts({ Rubik_600SemiBold_Italic })
-  const f = (PA.FOLK as Folk[]).find((x) => x.n === talk.who)!
+  const folk = (PA.FOLK as Folk[]).find((x) => x.n === talk.who)!
+  // a hen goes by her own name, in her own color
+  const f = talk.name ? { ...folk, n: talk.name, c: talk.color } : folk
   const sheep = /^s/.test(f.k)
   const [full, setFull] = useState(false)
   const [verse, setVerse] = useState(false)
@@ -64,9 +66,9 @@ function Card({ talk }: { talk: Talk }) {
   useEffect(() => {
     if (Platform.OS === 'ios')
       AccessibilityInfo.announceForAccessibility(
-        verse ? `${talk.verse} ${talk.ref}, KJV` : `${talk.who}: ${talk.line}`,
+        verse ? `${talk.verse} ${talk.ref}, KJV` : `${f.n}: ${talk.line}`,
       )
-  }, [verse, talk])
+  }, [verse, talk, f.n])
 
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: (416 * (1 - up.value) + 250 * out.value) * u }],
@@ -104,7 +106,7 @@ function Card({ talk }: { talk: Talk }) {
     <Animated.View
       testID="talk"
       accessibilityViewIsModal
-      accessibilityLabel={talk.who}
+      accessibilityLabel={f.n}
       style={[StyleSheet.absoluteFill, fade]}
     >
       <Pressable
@@ -157,7 +159,7 @@ function Card({ talk }: { talk: Talk }) {
               clip={`portrait/${kind}/${verse ? 'happy' : full ? 'idle' : 'talk'}`}
               width={168}
               height={168}
-              label={talk.who}
+              label={f.n}
             />
           )}
         </View>

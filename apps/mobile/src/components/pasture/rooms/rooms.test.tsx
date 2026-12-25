@@ -1,0 +1,110 @@
+import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { fresh, type State } from '@biblemates/pasture'
+import { loadSkia } from '../../../../jest.skia'
+import { farm, openFarm, say, setUi, ui } from '../store'
+import { CoopRoom } from './CoopRoom'
+import { HouseRoom } from './HouseRoom'
+
+jest.mock('react-native-reanimated', () => {
+  const stub = jest.requireActual<typeof import('../../../../jest.reanimated')>(
+    '../../../../jest.reanimated',
+  )
+  const entering = { duration: () => undefined }
+  return { ...stub.reanimatedStub(), FadeInDown: entering, FadeOut: entering }
+})
+jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }),
+}))
+
+const NOW = Date.UTC(2026, 11, 23, 11)
+const open = (more: Partial<State> = {}) =>
+  openFarm({
+    state: {
+      ...fresh(Math.floor((NOW / 1000 - 6 * 3600) / 86400)),
+      intro: 1,
+      barn: 1,
+      wellok: 1,
+      g: 99,
+      hens: [
+        { id: 1, c: 'white', n: 'Dot' },
+        { id: 2, c: 'ginger', n: 'Ginger' },
+      ],
+      bag: {},
+      seeds: {},
+      ...more,
+    },
+    clock: { now: NOW, offset: 0, goals: 0, at: Date.now() },
+  })
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+
+beforeAll(loadSkia)
+afterEach(() => {
+  jest.useRealTimers()
+})
+
+describe('the coop', () => {
+  it('says so when there is nothing to feed them', async () => {
+    open()
+    await render(<CoopRoom />)
+    await press('Feed the hens')
+    expect(screen.getByText(/Nothing to feed them/)).toBeTruthy()
+    expect(farm().st.fed).toEqual({})
+  })
+
+  it('feeds as many as the food reaches', async () => {
+    open({ bag: { wheat: 1 } })
+    await render(<CoopRoom />)
+    await press('Feed the hens')
+    expect(screen.getByText(/Enough for 1\./)).toBeTruthy()
+    expect(Object.keys(farm().st.fed)).toEqual(['1'])
+  })
+
+  it('takes an egg from its nest once', async () => {
+    jest.useFakeTimers()
+    open({ eggs: { 1: 1 } })
+    await render(<CoopRoom />)
+    await press('Dot’s nest, one egg')
+    expect(farm().st.bag.egg).toBe(1)
+    expect(screen.getByText(/From Dot, still warm/)).toBeTruthy()
+    await press('Dot’s nest')
+    expect(farm().st.bag.egg).toBe(1)
+  })
+
+  it('opens a talk with a hen once a day, then says hello', async () => {
+    open()
+    await render(<CoopRoom />)
+    await press('Talk to Dot')
+    expect(ui().scene).toMatchObject({ k: 'talk', who: 'Hen', name: 'Dot', color: 'white' })
+    await act(() => setUi({ scene: null }))
+    await press('Talk to Dot')
+    expect(ui().scene).toBeNull()
+  })
+})
+
+describe('the house', () => {
+  it('drops an old message for what was tapped, and hides under a sheet', async () => {
+    open()
+    await render(<HouseRoom />)
+    await act(() => say('An old message.'))
+    await press('The bookshelf')
+    expect(screen.queryByText('An old message.')).toBeNull()
+    expect(screen.getByText('Psalm 119:105, KJV')).toBeTruthy()
+    await act(() => setUi({ sheet: { k: 'eat' } }))
+    expect(screen.queryByRole('button', { name: 'The bookshelf' })).toBeNull()
+  })
+
+  it('answers with a verse, changes the quilt the second time and opens the food from the table', async () => {
+    open({ bread: 1 })
+    await render(<HouseRoom />)
+    await press('Your bed')
+    expect(screen.getByText('Psalm 4:8, KJV')).toBeTruthy()
+    expect(farm().st.hm.bed).toBeUndefined()
+    await press('Your bed')
+    expect(farm().st.hm.bed).toBe(1)
+    await press('The table')
+    await press('Sit and eat')
+    expect(ui().sheet).toEqual({ k: 'eat' })
+  })
+})
