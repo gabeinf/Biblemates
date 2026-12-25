@@ -176,6 +176,21 @@ describe('nothing saved, and the server is slow', () => {
     expect(screen.getByTestId('goals-left')).not.toHaveTextContent(/\d/)
   })
 
+  it('Today never shows the place of the reading and a reading at once: the plan may still change it', async () => {
+    const day = { day_number: 1, book_id: 'JHN', chapter: 3, read_minutes: 5 }
+    serve({
+      reading: hang,
+      study: async () => ({ started_on: today, study: { total_days: 1, days: [day] } }),
+    })
+    await show(Today)
+    await settle()
+    expect(screen.getByTestId('goal-waiting')).toBeTruthy()
+    expect(screen.queryByTestId('goal-read')).toBeNull()
+    await act(async () => applyServerReading(emptyBase()))
+    expect(screen.queryByTestId('goal-waiting')).toBeNull()
+    expect(screen.getByText('Read John 3')).toBeTruthy()
+  })
+
   it('Quests has it all on the device', async () => {
     await show(Quests)
     expect(screen.getByTestId('card-read-luke-2')).toBeTruthy()
@@ -209,6 +224,10 @@ describe('the server has answered', () => {
     serve({ looks: down })
     await show(Circle)
     expect(await screen.findByTestId('members-row')).toBeTruthy()
+    // back from the background, the looks are asked for again: nobody leaves the screen meanwhile
+    serve({ looks: hang })
+    await act(async () => void qc.refetchQueries({ queryKey: ['sheep-looks'] }))
+    expect(screen.getByTestId('members-row')).toBeTruthy()
   })
 })
 

@@ -1,6 +1,8 @@
 import { AuthContext } from '../hooks/use-auth-context'
 import { storedUserId, supabase } from '../lib/supabase'
 import { PropsWithChildren, useCallback, useEffect, useState } from 'react'
+import { AppState } from 'react-native'
+import { onlineManager } from '@tanstack/react-query'
 import type { Profile } from '../types/db'
 
 /** No answer (offline, a timeout, a server that is down) says nothing about the session; only a refusal ends it. */
@@ -54,6 +56,18 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     if (claims === undefined) return
     void refreshProfile()
   }, [claims, refreshProfile])
+
+  // A profile that could not be read is asked for again when the app, or the connection, comes back.
+  const missing = !!userId && !profile
+  useEffect(() => {
+    if (!missing) return
+    const app = AppState.addEventListener('change', (s) => s === 'active' && void refreshProfile())
+    const net = onlineManager.subscribe((online) => online && void refreshProfile())
+    return () => {
+      app.remove()
+      net()
+    }
+  }, [missing, refreshProfile])
 
   return (
     <AuthContext.Provider

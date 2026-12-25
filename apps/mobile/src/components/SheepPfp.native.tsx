@@ -7,6 +7,7 @@ import {
   type RiveFile,
   type ViewModelInstance,
 } from '@rive-app/react-native'
+import { AppState } from 'react-native'
 import { loadSheepFile } from '../hooks/use-sheep-file'
 import { RIVE_CONTRACT } from '../lib/rive-contract'
 import { applySheepLook, type SheepLook } from '../lib/sheepLook'
@@ -54,14 +55,20 @@ function Still(props: SheepPfpProps) {
   const [sheep, setSheep] = useState(() => dressed.get(keyOf(look)))
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (sheep) return
+    if (sheep || failed) return
     let live = true
     dress(look).then(
       (s) => live && setSheep(s),
       () => live && setFailed(true),
     )
     return () => void (live = false)
-  }, [sheep, look])
+  }, [sheep, failed, look])
+  // Tabs stay mounted for days: coming back to the app is a new try.
+  useEffect(() => {
+    if (!failed) return
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setFailed(false))
+    return () => sub.remove()
+  }, [failed])
   return (
     <PfpFrame {...props}>
       {failed ? undefined : sheep ? (

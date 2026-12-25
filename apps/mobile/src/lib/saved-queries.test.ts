@@ -42,14 +42,13 @@ describe('the saved copy of what the tabs open with', () => {
     saved.bindSaved(qc, 'u1')
     fill()
     jest.advanceTimersByTime(2000)
-    jest.setSystemTime(Date.now() + 60_000)
     start()
     saved.bindSaved(qc, 'u1')
     expect(qc.getQueryData(['circle', 'u1'])).toEqual({ id: 'c1' })
     expect(qc.getQueryData(['circleTonight', 'u1', '2026-12-25'])).toEqual(night)
     expect(qc.getQueryData(['seeds', 'balance', 'u1'])).toBe(170)
-    const at = qc.getQueryState(['circle', 'u1'])!.dataUpdatedAt
-    expect(Date.now() - at).toBeGreaterThan(30_000)
+    // even right after it was saved
+    for (const q of qc.getQueryCache().getAll()) expect(q.isStaleByTime(30_000)).toBe(true)
   })
 
   it('keeps "no circle" as an answer, not as a gap', () => {

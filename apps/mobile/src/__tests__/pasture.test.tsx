@@ -133,6 +133,7 @@ describe('Pasture tab', () => {
     expect(screen.getByTestId('pasture-world')).toBeTruthy()
     expect(farm().st.coins).toBe(77)
     await settle()
+    expect(mockOpen).toHaveBeenCalledTimes(1)
     await act(async () => answer({ ...server({ coins: 90 }), rev: 5 }))
     expect(farm().st.coins).toBe(90)
   })

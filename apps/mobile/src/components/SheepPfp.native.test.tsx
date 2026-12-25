@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, render, screen } from '@testing-library/react-native'
+import { AppState } from 'react-native'
 import { failure, loading, riveViews, vmValues } from '../../jest.rive'
 import { DEFAULT_LOOK, parseLook, ringColor } from '../lib/sheepLook'
 import { SheepPfp, warmSheep } from './SheepPfp.native'
@@ -73,6 +74,19 @@ describe('SheepPfp', () => {
     await render(<SheepPfp look={ruth} size={36} />)
     await act(async () => (riveViews.at(-1)!.onError as () => void)())
     expect(screen.getByTestId('pfp-initial')).toHaveTextContent('W') // no name: the sheep's
+  })
+
+  it('tries again when the app comes back, on the ring and without the letter', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener')
+    failure.error = new Error('bad riv')
+    await render(<SheepPfp look={{ ...DEFAULT_LOOK, wool: 'mint' }} size={36} />)
+    expect(screen.getByTestId('pfp-initial')).toBeTruthy()
+    failure.error = null
+    const back = listen.mock.calls.filter(([type]) => type === 'change').at(-1)![1]
+    await act(async () => back('active'))
+    expect(screen.queryByTestId('pfp-initial')).toBeNull()
+    expect(screen.getByTestId('rive-view')).toBeTruthy()
+    listen.mockRestore()
   })
 
   it('draws plain Woolly for a friend whose stored look has unknown ids', async () => {

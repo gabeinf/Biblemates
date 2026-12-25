@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
+import { onlineManager } from '@tanstack/react-query'
 import { useAuthContext } from '../hooks/use-auth-context'
 import AuthProvider from './auth-provider'
 
@@ -70,6 +71,17 @@ describe('AuthProvider', () => {
       expect(screen.getByText('u1 Ruth')).toBeTruthy()
     },
   )
+
+  it('asks for a profile it could not read again once the connection is back', async () => {
+    mockStored = 'u1'
+    mockProfile.mockResolvedValue({ data: null, error: { message: 'offline' } })
+    await show()
+    expect(screen.getByText('u1 -')).toBeTruthy()
+    mockProfile.mockResolvedValue({ data: { display_name: 'Ruth' }, error: null })
+    onlineManager.setOnline(false)
+    await act(async () => onlineManager.setOnline(true))
+    expect(screen.getByText('u1 Ruth')).toBeTruthy()
+  })
 
   it('signs out when the session has ended, or was refused', async () => {
     mockStored = 'u1'

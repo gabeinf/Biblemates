@@ -8,8 +8,10 @@ import { readSaved, writeSaved } from './quest-store'
 
 const KEY = 'saved-queries:v1'
 const WRITE_MS = 1000
+/** However recent the copy is, a cold start asks the server again. Not 0: React Query reads that as "never loaded". */
+const LONG_AGO = 1
 
-type Entry = { key: QueryKey; data: unknown; at: number }
+type Entry = { key: QueryKey; data: unknown }
 type Saved = { user: string; entries: Record<string, Entry> }
 
 const KEPT = ['circle', 'members', 'circleStudy', 'circleTonight', 'sheep-looks']
@@ -52,7 +54,7 @@ export function bindSaved(qc: QueryClient, user: string | null) {
   restoring = true
   for (const e of Object.values(saved.entries))
     if (Array.isArray(e?.key) && e.data !== undefined)
-      qc.setQueryData(e.key, e.data, { updatedAt: e.at })
+      qc.setQueryData(e.key, e.data, { updatedAt: LONG_AGO })
   restoring = false
 }
 
@@ -73,7 +75,7 @@ export function keepSaved(qc: QueryClient) {
     const at = slot(key)
     // an answer that lands after its account signed out belongs to a query the cache has already dropped
     if (!at || state.data === undefined || cache.get(queryHash) !== e.query) return
-    saved.entries[at] = { key, data: state.data, at: state.dataUpdatedAt }
+    saved.entries[at] = { key, data: state.data }
     timer ??= setTimeout(flushSaved, WRITE_MS)
   })
 }

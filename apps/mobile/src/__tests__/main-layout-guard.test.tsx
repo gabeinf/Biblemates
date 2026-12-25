@@ -184,6 +184,14 @@ describe('(main) layout guards', () => {
       expect(mockReady).toHaveBeenCalled()
     })
 
+    it('does not take "not known yet" for "no circle": a deep link waits on Today, not on the setup', async () => {
+      mockCircle = { data: undefined }
+      await render(<MainLayout />)
+      await cap()
+      expect(withCircle(mockGroups)).toMatchObject({ guard: false, redirectTo: '/today' })
+      expect(setup(mockGroups).guard).toBe(false)
+    })
+
     it('opens at once when everything is saved on the device, and warms the other tabs only then', async () => {
       await render(<MainLayout />)
       expect(open()).toBe(true)

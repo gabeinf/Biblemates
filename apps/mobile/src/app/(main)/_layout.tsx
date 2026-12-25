@@ -118,7 +118,7 @@ export default function MainLayout() {
         }}
       >
         {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
-        <Stack.Protected guard={!hasCircle} redirectTo="/today">
+        <Stack.Protected guard={circle.data === null} redirectTo="/today">
           <Stack.Screen name="circle-setup" />
         </Stack.Protected>
 
@@ -134,7 +134,11 @@ export default function MainLayout() {
           options={{ headerShown: true, title: 'Season', headerBackTitle: 'Quests' }}
         />
 
-        <Stack.Protected guard={hasCircle} redirectTo="/circle-setup">
+        <Stack.Protected
+          guard={hasCircle}
+          // not known yet is not "none": Today, not the invitation to start one
+          redirectTo={circle.data === null ? '/circle-setup' : '/today'}
+        >
           <Stack.Screen name="bible" />
           <Stack.Screen
             name="reflect"

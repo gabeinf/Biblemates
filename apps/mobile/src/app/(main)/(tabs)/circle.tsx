@@ -10,7 +10,7 @@ import { Campfire, DuskScene, Flock } from '../../../components/circle/CircleSce
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
 import { useLooks, useMyLook } from '../../../hooks/use-my-look'
-import { CircleStatus, CircleToast } from '../../../components/circle/parts'
+import { CircleStatus, CircleToast, WallPlace } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
@@ -82,7 +82,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const failed = !found && !circle.isFetching && !tonight.isFetching
   const retry = () => {
     void checkOnline() // queries wait while we think we are offline: look again
-    if (circle.data === undefined) void circle.refetch()
+    void circle.refetch() // known or not: the player may be in another one by now
     void tonight.refetch()
   }
 
@@ -236,11 +236,12 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
                 />
               </>
             ) : (
-              <CircleStatus error={failed} onRetry={retry} />
+              <CircleStatus error={failed} gap={10 - tight * 0.1} onRetry={retry} />
             )}
           </View>
         }
       >
+        {!data && !failed && <WallPlace />}
         {data && (
           <>
             {prayer && (

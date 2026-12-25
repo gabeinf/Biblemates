@@ -53,5 +53,5 @@ export function useLooks(userIds: string[]): Record<string, SheepLook> | undefin
     enabled: userIds.length > 0,
     placeholderData: keepPreviousData, // someone joined: the others keep their coats
   })
-  return q.data ?? (q.isFetching ? undefined : NONE)
+  return q.data ?? (q.isFetching && !q.isFetched ? undefined : NONE) // once given up on, asking again hides nobody
 }

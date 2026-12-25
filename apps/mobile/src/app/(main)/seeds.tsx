@@ -48,11 +48,11 @@ export default function Seeds() {
 
   const days = groupSeedsByDay(history.data)
   const bankedCount = banked.data ?? 0
-  // Unknown bank count (still loading or failed) blocks the buy; the server re-checks anyway.
+  // An unknown bank count or balance (still loading or failed) blocks the buy; the server re-checks anyway.
   const blocked =
-    banked.data === undefined
+    banked.data === undefined || balance.data === undefined
       ? 'Checking your freezes…'
-      : freezeBlockedReason(balance.data ?? 0, bankedCount)
+      : freezeBlockedReason(balance.data, bankedCount)
 
   return (
     <ScreenScaffold>

@@ -113,8 +113,11 @@ export function usePasture(userId: string, focused: boolean) {
   // A goal finished while the farm is open: the well rises as soon as the server knows about it.
   const today = useTodayState()
   const settled = today.done.length - today.pending.length
+  const told = useRef(settled)
   useEffect(() => {
-    if (focused && started.current) void refresh()
+    if (told.current === settled) return
+    told.current = settled
+    if (focused && started.current) void refresh() // out of focus: coming back asks anyway
   }, [settled, focused, refresh])
 
   return { ready, failed, retry: refresh }

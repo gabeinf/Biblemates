@@ -87,7 +87,7 @@ export default function Today() {
   const known =
     !!planBook ||
     (plans !== 'waiting' && (circle.data === null || (!!circle.data && cs.data !== undefined)))
-  const goals = useMemo(() => goalsFor(reading), [reading])
+  const goals = useMemo(() => goalsFor(known ? reading : undefined), [known, reading])
   // The Bible reader finishes the read goal when it shows today's reading.
   useEffect(() => {
     if (!known) return
