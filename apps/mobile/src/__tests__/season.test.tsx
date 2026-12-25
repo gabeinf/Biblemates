@@ -59,7 +59,7 @@ const walk = (over: Partial<SeasonState> = {}): SeasonState => ({
 })
 const ok = (data: unknown) => ({ data, error: null })
 const offline = { data: null, error: { message: 'Network request failed' } }
-const stop = (n: number) => screen.getByTestId(`stop-${n}`)
+const stop = (n: number) => screen.getByTestId(`road-stop-${n}`)
 /** React Query tells its listeners in a timer. */
 const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(50)))
 const openSeason = async (s: SeasonState = walk()) => {

@@ -35,7 +35,7 @@ function GiftArt({ gift, id, size }: { gift: SeasonGift; id: string; size: numbe
   const w = size * u
   if (gift.wear) {
     const [kind, what] = gift.wear.split(':') as [WearKind, string]
-    return <ClothesArt kind={kind} id={what} width={w} height={w * 0.8} />
+    return <ClothesArt kind={kind} id={what} width={w * 1.25} height={w} />
   }
   if (gift.coins) return <SvgXml xml={plain(PA.coin(40))} width={w * 0.8} height={w * 0.8} />
   const k = giftPacks({ id, c: gift }, farmAt(bag, new Date()))[0]?.k
@@ -64,7 +64,7 @@ export function SeasonGoal({
     <Rise
       testID="season-goal"
       index={0}
-      style={{ marginTop: 4 * u, marginBottom: 8 * u, marginHorizontal: 12 * u }}
+      style={{ marginTop: 4 * u, marginBottom: 10 * u, marginHorizontal: 12 * u }}
     >
       <Slab
         w={275}
@@ -229,6 +229,13 @@ export function SeasonRoad({
           One stop for each day with a goal or daily quest
         </Txt>
       </Box>
+      <Box
+        x={xOf(0) - 10}
+        y={yOf(0) - 10}
+        w={20}
+        h={20}
+        style={{ borderRadius: 10 * u, backgroundColor: qc.skyGrid }}
+      />
       {stops.map((n) => (
         <Piece
           key={n}
@@ -307,7 +314,7 @@ function Stop({
   return (
     <Box x={0} y={yOf(n) - STEP / 2} w={275} h={STEP}>
       <Pressable
-        testID={`stop-${n}`}
+        testID={`road-stop-${n}`}
         disabled={is !== 'ready'}
         onPress={() => void onCollect(n)}
         accessibilityRole="button"
@@ -327,11 +334,11 @@ function Stop({
               borderWidth: 3 * u,
               borderColor: is === 'ready' ? qc.gold : is === 'got' ? qc.green : qc.seasonSub,
               backgroundColor:
-                is === 'ready' ? qc.crateReady : is === 'got' ? qc.doneBg : qc.skyGrid,
+                is === 'ready' ? qc.crateReady : is === 'got' ? qc.doneBg : qc.tileAnswer,
             },
           ]}
         >
-          <View style={is === 'ahead' && { opacity: 0.6 }}>
+          <View style={is === 'ahead' && { opacity: 0.75 }}>
             <GiftArt gift={gift} id={`season:${season.id}:${n}`} size={30} />
           </View>
         </Box>

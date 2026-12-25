@@ -79,11 +79,14 @@ export default function Quests() {
   // `/quests?tab=season`, used once: coming back later finds the segment the player left.
   const navigation = useNavigation()
   const asked = useLocalSearchParams<{ tab?: string }>().tab === 'season'
+  const [took, setTook] = useState(false)
+  if (asked !== took) {
+    setTook(asked)
+    if (asked) setSegment(2)
+  }
   useEffect(() => {
-    if (!asked) return
-    onSegment(2)
-    navigation.setParams({ tab: undefined } as never)
-  }, [asked, navigation, onSegment])
+    if (asked) navigation.setParams({ tab: undefined } as never)
+  }, [asked, navigation])
 
   // What was just opened or collected, for a moment, on the segment it belongs to.
   const [note, setNote] = useState<{ on: Segment; text: string } | null>(null)

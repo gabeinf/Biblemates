@@ -73,7 +73,7 @@ export async function fakePasture(
     const a = req.postDataJSON() as { p_rev: number; p_state: Farm; p_events: Ev[] }
     if (a.p_rev !== db.rev) return route.fulfill({ json: view(false, db.state), headers: cors })
     const coins = a.p_events.reduce(
-      (n, e) => n + (e.t === 'sale' || e.t === 'order' ? e.c : -e.c),
+      (n, e) => n + (['sale', 'order', 'gift'].includes(e.t) ? e.c : -e.c),
       db.coins,
     )
     // each thing to wear once, one of them free
