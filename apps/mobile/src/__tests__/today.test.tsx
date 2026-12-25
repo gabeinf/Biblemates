@@ -20,9 +20,11 @@ import {
 } from '../lib/reading-store'
 
 const mockPush = jest.fn()
+const mockNavigate = jest.fn()
+let mockFocused = true
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
-  useIsFocused: () => true,
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  useIsFocused: () => mockFocused,
   useNavigation: () => ({ getParent: () => undefined }),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }))
@@ -220,6 +222,18 @@ describe('Today screen', () => {
     await finish('love')
     expect(screen.getByText('All done for today!')).toBeTruthy()
     expect(screen.getByText('Evening rest')).toBeTruthy() // two goals reach the end
+  })
+
+  it('opens the closet at home in the pasture, and only while Today is in front', async () => {
+    const { rerender } = await render(<Today />)
+    const button = screen.getByRole('button', { name: 'Closet' })
+    await fireEvent.press(button)
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/pasture', params: { open: 'closet' } })
+    mockFocused = false // the pasture is opening
+    await rerender(<Today />)
+    await fireEvent.press(button)
+    mockFocused = true
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
   it('opens the profile from the menu icon and labels the inert goal settings icon', async () => {

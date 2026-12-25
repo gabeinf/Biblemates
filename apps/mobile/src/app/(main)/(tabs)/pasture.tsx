@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useIsFocused, useLocalSearchParams } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { Pasture as Game } from '../../../components/pasture/load'
-import { useUi } from '../../../components/pasture/store'
+import { openCloset, useUi } from '../../../components/pasture/store'
 import { PastureWait } from '../../../components/pasture/Wait'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { useUserId } from '../../../hooks/use-auth-context'
@@ -22,9 +22,36 @@ export default function PastureTab() {
 function Played({ userId }: { userId: string }) {
   const focused = useIsFocused()
   const { ready, failed, retry } = usePasture(userId, focused)
+  const asked = useClosetRequest(focused, ready, failed)
+  // While the closet is on its way the farm waits undrawn: a night or a story starts when the player comes to see it.
+  const [drawn, setDrawn] = useState(false)
+  if (ready && focused && !asked && !drawn) setDrawn(true)
   usePastureBar(focused && ready)
-  if (ready) return <Game focused={focused} />
+  if (ready) return drawn ? <Game focused={focused} /> : <PastureWait />
   return failed ? <TabError onRetry={retry} /> : <PastureWait />
+}
+
+/**
+ * `/pasture?open=closet`, used once: opens the closet at home when the farm is there, or by itself, over Today, when there is
+ * no farm or no going into the house. Leaving the tab before that takes it back. True until it is settled.
+ */
+function useClosetRequest(focused: boolean, ready: boolean, failed: boolean) {
+  const router = useRouter()
+  const navigation = useNavigation()
+  const asked = useLocalSearchParams<{ open?: string }>().open === 'closet'
+  useEffect(() => {
+    if (!asked) return
+    const used = () => navigation.setParams({ open: undefined } as never)
+    if (!focused || (ready && openCloset())) return used()
+    if (!ready && !failed) return
+    // a farm saved on the device opens a moment after the server has failed
+    const t = setTimeout(() => {
+      router.navigate('/today')
+      router.navigate('/sheep-creator')
+    })
+    return () => clearTimeout(t)
+  }, [asked, focused, ready, failed, navigation, router])
+  return asked
 }
 
 /** A named state of the design, for checking beside its reference picture. */

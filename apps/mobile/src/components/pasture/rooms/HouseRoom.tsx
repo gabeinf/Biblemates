@@ -38,7 +38,7 @@ const opened = (svg: string) =>
     '<g class="cl9" transform="translate(0 14) scale(1 .7) translate(0 -19)"',
   )
 
-/** Inside the player's house. The table opens the eat sheet over it. */
+/** Inside the player's house. The table opens the eat sheet over it, the wardrobe the closet. */
 export function HouseRoom() {
   const { u, top, height } = useStage()
   const reduce = useReducedMotion()
@@ -141,6 +141,7 @@ export function HouseRoom() {
     if (id === 'rug') text = 'Woven by hand. Tap again for other colors.'
     if (id === 'chest') setOpen((o) => !o)
     hit.set({ id, at: clock.value })
+    if (id === 'closet') return setUi({ sheet: { k: 'closet' } })
     setCard((c) => ({
       id: c.id + 1,
       title: name,

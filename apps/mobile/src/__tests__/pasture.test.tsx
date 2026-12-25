@@ -7,20 +7,31 @@ import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
 import { close, farm, setUi, ui } from '../components/pasture/store'
+import { getMyLook, setMyLook } from '../lib/look-store'
+import { DEFAULT_LOOK } from '../lib/sheepLook'
 import { AppTabBar } from '../components/ui/AppTabBar'
 import { warmFarm } from '../hooks/use-pasture'
 
 const NOON = Date.parse('2026-12-23T12:00:00Z')
-let mockParams: { scene?: string } = {}
+let mockParams: { scene?: string; open?: string } = {}
+const mockNavigate = jest.fn()
+const mockSetParams = jest.fn((p: object) => void Object.assign(mockParams, p))
 let mockFocused = true
 const mockOpen = jest.fn<() => Promise<unknown>>()
 const mockCommit = jest.fn<(rev: number, state: object, ev: object[]) => Promise<unknown>>()
 const mockStored: Record<string, string> = {}
 
+const mockNavigation = {
+  getParent: () => undefined,
+  setParams: (p: object) => mockSetParams(p),
+}
+const mockRouter = { navigate: (to: string) => mockNavigate(to) }
+
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockParams,
-  useNavigation: () => ({ getParent: () => undefined }),
+  useNavigation: () => mockNavigation,
+  useRouter: () => mockRouter,
 }))
 jest.mock('react-native-reanimated', () => {
   const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
@@ -78,6 +89,9 @@ beforeAll(loadSkia)
 beforeEach(() => {
   mockParams = {}
   mockFocused = true
+  mockNavigate.mockClear()
+  mockSetParams.mockClear()
+  setMyLook(DEFAULT_LOOK)
   for (const k in mockStored) delete mockStored[k]
   mockOpen.mockReset().mockResolvedValue(server())
   mockCommit.mockReset().mockResolvedValue({ ...server(), rev: 4 })
@@ -179,6 +193,140 @@ describe('Pasture tab', () => {
     const { rerender } = await render(<Tab />)
     await settle()
     await act(async () => setUi({ sheet: { k: 'box' } }))
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(bar().props.pointerEvents).toBe('auto')
+  })
+})
+
+describe('?open=closet', () => {
+  const byItself = [['/today'], ['/sheep-creator']]
+  beforeEach(() => void (mockParams = { open: 'closet' }))
+
+  it('waits for the farm, opens the closet at home once, and leaves the player in the house', async () => {
+    let answer: (v: unknown) => void = () => undefined
+    mockOpen.mockReturnValue(new Promise((ok) => (answer = ok)))
+    const { rerender } = await render(<Tab />)
+    expect(screen.getByTestId('pasture-wait')).toBeTruthy()
+    expect(mockSetParams).not.toHaveBeenCalled()
+    await settle()
+    expect(mockSetParams).not.toHaveBeenCalled()
+    await act(async () => answer(server()))
+    await settle()
+    await rerender(<Tab />)
+    expect(mockSetParams).toHaveBeenCalledTimes(1)
+    expect(mockParams.open).toBeUndefined()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(mockNavigate).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hats' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Crown' }))
+    expect(getMyLook().hat).toBe('none')
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }))
+    expect(getMyLook().hat).toBe('crown')
+    expect(ui()).toMatchObject({ room: 'house', sheet: null })
+    await act(async () => close('room'))
+    expect(bar().props.pointerEvents).toBe('auto')
+
+    // back later: nothing opens again
+    mockFocused = false
+    await rerender(<Tab />)
+    mockFocused = true
+    await rerender(<Tab />)
+    await settle()
+    expect(ui()).toMatchObject({ room: null, sheet: null })
+  })
+
+  it('opens by itself over Today when the farm fails to load', async () => {
+    mockOpen.mockRejectedValue(new Error('offline'))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    await settle() // the failure is on the screen before the closet opens
+    expect(mockNavigate.mock.calls).toEqual(byItself)
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(mockParams.open).toBeUndefined()
+  })
+
+  it('asks the server again on the next visit before it gives up', async () => {
+    mockParams = {}
+    mockOpen.mockRejectedValueOnce(new Error('offline'))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    expect(screen.getByText('Try again')).toBeTruthy()
+    mockFocused = false
+    await rerender(<Tab />)
+    mockFocused = true
+    mockParams = { open: 'closet' }
+    await rerender(<Tab />)
+    await settle()
+    await settle()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('opens at home from the device copy without a connection', async () => {
+    const { state, ...clock } = server()
+    mockStored.u1 = JSON.stringify({
+      rev: 3,
+      state,
+      ev: [],
+      dirty: false,
+      clock: { ...clock, at: Date.now() },
+    })
+    mockOpen.mockRejectedValue(new Error('offline'))
+    await render(<Tab />)
+    await settle()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a new player’s story', { intro: 0, barn: 0, g: 0 }, { k: 'intro' }],
+    ['a ruin', { barn: 0, g: 2 }, null],
+    ['a chapter', { pend: 3 }, { k: 'chapter', n: 3 }],
+    ['a night', { fd: day - 1 }, { k: 'night' }],
+    ['the town', { place: 'town' }, null],
+  ])('opens by itself with %s, which then starts from its beginning', async (_, more, scene) => {
+    mockOpen.mockResolvedValue(server(more))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    expect(mockNavigate.mock.calls).toEqual(byItself)
+    expect(ui()).toMatchObject({ scene, room: null, sheet: null, ride: null })
+    expect(screen.queryByTestId('pasture-world')).toBeNull() // not played behind the closet
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(bar().props.pointerEvents).toBe('auto')
+    expect(screen.queryByTestId('pasture-world')).toBeNull()
+    mockFocused = true
+    await rerender(<Tab />)
+    await settle()
+    expect(screen.getByTestId('pasture-world', { includeHiddenElements: true })).toBeTruthy()
+    expect(ui()).toMatchObject({ scene, sheet: null })
+    expect(mockNavigate).toHaveBeenCalledTimes(2)
+  })
+
+  it('is forgotten when the player leaves before the farm is there', async () => {
+    let answer: (v: unknown) => void = () => undefined
+    mockOpen.mockReturnValue(new Promise((ok) => (answer = ok)))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(mockParams.open).toBeUndefined()
+    await act(async () => answer(server()))
+    mockFocused = true
+    await rerender(<Tab />)
+    await settle()
+    expect(ui()).toMatchObject({ room: null, sheet: null })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('gives the bar back when something takes the player away from an open closet', async () => {
+    const { rerender } = await render(<Tab />)
+    await settle()
+    await rerender(<Tab />)
+    expect(bar().props.pointerEvents).toBe('none')
     mockFocused = false
     await rerender(<Tab />)
     expect(bar().props.pointerEvents).toBe('auto')

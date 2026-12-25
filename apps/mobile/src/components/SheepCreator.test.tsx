@@ -21,21 +21,9 @@ describe('SheepCreator', () => {
     jest.useRealTimers()
   })
 
-  it('app mode: every category, a pick changes the look, gender turns lashes and blush on, Done saves', async () => {
-    const onDone = jest.fn()
-    await render(<SheepCreator initial={DEFAULT_LOOK} onClose={() => {}} onDone={onDone} />)
-    for (const c of ['Wool', 'Face', 'Cheeks', 'Hats', 'Glasses', 'Neck', 'Backdrop']) expect(screen.getByText(c)).toBeTruthy()
-    await fireEvent.press(screen.getByText('Hats'))
-    await fireEvent.press(screen.getByLabelText('Crown'))
-    await fireEvent.press(screen.getByLabelText('Gender'))
-    await fireEvent.changeText(screen.getByLabelText('Sheep name'), 'Clover')
-    await fireEvent.press(screen.getByText('Done'))
-    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ hat: 'crown', lashes: true, blush: 'pink', name: 'Clover' }))
-  })
-
   it('onboarding: only wool, face (four skins) and cheeks, a required name, no close button', async () => {
     const onDone = jest.fn()
-    await render(<SheepCreator initial={{ ...DEFAULT_LOOK, name: '' }} onboarding onDone={onDone} />)
+    await render(<SheepCreator initial={{ ...DEFAULT_LOOK, name: '' }} onDone={onDone} />)
     expect(screen.queryByText('Hats')).toBeNull()
     expect(screen.queryByLabelText('Close')).toBeNull()
     await fireEvent.press(screen.getByText('Face'))
@@ -51,7 +39,7 @@ describe('SheepCreator', () => {
   const WOOLLY = { ...DEFAULT_LOOK, name: '' }
 
   it('onboarding: starts as Woolly with an empty name; tiles are the first thing under the tabs', async () => {
-    await render(<SheepCreator initial={WOOLLY} onboarding onDone={() => {}} />)
+    await render(<SheepCreator initial={WOOLLY} onDone={() => {}} />)
     expect(screen.getByLabelText('Sheep name').props.value).toBe('')
     expect(screen.getByLabelText('Cream').props.accessibilityState.selected).toBe(true)
     await fireEvent.press(screen.getByText('Face'))
@@ -65,7 +53,7 @@ describe('SheepCreator', () => {
   it('onboarding: Surprise me changes only wool, face and cheeks', async () => {
     const onDone = jest.fn()
     const initial = { ...WOOLLY, name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow', ring: 'berry' } as typeof DEFAULT_LOOK
-    await render(<SheepCreator initial={initial} onboarding onDone={onDone} />)
+    await render(<SheepCreator initial={initial} onDone={onDone} />)
     for (let i = 0; i < 12; i++) await fireEvent.press(screen.getByLabelText('Surprise me'))
     await fireEvent.press(screen.getByText('That’s me!'))
     expect(onDone).toHaveBeenCalledWith(
@@ -84,7 +72,7 @@ describe('SheepCreator', () => {
   })
 
   it('the sheep only plays idle, and smiles for a moment after a pick', async () => {
-    await render(<SheepCreator initial={WOOLLY} onboarding onDone={() => {}} />)
+    await render(<SheepCreator initial={WOOLLY} onDone={() => {}} />)
     const mood = () => screen.getByTestId('sheep-art').props.accessibilityLabel
     expect(mood()).toBe('sheep idle')
     await fireEvent.press(screen.getByLabelText('Mocha'))
@@ -97,7 +85,7 @@ describe('SheepCreator', () => {
   })
 
   it('tapping the sheep shows a bubble and no other mood (no peek, no hop)', async () => {
-    await render(<SheepCreator initial={WOOLLY} onboarding onDone={() => {}} />)
+    await render(<SheepCreator initial={WOOLLY} onDone={() => {}} />)
     await fireEvent.press(screen.getByLabelText(/Tap to say hi/))
     expect(screen.getByTestId('creator-bubble')).toBeTruthy()
     expect(screen.getByTestId('sheep-art').props.accessibilityLabel).toBe('sheep idle')

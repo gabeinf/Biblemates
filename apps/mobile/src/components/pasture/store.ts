@@ -11,7 +11,7 @@
  *          `ui.phase` and `ui.shut` redraw React when they turn.
  * SCREEN   `useUi(u => u.sheet)` reads, `setUi({ sheet: { k: 'box' } })` opens, `ui()` peeks.
  *          place    where the player is               line    the one message, drawn by Hud
- *          sheet    box bag eat rebuild shop           rail    the tool menu is open
+ *          sheet    box bag eat rebuild shop closet    rail    the tool menu is open
  *          room     house coop (a sheet may cover it)  locked  a talk or a milestone owns every touch
  *          scene    a story, talk, chapter, night…     build   placing, moving, putting away, or the coop
  *          ride     the cart is on its way to `to`     bar     the tab bar shows
@@ -60,6 +60,7 @@ export type SheetState =
   | { k: 'eat' }
   | { k: 'rebuild'; what: 'barn' | 'well' }
   | { k: 'shop'; shop: ShopKey; seed?: string }
+  | { k: 'closet' }
 /** One card of a story. No `art`: Barnaby speaks. `ref` makes it a verse. `gifts`: the row under the words, drawings then text. */
 export type Beat = {
   t: string
@@ -257,8 +258,13 @@ export function setUi(next: Partial<Omit<Ui, 'bar'>>) {
   state = { ...state, bar: barShows() }
   tell()
 }
-const free = () =>
-  !state.sheet && !state.room && !state.scene && !state.ride && !state.build && !state.locked
+const free = (but?: Ui['room']) =>
+  !state.sheet &&
+  (!state.room || state.room === but) &&
+  !state.scene &&
+  !state.ride &&
+  !state.build &&
+  !state.locked
 /** Hidden while a tool is held, or anything covers the world, or the player put it away. */
 const barShows = () =>
   free() && !!current.st.nav && (current.st.tool === 'hand' || state.place === 'town')
@@ -313,6 +319,16 @@ export function look(after?: SceneState | 'build') {
     return setUi({ build: { mode: 'coop', k: 'coop', cat: 0 } })
   goals()
 }
+/**
+ * The player's house with the closet open, from anywhere in the app. False, and nothing touched, when there is no going in
+ * now: a ruin, the town, or anything that has the screen.
+ */
+export function openCloset(): boolean {
+  if (state.sheet?.k === 'closet') return true
+  if (!free('house') || state.place !== 'farm' || !current.st.barn) return false
+  setUi({ room: 'house', sheet: { k: 'closet' } })
+  return true
+}
 export function close(what: 'sheet' | 'room' | 'build') {
   if (!state[what]) return
   setUi({ [what]: null })
@@ -366,11 +382,15 @@ export const mark = (name: SpotName, box: Box) => {
 export const spot = (name: SpotName) => spots[name]
 
 // ------------------------------------------------------------------ opening
-/** Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for checking. */
+/**
+ * Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for checking. `again`: the same
+ * player's farm, played elsewhere meanwhile. An open closet stays open over it, with the clothes being tried on.
+ */
 export function openFarm(o: {
   state?: Partial<State> | null
   clock: Clock
   save?: (save: PastureSave) => void
+  again?: boolean
 }) {
   clearTimeout(saving)
   clearTimeout(quiet)
@@ -379,7 +399,9 @@ export function openFarm(o: {
   goalsDay = farmDay()
   current = new Farm(farmDay(), o.state)
   sink = o.save ?? null
+  const dressing = o.again && state.sheet?.k === 'closet'
   state = { ...START, place: current.st.place, phase: phase(), shut: shut() }
+  if (dressing) openCloset()
   light.value = hour()
   camera.x.value = camStart(state.place)
   changed()

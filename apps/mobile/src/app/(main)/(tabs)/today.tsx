@@ -32,12 +32,13 @@ import { TabStatusBar } from '../../../components/TabStatusBar'
 import { Box, MAX_TEXT_SCALE, Rise } from '../../../components/quests/parts'
 import { GoalCard, GoalPlace, GoalsHeader } from '../../../components/today/Goals'
 import { HeartStrip } from '../../../components/today/HeartStrip'
-import { MenuBars } from '../../../components/today/icons'
+import { Hanger, MenuBars } from '../../../components/today/icons'
 import { PathCard } from '../../../components/today/PathCard'
 import { Scene } from '../../../components/today/Scene'
 import { haptic } from '../../../components/ui/haptics'
 import { LambView } from '../../../components/ui/LambView'
 import { tc } from '../../../theme/today'
+import { colors } from '../../../theme/tokens'
 
 export { TabErrorBoundary as ErrorBoundary }
 
@@ -45,6 +46,8 @@ const WELCOME_MS = 9000
 /** Reference px: the scene with the sheep, then the pinned rows (path 104, heart 34, goals line 21, gaps 13). */
 const HEADER = 236
 const STILL = HEADER + 172
+/** The closet button, in points: 44 to the finger. */
+const HANGER = 40
 
 export default function Today() {
   const u = useDesignScale()
@@ -153,6 +156,7 @@ export default function Today() {
   const underBubble = Math.max(60, (232 - tight - insets.top / u - bubble) * (135 / 130))
   const sheep = Math.min(135 - tight * 0.25, welcome ? underBubble : 135)
   const sheepTop = 232 - tight - sheep * (130 / 135)
+  const menuTop = Math.max(insets.top / u + 6, 58 - tight)
 
   return (
     <View style={{ flex: 1 }} testID="today-screen">
@@ -167,7 +171,7 @@ export default function Today() {
         }
         header={
           <>
-            <Box testID="menu" x={10} y={Math.max(insets.top / u + 6, 58 - tight)}>
+            <Box testID="menu" x={10} y={menuTop}>
               <Pressable
                 onPress={() => router.push('/profile')}
                 hitSlop={12 * u}
@@ -177,6 +181,33 @@ export default function Today() {
                 <MenuBars width={23 * u} height={17 * u} />
               </Pressable>
             </Box>
+            <Pressable
+              testID="closet"
+              onPress={() => {
+                if (!focused) return // a second tap while the pasture opens
+                haptic.tap()
+                router.navigate({ pathname: '/pasture', params: { open: 'closet' } })
+              }}
+              hitSlop={2}
+              accessibilityRole="button"
+              accessibilityLabel="Closet"
+              style={({ pressed }) => ({
+                position: 'absolute',
+                right: 10 * u,
+                // its middle is the middle of the menu's bars, but never under the clock
+                top: Math.max(insets.top, (menuTop + 17 / 2) * u - HANGER / 2),
+                width: HANGER,
+                height: HANGER,
+                borderRadius: HANGER / 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tc.white,
+                boxShadow: `0 2px 0 ${tc.goalEdge}`,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              })}
+            >
+              <Hanger size={24} color={colors.Ink} />
+            </Pressable>
             {welcome && (
               // The bubble sits on its bottom edge, so a longer line grows upward and never over the sheep. It ends
               // before the top right corner, which is kept free for a 40 pt round button.

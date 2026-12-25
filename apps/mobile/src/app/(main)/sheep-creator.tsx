@@ -1,19 +1,9 @@
 import { useRouter } from 'expo-router'
-import { SheepCreator } from '../../components/SheepCreator'
-import { setMyLook, useMyLook } from '../../hooks/use-my-look'
+import { Closet, useCloset } from '../../components/Closet'
 
-/** Edit your sheep. The pick is saved on this device at once and synced to the profile by useLookSync. */
-export default function SheepCreatorScreen() {
+/** The closet by itself: from Profile, and from Today when there is no going into the house. Synced by useLookSync. */
+export default function ClosetScreen() {
   const router = useRouter()
-  const look = useMyLook()
-  return (
-    <SheepCreator
-      initial={look}
-      onClose={() => router.back()}
-      onDone={(next) => {
-        setMyLook(next)
-        router.back()
-      }}
-    />
-  )
+  const closet = useCloset(() => (router.canGoBack() ? router.back() : router.replace('/today')))
+  return <Closet closet={closet} />
 }

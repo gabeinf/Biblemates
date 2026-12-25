@@ -175,7 +175,11 @@ export default function MainLayout() {
           name="profile"
           options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }}
         />
-        <Stack.Screen name="sheep-creator" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* The closet asks before it drops a new look, so no swipe past the question: Close and Android back leave it. */}
+        <Stack.Screen
+          name="sheep-creator"
+          options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+        />
         <Stack.Screen
           name="edit-profile"
           options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }}
