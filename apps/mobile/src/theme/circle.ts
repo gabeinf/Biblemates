@@ -52,7 +52,6 @@ export const cc = {
   cheerDoneEdge: '#EBD08A',
   cheerDoneText: '#9A6B00',
   toast: '#3B2A5E',
-  // sheep head (icons-and-nav.js `face`)
   // tab bar on this screen
   tabBar: '#EADCC0F2',
   tabLabel: '#7A5C2E',

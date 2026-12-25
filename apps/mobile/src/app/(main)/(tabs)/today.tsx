@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -35,7 +35,7 @@ import { HomeSkeleton } from '../../../components/Skeleton'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen, useTighten } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
-import { Box, Rise } from '../../../components/quests/parts'
+import { Box, MAX_TEXT_SCALE, Rise } from '../../../components/quests/parts'
 import { GoalCard, GoalsHeader } from '../../../components/today/Goals'
 import { HeartStrip } from '../../../components/today/HeartStrip'
 import { MenuBars } from '../../../components/today/icons'
@@ -55,6 +55,7 @@ const STILL = HEADER + 172
 export default function Today() {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
   const tight = useTighten(STILL * u, 84)
   const router = useRouter()
   const focused = useIsFocused()
@@ -152,8 +153,11 @@ export default function Today() {
   if ((circle && cs.isPending) || (!fontsReady && !fontError)) return <HomeSkeleton />
 
   // On a short phone the still part takes the empty sky above the sheep: art and sheep move up together, and the sheep
-  // is a little smaller. While it says welcome it leaves room for three lines (68) below the status bar.
-  const underBubble = Math.max(80, (232 - tight - insets.top / u - 68) * (135 / 130))
+  // is a little smaller. While it says welcome it leaves room for three lines (68) below the status bar; larger text
+  // makes the lines both taller and more.
+  const textScale = Math.min(fontScale, MAX_TEXT_SCALE)
+  const bubble = 68 * textScale * textScale
+  const underBubble = Math.max(60, (232 - tight - insets.top / u - bubble) * (135 / 130))
   const sheep = Math.min(135 - tight * 0.25, welcome ? underBubble : 135)
   const sheepTop = 232 - tight - sheep * (130 / 135)
 

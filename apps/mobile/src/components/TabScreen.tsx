@@ -6,6 +6,7 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../hooks/use-design-scale'
 import { TAB, tabScale } from '../theme/tab-bar'
@@ -23,11 +24,13 @@ const MIN_SCROLL = 150
  */
 export function useTighten(still: number, max: number) {
   const u = useDesignScale()
-  const { width, height } = useWindowDimensions()
-  const insets = useSafeAreaInsets()
-  const room = height - TAB.content * tabScale(width) - insets.bottom - MIN_SCROLL
+  const room = useWindowDimensions().height - useTabBarRoom() - MIN_SCROLL
   return Math.min(max, Math.max(0, (still - room) / u))
 }
+
+/** The height the tab bar takes below these screens, in pt. */
+const useTabBarRoom = () =>
+  TAB.content * tabScale(useWindowDimensions().width) + useSafeAreaInsets().bottom
 
 /**
  * The four main tabs: a still part and a body that scrolls below it, at its natural height. Everything in `header` and
@@ -42,6 +45,7 @@ export function TabScreen({
   pinned,
   front,
   page = 0,
+  hasInput = false,
   children,
 }: {
   header: ReactNode
@@ -58,11 +62,15 @@ export function TabScreen({
   front?: ReactNode
   /** Which segment `children` is: each one comes back where it was left. */
   page?: number
+  /** The body holds a text field: its last rows can be scrolled above the keyboard. Fixed for a screen's life. */
+  hasInput?: boolean
   children: ReactNode
 }) {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
   const top = scene ? 0 : insets.top
+  const tabBar = useTabBarRoom()
+  const Scroll = (hasInput ? KeyboardAwareScrollView : ScrollView) as typeof ScrollView
 
   const scroll = useRef<ScrollViewInstance>(null)
   const offsets = useRef<Record<number, number>>({})
@@ -105,8 +113,10 @@ export function TabScreen({
         ]}
       >
         {pinned && <View testID="tab-pinned">{pinned}</View>}
-        <ScrollView
+        <Scroll
           ref={scroll}
+          // the keyboard covers the tab bar first, so only the rest of it takes room from the list
+          {...(hasInput && { bottomOffset: 16, extraKeyboardSpace: -tabBar })}
           testID="tab-scroll"
           style={{ flex: 1 }}
           // the tab bar takes its own room below this view, so only the gap is left to add
@@ -120,7 +130,7 @@ export function TabScreen({
           }}
         >
           {children}
-        </ScrollView>
+        </Scroll>
       </View>
       {front && (
         <View

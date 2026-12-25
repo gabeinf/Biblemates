@@ -41,7 +41,7 @@ function Who({
         size={8.5}
         weight={600}
         color={cc.muted}
-        style={{ marginLeft: (heads.length > 1 ? 7 : 0) * u }}
+        style={{ marginLeft: (heads.length > 0 ? 7 : 0) * u }}
         numberOfLines={1}
       >
         {caption}

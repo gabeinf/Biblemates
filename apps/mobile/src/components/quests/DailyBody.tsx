@@ -48,7 +48,7 @@ export function DailyBody({
 }: { state: QuestState; resume: Resume } & DailyHandlers) {
   const u = useDesignScale()
   return (
-    <View style={{ marginHorizontal: 12 * u, paddingTop: 6 * u, gap: 6 * u }}>
+    <View style={{ marginHorizontal: 12 * u, gap: 6 * u }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3 * u, rowGap: 6 * u }}>
         {DAILY_QUESTS.map((q, i) => (
           <QuestCard
@@ -95,6 +95,7 @@ export function Harvest({
       index={0}
       style={{
         marginTop: 4 * u,
+        marginBottom: 6 * u, // a strip of panel under the white card, so rows never run into it
         marginHorizontal: 12 * u,
         height: 74 * u,
         borderRadius: 13 * u,

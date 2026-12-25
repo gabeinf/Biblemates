@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import { failure, vmValues } from '../../../jest.rive'
+import { failure, riveViews, vmValues } from '../../../jest.rive'
 import { setMyLook } from '../../lib/look-store'
 import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { LambView } from './LambView.native'
@@ -46,14 +46,30 @@ describe('native LambView', () => {
     expect(screen.getByTestId('lamb-shade')).toHaveStyle({ opacity: 0.16 })
   })
 
+  it('holds a dressed sheep still under reduce-motion, and follows a new pick', async () => {
+    mockReduce = true
+    failure.error = null
+    riveViews.length = 0
+    const { rerender } = await render(
+      <LambView view="front" look={{ ...DEFAULT_LOOK, hat: 'crown' }} />,
+    )
+    expect(riveViews.at(-1)).toMatchObject({ autoPlay: false })
+    expect(vmValues['enum:hat']).toBe('crown')
+    await rerender(<LambView view="front" look={{ ...DEFAULT_LOOK, hat: 'party' }} />)
+    expect(vmValues['enum:hat']).toBe('party')
+  })
+
   it.each([
-    ['reduce-motion', 'front', true, null],
-    ['side view', 'side', false, null],
-    ['a failed load', 'front', false, new Error('bad riv')],
-  ] as const)('renders static art for %s', async (_n, view, reduce, error) => {
+    ['plain Woolly under reduce-motion', 'front', true, null, 'none'],
+    ['side view', 'side', false, null, 'crown'],
+    ['a failed load', 'front', false, new Error('bad riv'), 'crown'],
+    ['a failed load under reduce-motion', 'front', true, new Error('bad riv'), 'crown'],
+  ] as const)('renders static art for %s', async (_n, view, reduce, error, hat) => {
     mockReduce = reduce
     failure.error = error
-    await render(<LambView view={view} look={{ ...DEFAULT_LOOK, hat: 'crown' }} />)
+    await render(
+      <LambView view={view} look={hat === 'none' ? 'default' : { ...DEFAULT_LOOK, hat }} />,
+    )
     expect(screen.queryByTestId('rive-view')).toBeNull()
     expect(screen.getByLabelText('A lamb')).toBeTruthy()
     expect(screen.queryByTestId('sheep-pfp')).toBeNull() // the full art, never an avatar-style head

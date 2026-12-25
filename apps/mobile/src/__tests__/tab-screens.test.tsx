@@ -106,7 +106,7 @@ afterEach(() => {
 })
 
 describe.each(TABS)('%s', (_name, Tab, bar, still, inBody) => {
-  it('keeps the still part out of the scroll view, and scrolling changes nothing in it', async () => {
+  it('keeps the still part out of the scroll view', async () => {
     await render(<Tab />)
     const scroll = screen.getByTestId('tab-scroll')
     for (const id of still) {
@@ -114,14 +114,6 @@ describe.each(TABS)('%s', (_name, Tab, bar, still, inBody) => {
       expect(within(scroll).queryByTestId(id)).toBeNull()
     }
     expect(within(scroll).getByTestId(inBody)).toBeTruthy()
-
-    const styles = () =>
-      ['tab-header', 'panel', 'tab-pinned', ...still].map((id) =>
-        JSON.stringify(screen.getByTestId(id).props.style),
-      )
-    const before = styles()
-    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 240 } } })
-    expect(styles()).toEqual(before)
   })
 
   it('fills the screen with short content and ends a little above the tab bar', async () => {

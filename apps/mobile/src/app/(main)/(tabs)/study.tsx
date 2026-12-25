@@ -114,6 +114,7 @@ export default function Study() {
         header={<StudyHeader streak={stats.streak} seeds={stats.seeds} onProfile={onProfile} />}
         front={<StudySheep mood={mood} />}
         page={segment}
+        hasInput
         pinned={
           <View style={{ height: 46 * u }}>
             <SegmentedControl

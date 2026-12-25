@@ -431,8 +431,9 @@ test('/pasture draws its world, pans between the farm’s ends, and darkens the 
   expect(pageErrors.get(page)).toEqual([])
 })
 
-// The four main tabs at a small and a large phone, with a 34 pt home indicator: the still part never moves and leaves at
-// least 150 pt to scroll, the last item clears the tab bar, and short content still fills the screen down to it.
+// The four main tabs at a small and a large phone (the web has no safe areas; tab-screens.test.tsx covers the insets):
+// the still part never moves and leaves at least 150 pt to scroll, the last item clears the tab bar, and short content
+// still fills the screen down to it.
 /** Today stays mounted (inert) behind the other tabs, so look only at the tab in front. */
 const onScreen = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:not([inert] *)`)
 const TABS = [
@@ -480,8 +481,6 @@ for (const size of [
     }) => {
       await signIn(page, { circle: { lit: [1, 2, 3] } })
       await page.setViewportSize(size)
-      const cdp = await page.context().newCDPSession(page)
-      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } })
       await page.goto(path, { waitUntil: 'networkidle' })
       const box = async (id: string) => (await onScreen(page, id).boundingBox())!
       const stillBoxes = () => Promise.all(['tab-header', 'panel', ...still].map(box))
@@ -495,7 +494,7 @@ for (const size of [
       const bar = await box('tab-bar')
       const panel = await box('panel')
       expect(panel.y + panel.height, 'the panel reaches the tab bar').toBeCloseTo(bar.y, 0)
-      expect(bar.y + bar.height, 'the tab bar includes the inset').toBeCloseTo(size.height, 0)
+      expect(bar.y + bar.height, 'the tab bar ends the screen').toBeCloseTo(size.height, 0)
 
       const before = await stillBoxes()
       const firstBefore = await box(first)
