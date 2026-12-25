@@ -1,6 +1,6 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). The global season: walking, collecting, the shared goal, start and end.
 begin;
-select plan(72);
+select plan(73);
 
 insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000a' || n)::uuid from generate_series(1, 6) n;
 
@@ -214,7 +214,9 @@ insert into auth.users (id) values (pg_temp.uid(7));
 insert into public.circles (id, name, created_by) values ('00000000-0000-0000-0000-0000000000c1', 'Family', pg_temp.uid(7));
 insert into public.reflections (circle_id, user_id, book_id, chapter, verse, body, visibility, day_number) values ('00000000-0000-0000-0000-0000000000c1', pg_temp.uid(7), 'JHN', 1, 1, 'mine', 'private', null);
 select is((select count(*)::int from public.season_walks where user_id = pg_temp.uid(7)), 0, 'a note beside a verse is none');
-insert into public.reflections (circle_id, user_id, book_id, chapter, verse, body, visibility, day_number) values ('00000000-0000-0000-0000-0000000000c1', pg_temp.uid(7), 'JHN', 1, 1, 'mine', 'private', 3);
+update public.notification_prefs set timezone = 'Mars/Olympus' where user_id = pg_temp.uid(7);
+select lives_ok($$insert into public.reflections (circle_id, user_id, book_id, chapter, verse, body, visibility, day_number) values ('00000000-0000-0000-0000-0000000000c1', pg_temp.uid(7), 'JHN', 1, 1, 'mine', 'private', 3)$$,
+  'an odd time zone keeps no answer from being saved');
 select is((select cardinality(days) from public.season_walks where user_id = pg_temp.uid(7)), 1, 'an answered one walks a stop');
 delete from public.season_walks where user_id = pg_temp.uid(7);
 select public.season_catch_up('test');

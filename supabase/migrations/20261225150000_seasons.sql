@@ -63,6 +63,17 @@ create or replace function public.season_first_day(p_starts timestamptz) returns
 language sql immutable set search_path = public, pg_temp as $$ select (p_starts at time zone 'UTC')::date - 1 $$;
 revoke all on function public.season_first_day(timestamptz) from public, anon, authenticated;
 
+-- The player's calendar day at a moment. The saved zone is whatever the phone said: one Postgres does not know must not keep a
+-- reflection from being saved.
+create or replace function public.season_day(p_user uuid, p_at timestamptz) returns date
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  return (p_at at time zone home_tz(p_user))::date;
+exception when invalid_parameter_value then
+  return (p_at at time zone 'America/New_York')::date;
+end $$;
+revoke all on function public.season_day(uuid, timestamptz) from public, anon, authenticated;
+
 -- One stop for this day, if a season runs and the day has none yet. The total moves in the same transaction.
 create or replace function public.season_step(p_user uuid, p_day date) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -87,7 +98,7 @@ declare
   r jsonb := to_jsonb(new);
 begin
   perform season_step(new.user_id, coalesce((r ->> 'day')::date, split_part(r ->> 'ref', ':', 2)::date,
-    (pasture_now() at time zone home_tz(new.user_id))::date));
+    season_day(new.user_id, pasture_now())));
   return null;
 end $$;
 revoke all on function public.season_on_record() from public, anon, authenticated;
@@ -126,8 +137,8 @@ begin
       union all select user_id, day, created_at from reading_log where book_id = 'LUK' and chapter = 2
       union all select user_id, split_part(ref, ':', 2)::date, created_at from pasture_gifts
                  where source = 'session' and ref like 'session:____-__-__:qc'
-      union all select user_id, (created_at at time zone home_tz(user_id))::date, created_at from reflections where day_number is not null
-      union all select from_user, (created_at at time zone home_tz(from_user))::date, created_at from encouragements
+      union all select user_id, season_day(user_id, created_at), created_at from reflections where day_number is not null
+      union all select from_user, season_day(from_user, created_at), created_at from encouragements
                  where kind = 'praying'
     ) d on d.created_at >= s.starts and d.created_at < s.ends and d.day >= season_first_day(s.starts)
    where s.id = p_season
