@@ -181,7 +181,7 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
             }}
           >
             <Art svg={tabArt(k, !!f.st.own.hoe)} h={22} />
-            <T s={9} w={700} color={k === on ? c.title : c.tabInk}>
+            <T line s={9} w={700} color={k === on ? c.title : c.tabInk}>
               {label}
             </T>
           </Pressable>

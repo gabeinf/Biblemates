@@ -18,9 +18,10 @@ import { guideStep } from './story/guide'
 export function Hud({ focused = true }: { focused?: boolean }) {
   const phase = useUi((s) => s.phase)
   const scene = useUi((s) => s.scene?.k)
-  const sheet = useUi((s) => s.sheet)
-  // the phone's clock and battery: light on a dark sky, dark by day and on a shop's pale head
-  const dark = scene === 'night' || ((phase === 'eve' || phase === 'late') && sheet?.k !== 'shop')
+  // the phone's clock and battery: light on a dark sky and on a story's shade, dark by day and on the morning's pale sky
+  const sunrise = useUi((s) => s.scene?.k === 'morning' && !s.scene.paid)
+  const shade = !!scene && scene !== 'talk' && scene !== 'morning'
+  const dark = !sunrise && (shade || phase === 'eve' || phase === 'late')
   useScreenStatusBar(focused, dark)
   return (
     <>

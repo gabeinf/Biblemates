@@ -6,7 +6,7 @@ import { Hud } from './Hud'
 import { railKeys, toolAt } from './hud/rail'
 import { openScene } from './scenes'
 import { stageOf } from './stage'
-import { farm, openFarm, run, say, ui } from './store'
+import { farm, openFarm, run, say, setUi, ui } from './store'
 
 jest.mock('react-native-reanimated', () => {
   const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
@@ -198,5 +198,27 @@ describe('the phone’s clock and battery', () => {
     expect(native()).toEqual({ statusBarStyle: 'light' })
     await screen.unmount()
     expect(native()).toEqual({ statusBarStyle: 'dark' })
+  })
+  it.each([
+    ['guide-01-story', 'light'],
+    ['chapter-complete', 'light'],
+    ['season-card', 'light'],
+    ['good-morning', 'dark'],
+    ['talk-barnaby', 'dark'],
+    ['shop-seeds', 'dark'],
+  ])('over %s they are %s', async (scene, style) => {
+    await open(scene)
+    expect(screen.getByTestId('status')).toHaveTextContent(style)
+  })
+  it('stay light in a shop in the evening', async () => {
+    await at(20.8)
+    await act(() => setUi({ sheet: { k: 'shop', shop: 'barn' } }))
+    expect(screen.getByTestId('status')).toHaveTextContent('light')
+    // the sale collected late: its sunrise is pale at any hour
+    await act(() => setUi({ sheet: null, scene: { k: 'morning' } }))
+    expect(screen.getByTestId('status')).toHaveTextContent('dark')
+    // paid: the coins fly over the farm and its evening sky
+    await act(() => setUi({ scene: { k: 'morning', paid: true } }))
+    expect(screen.getByTestId('status')).toHaveTextContent('light')
   })
 })

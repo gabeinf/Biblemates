@@ -24,7 +24,15 @@ export type Node = {
   dull?: boolean
   evenodd?: boolean
 }
-export type Gradient = { stops: [number, string][]; x1: number; y1: number; x2: number; y2: number }
+export type Gradient = {
+  stops: [number, string][]
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  /** From the middle of the shape to its edge. */
+  radial?: boolean
+}
 export type Art = {
   w: number
   h: number
@@ -174,6 +182,10 @@ export function parseArt(source: string): Art {
       f.skip = 'defs'
       f.id = a.id
       out.grads[a.id] = { stops: [], x1: num(a.x1), y1: num(a.y1), x2: num(a.x2, 1), y2: num(a.y2) }
+    } else if (tag === 'radialGradient') {
+      f.skip = 'defs'
+      f.id = a.id
+      out.grads[a.id] = { stops: [], x1: 0.5, y1: 0.5, x2: 1, y2: 0.5, radial: true }
     } else if (tag === 'stop') out.grads[f.id!].stops.push([num(a.offset), color(a['stop-color'])])
     else {
       const d = shape(tag, a)

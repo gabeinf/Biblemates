@@ -171,6 +171,19 @@ describe('the rules under the finger', () => {
     expect(farm().st.mat.wood).toBe(95)
   })
 
+  it('does not dig behind a tall building: there the finger moves the view', () => {
+    openScene('coop-inside')
+    setUi({ room: null })
+    run((f) => void (f.st.tool = 'hoe'))
+    // the coop stands on rows 5 to 7, its roof is drawn over row 4
+    const middle = (c: number, r: number): [number, number] => [(c + 0.5) * TW, GY + (r + 0.5) * TH]
+    expect(farm().useful(61, 4)).toBe(true)
+    expect(press(61, 4, middle(61, 4))).toBe(false)
+    expect(farm().at(61, 4)).toBeUndefined()
+    expect(press(67, 4, middle(67, 4))).toBe(true)
+    expect(farm().at(67, 4)?.s).toBe(1)
+  })
+
   it('explains itself once per touch', () => {
     hold('seed')
     farm().st.seeds = { wheat: 1 }

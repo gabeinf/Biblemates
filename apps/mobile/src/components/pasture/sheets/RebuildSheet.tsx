@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -65,6 +65,7 @@ function finish(what: What) {
 /** Rebuild the house (barn) or the well. */
 export function RebuildSheet({ open, what }: { open: boolean; what: What }) {
   const { u } = useStage()
+  const { fontScale } = useWindowDimensions()
   const still = useReducedMotion()
   const mat = useFarm().st.mat
   const [wood, stone] = COSTS[what]
@@ -194,11 +195,18 @@ export function RebuildSheet({ open, what }: { open: boolean; what: What }) {
               : 'Clear water again. Crops only grow on days you water them.'
           }
         />
-        <View style={{ marginTop: 26 * u, marginHorizontal: 16 * u, gap: 8 * u }}>
+        {/* larger text takes its room from the gap: the button below does not move */}
+        <View
+          style={{
+            marginTop: (fontScale > 1.05 ? 6 : 26) * u,
+            marginHorizontal: 16 * u,
+            gap: 8 * u,
+          }}
+        >
           <Bar name="Wood" svg={PA.mat('wood', 30)} have={have[0]} need={wood} delay={260} />
           <Bar name="Stone" svg={PA.mat('stone', 30)} have={have[1]} need={stone} delay={480} />
           {ok && !!extra && (
-            <T s={11} color={c.good} style={{ textAlign: 'center' }}>
+            <T line s={11} color={c.good} style={{ textAlign: 'center' }}>
               {`You keep the extra ${extra} for later.`}
             </T>
           )}
@@ -268,7 +276,7 @@ function Bar({
       }}
     >
       <Art svg={svg} h={30} />
-      <T s={13} w={700} style={{ width: 44 * u }}>
+      <T line s={13} w={700} style={{ width: 44 * u }}>
         {name}
       </T>
       <View

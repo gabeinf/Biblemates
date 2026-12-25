@@ -1,0 +1,150 @@
+// The Pasture tab end to end on the web export: the real game, the real sync, a fake server.
+// Reduced motion is on (playwright.config.ts), so rides and nights are cuts.
+import { expect, test, type Page } from '@playwright/test'
+import { at, fakePasture, grownFarm } from './support/pasture-backend'
+import { pageErrors, signIn } from './support/signed-in'
+
+const NOON = at('2026-12-23T11:00:00Z')
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
+const open = async (page: Page) => {
+  await page.goto('/pasture', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('pasture-world')).toBeVisible({ timeout: 20_000 })
+}
+const bar = (page: Page) => page.getByTestId('tab-bar')
+const barAway = (page: Page) => expect(bar(page)).toHaveCSS('pointer-events', 'none')
+const barBack = (page: Page) => expect(bar(page)).not.toHaveCSS('pointer-events', 'none')
+/**
+ * A real tap on something drawn in the world, dragged into view first. Its label is there for screen readers and lets
+ * fingers through. High on the building: an animal may stand before its door.
+ */
+const tapPlace = async (page: Page, name: string) => {
+  const place = page.getByRole('button', { name })
+  const middle = async () => {
+    const b = (await place.boundingBox())!
+    return [b.x + b.width / 2, b.y + b.height * 0.3]
+  }
+  for (let i = 0; i < 6 && (await middle())[0] < 40; i++) {
+    await page.mouse.move(60, 480)
+    await page.mouse.down()
+    await page.mouse.move(300, 480, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(120)
+  }
+  const [x, y] = await middle()
+  await page.mouse.click(x, y)
+}
+
+test.beforeEach(() => test.setTimeout(60_000)) // software-rendered Skia is slow on CI
+test.afterEach(({ page }) => expect(pageErrors.get(page) ?? []).toEqual([]))
+
+test('a new player hears the story, takes the axe, and finds the farm again after a relaunch', async ({
+  page,
+}) => {
+  await signIn(page)
+  const db = await fakePasture(page)
+  await open(page)
+  await expect(page.getByText('GENESIS 8:22')).toBeVisible()
+  await shot(page, 'pasture-story')
+  await barAway(page) // a story has the whole screen
+  await page.waitForTimeout(400) // a scene ignores a tap in its first moment, so a double tap cannot skip a line
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Let’s rebuild it' }).click()
+  await expect(page.getByText('Chop 50 wood')).toBeVisible()
+  await barBack(page)
+  await shot(page, 'pasture-ruined')
+  await page.getByRole('button', { name: 'Open tools' }).click()
+  await page.getByRole('button', { name: 'Axe', exact: true }).click()
+  await barAway(page) // so does a tool
+  await expect.poll(() => db.state?.intro, { timeout: 10_000 }).toBe(1)
+
+  await open(page)
+  await expect(page.getByText('Chop 50 wood')).toBeVisible()
+  expect(db.refused).toEqual([])
+})
+
+test('buying seeds pays the server once, and leaving gives the tab bar back', async ({ page }) => {
+  await signIn(page)
+  const db = await fakePasture(page, {
+    rev: 4,
+    state: grownFarm(NOON, { place: 'town', cam: 0 }),
+    now: NOON,
+  })
+  await open(page)
+  await shot(page, 'pasture-town')
+  await tapPlace(page, 'Barnaby’s seed shop')
+  await expect(page.getByRole('heading', { name: 'SEED SHOP' })).toBeVisible()
+  await barAway(page)
+  await page.waitForTimeout(500)
+  await shot(page, 'pasture-shop')
+  await page.getByRole('button', { name: /^Buy.*carrot/i }).click()
+  await expect
+    .poll(() => db.events)
+    .toEqual([expect.objectContaining({ t: 'seed', k: 'carrot', c: 20 })])
+  expect(db).toMatchObject({ rev: 5, coins: 620, refused: [] })
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await barBack(page)
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 })
+  await barBack(page)
+  // time enough for a second send: still one event, one price
+  await page.waitForTimeout(2000)
+  expect(db.events).toHaveLength(1)
+  expect(db).toMatchObject({ coins: 620, refused: [] })
+})
+
+test('a dawn sells the box, and nothing before it does', async ({ page }) => {
+  await signIn(page)
+  const db = await fakePasture(page, {
+    rev: 1,
+    state: grownFarm(NOON, { bag: {}, box: { wheat: 6 } }),
+    now: NOON,
+  })
+  await open(page)
+  await expect(page.getByLabel(/^Spring 3,/)).toBeVisible()
+  await page.waitForTimeout(2000) // a sale would have been sent by now
+  expect(db.events).toEqual([])
+  expect(db.coins).toBe(640)
+  db.now = at('2026-12-24T07:00:00Z')
+  await open(page)
+  await expect(page.getByRole('heading', { name: 'GOOD MORNING!' })).toBeVisible()
+  await shot(page, 'pasture-morning')
+  await page.getByRole('button', { name: 'Collect coins' }).click()
+  await expect(page.getByLabel(/^Spring 4,/)).toBeVisible()
+  await expect.poll(() => db.events).toEqual([expect.objectContaining({ t: 'sale', c: 84 })])
+  await page.waitForTimeout(2000)
+  expect(db.events).toHaveLength(1)
+  expect(db.coins).toBe(724)
+})
+
+test('late at night the shops are shut and the bar is dark', async ({ page }) => {
+  const now = at('2026-12-23T23:30:00Z')
+  await signIn(page)
+  await fakePasture(page, { rev: 1, state: grownFarm(now, { place: 'town', cam: 0 }), now })
+  await open(page)
+  await tapPlace(page, 'Tubal’s tool shop')
+  await expect(page.getByText('Closed for the night. Tubal opens at 6 AM.')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('heading', { name: 'TOOL SHOP' })).toHaveCount(0)
+  await barBack(page)
+  await expect(bar(page)).toHaveCSS('background-color', 'rgba(46, 71, 64, 0.95)')
+  await shot(page, 'pasture-late')
+})
+
+test('plays on without a connection and catches up', async ({ page }) => {
+  await signIn(page)
+  const db = await fakePasture(page, { rev: 1, state: grownFarm(NOON), now: NOON })
+  await open(page)
+  db.offline = true
+  await tapPlace(page, 'Market box')
+  const tried = page.waitForRequest(/pasture_commit/)
+  await page.getByRole('button', { name: 'Put everything in' }).click()
+  await expect(page.getByLabel(/^Wheat, .* 0 in hand, 9 in the box$/)).toBeVisible() // the game goes on
+  await tried // and the send that failed did not take it back
+  await page.waitForTimeout(1000)
+  await expect(page.getByLabel(/^Wheat, .* 0 in hand, 9 in the box$/)).toBeVisible()
+  db.offline = false
+  await open(page) // a relaunch: the device copy goes up first
+  await expect.poll(() => db.state?.box).toEqual({ wheat: 9 })
+})

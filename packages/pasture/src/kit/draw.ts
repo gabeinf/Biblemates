@@ -51,15 +51,20 @@ export function compile(Skia: SkiaApi, art: Art): Compiled {
     p.setAntiAlias(true)
     if (g && art.grads[g[1]] && n.d) {
       const q = art.grads[g[1]],
-        b = Skia.Path.MakeFromSVGString(n.d)!.computeTightBounds()
+        b = Skia.Path.MakeFromSVGString(n.d)!.computeTightBounds(),
+        from = { x: b.x + q.x1 * b.width, y: b.y + q.y1 * b.height },
+        colors = q.stops.map((s) => Skia.Color(s[1])),
+        at = q.stops.map((s) => s[0])
       p.setShader(
-        Skia.Shader.MakeLinearGradient(
-          { x: b.x + q.x1 * b.width, y: b.y + q.y1 * b.height },
-          { x: b.x + q.x2 * b.width, y: b.y + q.y2 * b.height },
-          q.stops.map((s) => Skia.Color(s[1])),
-          q.stops.map((s) => s[0]),
-          0,
-        ),
+        q.radial
+          ? Skia.Shader.MakeRadialGradient(from, b.width / 2, colors, at, 0)
+          : Skia.Shader.MakeLinearGradient(
+              from,
+              { x: b.x + q.x2 * b.width, y: b.y + q.y2 * b.height },
+              colors,
+              at,
+              0,
+            ),
       )
     } else p.setColor(Skia.Color(color))
     if (alpha < 1) p.setAlphaf(p.getColor()[3] * alpha)

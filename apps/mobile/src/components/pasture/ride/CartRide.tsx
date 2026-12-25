@@ -152,13 +152,15 @@ export function CartRide({
 
 const WIPE = Easing.bezier(0.5, 0, 0.3, 1)
 
-/** The night's `brightness(.84)`, painted into the drawing: a view filter on iOS greys its whole box. */
+/** The night's `brightness(.84)`. */
+const NIGHT = 0.84
+/** The same, painted into the drawing: a view filter on iOS greys its whole box. */
 const dim = (svg: string) =>
   svg.replace(/#[0-9a-f]{6}(?![0-9a-f])/gi, (hex) =>
     [1, 3, 5].reduce(
       (out, i) =>
         out +
-        Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.84)
+        Math.round(parseInt(hex.slice(i, i + 2), 16) * NIGHT)
           .toString(16)
           .padStart(2, '0'),
       '#',
@@ -220,7 +222,12 @@ function Trip({
         }}
       >
         <Animated.View style={[{ position: 'absolute', left: 135 * u, top: 8 * u }, sheep]}>
-          <LambView view="front" size={104 * u} mood={town ? 'happy' : undefined} />
+          <LambView
+            view="front"
+            size={104 * u}
+            mood={town ? 'happy' : undefined}
+            shade={night ? 1 - NIGHT : 0}
+          />
         </Animated.View>
         <ArtView
           svg={night ? dim(PA.ride.front()) : PA.ride.front()}
@@ -325,7 +332,26 @@ function Scenery({
     const paint = Skia.Paint()
     paint.setColorFilter(
       Skia.ColorFilter.MakeMatrix([
-        0.84, 0, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 0, 0.84, 0, 0, 0, 0, 0, 1, 0,
+        NIGHT,
+        0,
+        0,
+        0,
+        0,
+        0,
+        NIGHT,
+        0,
+        0,
+        0,
+        0,
+        0,
+        NIGHT,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
       ]),
     )
     return paint

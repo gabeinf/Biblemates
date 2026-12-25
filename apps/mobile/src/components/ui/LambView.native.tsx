@@ -24,12 +24,12 @@ export function LambView(props: LambProps) {
     artboardName: RIVE_CONTRACT.lamb.artboard,
   })
   const mine = useMyLook()
-  const { mood, tint } = props
+  const { mood, tint, shade } = props
   // No explicit look and no tint: this is the player's own sheep.
   const look = props.look ?? (tint ? undefined : mine)
   useEffect(() => {
-    if (look) applySheepLook(instance, look)
-  }, [instance, look])
+    if (look) applySheepLook(instance, look, shade)
+  }, [instance, look, shade])
   useEffect(() => {
     if (mood) setSheepMood(instance, mood)
   }, [instance, mood])

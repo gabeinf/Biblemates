@@ -111,7 +111,7 @@ function shelf(k: ShopKey) {
   return ''
 }
 
-/** The back wall of a shop, 299 x 190. The design's lamp glow is rings: the art kit has no radial gradient. */
+/** The back wall of a shop, 299 x 190. */
 export function shopWall(k: ShopKey, night: boolean, sky: { top: string; low: string }) {
   const z = shopLook(k, night)
   const herbs =
@@ -123,8 +123,5 @@ export function shopWall(k: ShopKey, night: boolean, sky: { top: string; low: st
           )
           .join('')
       : ''
-  const glow = [40, 35, 30, 25, 20, 15, 10]
-    .map((r) => `<circle cy="30" r="${r}" fill="#FFD47A" opacity=".08"/>`)
-    .join('')
-  return `<svg width="299" height="190" viewBox="0 0 299 190"><defs><linearGradient id="pwn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.low}"/></linearGradient></defs><rect width="299" height="190" fill="${z.w}"/><rect width="299" height="40" fill="${z.b}"/><g fill="none" stroke="${z.l}" stroke-width="1.200"><path d="M0 14h299M0 28h299M25 0v40M75 0v40M125 0v40M175 0v40M225 0v40M275 0v40"/><path d="M38 40V190M112 40V190M150 40V190M264 40V190" opacity=".8"/></g><rect x="206" y="46" width="56" height="48" rx="6" fill="url(#pwn)" stroke="#E9CFA0" stroke-width="4"/>${night ? '<circle cx="247" cy="60" r="5" fill="#FFF6D6"/><circle cx="218" cy="58" r="1.200" fill="#fff"/><circle cx="228" cy="68" r="1" fill="#fff"/>' : '<circle cx="247" cy="62" r="7" fill="#FFE07A"/>'}<path d="M234 46V94M206 70H262" fill="none" stroke="#E9CFA0" stroke-width="3"/><g transform="translate(150 40)">${glow}<path d="M0 0V18" stroke="#3B2116" stroke-width="2"/><rect x="-7" y="18" width="14" height="17" rx="4" fill="#FFD66B" stroke="#3B2116" stroke-width="2.200"/><path d="M-8 18H8M-7 35H7" stroke="#3B2116" stroke-width="3" stroke-linecap="round"/></g>${herbs}<path d="M0 140Q75 116 150 136T299 128V190H0Z" fill="${z.f}"/><g stroke="${z.g}" stroke-width="1.600" stroke-linecap="round" fill="none"><path d="M12 146l14-5M40 138l12 3M70 142l14-6M104 146l10-5M30 154l12-3M128 148l12-4M170 150l9-4"/></g>${shelf(k)}</svg>`
+  return `<svg width="299" height="190" viewBox="0 0 299 190"><defs><linearGradient id="pwn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.low}"/></linearGradient><radialGradient id="plg"><stop offset="0" stop-color="#FFE29AD9"/><stop offset="1" stop-color="#FFC65A00"/></radialGradient></defs><rect width="299" height="190" fill="${z.w}"/><rect width="299" height="40" fill="${z.b}"/><g fill="none" stroke="${z.l}" stroke-width="1.200"><path d="M0 14h299M0 28h299M25 0v40M75 0v40M125 0v40M175 0v40M225 0v40M275 0v40"/><path d="M38 40V190M112 40V190M150 40V190M264 40V190" opacity=".8"/></g><rect x="206" y="46" width="56" height="48" rx="6" fill="url(#pwn)" stroke="#E9CFA0" stroke-width="4"/>${night ? '<circle cx="247" cy="60" r="5" fill="#FFF6D6"/><circle cx="218" cy="58" r="1.200" fill="#fff"/><circle cx="228" cy="68" r="1" fill="#fff"/>' : '<circle cx="247" cy="62" r="7" fill="#FFE07A"/>'}<path d="M234 46V94M206 70H262" fill="none" stroke="#E9CFA0" stroke-width="3"/><g transform="translate(150 40)"><circle cy="30" r="40" fill="url(#plg)"/><path d="M0 0V18" stroke="#3B2116" stroke-width="2"/><rect x="-7" y="18" width="14" height="17" rx="4" fill="#FFD66B" stroke="#3B2116" stroke-width="2.200"/><path d="M-8 18H8M-7 35H7" stroke="#3B2116" stroke-width="3" stroke-linecap="round"/></g>${herbs}<path d="M0 140Q75 116 150 136T299 128V190H0Z" fill="${z.f}"/><g stroke="${z.g}" stroke-width="1.600" stroke-linecap="round" fill="none"><path d="M12 146l14-5M40 138l12 3M70 142l14-6M104 146l10-5M30 154l12-3M128 148l12-4M170 150l9-4"/></g>${shelf(k)}</svg>`
 }
