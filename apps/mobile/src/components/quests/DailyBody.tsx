@@ -25,7 +25,8 @@ import {
 } from '../../lib/quests'
 import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-scripts'
 import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
-import { Almond, Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
+import { SeedIcon } from '../ui/SeedIcon'
+import { Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
 import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
@@ -334,7 +335,7 @@ function QuestCard({
             <Txt size={10} weight={600} color={qc.reward} testID={`card-${quest.id}-reward`}>
               {SEEDS_PER_QUEST}
             </Txt>
-            <Almond size={13 * u} />
+            <SeedIcon size={13 * u} />
           </Box>
           <Box x={10} y={48} h={26} style={{ right: 8 * u }}>
             <Txt

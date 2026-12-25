@@ -11,7 +11,8 @@ import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { SEEDS_PER_SESSION } from '../../lib/session-scripts'
 import { sproutCaption, sproutStrip } from '../../lib/session-engine'
-import { Almond, Flame } from '../quests/icons'
+import { SeedIcon } from '../ui/SeedIcon'
+import { Flame } from '../quests/icons'
 import { Box, EASE_OUT, OutlinedTitle, Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { Plate } from './parts'
@@ -128,7 +129,7 @@ export function DoneView({ d }: { d: DoneInfo }) {
         </Box>
       </Box>
       <Tile x={12} testID="tile-seeds" label={`${SEEDS_PER_SESSION} seeds earned`}>
-        <Almond size={22 * u} />
+        <SeedIcon size={22 * u} />
         <View>
           <Txt size={11} weight={700} color={ss.ink}>{`+${d.seeds} seeds`}</Txt>
           <Txt size={8.5} weight={500} color={ss.muted}>

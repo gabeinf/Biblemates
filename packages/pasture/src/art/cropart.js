@@ -1321,15 +1321,20 @@ import { PA } from './pa.js'
   A.inSeason = (k, i) => C[k].s.includes(i)
   A.seasonal = (i) => A.ORDER.filter((k) => A.inSeason(k, i))
   /* mixed seeds: a handful of whatever the wind left. Not in ORDER, never sold */
-  const pip = (x, y, r, c, o, l) =>
+  const pip = (x, y, r, c, o, l, k = 1) =>
     at(
       x,
       y,
       `<path d="M0-6.500C4.500-4 5.500 1 3.500 4.500 2 7-2 7-3.500 4.500-5.500 1-4.500-4 0-6.500Z" fill="${c}" stroke="${o}" stroke-width="1.400" stroke-linejoin="round"/><path d="M-1.500-2Q-2.500 1-1 3.500" stroke="${l}" stroke-width="1.300" fill="none" stroke-linecap="round"/>`,
       r,
-      1,
+      k,
     )
-  P.mixed = () =>
+  P.mixed = (small) =>
+    small
+      ? pip(11, 13, -28, '#4F9A3F', '#22562A', '#A9DB86', 1.8) +
+        pip(29, 13, 28, '#A8446A', '#561230', '#E9A0B8', 1.8) +
+        pip(20, 29, -8, '#E0922E', '#87480F', '#FBD08A', 1.8)
+      :
     pip(11, 12, -28, '#4F9A3F', '#22562A', '#A9DB86') +
     pip(24, 10, 18, '#A8446A', '#561230', '#E9A0B8') +
     pip(33, 20, 60, '#8E5A2A', '#4A2A10', '#D9A66A') +
