@@ -174,9 +174,14 @@ describe('?open=closet', () => {
   beforeEach(() => void (mockParams = { open: 'closet' }))
 
   it('waits for the farm, opens the closet at home once, and leaves the player in the house', async () => {
+    let answer: (v: unknown) => void = () => undefined
+    mockOpen.mockReturnValue(new Promise((ok) => (answer = ok)))
     const { rerender } = await render(<Tab />)
     expect(screen.getByTestId('pasture-wait')).toBeTruthy()
     expect(mockSetParams).not.toHaveBeenCalled()
+    await settle()
+    expect(mockSetParams).not.toHaveBeenCalled()
+    await act(async () => answer(server()))
     await settle()
     await rerender(<Tab />)
     expect(mockSetParams).toHaveBeenCalledTimes(1)
