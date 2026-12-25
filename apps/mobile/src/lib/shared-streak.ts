@@ -84,11 +84,14 @@ export function withMe(s: SharedStreak, today = todayIso()): SharedStreak {
     s.day === today
       ? s
       : { ...s, day: today, full: false, in: 0, people: s.people.map((p) => ({ ...p, in: false })) }
-  const full = now.in + 1 >= now.of
+  // studying makes me count, also on the day I come back or came in
+  const of = now.of + (now.people[0]?.counts === false ? 1 : 0)
+  const full = now.in + 1 >= of
   return {
     ...now,
     in: now.in + 1,
-    people: now.people.map((p, i) => (i ? p : { ...p, in: true })),
+    of,
+    people: now.people.map((p, i) => (i ? p : { ...p, in: true, counts: true, rest: false })),
     full,
     n: full && !now.full && !now.repair ? now.n + 1 : now.n,
   }

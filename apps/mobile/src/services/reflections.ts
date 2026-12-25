@@ -61,6 +61,8 @@ export async function deleteReflection(id: string) {
 }
 
 export async function encourage(params: {
+  /** Made on the phone, like a reflection's: no other key covers a prayer that is not about a post. */
+  id: string;
   circleId: string;
   toUser: string;
   kind: EncouragementKind;
@@ -68,6 +70,7 @@ export async function encourage(params: {
   prayerRequestId?: string;
 }) {
   const { error } = await supabase.from('encouragements').insert({
+    id: params.id,
     circle_id: params.circleId,
     to_user: params.toUser,
     kind: params.kind,

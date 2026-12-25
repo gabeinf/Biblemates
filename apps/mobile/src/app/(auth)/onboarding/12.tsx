@@ -3,7 +3,7 @@
  * same call; logging in to an existing account skips it. Create goes on to send the invites (13), join and log in to the
  * trial (14). See docs/specs/onboarding.md → "12 · Save your progress".
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as AppleAuthentication from 'expo-apple-authentication'
@@ -30,6 +30,7 @@ import {
 import { privacyUrl, termsUrl } from '../../../lib/purchases'
 import { createScratchClient, storedUserId, supabase } from '../../../lib/supabase'
 import { usePlacement } from '../../../lib/superwall'
+import { NO_ANSWER } from '../../../lib/time-limit'
 import { setWelcome } from '../../../lib/welcome-store'
 import { getMyCircle } from '../../../services/circles'
 import { oc } from '../../../theme/onboarding'
@@ -61,6 +62,7 @@ export default function SaveProgress() {
   const circle = draft.circleName ?? (join ? 'your circle' : 'The Flock')
   const friends = draft.friends?.length ?? 0
 
+  const lost = useRef(false)
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
   const accountCreated = async (shown: string) => {
     // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
@@ -91,12 +93,20 @@ export default function SaveProgress() {
     const next = updateDraft({ displayName: name.trim() })
     begin()
     const answers = onboardingPayload(next, getMyLook())
-    const { data, error: e } = await supabase.auth.signUp({
+    const lostBefore = lost.current
+    lost.current = false
+    let { data, error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: { data: { display_name: next.displayName, onboarding: answers } },
     })
-    if (e) return fail(signUpErrorMessage(e.message, join))
+    // The first try did make the account and only its answer was lost: these are its email and password, so go on with it.
+    if (lostBefore && e && /already registered/i.test(e.message))
+      ({ data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password }))
+    if (e) {
+      lost.current = e.message.includes(NO_ANSWER)
+      return fail(signUpErrorMessage(e.message, join))
+    }
     // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).
     if (!data.session) {
       setOnboardingTail(false)

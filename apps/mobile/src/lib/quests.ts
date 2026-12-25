@@ -213,6 +213,12 @@ export function claimCrate(
   }
 }
 
+/** Crates another phone opened today: opened here too, so none is offered twice. */
+export function openedElsewhere(s: QuestState, day: string, tiers: readonly number[]): QuestState {
+  const known = tiers.filter((t) => CRATES[t] && !s.claimed.includes(t))
+  return day === s.day && known.length ? { ...s, claimed: [...s.claimed, ...known] } : s
+}
+
 /** The server paid (or already had) this claim. */
 export const settleClaim = (s: QuestState, c: Pick<PendingClaim, 'day' | 'tier'>): QuestState => ({
   ...s,

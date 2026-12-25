@@ -146,7 +146,7 @@ export default function Study() {
         flock={circle === null ? 1 : members.data?.length}
         chapters={status === 'known' ? view.chapters : undefined}
         reminder={prefs ? (prefs.daily_reminder ? hourLabel(prefs.reminder_hour) : 'Off') : ''}
-        onGo={(to) => (to === '/quests?tab=season' ? router.navigate(to) : router.navigate(to))}
+        onGo={(to) => router.navigate(to)}
       />
       <BrowseSheet
         visible={browse}

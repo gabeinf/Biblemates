@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { setMyLook } from '../lib/look-store'
 import { DEFAULT_LOOK } from '../lib/sheepLook'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
+import { NO_ANSWER } from '../lib/time-limit'
 import { clearWelcome, getWelcome } from '../lib/welcome-store'
 import SaveProgress from '../app/(auth)/onboarding/12'
 
@@ -192,6 +193,27 @@ describe('12 · Save your progress', () => {
     expect(mockReplace).not.toHaveBeenCalled()
     expect(getDraft().circleName).toBe('The Flock')
     expect(mockTail).toBe(false)
+  })
+
+  it('goes on when the account was made and only the answer was lost', async () => {
+    updateDraft({ path: 'create', circleName: 'The Flock' })
+    mockSignUp
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: NO_ANSWER } })
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'User already registered' },
+      })
+    mockSignIn.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
+    await render(<SaveProgress />)
+    await openEmail()
+    await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText(NO_ANSWER)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('submit'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/13'))
+    expect(mockSignIn).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret1' })
+    expect(getWelcome()).toEqual({ name: 'Ruth' })
   })
 
   it('with email confirmation on (no session yet) asks the player to check their inbox', async () => {

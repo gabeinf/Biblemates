@@ -22,10 +22,13 @@ jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => jest.
 jest.mock('./use-auth-context', () => ({ useUserId: () => 'u1' }))
 jest.mock('../lib/quest-events', () => ({ questEvents: { questionAnswered: jest.fn() } }))
 
+import { Alert } from 'react-native'
+import { getWelcome, setWelcome } from '../lib/welcome-store'
 import {
   qk,
   useCreatePrayerRequest,
   useCreateReflection,
+  useEncourage,
   useJoinCircle,
   useMarkDayComplete,
 } from './queries'
@@ -64,6 +67,22 @@ describe('words sent again after a lost answer', () => {
   })
 })
 
+describe('a prayer for a friend sent again after a lost answer', () => {
+  const p = { circleId: 'c1', toUser: 'u2', kind: 'praying' as const }
+  it('is the same row, and says that the first try did not go through', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockInsert.mockResolvedValueOnce(lost).mockResolvedValueOnce({ error: { code: '23505' } })
+    const { result } = await renderHook(() => useEncourage(), { wrapper })
+    await act(() => result.current.mutateAsync(p).catch(() => undefined))
+    expect(alert).toHaveBeenCalledWith('Not saved', expect.any(String))
+    await act(() => result.current.mutateAsync(p))
+    const [a, b] = mockInsert.mock.calls.map((c) => c[1].id)
+    expect(a).toBeTruthy()
+    expect(b).toBe(a)
+    expect(alert).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('a finished day that could not be saved', () => {
   it('takes its check back, also without a connection', async () => {
     mockUpsert.mockResolvedValue(lost)
@@ -81,5 +100,12 @@ describe('joining a circle when only the answer is lost', () => {
     const { result } = await renderHook(() => useJoinCircle(), { wrapper })
     await act(() => result.current.mutateAsync('ABC123').catch(() => undefined))
     expect(qc.getQueryState(qk.circle('u1'))?.isInvalidated).toBe(true)
+  })
+  it('forgets that the one of the sign-up was full', async () => {
+    setWelcome('Ruth', true)
+    mockRpc.mockResolvedValue({ data: { id: 'c2' }, error: null })
+    const { result } = await renderHook(() => useJoinCircle(), { wrapper })
+    await act(() => result.current.mutateAsync('ABC123'))
+    expect(getWelcome()).toBeNull()
   })
 })

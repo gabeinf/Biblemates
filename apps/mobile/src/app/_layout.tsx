@@ -19,6 +19,7 @@ import { bindLook } from '../lib/look-store'
 import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
 import { retryQuick } from '../lib/time-limit'
 import { warmSheep } from '../components/SheepPfp'
+import { clearWelcome } from '../lib/welcome-store'
 import { FONTS } from '../theme/fonts'
 
 initAnalytics()
@@ -62,6 +63,7 @@ function RootNavigator() {
     if (isLoading) return
     bindLook(userId)
     bindClothes(userId)
+    if (!userId) clearWelcome()
   }, [isLoading, userId])
 
   // Signed-out users go straight to onboarding. Signed-in users keep the splash

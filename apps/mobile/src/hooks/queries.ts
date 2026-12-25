@@ -11,10 +11,12 @@ import {
 } from '@tanstack/react-query'
 import { getLastPosition, getLastTranslation } from '../lib/reader-prefs'
 import { useCallback, useEffect, useRef } from 'react'
-import { Image } from 'react-native'
+import { Alert, Image } from 'react-native'
 import { newPostId } from '../lib/circle-wall'
 import { currentDayNumber } from '../lib/study-day'
+import { clearWelcome } from '../lib/welcome-store'
 import { supabase } from '../lib/supabase'
+import { errorText } from '../lib/time-limit'
 import { useAuthContext, useUserId } from './use-auth-context'
 import { track } from '../lib/analytics'
 import { useShowPaywallAfterFirstReading } from './use-paywall'
@@ -34,6 +36,9 @@ import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
 import type { DayCompletion, NotificationPrefs } from '../types/db'
+
+/** For a write whose screen shows nothing of it: it is put back, and this says so. */
+const tell = (e: Error) => Alert.alert('Not saved', errorText(e))
 
 export const qk = {
   circle: (userId: string) => ['circle', userId] as const,
@@ -95,6 +100,7 @@ export function useCreateCircle() {
     mutationFn: circles.createCircle,
     onSuccess: (c) => {
       qc.setQueryData(qk.circle(userId), c)
+      clearWelcome() // "that circle is full" is over
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
     // the answer may be all that was lost: then I am in one
@@ -109,6 +115,7 @@ export function useJoinCircle() {
     mutationFn: circles.joinCircle,
     onSuccess: (c) => {
       qc.setQueryData(qk.circle(userId), c)
+      clearWelcome() // "that circle is full" is over
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
     },
     // the answer may be all that was lost: then I am in one
@@ -411,15 +418,20 @@ export function useDeleteReflection() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: refl.deleteReflection,
+    onError: tell,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reflections'] }),
   })
 }
 
 export function useEncourage() {
   const qc = useQueryClient()
+  const { idFor, saved } = useWordsId()
   return useMutation({
-    mutationFn: refl.encourage,
+    mutationFn: (p: Omit<Parameters<typeof refl.encourage>[0], 'id'>) =>
+      refl.encourage({ ...p, id: idFor(JSON.stringify(p)) }),
+    onError: tell,
     onSuccess: (_d, vars) => {
+      saved()
       qc.invalidateQueries({ queryKey: ['reflections'] })
       qc.invalidateQueries({ queryKey: qk.prayers(vars.circleId) })
     },
@@ -450,6 +462,7 @@ export function useMarkPrayerAnswered(circleId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: refl.markPrayerAnswered,
+    onError: tell,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.prayers(circleId) }),
   })
 }
@@ -473,6 +486,7 @@ export function useToggleBookmark() {
   return useMutation({
     mutationFn: (p: { bookId: string; chapter: number; verse: number; on: boolean }) =>
       notes.toggleBookmark(p.bookId, p.chapter, p.verse, p.on),
+    onError: tell,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.bookmarks }),
   })
 }
@@ -616,7 +630,10 @@ export function useDeleteConversation() {
       qc.setQueryData(qk.conversations, before?.filter((c) => c.id !== id))
       return { before }
     },
-    onError: (_e, _id, ctx) => qc.setQueryData(qk.conversations, ctx?.before),
+    onError: (e, _id, ctx) => {
+      qc.setQueryData(qk.conversations, ctx?.before)
+      tell(e)
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.conversations }),
   })
 }

@@ -239,7 +239,10 @@ export function Flames({ s }: { s: SharedStreak }) {
   const looks = useLooks(people.slice(1).map((p) => p.id))
   if (!s.circle) return null
   return (
-    <View testID="flames" style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 * u }}>
+    <View
+      testID="flames"
+      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 * u }}
+    >
       {people.map((p, i) => {
         const name = i ? firstName(p.name) : 'You'
         return (

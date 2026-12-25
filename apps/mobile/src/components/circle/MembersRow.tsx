@@ -34,9 +34,10 @@ export function MembersRow({
       index={3}
       testID="members-row"
       style={{
-        height: 56 * u,
+        minHeight: 56 * u,
         marginTop: gap * u,
         flexDirection: 'row',
+        flexWrap: 'wrap',
         justifyContent: 'center',
         gap: (members.length < 6 ? 14 : 5) * u,
       }}

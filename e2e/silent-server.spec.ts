@@ -2,32 +2,35 @@
 // there is no connection at all. Within 15 seconds each one shows what it can or offers "Try again": never blank, never a spinner,
 // never the splash, and never a screen that cannot be left.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { CIRCLE_ROW, SESSION, SUPABASE, USER } from './support/signed-in'
+import { CIRCLE_ROW, SESSION, signIn, SUPABASE, USER } from './support/signed-in'
+import { fakeStreak } from './support/streak-backend'
 
-const SCREENS = [
-  '/today',
-  '/quests',
-  '/quests?tab=season',
-  '/circle',
-  '/study',
-  '/pasture',
-  '/plan?id=psalms-30',
-  '/seeds',
-  '/streak',
-  '/profile',
-  '/edit-profile',
-  '/sheep-creator',
-  '/reader?book=JHN&chapter=3',
-  '/session?id=q3',
-  '/together',
-  '/bible',
-  '/guided',
-  '/chat',
-  '/chat-history',
-  '/reflect?mode=day',
-  '/prayer',
-  '/verse-reflections?book=JHN&chapter=3&verse=16',
-  '/celebrate',
+/** What each screen has to end in, with nothing saved and with the circle of the last visit saved. */
+const RETRY = 'Try again'
+const SCREENS: [path: string, bare: string, saved?: string][] = [
+  ['/today', RETRY],
+  ['/quests', 'Today’s Harvest'],
+  ['/quests?tab=season', 'A story you walk together.'],
+  ['/circle', RETRY],
+  ['/study', RETRY],
+  ['/pasture', RETRY],
+  ['/plan?id=psalms-30', 'Your days'],
+  ['/seeds', RETRY],
+  ['/streak', RETRY],
+  ['/profile', RETRY],
+  ['/edit-profile', 'Display name'],
+  ['/sheep-creator', 'YOUR CLOSET'],
+  ['/reader?book=JHN&chapter=3', 'Nicodemus'],
+  ['/session?id=q3', '1 / '],
+  ['/together', RETRY], // nothing to show: Today
+  ['/bible', RETRY],
+  ['/guided', RETRY],
+  ['/chat', RETRY, 'How are you feeling?'],
+  ['/chat-history', RETRY],
+  ['/reflect?mode=day', RETRY],
+  ['/prayer', RETRY, 'Share request'],
+  ['/verse-reflections?book=JHN&chapter=3&verse=16', RETRY],
+  ['/celebrate', RETRY, 'Continue'],
 ]
 // The circle of the last visit, saved on the device. Without it the screens that need one lead to Today.
 const SAVED = JSON.stringify({
@@ -46,13 +49,12 @@ const waitingFor = (page: Page) =>
       return 'spinner'
     if (any('[data-testid$="-waiting"], [data-testid=circle-loading], [data-testid=bone]'))
       return 'placeholder'
-    const words = [...document.querySelectorAll('body *')].filter(
-      (e) => !e.children.length && e.textContent?.trim() && shown(e),
-    )
-    return words.length > 1 && any('[role=button], [role=tab], a, button') ? null : 'blank'
+    return any('[role=button], [role=tab], a, button') ? null : 'blank'
   })
+/** Screens stay mounted (inert) behind the one in front. */
+const front = (page: Page) => page.locator(':not([inert] *)')
 
-async function check(context: BrowserContext, path: string) {
+async function check(context: BrowserContext, path: string, ends: string) {
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -65,6 +67,7 @@ async function check(context: BrowserContext, path: string) {
       intervals: [250],
     })
     .toBeNull()
+  await expect(page.getByText(ends).and(front(page)).first(), `${path} says so`).toBeVisible()
   await expect(page.getByText(/TypeError|AbortError|undefined|NaN/)).toHaveCount(0)
   expect(errors, path).toEqual([])
   await page.close()
@@ -92,5 +95,27 @@ for (const [name, answer] of [
       )
       // a few at a time: most of it is waiting
       for (let i = 0; i < SCREENS.length; i += 4)
-        await Promise.all(SCREENS.slice(i, i + 4).map((path) => check(context, path)))
+        await Promise.all(
+          SCREENS.slice(i, i + 4).map(([path, bare, withCircle]) =>
+            check(context, path, (saved && withCircle) || bare),
+          ),
+        )
     })
+
+test('"Try again" asks again, and the screen is there once the server answers', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await signIn(page, { gifts: true, streak: fakeStreak([true]) })
+  let silent = true
+  await page.route(`${SUPABASE}/**`, (route) => (silent ? undefined : route.fallback()))
+  await page.goto('/streak')
+  const retry = page.getByRole('button', { name: RETRY })
+  await expect(retry).toBeVisible({ timeout: LIMIT_MS })
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  await expect(retry).toBeVisible({ timeout: LIMIT_MS }) // still silent: said again, not a spinner for ever
+  silent = false
+  await retry.click()
+  await expect(page.getByLabel('Previous month')).toBeVisible()
+})
