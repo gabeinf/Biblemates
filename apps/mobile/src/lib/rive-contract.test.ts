@@ -6,6 +6,7 @@ import {
   SHEEP_MOODS,
   setSheepMood,
 } from './rive-contract'
+import { GLASSES, HATS, NECKS } from './sheepLook'
 import { TINT_HEXES } from './sheep-tint'
 
 // The app has no Node types; Jest runs from apps/mobile.
@@ -32,6 +33,13 @@ describe('rive contract', () => {
     for (const name of [artboard, stateMachine, ...numbers, ...triggers, ...booleans, ...enums]) {
       expect(sheepRiv.includes(name)).toBe(true)
     }
+  })
+
+  it('has every hat, pair of glasses and neckwear inside the shipped .riv', () => {
+    // a string in the file comes after its length
+    const has = (id: string) => sheepRiv.includes(String.fromCharCode(id.length) + id)
+    const all = [...HATS, ...GLASSES, ...NECKS].filter((id) => id !== 'none')
+    expect(all.filter((id) => !has(id))).toEqual([])
   })
 
   it('has unique input names per character', () => {

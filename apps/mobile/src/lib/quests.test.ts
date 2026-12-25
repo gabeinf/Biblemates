@@ -256,11 +256,9 @@ describe('season', () => {
       ...emptyState(FRI),
       season: 'last-season',
       seasonDays: ['x'],
-      seasonSeen: true,
     }
     const next = rollover(old, FRI)
     expect(next.seasonDays).toEqual([])
-    expect(next.seasonSeen).toBe(false)
   })
 })
 

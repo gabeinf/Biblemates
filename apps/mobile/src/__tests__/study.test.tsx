@@ -15,7 +15,7 @@ import { dayKey } from '../lib/quests'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, navigate: mockPush }),
   useIsFocused: () => true,
   useNavigation: () => ({ getParent: () => undefined }),
 }))
@@ -291,7 +291,7 @@ describe('Study: profile sheet', () => {
   it.each([
     ['Streak, 5 days', '/streak'],
     ['Shop', '/seeds'],
-    ['Season', '/season-event'],
+    ['Season', '/quests?tab=season'],
     ['Reminders, 8:00 am', '/profile'],
     ['Settings', '/profile'],
   ])('the "%s" row opens %s', async (label, to) => {

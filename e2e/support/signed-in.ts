@@ -94,9 +94,63 @@ export type TodayBackend = {
   farm: { day: number; farm_day: number; chapter: number; mixed: number } | null
   /** The table sheep_clothes; null: a server without that migration. */
   clothes: ClothesBackend | null
+  /** What season_open answers; null: a server without that migration. */
+  season: SeasonBackend | null
   /** profiles.sheep_look as last written, checked like the SQL trigger does. */
   look: Record<string, unknown> | null
 }
+export type SeasonBackend = {
+  season: {
+    id: string
+    title: string
+    starts: string
+    ends: string
+    stops: number
+    rewards: (Record<string, number> | { wear: string })[]
+    levels: { need: number; gift: Record<string, number> }[]
+  } | null
+  days: number
+  got: number[]
+  total: number
+}
+/** The first season as it ships, `left` ms before its end. */
+export const roadToBethlehem = (
+  over: Partial<SeasonBackend> = {},
+  left = 9.9 * 86_400_000,
+): SeasonBackend => ({
+  season: {
+    id: 'road-to-bethlehem-2026',
+    title: 'The Road to Bethlehem',
+    starts: new Date(Date.now() + left - 21 * 86_400_000).toISOString(),
+    ends: new Date(Date.now() + left).toISOString(),
+    stops: 14,
+    rewards: [
+      { coins: 20 },
+      { coins: 40 },
+      { rich: 3 },
+      { coins: 60 },
+      { starlantern: 1 },
+      { coins: 80 },
+      { wear: 'neck:wreath' },
+      { coins: 100 },
+      { rich: 3 },
+      { manger: 1 },
+      { coins: 120 },
+      { rich: 5 },
+      { coins: 150 },
+      { wear: 'hat:star' },
+    ],
+    levels: [
+      { need: 30, gift: { coins: 50 } },
+      { need: 100, gift: { rich: 5 } },
+      { need: 300, gift: { coins: 100 } },
+    ],
+  },
+  days: 7,
+  got: [1, 2, 3],
+  total: 62,
+  ...over,
+})
 export type ClothesBackend = { kind: string; id: string; source: string }[]
 export type FakeGift = {
   source: string
@@ -141,6 +195,7 @@ export async function signIn(
     study,
     gifts = false,
     clothes,
+    season = null,
   }: {
     done?: boolean
     step?: number
@@ -149,6 +204,8 @@ export async function signIn(
     gifts?: boolean
     /** Tabitha's shop is open (migration 20261225140000) and these are owned: "hat:beanie:gift". Without it everything is free. */
     clothes?: string[]
+    /** The global season (migration 20261225150000). Without it the tab keeps its old card. */
+    season?: SeasonBackend | null
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -182,6 +239,7 @@ export async function signIn(
         const [kind, id, source = 'shop'] = c.split(':')
         return { kind, id, source }
       }) ?? null,
+    season,
     look: null,
   }
   if (study?.psalmsDay)
@@ -381,6 +439,29 @@ export async function signIn(
         json: { code, message: 'Could not find it in the schema cache' },
         headers: { 'access-control-allow-origin': '*' },
       })
+    if (rpcName?.startsWith('season_')) {
+      const s = backend.season
+      if (!s) return missing('PGRST202')
+      if (rpcName === 'season_collect') {
+        const { p_stop: n } = route.request().postDataJSON() as { p_stop: number }
+        if (!s.season || n > s.days)
+          return route.fulfill({
+            status: 400,
+            json: { code: 'P0001', message: 'bad stop' },
+            headers: { 'access-control-allow-origin': '*' },
+          })
+        if (!s.got.includes(n)) {
+          s.got = [...s.got, n]
+          const gift = s.season.rewards[n - 1]
+          if ('wear' in gift) {
+            const [kind, id] = String(gift.wear).split(':')
+            backend.clothes?.push({ kind, id, source: 'reward' })
+          } else if (backend.gifts)
+            give(backend.gifts, 'season', `season:${s.season.id}:${n}`, gift)
+        }
+      }
+      return json(s)
+    }
     if (!backend.gifts && rpcName === 'claim_weekly_quests') return missing('PGRST202')
     if (!backend.gifts && url.pathname === '/rest/v1/pasture_gifts') return missing('PGRST205')
     if (!backend.clothes && url.pathname === '/rest/v1/sheep_clothes') return missing('PGRST205')

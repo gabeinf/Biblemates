@@ -45,6 +45,7 @@ export function TabScreen({
   pinned,
   front,
   page = 0,
+  start,
   hasInput = false,
   children,
 }: {
@@ -62,6 +63,8 @@ export function TabScreen({
   front?: ReactNode
   /** Which segment `children` is: each one comes back where it was left. */
   page?: number
+  /** How far down this page opens, in pt: the first time, and again when it moves. */
+  start?: number
   /** The body holds a text field: its last rows can be scrolled above the keyboard. Fixed for a screen's life. */
   hasInput?: boolean
   children: ReactNode
@@ -80,6 +83,12 @@ export function TabScreen({
     shown.current = page
     scroll.current?.scrollTo({ y: offsets.current[page] ?? 0, animated: false })
   }, [page])
+  const started = useRef<Record<number, number>>({})
+  useLayoutEffect(() => {
+    if (start === undefined || started.current[page] === start) return
+    started.current[page] = offsets.current[page] = start
+    scroll.current?.scrollTo({ y: start, animated: false })
+  }, [page, start])
 
   return (
     <View style={{ flex: 1, backgroundColor: panelColor }}>

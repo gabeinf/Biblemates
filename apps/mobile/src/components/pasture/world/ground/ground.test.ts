@@ -99,6 +99,17 @@ describe('what stands on it', () => {
   })
 })
 
+describe('a star lantern', () => {
+  it('glows at night as the lantern does; the manger does not', () => {
+    const lit = (o: string) => {
+      open(23, { t: { '68,5': { o } } })
+      return glows(town(), true)
+    }
+    expect(lit('starlantern')).toEqual(lit('lantern'))
+    expect(lit('manger').length).toBe(lit('lantern').length - 1)
+  })
+})
+
 describe('taps', () => {
   const at = { smith: [150, 220], home: [2030, 220], box: [2080, 230], gate: [512, 240] } as const
   const tap = (k: keyof typeof at) => tapGround(at[k][0], at[k][1])

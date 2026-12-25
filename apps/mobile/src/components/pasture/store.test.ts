@@ -327,6 +327,12 @@ describe('gifts', () => {
     expect(giftsReady()).toBe(true)
   })
 
+  it('leaves a gift it does not know for a newer app', () => {
+    const odd = { id: 'season:x:1', from: 'season', c: { snowman: 1 } as never }
+    openFarm({ state: played(), clock: { ...at(NOON), gifts: [odd] } })
+    expect(giftsReady()).toBe(false)
+  })
+
   it('knows no gifts from a server that has none', () => {
     open(played())
     expect(giftsReady()).toBe(false)
@@ -496,8 +502,8 @@ describe('the stage', () => {
 
 describe('scenes for checking', () => {
   const names = Object.keys(SCENES)
-  it('has all 40, the closet, the gifts and three of the clothes shop', () =>
-    expect(names).toHaveLength(45))
+  it('has all 40, the closet, the gifts, a season’s pieces and three of the clothes shop', () =>
+    expect(names).toHaveLength(46))
 
   it.each(names)('%s opens', (name) => {
     expect(openScene(name)).toBe(true)

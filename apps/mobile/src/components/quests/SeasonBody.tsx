@@ -5,22 +5,31 @@ import { SEASON, seasonProgress, type QuestState } from '../../lib/quests'
 import { Box, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
-/** Season tab: the blue event card (275 x 118) and the footer note. */
-export function SeasonBody({
-  state,
-  now,
-  onViewEvent,
-}: {
-  state: QuestState
-  now: Date
-  onViewEvent: () => void
-}) {
+/**
+ * The Season tab without a road (SeasonRoad.tsx): the quiet time between two seasons, or the first season's blue card with
+ * the phone's own count, on a server that has no seasons yet.
+ */
+export function SeasonBody({ state, now, card }: { state: QuestState; now: Date; card: boolean }) {
   const u = useDesignScale()
   const p = seasonProgress(state, now)
+  if (!card)
+    return (
+      <Rise testID="season-none" index={3} style={{ marginHorizontal: 12 * u, paddingTop: 6 * u }}>
+        <Slab w={275} h={78} radius={14} bg={qc.night} edge={qc.cardEdge} lift={2}>
+          <View
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 12 * u }}
+          >
+            <Txt size={12} weight={600} color={qc.white} style={{ textAlign: 'center' }}>
+              The next season is on its way
+            </Txt>
+          </View>
+        </Slab>
+      </Rise>
+    )
   return (
     <View style={{ marginHorizontal: 12 * u, paddingTop: 6 * u, gap: 14 * u }}>
       <Rise testID="season-card" index={3}>
-        <Slab w={275} h={118} radius={14} bg={qc.night} edge={qc.cardEdge} lift={2}>
+        <Slab w={275} h={78} radius={14} bg={qc.night} edge={qc.cardEdge} lift={2}>
           <Box x={14} y={12} style={{ right: 14 * u }}>
             <Txt
               testID="season-title"
@@ -48,9 +57,9 @@ export function SeasonBody({
           <Box
             testID="season-bar"
             x={14}
+            y={56}
             style={{
               right: 14 * u,
-              bottom: 44 * u,
               height: 10 * u,
               borderRadius: 9 * u,
               backgroundColor: qc.seasonTrack,
@@ -65,23 +74,6 @@ export function SeasonBody({
               accessibilityValue={{ min: 0, max: SEASON.stops, now: p.stop }}
               style={[{ backgroundColor: qc.yellow }, barFill(p.fraction, 10 * u)]}
             />
-          </Box>
-          <Box x={14} style={{ right: 14 * u, bottom: 10 * u, height: 28 * u }}>
-            <Slab
-              w={247}
-              h={28}
-              radius={10}
-              bg={qc.blue}
-              edge={qc.blueEdge}
-              lift={3}
-              onPress={onViewEvent}
-              label="View Event"
-              testID="season-button"
-            >
-              <Txt size={10} weight={600} color={qc.white} numberOfLines={1} fit>
-                View Event
-              </Txt>
-            </Slab>
           </Box>
         </Slab>
       </Rise>

@@ -4,9 +4,9 @@
 import { readFileSync } from 'node:fs'
 
 export const ACC_IDS = {
-  hat: ['straw', 'headcloth', 'crown', 'party', 'beanie', 'halo', 'flowers'],
+  hat: ['straw', 'headcloth', 'crown', 'party', 'beanie', 'halo', 'flowers', 'star'],
   glasses: ['round', 'sun', 'heart'],
-  neck: ['scarf', 'bow', 'bell', 'bandana'],
+  neck: ['scarf', 'bow', 'bell', 'bandana', 'wreath'],
 }
 // slot -> bone it rides on, the drawable it is drawn directly above
 export const SLOT = { hat: { bone: 'Head', above: 'cap' }, glasses: { bone: 'Head', above: 'cap' }, neck: { bone: 'Body', above: 'body' } }

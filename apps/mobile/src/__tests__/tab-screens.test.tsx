@@ -35,10 +35,12 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useNavigation: () => mockNavigation,
   useFocusEffect: () => undefined,
+  useLocalSearchParams: () => ({}),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null, TabError: () => null }))
+jest.mock('../services/season', () => ({}))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../components/circle/NoCircle', () => ({ NoCircle: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))

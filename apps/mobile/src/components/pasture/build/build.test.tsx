@@ -87,6 +87,18 @@ describe('the tray', () => {
     expect(ui().build).toBeNull()
   })
 
+  it('shows a season’s piece only to who has one, without a price', async () => {
+    const piece = (n: string) => screen.queryByRole('button', { name: `Star lantern, ${n}` })
+    setUi({ build: { mode: 'place', k: 'lantern', cat: 2 } })
+    await render(<Screen />)
+    expect(piece('none')).toBeNull()
+    await act(() => void run((f) => void (f.st.decor.starlantern = 1)))
+    await fireEvent.press(piece('1 ready')!)
+    await act(() => void tapAt(68.5 * TW, GY + 5.5 * TH))
+    expect(farm().at(68, 5)?.o).toBe('starlantern')
+    expect(screen.getByText('Star lantern: that was the last one.')).toBeTruthy()
+  })
+
   it('never saves a piece that is in hand as gone, and Put it back returns it', async () => {
     const save = jest.fn()
     openFarm({

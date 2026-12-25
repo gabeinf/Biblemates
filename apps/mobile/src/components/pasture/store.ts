@@ -50,6 +50,7 @@ import {
   type Fx,
   type Gift,
   giftLine,
+  knowsGift,
   type Pack,
   type PastureSave,
   type Result,
@@ -249,7 +250,7 @@ export function setClock(next: Clock) {
   changed() // new gifts and freezes, although nothing else moved
 }
 function hear(next: Clock) {
-  at = next
+  at = { ...next, gifts: next.gifts?.filter(knowsGift) }
   current.freezes = next.freezes ?? null
   current.clothes = next.clothes ?? null
 }

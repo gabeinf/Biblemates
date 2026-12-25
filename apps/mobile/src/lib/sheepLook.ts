@@ -17,9 +17,10 @@ export const HATS = [
   'beanie',
   'halo',
   'flowers',
+  'star',
 ] as const
 export const GLASSES = ['none', 'round', 'sun', 'heart'] as const
-export const NECKS = ['none', 'scarf', 'bow', 'bell', 'bandana'] as const
+export const NECKS = ['none', 'scarf', 'bow', 'bell', 'bandana', 'wreath'] as const
 /** The skins the onboarding step offers (no stone or snow). */
 export const ONBOARDING_SKINS = ['tan', 'caramel', 'cocoa', 'rose'] as const
 

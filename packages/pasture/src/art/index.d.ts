@@ -17,6 +17,7 @@ export type Crop = {
 }
 export type Piece = {
   name: string
+  /** 0: never sold. */
   price: number
   tip?: string
   pack?: number

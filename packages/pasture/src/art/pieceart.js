@@ -1,7 +1,8 @@
 import { PA } from './pa.js'
 import { scenery } from './scenery.js'
 /* Everything you can place in build mode. Extends PA.D. One tile is 28 x 22 and sits at y 11 to 33 of a 28 x 34 drawing.
-   line: drag to lay. flat: sheep walk over it. join: looks at its four neighbors. mk: can be made from wood or stone you gathered. big: [cols, rows] */
+   line: drag to lay. flat: sheep walk over it. join: looks at its four neighbors. mk: can be made from wood or stone you gathered. big: [cols, rows].
+   price 0: never sold, only found on a season's road (SQL `seasons`) */
 ;(() => {
   const A = PA,
     D = A.D,
@@ -204,6 +205,20 @@ import { scenery } from './scenery.js'
     art: `<ellipse cx="14" cy="31.500" rx="7" ry="2" fill="#0002"/><path d="M14 31V-4" stroke="#3B4A5A" stroke-width="3.400"/><path d="M9.500 31.500H18.500L16.500 27H11.500Z" fill="#3B4A5A"/><path d="M8 -4H20L18 -16H10Z" fill="#FFE39A" stroke="#3B4A5A" stroke-width="1.700" stroke-linejoin="round"/><path d="M7 -16H21L14 -23Z" fill="#3B4A5A" stroke="#3B4A5A" stroke-width="1.200" stroke-linejoin="round"/><path d="M12.500 -13V-7" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>`,
   })
   add('bench', { cat: 2, price: 140 })
+  add('starlantern', {
+    name: 'Star lantern',
+    cat: 2,
+    price: 0,
+    tip: 'Glows after dark',
+    art: `<ellipse cx="14" cy="31" rx="7" ry="2" fill="#0002"/><path d="M14 31V11" stroke="${K}" stroke-width="3"/><path d="M14 -2L16.500 3.500L22.600 4.200L18.100 8.300L19.300 14.300L14 11.300L8.700 14.300L9.900 8.300L5.400 4.200L11.500 3.500Z" fill="#FFD66B" stroke="${K}" stroke-width="1.700" stroke-linejoin="round"/><path d="M12.200 5.500L11.700 8" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>`,
+  })
+  add('manger', {
+    name: 'Manger',
+    cat: 1,
+    price: 0,
+    tip: 'Soft hay inside',
+    art: `<ellipse cx="14" cy="31" rx="13" ry="2.400" fill="#0002"/><path d="M8 31L20 21M20 31L8 21" stroke="${K}" stroke-width="4.400" stroke-linecap="round"/><path d="M8 31L20 21M20 31L8 21" stroke="#C98E52" stroke-width="2.200" stroke-linecap="round"/><path d="M2 14Q4 8 8 10Q10 5 14 8Q18 5 20 10Q24 8 26 14Z" fill="#F2CF72" stroke="#A9782A" stroke-width="1.300" stroke-linejoin="round"/><path d="M7 13l2-2M12 12l1-2.500M17 12l-.5-2.500M21.500 13l-1.500-2" stroke="#F8E3A4" stroke-width="1.200" stroke-linecap="round"/><path d="M1 14H27L23.500 24.500H4.500Z" fill="#C98E52" stroke="${K}" stroke-width="1.400" stroke-linejoin="round"/><path d="M2.800 19H25.200" stroke="${K}" stroke-width="1.100"/><path d="M10 13.300H18L19 20Q16.500 18.500 14 20T9 20Z" fill="#fff" stroke="${K}" stroke-width="1.100" stroke-linejoin="round"/>`,
+  })
   const big = (k, name, w, h, H, price, tip, art) =>
     (D[k] = { name, cat: 3, big: [w, h], H, price, tip, art })
   big(

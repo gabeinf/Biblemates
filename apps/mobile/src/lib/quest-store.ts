@@ -108,7 +108,3 @@ export function openCrate(tier: number, now = new Date()): number | null {
 
 export const settlePendingClaim = (c: Pick<PendingClaim, 'day' | 'tier'>) =>
   commit(settleClaim(state, c))
-
-export const markSeasonSeen = () => {
-  if (!state.seasonSeen) commit({ ...state, seasonSeen: true })
-}

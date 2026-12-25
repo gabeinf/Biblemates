@@ -43,6 +43,12 @@ export async function fakePasture(
     ...init,
   }
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+  /** Decorations are sent apart, like the SQL does. */
+  const waiting = (plain: boolean) =>
+    [...(db.gifts ?? [])]
+      .filter(([, g]) => !g.claimed_at)
+      .filter(([, g]) => plain !== ('starlantern' in g.contents || 'manger' in g.contents))
+      .map(([id, g]) => ({ id, from: g.source, c: g.contents }))
   await page.route(`${SUPABASE}/rest/v1/rpc/pasture_*`, async (route) => {
     const req = route.request()
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -56,9 +62,8 @@ export async function fakePasture(
       offset: 0,
       goals: db.goals,
       ...(db.gifts && {
-        gifts: [...db.gifts]
-          .filter(([, g]) => !g.claimed_at)
-          .map(([id, g]) => ({ id, from: g.source, c: g.contents })),
+        gifts: waiting(true),
+        pieces: waiting(false),
         freezes: db.freezes,
       }),
       ...(db.clothes && {
@@ -73,7 +78,7 @@ export async function fakePasture(
     const a = req.postDataJSON() as { p_rev: number; p_state: Farm; p_events: Ev[] }
     if (a.p_rev !== db.rev) return route.fulfill({ json: view(false, db.state), headers: cors })
     const coins = a.p_events.reduce(
-      (n, e) => n + (e.t === 'sale' || e.t === 'order' ? e.c : -e.c),
+      (n, e) => n + (['sale', 'order', 'gift'].includes(e.t) ? e.c : -e.c),
       db.coins,
     )
     // each thing to wear once, one of them free

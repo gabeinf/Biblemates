@@ -14,6 +14,7 @@ const rows = new Map(
   ),
 )
 const { C, D, E, PIECES } = PA
+const SOLD = PIECES.filter((k) => D[k].price)
 
 describe('pasture prices: package = SQL', () => {
   it('crops', () => {
@@ -23,7 +24,8 @@ describe('pasture prices: package = SQL', () => {
     }
   })
   it('building pieces', () => {
-    for (const k of PIECES) expect([k, rows.get(`piece:${k}`)?.[0]]).toEqual([k, D[k].price])
+    for (const k of SOLD) expect([k, rows.get(`piece:${k}`)?.[0]]).toEqual([k, D[k].price])
+    expect(PIECES.filter((k) => !D[k].price && !rows.has(`piece:${k}`))).toEqual(['manger', 'starlantern'])
   })
   it('tools, materials, bread, hens, the coop and the streak freeze', () => {
     const want = {
@@ -40,7 +42,7 @@ describe('pasture prices: package = SQL', () => {
     }
     for (const [k, price] of Object.entries(want)) expect([k, rows.get(k)?.[0]]).toEqual([k, price])
     expect(rows.size).toBe(
-      Object.keys(C).length + PIECES.length + Object.keys(want).length + Object.keys(E.wear).length,
+      Object.keys(C).length + SOLD.length + Object.keys(want).length + Object.keys(E.wear).length,
     )
   })
   it('clothes, and the chapter that opens each', () => {

@@ -1,0 +1,161 @@
+<Artboard width="200" height="200" name="neck-wreath" id="0:1">
+    <Node x="0" y="-10" name="Group">
+        <Node name="Group">
+            <Shape x="134.7" y="164.5" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="127.2" y="163.9" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="103.7" y="170.9" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="97" y="167.9" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="72.5" y="166.9" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="66.8" y="161.8" name="circle">
+                <Ellipse originX="0.5" originY="0.5" width="9.2" height="9.2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFD9534A" name="Color"/>
+                </Fill>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF2B1B12" name="Color"/>
+                </Stroke>
+            </Shape>
+        </Node>
+        <Shape x="102.25" y="163" name="path">
+            <PointsPath name="Path">
+                <StraightVertex x="-43.45" y="-9"/>
+                <StraightVertex x="-44.65" y="-0.699997"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-34.35" y="-5"/>
+                <StraightVertex x="-34.85" y="3.3"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-25.15" y="-2.10001"/>
+                <StraightVertex x="-24.95" y="6.2"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-16.05" y="-0.100006"/>
+                <StraightVertex x="-14.95" y="8.10001"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="-6.85" y="0.899994"/>
+                <StraightVertex x="-4.95" y="9"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="2.35" y="0.899994"/>
+                <StraightVertex x="5.05" y="8.7"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="11.55" y="-0.100006"/>
+                <StraightVertex x="15.15" y="7.39999"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="20.65" y="-2.10001"/>
+                <StraightVertex x="25.05" y="5"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="29.85" y="-5"/>
+                <StraightVertex x="34.95" y="1.60001"/>
+            </PointsPath>
+            <PointsPath name="Path">
+                <StraightVertex x="38.95" y="-9"/>
+                <StraightVertex x="44.65" y="-2.89999"/>
+            </PointsPath>
+            <Stroke thickness="3" cap="round" name="Stroke">
+                <SolidColor colorValue="FFA2DB7C" name="Color"/>
+            </Stroke>
+        </Shape>
+        <Shape x="100" y="164.3" name="path">
+            <PointsPath isClosed="true" name="Path">
+                <StraightVertex x="-46.5" y="-16.4"/>
+                <StraightVertex x="-40.4" y="-17.7"/>
+                <StraightVertex x="-38.1" y="-12.1"/>
+                <StraightVertex x="-32.3" y="-14"/>
+                <StraightVertex x="-29.6" y="-8.60001"/>
+                <StraightVertex x="-24.2" y="-11"/>
+                <StraightVertex x="-21.2" y="-6"/>
+                <StraightVertex x="-16.1" y="-9"/>
+                <StraightVertex x="-12.7" y="-4.3"/>
+                <StraightVertex x="-8.1" y="-7.7"/>
+                <StraightVertex x="-4.2" y="-3.40001"/>
+                <StraightVertex x="0" y="-7.3"/>
+                <StraightVertex x="4.2" y="-3.40001"/>
+                <StraightVertex x="8.1" y="-7.7"/>
+                <StraightVertex x="12.7" y="-4.3"/>
+                <StraightVertex x="16.1" y="-9"/>
+                <StraightVertex x="21.2" y="-6"/>
+                <StraightVertex x="24.2" y="-11"/>
+                <StraightVertex x="29.6" y="-8.60001"/>
+                <StraightVertex x="32.3" y="-14"/>
+                <StraightVertex x="38.1" y="-12.1"/>
+                <StraightVertex x="40.4" y="-17.7"/>
+                <StraightVertex x="46.5" y="-16.4"/>
+                <StraightVertex x="53.9" y="-3.40001"/>
+                <StraightVertex x="51.9" y="4.5"/>
+                <StraightVertex x="44.4" y="1.5"/>
+                <StraightVertex x="41.8" y="9.2"/>
+                <StraightVertex x="34.7" y="5.5"/>
+                <StraightVertex x="31.6" y="12.9"/>
+                <StraightVertex x="24.9" y="8.5"/>
+                <StraightVertex x="21.2" y="15.5"/>
+                <StraightVertex x="15" y="10.5"/>
+                <StraightVertex x="10.6" y="17.2"/>
+                <StraightVertex x="5" y="11.6"/>
+                <StraightVertex x="0" y="17.7"/>
+                <StraightVertex x="-5" y="11.6"/>
+                <StraightVertex x="-10.6" y="17.2"/>
+                <StraightVertex x="-15" y="10.5"/>
+                <StraightVertex x="-21.2" y="15.5"/>
+                <StraightVertex x="-24.9" y="8.5"/>
+                <StraightVertex x="-31.6" y="12.9"/>
+                <StraightVertex x="-34.7" y="5.5"/>
+                <StraightVertex x="-41.8" y="9.2"/>
+                <StraightVertex x="-44.4" y="1.5"/>
+                <StraightVertex x="-51.9" y="4.5"/>
+                <StraightVertex x="-53.9" y="-3.40001"/>
+            </PointsPath>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF5DAE48" name="Color"/>
+            </Fill>
+            <Stroke thickness="3.5" cap="round" join="round" name="Stroke">
+                <SolidColor colorValue="FF2B1B12" name="Color"/>
+            </Stroke>
+        </Shape>
+    </Node>
+</Artboard>

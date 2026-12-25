@@ -12,7 +12,7 @@ import Svg, { Circle, Path } from 'react-native-svg'
 import { SvgXml } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PA } from '@biblemates/pasture/prices'
-import { getClothes, owns, priceOf, useClothes, type ClothesKind } from '../lib/closet'
+import { getClothes, inCloset, owns, priceOf, useClothes, type ClothesKind } from '../lib/closet'
 import {
   BLUSHES,
   GLASSES,
@@ -410,7 +410,7 @@ export function Dresser({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {options.map((o) => (
+          {options.filter((o) => inCloset(cat, o.id)).map((o) => (
             <Tile
               key={o.id}
               label={o.label}

@@ -26,11 +26,11 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select throws_ok($$select public.pasture_open('Mars/Olympus')$$, 'bad tz', 'an unknown zone is refused');
 select throws_ok($$select public.pasture_open(null)$$, 'bad tz', 'a missing zone is refused');
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{}'), '[]')$$, 'no farm', 'nothing to save before the first visit');
-select is(public.pasture_open('America/New_York') - 'state', jsonb_build_object('ok', true, 'rev', 0, 'tz', 'America/New_York', 'now', 1798045200000, 'offset', -18000, 'goals', 0, 'gifts', '[]'::jsonb, 'freezes', 0, 'clothes', '{"have": [], "free": true}'::jsonb), 'a new farm: the server clock, the zone and no saves');
+select is(public.pasture_open('America/New_York') - 'state', jsonb_build_object('ok', true, 'rev', 0, 'tz', 'America/New_York', 'now', 1798045200000, 'offset', -18000, 'goals', 0, 'gifts', '[]'::jsonb, 'pieces', '[]'::jsonb, 'freezes', 0, 'clothes', '{"have": [], "free": true}'::jsonb), 'a new farm: the server clock, the zone and no saves');
 select is(public.pasture_open('America/New_York')->'state', 'null'::jsonb, 'a new farm has no state');
 
 -- saving
-select is(public.pasture_commit(0, pg_temp.farm('{"box": {"wheat": 6}}'), '[]') - '{now,offset,tz,state,goals,gifts,freezes,clothes}'::text[], '{"ok": true, "rev": 1}'::jsonb, 'the first save');
+select is(public.pasture_commit(0, pg_temp.farm('{"box": {"wheat": 6}}'), '[]') - '{now,offset,tz,state,goals,gifts,pieces,freezes,clothes}'::text[], '{"ok": true, "rev": 1}'::jsonb, 'the first save');
 select is(public.pasture_commit(0, pg_temp.farm('{"box": {}}'), '[]')->>'ok', 'false', 'a stale save is turned away');
 select is(public.pasture_commit(0, pg_temp.farm('{"box": {}}'), '[]')->'state'->'box', '{"wheat": 6}'::jsonb, 'and gets the current farm back');
 select throws_ok($$select public.pasture_commit(1, '[]', '[]')$$, 'bad state', 'a save must be an object');

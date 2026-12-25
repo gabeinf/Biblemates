@@ -24,6 +24,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useNavigation: () => ({ getParent: () => undefined }),
   useFocusEffect: () => undefined,
+  useLocalSearchParams: () => ({}),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({

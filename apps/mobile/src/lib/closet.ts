@@ -17,6 +17,9 @@ const EXTRAS = ['hat', 'glasses', 'neck'] as const
 const isSold = (kind: ClothesKind): kind is WearKind =>
   kind === 'wool' || (EXTRAS as readonly string[]).includes(kind)
 
+/** Only ever found on a season's road (SQL `seasons`): never everyone's, also where there is no clothes shop. */
+const FOUND = ['hat:star', 'neck:wreath']
+
 const KEY = 'sheep-clothes:v1'
 type Saved = { owner?: string; clothes: Clothes | null }
 
@@ -90,7 +93,8 @@ const woolsOf = (c: Clothes) => c.have.filter((k) => k.startsWith('wool:'))
 
 export function owns(kind: ClothesKind, id: string): boolean {
   const c = state.clothes
-  if (!c || id === 'none' || !isSold(kind)) return true
+  if (id === 'none' || !isSold(kind)) return true
+  if (!c) return !FOUND.includes(`${kind}:${id}`)
   return c.have.includes(`${kind}:${id}`)
 }
 
@@ -102,6 +106,15 @@ export const useClothes = () =>
     getClothes,
     getClothes,
   )
+
+/** Is there a place for it in the closet? Not for what only a season gives, on a server that has no clothes to give. */
+export const inCloset = (kind: ClothesKind, id: string) => !!state.clothes || owns(kind, id)
+
+/** Something was given on a season's road. */
+export function addClothes(k: string) {
+  const c = state.clothes
+  if (c && !c.have.includes(k)) noteClothes({ ...c, have: [...c.have, k] })
+}
 
 /** Does this look wear something the server has not heard was bought? It would take that off again. */
 export const wearsDue = (c: Clothes | null, look: SheepLook) =>
@@ -119,6 +132,8 @@ const NAMES: Record<string, string> = {
   'hat:party': 'party hat',
   'hat:flowers': 'flower crown',
   'hat:crown': 'gold crown',
+  'hat:star': 'Bethlehem star band',
+  'neck:wreath': 'evergreen wreath',
   'glasses:round': 'round glasses',
   'glasses:sun': 'shades',
   'glasses:heart': 'heart glasses',

@@ -173,6 +173,8 @@ export const SCENES: Record<string, Scene> = {
       { id: 'weekly:2026-12-20:pray', from: 'weekly', c: { rich: 5 } },
       { id: 'weekly:2026-12-20:circle-fire', from: 'weekly', c: { rich: 5 } },
       { id: 'weekly:2026-12-20:all', from: 'weekly', c: { tree: 1 } },
+      { id: 'season:s:1', from: 'season', c: { coins: 20 } },
+      { id: 'season:s:5', from: 'season', c: { starlantern: 1 } },
     ],
   },
   'coop-inside': { h: 11, make: all(past(2), hens), go: () => setUi({ room: 'coop' }) },
@@ -180,11 +182,20 @@ export const SCENES: Record<string, Scene> = {
   'build-mode': {
     h: 11,
     make: all(past(3), hens, (st) => {
-      st.decor = { path: 12, fence: 10, lantern: 3, flowers: 4, bench: 1 }
+      st.decor = { path: 12, fence: 10, lantern: 3, flowers: 4, bench: 1, starlantern: 1, manger: 1 }
       for (let c = 66; c < 73; c++) st.t[`${c},6`] = { o: 'path' }
       for (let c = 66; c < 73; c++) st.t[`${c},4`] = { o: 'fence' }
     }),
     go: () => setUi({ build: { mode: 'place', k: 'fence', cat: PA.D.fence.cat ?? 0 } }),
+  },
+  'season-pieces': {
+    h: 21,
+    make: all(past(3), (st) => {
+      st.t['70,5'] = { o: 'lantern' }
+      st.t['72,5'] = { o: 'starlantern' }
+      st.t['74,5'] = { o: 'manger' }
+      st.t['76,5'] = { o: 'hay' }
+    }),
   },
   'good-morning': {
     h: 7,

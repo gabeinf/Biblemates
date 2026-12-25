@@ -26,7 +26,6 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
           readDays: [],
           prayers: 0,
           fireNights: [],
-          seasonSeen: false,
         }),
       )
   })

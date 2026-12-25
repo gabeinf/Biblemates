@@ -6,6 +6,7 @@ import {
   giftLine,
   giftPacket,
   giftPacks,
+  knowsGift,
   packWords,
   PA,
   type State,
@@ -128,6 +129,35 @@ describe('collecting', () => {
       { t: 'gift', id: WEEK[1], c: 0, d: 1 },
       { t: 'gift', id: WEEK[3], c: 0, d: 1 },
     ])
+  })
+
+  it('puts a decoration with the pieces, ready for build mode, and nobody sells one', () => {
+    const f = farm({ own: {} })
+    f.gift({ id: 'season:s:5', from: 'season', c: { starlantern: 1 } })
+    f.gift({ id: 'season:s:10', from: 'season', c: { manger: 1 } })
+    expect(f.st.decor).toEqual({ starlantern: 1, manger: 1 })
+    expect(f.st.seeds).toEqual({})
+    expect(f.st.own.build).toBe(1)
+    expect(f.events.map((e) => [e.t, e.c])).toEqual([
+      ['gift', 0],
+      ['gift', 0],
+    ])
+    const [c, r] = f.spot(1, 1, 60)
+    expect(f.put(c, r, 'starlantern').ok).toBe(true)
+    expect(f.at(c, r)?.o).toBe('starlantern')
+    expect(f.put(...f.spot(1, 1, 60), 'starlantern').say).toBe('That was the last one.')
+    f.putAway(c, r)
+    expect(f.st.decor.starlantern).toBe(1)
+    expect(f.buyPiece('manger').ok).toBe(false)
+    expect(f.st.coins).toBe(640)
+    expect(giftLine('season', giftPacks({ id: 'x', c: { manger: 1 } }, f.st), 0, 1)).toBe(
+      'From the season’s road: 1 manger.',
+    )
+  })
+
+  it('knows what it can take: a gift of a newer app waits', () => {
+    expect(knowsGift({ c: { coins: 20, rich: 3, manger: 1 } })).toBe(true)
+    expect(knowsGift({ c: { snowman: 1 } as never })).toBe(false)
   })
 
   it('coins in a gift open no chapter', () => {
