@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { fresh, type State } from '@biblemates/pasture'
+import { fresh, PA, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
 import { farm, openFarm, say, setUi, ui } from '../store'
 import { CoopRoom } from './CoopRoom'
@@ -93,6 +93,21 @@ describe('the house', () => {
     expect(screen.getByText('Psalm 119:105, KJV')).toBeTruthy()
     await act(() => setUi({ sheet: { k: 'eat' } }))
     expect(screen.queryByRole('button', { name: 'The bookshelf' })).toBeNull()
+  })
+
+  it('opens the closet from the wardrobe, which overlaps nothing', async () => {
+    open()
+    setUi({ room: 'house' })
+    await render(<HouseRoom />)
+    await press('Your wardrobe')
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(farm().st.look.closet).toBe(1) // no twinkle any more
+    type Box = [string, string, number, number, number, number]
+    const things = PA.HOMEB as Box[]
+    const [, , x, y, w, h] = things.find(([id]) => id === 'closet')!
+    for (const [id, , a, b, c, d] of things)
+      if (id !== 'closet')
+        expect([id, x < a + c && a < x + w && y < b + d && b < y + h]).toEqual([id, false])
   })
 
   it('answers with a verse, changes the quilt the second time and opens the food from the table', async () => {

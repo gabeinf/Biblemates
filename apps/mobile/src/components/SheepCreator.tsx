@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -10,6 +10,8 @@ import {
 import Svg, { Circle, Path } from 'react-native-svg'
 import { SvgXml } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { PA } from '@biblemates/pasture/prices'
+import { owns, priceOf, type ClothesKind } from '../lib/closet'
 import { ACCESSORY_SVG } from '../lib/sheep-accessory-art'
 import {
   BLUSHES,
@@ -27,6 +29,7 @@ import {
   setLashes,
   type SheepLook,
 } from '../lib/sheepLook'
+import { shopIcons } from '../theme/pasture/shops'
 import { sheepColors } from '../theme/sheep'
 import { colors, radii, spacing } from '../theme/tokens'
 import { Screen, useBodyHeight } from './onboarding/Screen'
@@ -34,8 +37,7 @@ import { AppText, ChunkyButton } from './ui'
 import { LambView } from './ui/LambView'
 import type { SheepMood } from '../lib/rive-contract'
 
-type Cat = 'wool' | 'skin' | 'blush' | 'hat' | 'glasses' | 'neck' | 'ring'
-const CATS: { id: Cat; label: string }[] = [
+const CATS: { id: ClothesKind; label: string }[] = [
   { id: 'wool', label: 'Wool' },
   { id: 'skin', label: 'Face' },
   { id: 'blush', label: 'Cheeks' },
@@ -44,7 +46,7 @@ const CATS: { id: Cat; label: string }[] = [
   { id: 'neck', label: 'Neck' },
   { id: 'ring', label: 'Backdrop' },
 ]
-const ONBOARDING_CATS: Cat[] = ['wool', 'skin', 'blush']
+const ONBOARDING_CATS: ClothesKind[] = ['wool', 'skin', 'blush']
 const VIEWBOX = { hat: '30 6 140 110', glasses: '46 76 108 60', neck: '36 100 128 96' } as const
 // The creator is its own little world: sky, sun and meadow, not part of the app palette.
 const sky = sheepColors
@@ -83,26 +85,50 @@ function Gender({ girl }: { girl: boolean }) {
 function Tile({
   label,
   selected,
+  locked,
+  price,
   onPress,
   children,
 }: {
   label: string
   selected: boolean
+  /** Not yours yet: a lock, and what the shop asks for it. */
+  locked: boolean
+  price?: number
   onPress: () => void
   children?: React.ReactNode
 }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={locked}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityLabel={
+        locked
+          ? `${label}, locked${price ? `, ${price.toLocaleString('en-US')} coins` : ''}`
+          : label
+      }
+      accessibilityState={{ selected, disabled: locked }}
       style={[styles.tile, selected && styles.tileOn]}
     >
-      <View style={styles.tileArt}>{children}</View>
-      <AppText variant="caption" style={styles.tileLabel}>
-        {label}
-      </AppText>
+      <View style={[styles.tileArt, locked && styles.tileLocked]}>{children}</View>
+      {locked && price ? (
+        <View style={styles.price}>
+          <SvgXml xml={PA.coin(40)} width={14} height={14} />
+          <AppText variant="caption" style={styles.tileLabel}>
+            {price.toLocaleString('en-US')}
+          </AppText>
+        </View>
+      ) : (
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={styles.tileLabel}>
+          {label}
+        </AppText>
+      )}
+      {locked ? (
+        <View style={[styles.check, styles.lock]} testID="tile-lock">
+          <SvgXml xml={shopIcons.lock} width={11} height={12} />
+        </View>
+      ) : null}
       {selected ? (
         <View style={styles.check}>
           <AppText variant="caption" style={styles.checkMark}>
@@ -116,30 +142,65 @@ function Tile({
 
 const Dot = ({ hex }: { hex: string }) => <View style={[styles.dot, { backgroundColor: hex }]} />
 
+/** A surprise, less what is not yours. */
+function surprise(look: SheepLook, onboarding?: boolean): SheepLook {
+  const next = onboarding ? randomOnboardingLook(look) : randomLook(look)
+  const kept = CATS.filter((c) => !owns(c.id, next[c.id])).map((c) => [c.id, look[c.id]])
+  return { ...next, ...Object.fromEntries(kept) }
+}
+
 /** The sheep's tap line in the creator: a bubble, never a hop. */
 const TAPS = ['Baa!', 'That tickles!', 'Do I look good?', 'Baa-eautiful!']
 
+/** The sheep creator of onboarding: wool, face and cheeks, a required name and no close button. */
+export function SheepCreator({
+  initial,
+  onDone,
+}: {
+  initial: SheepLook
+  onDone: (look: SheepLook) => void
+}) {
+  const [look, setLook] = useState(initial)
+  const name = look.name.trim()
+  return (
+    <Screen
+      color={sky.sky}
+      padded={false}
+      keyboard
+      footer={
+        <ChunkyButton
+          label="That’s me!"
+          disabled={!name}
+          onPress={() => onDone({ ...look, name })}
+        />
+      }
+    >
+      <Dresser look={look} setLook={setLook} onboarding />
+    </Screen>
+  )
+}
+
 /**
- * The sheep creator (app: every category; onboarding: wool, face and cheeks, a required name and no close button).
+ * The sheep and everything it can wear, inside a `Screen`: the onboarding creator, and the closet with every category.
  * One Rive sheep in the ring; every pick only writes the view model. The sheep plays two moods and nothing else: idle,
  * and a happy smile for a moment after a pick. It is not tappable (the .riv would hop); a tap shows a bubble instead.
  * The tile panel fills the space between the category tabs and the footer and scrolls inside it, tiles from the top.
  */
-export function SheepCreator({
-  initial,
+export function Dresser({
+  look,
+  setLook,
   onboarding,
-  onDone,
   onClose,
 }: {
-  initial: SheepLook
+  look: SheepLook
+  setLook: Dispatch<SetStateAction<SheepLook>>
   onboarding?: boolean
-  onDone: (look: SheepLook) => void
+  /** Draws a close button in the corner. */
   onClose?: () => void
 }) {
   const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
   const bodyH = useBodyHeight()
-  const [look, setLook] = useState(initial)
   const [mood, setMood] = useState<SheepMood>('idle')
   const [bubble, setBubble] = useState<string | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -147,7 +208,7 @@ export function SheepCreator({
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (ms: number, fn: () => void) => void timers.current.push(setTimeout(fn, ms))
   const cats = onboarding ? ONBOARDING_CATS : CATS.map((c) => c.id)
-  const [cat, setCat] = useState<Cat>(cats[0])
+  const [cat, setCat] = useState<ClothesKind>(cats[0])
   /** A pick smiles for a moment, then the sheep is idle again. */
   const smile = () => {
     setMood('happy')
@@ -160,12 +221,16 @@ export function SheepCreator({
   const skins = onboarding
     ? SKINS.filter((s) => (ONBOARDING_SKINS as readonly string[]).includes(s.id))
     : SKINS
-  const nameOk = look.name.trim().length > 0
   const faceHex = SKINS.find((s) => s.id === look.skin)!.hex
-  // The ring shrinks on a short or narrow phone so the tiles keep room and both side buttons stay on screen.
+  // The ring shrinks on a short or narrow phone so the tiles keep room and both side buttons stay on screen. The closet
+  // has less height and more to show, so there it is smaller.
   const sideRoom = 2 * (68 + spacing.md) + 2 * spacing.xs
   const ringSize = Math.round(
-    Math.min(250, Math.max(150, (height - insets.top - insets.bottom) * 0.3), width - sideRoom),
+    Math.min(
+      250,
+      Math.max(150, (height - insets.top - insets.bottom) * (onboarding ? 0.3 : 0.24)),
+      width - sideRoom,
+    ),
   )
 
   const options = useMemo(() => {
@@ -212,158 +277,150 @@ export function SheepCreator({
   }
 
   return (
-    <Screen
-      color={sky.sky}
-      padded={false}
-      keyboard
-      footer={
-        <ChunkyButton
-          label={onboarding ? 'That’s me!' : 'Done'}
-          disabled={onboarding && !nameOk}
-          onPress={() => onDone({ ...look, name: look.name.trim() || 'Woolly' })}
-        />
-      }
-    >
-      {/* Fills the body so the panel below can flex: its height is the body's, not its content's. */}
-      <View style={[styles.page, bodyH > 0 && { height: bodyH - 20 }]}>
-        <View style={styles.scene}>
-          {onClose && !onboarding ? (
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={styles.close}
-            >
-              <AppText variant="body" style={styles.closeX}>
-                ✕
-              </AppText>
-            </Pressable>
-          ) : null}
-          <AppText variant="title" style={styles.title}>
-            {onboarding ? 'MAKE YOUR SHEEP' : 'YOUR SHEEP'}
-          </AppText>
-          <View style={styles.stage}>
-            <Pressable
-              onPress={() => {
-                setLook((l) => (onboarding ? randomOnboardingLook(l) : randomLook(l)))
-                smile()
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Surprise me"
-              style={styles.side}
-            >
-              <View style={styles.sideBtn}>
-                <AppText variant="title">🎲</AppText>
-              </View>
-              <AppText
-                variant="caption"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={styles.sideLabel}
-              >
-                Surprise me
-              </AppText>
-            </Pressable>
-            <Pressable
-              onPress={tap}
-              accessibilityRole="image"
-              accessibilityLabel={`${look.name || 'Your sheep'}. Tap to say hi`}
-              style={[
-                styles.ring,
-                {
-                  backgroundColor: ringColor(look.ring),
-                  width: ringSize,
-                  height: ringSize,
-                  borderRadius: ringSize / 2,
-                },
-              ]}
-            >
-              <View pointerEvents="none">
-                <LambView view="front" size={Math.round(ringSize * 0.92)} look={look} mood={mood} />
-              </View>
-              {bubble ? (
-                <View style={styles.bubble} pointerEvents="none">
-                  <AppText variant="caption" testID="creator-bubble" style={styles.bubbleText}>
-                    {bubble}
-                  </AppText>
-                </View>
-              ) : null}
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setLook((l) => setLashes(l, !l.lashes))
-                smile()
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Gender"
-              accessibilityState={{ selected: look.lashes }}
-              style={styles.side}
-            >
-              <View style={styles.sideBtn}>
-                <Gender girl={look.lashes} />
-              </View>
-              <AppText variant="caption" style={styles.sideLabel}>
-                Gender
-              </AppText>
-            </Pressable>
-          </View>
-          <TextInput
-            value={look.name}
-            onChangeText={(name) => setLook((l) => ({ ...l, name: name.slice(0, NAME_MAX) }))}
-            placeholder="Name your sheep"
-            placeholderTextColor={colors.muted}
-            maxLength={NAME_MAX}
-            returnKeyType="done"
-            accessibilityLabel="Sheep name"
-            style={styles.name}
-          />
-        </View>
-        <View style={styles.panel}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipsRow}
-            contentContainerStyle={styles.chips}
-            keyboardShouldPersistTaps="handled"
+    // Fills the body so the panel below can flex: its height is the body's, not its content's.
+    <View style={[styles.page, bodyH > 0 && { height: bodyH - 20 }]}>
+      <View style={styles.scene}>
+        {onClose ? (
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            hitSlop={6}
+            style={styles.close}
           >
-            {CATS.filter((c) => cats.includes(c.id)).map((c) => (
-              <Pressable
-                key={c.id}
-                onPress={() => setCat(c.id)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: cat === c.id }}
-                style={[styles.chip, cat === c.id && styles.chipOn]}
-              >
-                <AppText
-                  variant="body"
-                  style={[styles.chipText, cat === c.id && styles.chipTextOn]}
-                >
-                  {c.label}
+            <AppText variant="body" style={styles.closeX}>
+              ✕
+            </AppText>
+          </Pressable>
+        ) : null}
+        <AppText
+          variant="title"
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.2}
+          style={styles.title}
+        >
+          {onboarding ? 'MAKE YOUR SHEEP' : 'YOUR CLOSET'}
+        </AppText>
+        <View style={styles.stage}>
+          <Pressable
+            onPress={() => {
+              setLook((l) => surprise(l, onboarding))
+              smile()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Surprise me"
+            style={styles.side}
+          >
+            <View style={styles.sideBtn}>
+              <AppText variant="title">🎲</AppText>
+            </View>
+            <AppText
+              variant="caption"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={styles.sideLabel}
+            >
+              Surprise me
+            </AppText>
+          </Pressable>
+          <Pressable
+            onPress={tap}
+            accessibilityRole="image"
+            accessibilityLabel={`${look.name || 'Your sheep'}. Tap to say hi`}
+            style={[
+              styles.ring,
+              {
+                backgroundColor: ringColor(look.ring),
+                width: ringSize,
+                height: ringSize,
+                borderRadius: ringSize / 2,
+              },
+            ]}
+          >
+            <View pointerEvents="none">
+              <LambView view="front" size={Math.round(ringSize * 0.92)} look={look} mood={mood} />
+            </View>
+            {bubble ? (
+              <View style={styles.bubble} pointerEvents="none">
+                <AppText variant="caption" testID="creator-bubble" style={styles.bubbleText}>
+                  {bubble}
                 </AppText>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <ScrollView
-            testID="creator-tiles"
-            style={styles.tiles}
-            contentContainerStyle={styles.grid}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+              </View>
+            ) : null}
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setLook((l) => setLashes(l, !l.lashes))
+              smile()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Gender"
+            accessibilityState={{ selected: look.lashes }}
+            style={styles.side}
           >
-            {options.map((o) => (
-              <Tile
-                key={o.id}
-                label={o.label}
-                selected={(look as Record<string, unknown>)[cat] === o.id}
-                onPress={() => pick(o.id)}
-              >
-                {o.art}
-              </Tile>
-            ))}
-          </ScrollView>
+            <View style={styles.sideBtn}>
+              <Gender girl={look.lashes} />
+            </View>
+            <AppText variant="caption" style={styles.sideLabel}>
+              Gender
+            </AppText>
+          </Pressable>
         </View>
+        <TextInput
+          value={look.name}
+          onChangeText={(name) => setLook((l) => ({ ...l, name: name.slice(0, NAME_MAX) }))}
+          placeholder="Name your sheep"
+          placeholderTextColor={colors.muted}
+          maxLength={NAME_MAX}
+          returnKeyType="done"
+          accessibilityLabel="Sheep name"
+          style={styles.name}
+        />
       </View>
-    </Screen>
+      <View style={styles.panel}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsRow}
+          contentContainerStyle={styles.chips}
+          keyboardShouldPersistTaps="handled"
+        >
+          {CATS.filter((c) => cats.includes(c.id)).map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => setCat(c.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: cat === c.id }}
+              style={[styles.chip, cat === c.id && styles.chipOn]}
+            >
+              <AppText variant="body" style={[styles.chipText, cat === c.id && styles.chipTextOn]}>
+                {c.label}
+              </AppText>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <ScrollView
+          testID="creator-tiles"
+          style={styles.tiles}
+          contentContainerStyle={styles.grid}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {options.map((o) => (
+            <Tile
+              key={o.id}
+              label={o.label}
+              selected={look[cat] === o.id}
+              locked={!owns(cat, o.id)}
+              price={priceOf(cat, o.id)}
+              onPress={() => pick(o.id)}
+            >
+              {o.art}
+            </Tile>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
   )
 }
 
@@ -448,7 +505,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingTop: spacing.md,
     paddingHorizontal: spacing.md,
-    gap: spacing.md,
+    gap: spacing.md - 6,
   },
   chipsRow: { flexGrow: 0 },
   chips: { gap: spacing.xs },
@@ -463,16 +520,18 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.Gold },
   chipText: { color: sky.chipInk, fontWeight: '700' },
   chipTextOn: { color: colors.surface },
-  // Tiles start at the top; the bottom padding lets the last row clear the footer button.
+  // Tiles start at the top, with room for the check on their corner; the bottom padding lets the last row clear the footer
+  // button. Four to a row, with their gaps, down to a 320 pt phone.
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignContent: 'flex-start',
     gap: spacing.xs,
+    paddingTop: 6,
     paddingBottom: spacing.lg,
   },
   tile: {
-    width: '23.5%',
+    width: '22.9%',
     aspectRatio: 1,
     borderRadius: radii.md,
     backgroundColor: sky.tile,
@@ -485,6 +544,9 @@ const styles = StyleSheet.create({
   tileOn: { borderColor: colors.Gold },
   tileArt: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: sky.chipInk, fontWeight: '700' },
+  tileLocked: { opacity: 0.4 },
+  price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  lock: { backgroundColor: sky.chip },
   dot: {
     width: 40,
     height: 40,

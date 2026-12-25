@@ -4,7 +4,7 @@ What "done" means for each onboarding screen. Fourteen screens (twelve on the jo
 talks you through one real verse, you make a sheep of your own, you start or join a circle, and only then does anything ask
 for an account. The trial (14) is the last screen: the app opens only after a trial has started or a purchase completed.
 Visual reference: the design lab's second phone (https://claude.ai/artifact/1QhDtMkgmgBhZ2pY34ReR9). The screens use the
-live Rive sheep (`LambView`) and the real creator (`SheepCreator`, onboarding mode). Copy in quotes is final unless it
+live Rive sheep (`LambView`) and the real creator (`SheepCreator`). Copy in quotes is final unless it
 does not fit.
 
 ## Flow at a glance
@@ -137,7 +137,7 @@ does not fit.
 ## 7 · Make your sheep
 
 - **Purpose:** make your sheep: it is the face the circle sees (Today, Circle, avatars).
-- **Layout:** no header. The full creator (`components/SheepCreator.tsx`, onboarding mode): the Rive sheep in its backdrop ring,
+- **Layout:** no header. The full creator (`components/SheepCreator.tsx`): the Rive sheep in its backdrop ring,
   Surprise me and the **Gender** button either side, a name field, then the Wool, Face and Cheeks tabs over a tile panel that
   fills the space down to the footer and scrolls inside it (tiles start at the top; the last row clears the button).
 - **Default:** a fresh creator is always **Woolly**: cream wool, tan face, pink cheeks, no accessories, no lashes, and an empty
@@ -304,11 +304,11 @@ does not fit.
 
 ## Reference images not numbered
 
-| File           | What it is                                | Why it isn't numbered                    |
-| -------------- | ----------------------------------------- | ---------------------------------------- |
-| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar     | Post-onboarding app, not a step          |
-| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read   | Post-onboarding app, not a step          |
-| `IMG_2212.PNG` | Paywall                                   | Structure only; step 14 is the trial     |
+| File           | What it is                              | Why it isn't numbered                |
+| -------------- | --------------------------------------- | ------------------------------------ |
+| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar   | Post-onboarding app, not a step      |
+| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read | Post-onboarding app, not a step      |
+| `IMG_2212.PNG` | Paywall                                 | Structure only; step 14 is the trial |
 
 ## Open questions
 

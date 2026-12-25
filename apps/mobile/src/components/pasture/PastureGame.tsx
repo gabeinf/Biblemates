@@ -16,6 +16,7 @@ import { CoopRoom } from './rooms/CoopRoom'
 import { HouseRoom } from './rooms/HouseRoom'
 import { BagSheet } from './sheets/BagSheet'
 import { BoxSheet } from './sheets/BoxSheet'
+import { ClosetSheet } from './sheets/ClosetSheet'
 import { EatSheet } from './sheets/EatSheet'
 import { RebuildSheet } from './sheets/RebuildSheet'
 import { ShopSheet } from './shops/ShopSheet'
@@ -107,6 +108,7 @@ function Sheets() {
   if (last.k === 'box') return <BoxSheet open={open} />
   if (last.k === 'bag') return <BagSheet open={open} tab={last.tab} />
   if (last.k === 'eat') return <EatSheet open={open} />
+  if (last.k === 'closet') return <ClosetSheet open={open} />
   if (last.k === 'rebuild') return <RebuildSheet open={open} what={last.what} />
   return <ShopSheet open={open} shop={last.shop} seed={last.seed} />
 }

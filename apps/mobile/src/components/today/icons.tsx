@@ -65,6 +65,15 @@ export function Sliders({ size }: { size: number }) {
   )
 }
 
+/** A coat hanger: the closet. */
+export function Hanger({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M9.4 6.2A2.6 2.6 0 1 1 12.9 8.6C12.3 8.8 12 9.2 12 9.8V11L21 16.6C22.2 17.4 21.7 19 20.3 19H3.7C2.3 19 1.8 17.4 3 16.6L12 11" />
+    </Svg>
+  )
+}
+
 /** The three-bar menu icon (23 x 17). */
 export function MenuBars({ width, height }: { width: number; height: number }) {
   return (

@@ -298,7 +298,7 @@ export default function Profile() {
         <Button
           label="Customize your sheep"
           variant="outline"
-          onPress={() => router.push('/sheep-creator')}
+          onPress={() => router.navigate('/sheep-creator')}
           style={styles.editButton}
         />
       </View>

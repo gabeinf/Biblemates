@@ -43,7 +43,10 @@ import { PA } from './pa.js'
       )
   /* Barnaby's shop in town: the loft window makes way for his sign */
   A.seedBarn = () =>
-    A.barn(1).replace(/<circle cx="75" cy="50" r="12" fill="#4A2B1C"\/>[\s\S]*?stroke-width="3.400"\/>/, '')
+    A.barn(1).replace(
+      /<circle cx="75" cy="50" r="12" fill="#4A2B1C"\/>[\s\S]*?stroke-width="3.400"\/>/,
+      '',
+    )
   /* ---- inside ---- */
   const Q = [
     ['#6F9DEB', '#F6E7C6', '#D9584A'],
@@ -119,10 +122,27 @@ import { PA } from './pa.js'
         44,
         `<ellipse cx="28" cy="42" rx="30" ry="3.500" fill="#0003"/><path d="M2 18H54V41H2Z" fill="#A9713F" ${L}/><g class="cl9"><path d="M2 19V10Q2 2 12 2H44Q54 2 54 10V19Z" fill="#C98E52" ${L}/><path d="M7 7h30" stroke="#E9BE84" stroke-width="2.200" stroke-linecap="round"/></g><path d="M10 3V41M46 3V41" stroke="#6B4A86" stroke-width="4"/><rect x="23" y="15" width="10" height="11" rx="2" fill="#F2B632" ${L}/><circle cx="28" cy="20" r="1.500" fill="${K}"/>`,
       ),
+    /* two doors and a drawer; the end of a scarf got caught in them */
+    closet: () =>
+      svg(
+        48,
+        86,
+        `<ellipse cx="24" cy="83" rx="26" ry="3.500" fill="#0003"/><path d="M7 78V83M41 78V83" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M7 78V83M41 78V83" stroke="#A9713F" stroke-width="3.800" stroke-linecap="round"/><path d="M2 7H46V79H2Z" fill="#B87C46" ${L}/><path d="M6 13H24V64H6ZM24 13H42V64H24Z" fill="#C98E52" ${L}/><path d="M9.500 17H20.500V35H9.500ZM27.500 17H38.500V35H27.500ZM9.500 42H20.500V60H9.500ZM27.500 42H38.500V60H27.500Z" fill="#B87C46" stroke="${K}" stroke-width="1"/><path d="M11.500 19.500h7M29.500 19.500h7M11.500 44.500h7M29.500 44.500h7" stroke="#D9A15E" stroke-width="1.800" stroke-linecap="round"/><path d="M22 45h5.500v14l-2.700-2-2.800 2z" fill="#D9584A" stroke="${K}" stroke-width="1"/><path d="M22.500 52.500h4.500" stroke="#F6E7C6" stroke-width="1.800"/><circle cx="20.800" cy="38.500" r="1.900" fill="#F2B632" stroke="${K}" stroke-width="1"/><circle cx="27.200" cy="38.500" r="1.900" fill="#F2B632" stroke="${K}" stroke-width="1"/><path d="M6 67H42V76H6Z" fill="#C98E52" ${L}/><circle cx="24" cy="71.500" r="1.900" fill="#F2B632" stroke="${K}" stroke-width="1"/><path d="M-1 9V2Q24 -7 49 2V9Z" fill="#A9713F" ${L}/><path d="M4 3.500Q24 -3 44 3.500" stroke="#D9A15E" stroke-width="2" stroke-linecap="round" fill="none"/>`,
+      ),
   })
   /* id, name, x, y, w, h, line, verse, reference */
   A.HOMEB = [
-    ['bed', 'Your bed', 29, 170, 66, 100, '', 'I will both lay me down in peace, and sleep.', 'Psalm 4:8'],
+    [
+      'bed',
+      'Your bed',
+      29,
+      170,
+      66,
+      100,
+      '',
+      'I will both lay me down in peace, and sleep.',
+      'Psalm 4:8',
+    ],
     [
       'shelf',
       'The bookshelf',
@@ -189,6 +209,8 @@ import { PA } from './pa.js'
       'For where your treasure is, there will your heart be also.',
       'Matthew 6:21',
     ],
+    /* opens the closet, so it says nothing */
+    ['closet', 'Your wardrobe', 225, 226, 48, 86, '', '', ''],
   ]
   A.HOMEHI = [
     'Home. It still smells of fresh timber.',
