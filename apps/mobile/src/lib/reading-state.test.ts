@@ -260,7 +260,7 @@ describe('recent chapters and the saved copy', () => {
 
   it('round-trips through JSON and survives garbage', () => {
     const s = setNote(readChapter(onDaySix(), 'PSA', 23, MON).state, 'PSA', 23, 1, 'hi')
-    expect(parseReading(JSON.stringify(s))).toEqual(s)
+    expect(parseReading(JSON.stringify(s))).toEqual({ ...s, known: true }) // it holds something, so it came from somewhere
     for (const raw of [null, '', '{', '[]', '{"base":1}', '{"base":{},"outbox":"x"}'])
       expect(parseReading(raw)).toEqual(emptyReading())
     const odd = parseReading(

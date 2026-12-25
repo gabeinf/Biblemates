@@ -81,45 +81,6 @@ export function CardSkeleton({ lines = 3, button = true }: { lines?: number; but
   );
 }
 
-export function HomeSkeleton() {
-  return (
-    <Pulse>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
-          <View style={styles.row}>
-            <Bone width={40} height={40} radius={20} />
-            <Bone width={160} height={10} />
-          </View>
-          <Bone width="80%" height={30} />
-
-          {/* circle */}
-          <SkeletonCard>
-            <Bone width="40%" height={10} />
-            <View style={[styles.row, { justifyContent: 'space-between' }]}>
-              <View style={{ flexDirection: 'row' }}>
-                {[0, 1, 2, 3].map((i) => (
-                  <Bone key={i} width={36} height={36} radius={18} style={{ marginLeft: i ? -8 : 0, borderWidth: 2, borderColor: colors.surface }} />
-                ))}
-              </View>
-              <Bone width={120} height={12} />
-            </View>
-            <View style={[styles.row, { justifyContent: 'space-between', marginTop: spacing.xs }]}>
-              {Array.from({ length: 7 }, (_, i) => <Bone key={i} width={14} height={14} radius={7} />)}
-            </View>
-          </SkeletonCard>
-
-          <CardSkeleton lines={2} />
-
-          <Bone width="50%" height={22} />
-          <RowSkeleton count={2} />
-
-          <CardSkeleton lines={3} />
-        </ScrollView>
-      </SafeAreaView>
-    </Pulse>
-  );
-}
-
 export function VersesSkeleton() {
   const widths: DimensionValue[] = ['100%', '94%', '100%', '72%', '100%', '88%', '100%', '60%', '97%', '100%', '80%', '100%', '66%'];
   return (

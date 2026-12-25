@@ -26,7 +26,8 @@ export default function EditProfile() {
   const circle = useMyCircle().data
   const { profile, refreshProfile } = useAuthContext()
 
-  const [name, setName] = useState(profile?.display_name ?? '')
+  const [typed, setName] = useState<string | null>(null) // null until touched: the profile may still be on its way
+  const name = typed ?? profile?.display_name ?? ''
   // undefined = unchanged, null = removed, string = new local image
   const [photo, setPhoto] = useState<string | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)

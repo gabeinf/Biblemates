@@ -1,6 +1,13 @@
 import { useReducedMotion } from 'react-native-reanimated'
 import { useEffect } from 'react'
-import { Alignment, Fit, RiveView, useViewModelInstance } from '@rive-app/react-native'
+import { View } from 'react-native'
+import {
+  Alignment,
+  Fit,
+  RiveView,
+  useViewModelInstance,
+  type ViewModelInstance,
+} from '@rive-app/react-native'
 import { RIVE_CONTRACT, setSheepMood } from '../../lib/rive-contract'
 import { setSheepTint } from '../../lib/sheep-tint'
 import { useSheepFile } from '../../hooks/use-sheep-file'
@@ -29,11 +36,28 @@ export function LambView(props: LambProps) {
   return <Still key={JSON.stringify([look, props.shade, props.tint])} {...props} look={look} />
 }
 
+/** Everything a sheep wears, written before its view exists: it is never drawn as plain Woolly first. */
+function dress(vmi: ViewModelInstance, { look, shade, mood, tint }: Dressed) {
+  applySheepLook(vmi, look, shade)
+  if (mood) setSheepMood(vmi, mood)
+  if (tint) setSheepTint(vmi, tint)
+}
+
+/** The moment before the sheep is ready: the static art for plain Woolly (they look the same), an empty place for any other. */
+const Loading = (props: Dressed) => (
+  <LambStatic {...props}>
+    {props.look === DEFAULT_LOOK ? undefined : (
+      <View style={{ height: props.size ?? 200, width: props.size ?? 200 }} />
+    )}
+  </LambStatic>
+)
+
 function Live(props: Dressed) {
   const { file, failed } = useSheepFile()
   const { instance } = useViewModelInstance(file, {
     async: true,
     artboardName: RIVE_CONTRACT.lamb.artboard,
+    onInit: (vmi) => dress(vmi, props),
   })
   const { mood, tint, shade, look } = props
   useEffect(() => {
@@ -45,22 +69,21 @@ function Live(props: Dressed) {
   useEffect(() => {
     if (tint) setSheepTint(instance, tint)
   }, [instance, tint])
-  if (failed || !file) return <LambStatic {...props} />
+  if (failed) return <LambStatic {...props} />
+  if (!file || instance === undefined) return <Loading {...props} />
   return <Drawn {...props} file={file} instance={instance} autoPlay />
 }
 
 /** One frame, like SheepPfp: the look is written before the view exists, and a changed look gets a new view (`key`). */
 function Still(props: Dressed) {
   const { file, failed } = useSheepFile()
-  const { instance } = useViewModelInstance(file, {
+  const { instance, error } = useViewModelInstance(file, {
     async: true,
     artboardName: RIVE_CONTRACT.lamb.artboard,
-    onInit: (vmi) => {
-      applySheepLook(vmi, props.look, props.shade)
-      if (props.tint) setSheepTint(vmi, props.tint)
-    },
+    onInit: (vmi) => dress(vmi, { ...props, mood: undefined }),
   })
-  if (failed || !file || !instance) return <LambStatic {...props} />
+  if (failed || error) return <LambStatic {...props} />
+  if (!file || !instance) return <Loading {...props} />
   return <Drawn {...props} file={file} instance={instance} autoPlay={false} />
 }
 

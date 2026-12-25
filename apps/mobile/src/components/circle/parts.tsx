@@ -209,23 +209,80 @@ export function CardShell({
   )
 }
 
-/** The panel's stand-in while tonight loads (`error` false) or failed (`error` true): the dusk scene stays, only the cards wait. */
-export function CircleStatus({ error, onRetry }: { error: boolean; onRetry: () => void }) {
+/** Quiet blocks where the words and pictures of a card go: x, y, width, height, radius, color. */
+const Blocks = ({ at }: { at: [number, number, number, number, number, string][] }) => {
+  const u = useDesignScale()
+  return at.map(([x, y, w, h, r, color], i) => (
+    <View
+      key={i}
+      style={{
+        position: 'absolute',
+        left: x * u,
+        top: y * u,
+        width: w * u,
+        height: h * u,
+        borderRadius: r * u,
+        backgroundColor: color,
+      }}
+    />
+  ))
+}
+
+/** The wall card's place while tonight is not known (WallCards.tsx). */
+export function WallPlace() {
+  const u = useDesignScale()
+  return (
+    <View style={{ marginTop: 8 * u }}>
+      <CardShell testID="wall-waiting" height={92}>
+        <Blocks
+          at={[
+            [12, 12, 72, 9, 9, cc.panel],
+            [12, 31, 236, 7, 7, cc.panel],
+            [12, 44, 168, 7, 7, cc.panel],
+            [12, 66, 90, 14, 7, cc.panel],
+          ]}
+        />
+      </CardShell>
+    </View>
+  )
+}
+
+/**
+ * The fire card and the members row while tonight is not known (`error` false): their places, without words or heads (how
+ * many there are is not known either). `error`: it could not be loaded.
+ */
+export function CircleStatus({
+  error,
+  gap = 10,
+  onRetry,
+}: {
+  error: boolean
+  /** Reference px above the members row. */
+  gap?: number
+  onRetry: () => void
+}) {
   const u = useDesignScale()
   if (!error)
     return (
       <View
         testID="circle-loading"
+        accessible
         accessibilityLabel="Loading your circle"
         accessibilityRole="progressbar"
       >
         <CardShell height={52} radius={13}>
-          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u }}>
-            <Txt size={11.5} weight={700} color={cc.muted}>
-              Gathering your circle…
-            </Txt>
-          </View>
+          {/* the flame's tile, the title and the subtitle of FireCard */}
+          <Blocks
+            at={[
+              [10, 9, 34, 34, 11, cc.flameTile],
+              [54, 12, 84, 9, 9, cc.panel],
+              [54, 29, 116, 7, 7, cc.panel],
+            ]}
+          />
         </CardShell>
+        <View style={{ height: 56 * u, marginTop: gap * u }}>
+          <Blocks at={[[39.5, 0, 220, 36, 18, cc.cardEdge]]} />
+        </View>
       </View>
     )
   return (

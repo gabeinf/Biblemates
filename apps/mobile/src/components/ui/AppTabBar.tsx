@@ -1,9 +1,6 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated'
-import { useFonts } from 'expo-font'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { control, useTheme } from '../../theme'
 import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
 import { TAB, TAB_BADGE_FONT, TAB_LABEL_FONT, TAB_SKINS, tabScale } from '../../theme/tab-bar'
@@ -30,7 +27,6 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const hidden = useTabBarHidden()
   const override = useTabBarTint()
   const left = useQuestBadge()
-  useFonts({ Rubik_500Medium, Rubik_700Bold })
   const k = tabScale(useWindowDimensions().width)
   const reduce = useReducedMotion()
   // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.

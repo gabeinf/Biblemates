@@ -10,11 +10,6 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useFonts } from 'expo-font'
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TabErrorBoundary } from '../../components/TabError'
 import { Box, Slab, Txt, rubik } from '../../components/quests/parts'
@@ -72,12 +67,6 @@ export default function Reader() {
     vs?: string
     ve?: string
   }>()
-  const [fontsReady, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-  })
   const state = useReadingState()
   const view = useReadingView()
   const toast = useToast()
@@ -188,7 +177,6 @@ export default function Reader() {
     ])
   }
 
-  if (!fontsReady && !fontError) return <View style={{ flex: 1, backgroundColor: sc.cream }} />
   if (!book)
     return (
       <View

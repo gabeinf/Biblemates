@@ -15,7 +15,7 @@ export type SheepPfpProps = {
   name?: string
 }
 
-/** The round backdrop of a pfp. Without a sheep in it (web, still loading, failed load) it shows the first initial. */
+/** The round backdrop of a pfp. `children` null: plain, a sheep is on its way. Left out (web, failed load): the first initial. */
 export function PfpFrame({
   look,
   size,
@@ -39,7 +39,9 @@ export function PfpFrame({
         justifyContent: 'center',
       }}
     >
-      {children ?? (
+      {children !== undefined ? (
+        children
+      ) : (
         <Txt
           testID="pfp-initial"
           size={(size / u) * 0.5}

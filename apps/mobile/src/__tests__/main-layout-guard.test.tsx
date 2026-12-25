@@ -1,11 +1,19 @@
 // Routing guards for (main): what a circle-less user may reach, and where blocked routes redirect.
 import type { ReactElement, ReactNode } from 'react'
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { render } from '@testing-library/react-native'
-import MainLayout from '../app/(main)/_layout'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import MainLayout, { LAUNCH_CAP_MS } from '../app/(main)/_layout'
 
 type Group = { guard: boolean; redirectTo?: string; names: string[] }
 let mockHasCircle = false
+/** What the hooks answer on top of a loaded circle: the launch tests change it. */
+type Q = { data?: unknown; isError?: boolean }
+let mockCircle: Q | null = null
+let mockStudy: Q = {}
+let mockPlans = 'known'
+let mockOnline = true
+const mockRefetch = jest.fn()
+const mockWarm = jest.fn()
 let mockGate: 'checking' | 'allow' | 'trial' = 'allow'
 const mockReplace = jest.fn()
 const mockTail = jest.fn()
@@ -51,7 +59,19 @@ jest.mock('../lib/onboarding-tail', () => ({ setOnboardingTail: (v: boolean) => 
 const mockReady = jest.fn()
 jest.mock('../lib/splash', () => ({ markAppReady: () => mockReady() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
-jest.mock('../lib/online', () => ({ useOnlineProbe: jest.fn() }))
+jest.mock('../lib/online', () => ({ checkOnline: async () => mockOnline, useOnlineProbe: jest.fn(), useIsOnline: () => mockOnline }))
+jest.mock('../hooks/use-reading-state', () => ({ useReadingStatus: () => mockPlans }))
+jest.mock('../hooks/use-warm-tabs', () => ({
+  useWarmTabs: (...a: unknown[]) => mockWarm(...a),
+}))
+jest.mock('../components/TabError', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  const { createElement } = jest.requireActual<typeof import('react')>('react')
+  return {
+    TabError: ({ onRetry }: { onRetry: () => void }) =>
+      createElement(Text, { onPress: onRetry }, 'Try again'),
+  }
+})
 jest.mock('../hooks/use-quests', () => ({ useQuestSync: jest.fn() }))
 jest.mock('../hooks/use-my-look', () => ({ useLookSync: jest.fn() }))
 jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))
@@ -75,15 +95,14 @@ jest.mock('../hooks/use-push-priming', () => ({
 jest.mock('../components/PushPrimingSheet', () => ({ PushPrimingSheet: () => null }))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../hooks/queries', () => ({
-  prefetchLaunchData: () => Promise.resolve(),
   useCircleRealtime: jest.fn(),
+  useCircleStudy: () => mockStudy,
   useMyCircle: () => ({
-    isPending: false,
     isError: false,
-    data: mockHasCircle ? { id: 'c1' } : null,
+    refetch: mockRefetch,
+    ...(mockCircle ?? { data: mockHasCircle ? { id: 'c1' } : null }),
   }),
 }))
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
 const withCircle = (g: Group[]) => g.find((x) => x.names.includes('bible'))!
 const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
@@ -93,6 +112,10 @@ describe('(main) layout guards', () => {
     mockGroups = []
     mockLoose = []
     mockGate = 'allow'
+    mockCircle = null
+    mockStudy = { data: null }
+    mockPlans = 'known'
+    mockOnline = true
     jest.clearAllMocks()
   })
 
@@ -134,6 +157,77 @@ describe('(main) layout guards', () => {
     mockHasCircle = false
     await render(<MainLayout />)
     expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'paywall', 'season-event', 'profile', 'sheep-creator', 'edit-profile'])
+  })
+
+  describe('the launch', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+      mockHasCircle = true
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+    const cap = () => act(async () => void jest.advanceTimersByTime(LAUNCH_CAP_MS + 10))
+    const open = () => mockLoose.includes('(tabs)')
+
+    it.each([
+      ['the circle', () => (mockCircle = { data: undefined })],
+      ['the study', () => (mockStudy = { data: undefined })],
+      ['the plans', () => (mockPlans = 'waiting')],
+    ])('keeps the splash up while %s is not known, but not past the cap', async (_n, wait) => {
+      wait()
+      await render(<MainLayout />)
+      expect(open()).toBe(false)
+      expect(mockReady).not.toHaveBeenCalled()
+      await cap()
+      expect(open()).toBe(true) // slow, not offline: the tabs draw their own placeholders
+      expect(mockReady).toHaveBeenCalled()
+    })
+
+    it('does not take "not known yet" for "no circle": a deep link waits on Today, not on the setup', async () => {
+      mockCircle = { data: undefined }
+      await render(<MainLayout />)
+      await cap()
+      expect(withCircle(mockGroups)).toMatchObject({ guard: false, redirectTo: '/today' })
+      expect(setup(mockGroups).guard).toBe(false)
+    })
+
+    it('opens at once when everything is saved on the device, and warms the other tabs only then', async () => {
+      await render(<MainLayout />)
+      expect(open()).toBe(true)
+      expect(mockWarm.mock.calls[0]).toEqual([false, 'u1', 'c1'])
+      expect(mockWarm).toHaveBeenLastCalledWith(true, 'u1', 'c1')
+    })
+
+    it.each([
+      ['offline', () => (mockOnline = false)],
+      ['refused', () => (mockCircle = { data: undefined, isError: true })],
+    ])('with nothing saved and %s, says so after the cap, and opens once it is back', async (_n, cut) => {
+      mockCircle = { data: undefined }
+      cut()
+      const view = await render(<MainLayout />)
+      expect(screen.queryByText('Try again')).toBeNull()
+      await cap()
+      expect(mockReady).toHaveBeenCalled() // the splash leaves for the message, never for a blank screen
+      expect(open()).toBe(false)
+      await fireEvent.press(screen.getByText('Try again'))
+      expect(mockRefetch).toHaveBeenCalled()
+      mockOnline = true
+      mockCircle = null
+      await view.rerender(<MainLayout />)
+      expect(open()).toBe(true)
+      expect(screen.queryByText('Try again')).toBeNull()
+    })
+
+    it('never closes again: a refresh that fails, or going offline, leaves the tabs up', async () => {
+      const view = await render(<MainLayout />)
+      mockLoose = []
+      mockOnline = false
+      mockCircle = { data: { id: 'c1' }, isError: true }
+      await view.rerender(<MainLayout />)
+      expect(open()).toBe(true)
+      expect(screen.queryByText('Try again')).toBeNull()
+    })
   })
 
   describe('the trial gate', () => {

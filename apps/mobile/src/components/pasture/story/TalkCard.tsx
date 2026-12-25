@@ -10,8 +10,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { useFonts } from 'expo-font'
-import { Rubik_600SemiBold_Italic } from '@expo-google-fonts/rubik/600SemiBold_Italic'
 import { PA } from '@biblemates/pasture'
 import { DEFAULT_LOOK } from '../../../lib/sheepLook'
 import { storyColors as c, storyIcons, talkHeader, VERSE_FONT } from '../../../theme/pasture/story'
@@ -44,7 +42,6 @@ export function TalkCard({ talk }: { talk: Talk }) {
 function Card({ talk }: { talk: Talk }) {
   const { u } = useStage()
   const still = useReducedMotion()
-  useFonts({ Rubik_600SemiBold_Italic })
   const folk = (PA.FOLK as Folk[]).find((x) => x.n === talk.who)!
   // a hen goes by her own name, in her own color
   const f = talk.name ? { ...folk, n: talk.name, c: talk.color } : folk

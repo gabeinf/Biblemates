@@ -3,21 +3,16 @@ import { Pressable, View, useWindowDimensions } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFonts } from 'expo-font'
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
 import { useCircleStudy, useMyCircle } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
-import { useReadingView } from '../../../hooks/use-reading-state'
+import { useReadingStatus, useReadingView } from '../../../hooks/use-reading-state'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { useTodayState } from '../../../hooks/use-today-state'
 import { todaysReading } from '../../../lib/reading-state'
 import { currentDay } from '../../../lib/study-day'
 import {
+  GOAL_KEYS,
   PATH,
   WEATHER,
   goalMoodPlay,
@@ -31,12 +26,11 @@ import { clearWelcome, useWelcome } from '../../../lib/welcome-store'
 import { Say } from '../../../components/onboarding/Say'
 import { SESSION_FOR_GOAL, stepCount } from '../../../lib/session-scripts'
 import { setTabBarTint } from '../../../lib/tab-bar'
-import { HomeSkeleton } from '../../../components/Skeleton'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen, useTighten } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
 import { Box, MAX_TEXT_SCALE, Rise } from '../../../components/quests/parts'
-import { GoalCard, GoalsHeader } from '../../../components/today/Goals'
+import { GoalCard, GoalPlace, GoalsHeader } from '../../../components/today/Goals'
 import { HeartStrip } from '../../../components/today/HeartStrip'
 import { Hanger, MenuBars } from '../../../components/today/icons'
 import { PathCard } from '../../../components/today/PathCard'
@@ -63,19 +57,12 @@ export default function Today() {
   const router = useRouter()
   const focused = useIsFocused()
   // A player who has not made or joined a circle yet still has Today: the study day just isn't there.
-  const circle = useMyCircle().data
-  const cs = useCircleStudy(circle?.id)
+  const circle = useMyCircle()
+  const cs = useCircleStudy(circle.data?.id)
   const state = useTodayState()
   const sessions = useSessionState()
   const reduceMotion = useReducedMotion()
   const { mood, play } = useSheepMood('idle')
-  const [fontsReady, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold,
-  })
 
   // This screen's tab bar colors (reference: green bar, dark green labels).
   useFocusEffect(
@@ -88,6 +75,7 @@ export default function Today() {
   // The active reading plan's passage is today's read goal; without one (or once the plan is finished) it is the circle's study day.
   const studyDay = cs.data ? currentDay(cs.data) : undefined
   const plan = todaysReading(useReadingView(), new Date())
+  const plans = useReadingStatus()
   const planBook = plan?.passage?.bookId
   const planChapter = plan?.passage?.chapter
   const planMinutes = plan?.plan.minutes
@@ -98,11 +86,16 @@ export default function Today() {
         : studyDay,
     [planBook, planChapter, planMinutes, studyDay],
   )
-  const goals = useMemo(() => goalsFor(reading), [reading])
+  // Known: a plan is on, or both the plans (a failed look counts as none) and the circle's study have answered.
+  const known =
+    !!planBook ||
+    (plans !== 'waiting' && (circle.data === null || (!!circle.data && cs.data !== undefined)))
+  const goals = useMemo(() => goalsFor(known ? reading : undefined), [known, reading])
   // The Bible reader finishes the read goal when it shows today's reading.
   useEffect(() => {
+    if (!known) return
     setReadTarget(reading ? { book_id: reading.book_id, chapter: reading.chapter } : null)
-  }, [reading])
+  }, [known, reading])
 
   // What the rows and the path show. A goal finished in a session (or the reader) is shown a moment after you are back on
   // this tab, so the path walks one stop and the sheep reacts in front of you instead of behind the session screen.
@@ -114,8 +107,9 @@ export default function Today() {
     return () => clearTimeout(t)
   }, [focused, state.done, shown, reduceMotion])
 
-  const doneCount = goals.filter((g) => shown.includes(g.key)).length
-  const step = stepFor(doneCount, goals.length)
+  const keys = known ? goals.map((g) => g.key) : GOAL_KEYS // most days have all three
+  const doneCount = keys.filter((k) => shown.includes(k)).length
+  const step = stepFor(doneCount, keys.length)
 
   // A goal finished (here or in the Bible reader): the sheep reacts when the user is on this tab.
   const seen = useRef(doneCount)
@@ -151,9 +145,8 @@ export default function Today() {
     play(weatherMoodPlay(k))
   }
 
-  if (cs.isError && cs.data === undefined) return <TabError onRetry={() => cs.refetch()} />
-  // Text is measured once: laying it out before Rubik is ready clips the first words, so wait for the font.
-  if ((circle && cs.isPending) || (!fontsReady && !fontError)) return <HomeSkeleton />
+  if (!known && (circle.isError || cs.isError))
+    return <TabError onRetry={() => void (circle.data ? cs : circle).refetch()} />
 
   // On a short phone the still part takes the empty sky above the sheep: art and sheep move up together, and the sheep
   // is a little smaller. While it says welcome it leaves room for three lines (68) below the status bar; larger text
@@ -244,19 +237,20 @@ export default function Today() {
                 step={step}
                 message={weatherMsg !== null ? WEATHER[weatherMsg].message : PATH[step].message}
                 doneCount={doneCount}
-                total={goals.length}
+                total={keys.length}
               />
             </Rise>
             <Rise index={2} style={{ marginTop: 6 * u }}>
               <HeartStrip weather={state.weather} onPick={onWeather} />
             </Rise>
             <Rise index={2} style={{ marginTop: 7 * u, marginLeft: 7 * u, minHeight: 21 * u }}>
-              <GoalsHeader total={goals.length} done={doneCount} />
+              <GoalsHeader total={known ? keys.length : undefined} done={doneCount} />
             </Rise>
           </View>
         }
       >
         <View style={{ marginHorizontal: 12 * u, gap: 4 * u }}>
+          {!known && <GoalPlace />}
           {goals.map((g, i) => (
             <Rise key={g.key} index={3 + i}>
               <GoalCard

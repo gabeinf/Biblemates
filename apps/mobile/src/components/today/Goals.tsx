@@ -21,7 +21,8 @@ export function GoalsHeader({
   done,
   onSettings,
 }: {
-  total: number
+  /** Undefined: not known yet, so the line keeps its place without a number. */
+  total: number | undefined
   done: number
   onSettings?: () => void
 }) {
@@ -43,7 +44,7 @@ export function GoalsHeader({
         testID="goals-left"
         accessibilityLiveRegion="polite"
       >
-        {goalsLeftCopy(total, done)}
+        {total === undefined ? ' ' : goalsLeftCopy(total, done)}
       </Txt>
       <View style={{ marginLeft: 'auto' }}>
         {onSettings ? (
@@ -66,6 +67,41 @@ export function GoalsHeader({
           </View>
         )}
       </View>
+    </View>
+  )
+}
+
+/** The place of the reading goal while the day's reading is not known: a goal card without words. */
+export function GoalPlace() {
+  const u = useDesignScale()
+  return (
+    <View
+      testID="goal-waiting"
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading today’s reading"
+    >
+      <Slab w={275} h={50} radius={14} bg={tc.goalCard} edge={tc.goalEdge} lift={2}>
+        {[
+          [14, 9, 32, 32, 11],
+          [57, 14, 110, 9, 9],
+          [57, 29, 70, 7, 7],
+          [231, 10, 34, 30, 10],
+        ].map(([x, y, w, h, r]) => (
+          <View
+            key={x + y}
+            style={{
+              position: 'absolute',
+              left: x * u,
+              top: y * u,
+              width: w * u,
+              height: h * u,
+              borderRadius: r * u,
+              backgroundColor: tc.tile,
+            }}
+          />
+        ))}
+      </Slab>
     </View>
   )
 }

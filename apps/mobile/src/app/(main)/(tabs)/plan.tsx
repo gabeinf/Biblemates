@@ -3,12 +3,6 @@ import { Pressable, ScrollView, View } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useFonts } from 'expo-font'
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold_Italic } from '@expo-google-fonts/rubik/800ExtraBold_Italic'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TabErrorBoundary } from '../../../components/TabError'
 import { Book } from '../../../components/quests/icons'
@@ -37,13 +31,6 @@ export default function PlanDetail() {
   const view = useReadingView()
   const starter = usePlanStarter()
   const toast = useToast()
-  const [fontsReady, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold_Italic,
-  })
   const now = new Date() // read each render: the tab stays mounted past midnight
 
   const back = useCallback(() => router.navigate('/study'), [router])
@@ -63,7 +50,6 @@ export default function PlanDetail() {
     [plan, router],
   )
 
-  if (!fontsReady && !fontError) return <View style={{ flex: 1, backgroundColor: sc.panel }} />
   if (!plan)
     return (
       <View

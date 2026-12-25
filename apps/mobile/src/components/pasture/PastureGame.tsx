@@ -1,11 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useFrameCallback, useReducedMotion } from 'react-native-reanimated'
-import { useFonts } from 'expo-font'
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium'
-import { Rubik_600SemiBold } from '@expo-google-fonts/rubik/600SemiBold'
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold'
-import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
 import { stageColors as sc } from '../../theme/pasture/stage'
 import { BuildMode } from './build/BuildMode'
 import { Hud } from './Hud'
@@ -34,12 +29,6 @@ const ArtCheck = __DEV__ ? lazy(() => import('./ArtCheck')) : null
 
 /** The whole tab: the world's canvas, what floats over it, and whichever one thing covers it. */
 export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?: boolean }) {
-  const [fonts, fontError] = useFonts({
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold,
-  })
   const stage = useStage()
   const reduce = useReducedMotion()
   const room = useUi((s) => s.room)
@@ -57,7 +46,6 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
     return () => clearInterval(t)
   }, [focused])
 
-  if (!fonts && !fontError) return <View style={styles.wait} />
   if (artCheck && ArtCheck)
     return (
       <Suspense fallback={null}>
