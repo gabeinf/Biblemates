@@ -2,9 +2,9 @@
 // It keeps the promises the app relies on (one rev at a time, coins only by events); the full rules are in
 // supabase/tests/database/pasture.test.sql.
 import type { Page } from '@playwright/test'
-import { SUPABASE } from './signed-in'
+import { SUPABASE, type GiftsBackend } from './signed-in'
 
-type Ev = { t: string; c: number; k?: string }
+type Ev = { t: string; c: number; k?: string; id?: string }
 type Farm = Record<string, unknown> & { coins?: number }
 
 export type PastureBackend = {
@@ -17,6 +17,9 @@ export type PastureBackend = {
   events: Ev[]
   refused: string[]
   offline: boolean
+  /** The gifts of signIn's backend; none on a server without them. */
+  gifts?: GiftsBackend | null
+  freezes: number
 }
 
 export const at = (iso: string) => Date.parse(iso)
@@ -34,6 +37,7 @@ export async function fakePasture(
     events: [],
     refused: [],
     offline: false,
+    freezes: 0,
     ...init,
   }
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
@@ -49,6 +53,12 @@ export async function fakePasture(
       now: db.now,
       offset: 0,
       goals: db.goals,
+      ...(db.gifts && {
+        gifts: [...db.gifts]
+          .filter(([, g]) => !g.claimed_at)
+          .map(([id, g]) => ({ id, from: g.source, c: g.contents })),
+        freezes: db.freezes,
+      }),
     })
     if (req.url().includes('pasture_open'))
       return route.fulfill({ json: view(true, db.state), headers: cors })
@@ -58,6 +68,19 @@ export async function fakePasture(
       (n, e) => n + (e.t === 'sale' || e.t === 'order' ? e.c : -e.c),
       db.coins,
     )
+    // each gift once: a second try is refused, like the SQL
+    const ids = a.p_events.filter((e) => e.t === 'gift').map((e) => e.id!)
+    if (
+      new Set(ids).size < ids.length ||
+      ids.some((id) => db.gifts?.get(id)?.claimed_at !== null)
+    ) {
+      db.refused.push('bad event')
+      return route.fulfill({
+        status: 400,
+        json: { code: 'P0001', message: 'bad event' },
+        headers: cors,
+      })
+    }
     if (a.p_state.coins !== coins) {
       db.refused.push('bad coins')
       return route.fulfill({
@@ -66,6 +89,8 @@ export async function fakePasture(
         headers: cors,
       })
     }
+    for (const id of ids) db.gifts!.get(id)!.claimed_at = new Date().toISOString()
+    db.freezes += a.p_events.filter((e) => e.t === 'freeze').length
     Object.assign(db, {
       rev: db.rev + 1,
       state: a.p_state,

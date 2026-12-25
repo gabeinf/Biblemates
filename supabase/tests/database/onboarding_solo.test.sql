@@ -1,4 +1,4 @@
--- pgTAP, run by `supabase test db`. A solo sign-up makes a profile and no circle, and the lesson's 5 seeds are paid once.
+-- pgTAP, run by `supabase test db`. A solo sign-up makes a profile and no circle, and the lesson's mixed seed is given once.
 begin;
 select plan(11);
 
@@ -18,24 +18,24 @@ select is((select display_name from public.profiles where id = '00000000-0000-00
   'a solo sign-up keeps the display name');
 select is((select count(*) from public.circle_members where user_id = '00000000-0000-0000-0000-0000000000b1'), 0::bigint,
   'and has no circle');
-select is((select sum(amount) from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000b1'), 5::bigint,
-  'and the lesson’s 5 seeds');
-select is((select reason || ':' || ref from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000b1'),
-  'session:onboarding-lesson', 'written as the onboarding lesson');
+select is((select sum((contents->>'mixed')::int) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint,
+  'and the lesson’s mixed seed');
+select is((select source || ':' || ref from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b1'),
+  'reading:onboarding-lesson', 'written as the onboarding lesson');
 
-select is((select count(*) from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000b2'), 0::bigint,
-  'a sign-up with no onboarding answers gets no seeds');
+select is((select count(*) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b2'), 0::bigint,
+  'a sign-up with no onboarding answers gets no gift');
 
 select is((select circle_id from public.circle_members where user_id = '00000000-0000-0000-0000-0000000000b4'),
   '00000000-0000-0000-0000-0000000000c9'::uuid, 'a joiner is in the circle of their code');
-select is((select sum(amount) from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000b4'), 5::bigint,
-  'and gets the lesson’s seeds too');
+select is((select sum((contents->>'mixed')::int) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b4'), 1::bigint,
+  'and gets the lesson’s seed too');
 
 -- Provider sign-in: complete_onboarding, twice (a retry must not pay twice).
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b3', true);
 select is(public.complete_onboarding('{"path":"solo"}'::jsonb, 'Ana'), null, 'complete_onboarding accepts a solo account');
 select public.complete_onboarding('{"path":"solo"}'::jsonb, 'Ana');
-select is((select sum(amount) from public.seed_ledger where user_id = '00000000-0000-0000-0000-0000000000b3'), 5::bigint,
+select is((select sum((contents->>'mixed')::int) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000b3'), 1::bigint,
   'a retry does not pay twice');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b3'), 'Ana',
   'and sets the display name');

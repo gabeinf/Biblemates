@@ -1,5 +1,5 @@
 /**
- * 6 · Lesson done. +5 seeds, the first sprout planted, confetti. The seeds wait in the draft until sign-up writes them.
+ * 6 · Lesson done. +5 seeds (or the farm's 1 mixed seed, lib/rewards.ts), the first sprout planted, confetti. The seeds wait in the draft until sign-up writes them.
  * See docs/specs/onboarding.md → "6 · Lesson done".
  */
 import { useEffect, useState } from 'react'
@@ -25,6 +25,7 @@ import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { updateDraft } from '../../../lib/onboarding-draft'
 import { LESSON_SEEDS } from '../../../lib/onboarding-lesson'
+import { useRewards } from '../../../lib/rewards'
 import type { SheepMood } from '../../../lib/rive-contract'
 import { feedback } from '../../../lib/session-feedback'
 import { oc } from '../../../theme/onboarding'
@@ -34,6 +35,7 @@ export default function LessonDone() {
   const u = useDesignScale()
   const v = useVScale()
   const reduce = useReducedMotion()
+  const { lesson } = useRewards()
   const { goNext } = useOnboardingNav()
   const [mood, setMood] = useState<SheepMood>('celebrate')
   const grow = useSharedValue(reduce ? 1 : 0)
@@ -70,7 +72,7 @@ export default function LessonDone() {
         <Animated.View
           testID="seeds-pill"
           accessible
-          accessibilityLabel="Plus 5 seeds"
+          accessibilityLabel={`Plus ${lesson.words}`}
           style={[
             popStyle,
             {
@@ -85,7 +87,7 @@ export default function LessonDone() {
           ]}
         >
           <Txt size={14} weight={700} color={oc.pillInk}>
-            +{LESSON_SEEDS}
+            +{lesson.n}
           </Txt>
           <SeedIcon size={16 * u} />
         </Animated.View>

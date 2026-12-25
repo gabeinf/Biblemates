@@ -16,11 +16,19 @@ export type FinishInfo = {
   first: boolean
   /** Seeds the Study reading paid on top (15), when this was the chapter's first read today. */
   readPaid: boolean
+  /** It was the first chapter of the day (what pays once rewards go to the pasture). */
+  readFirst: boolean
   /** The Study plan day this finished, if any: "Psalms day 6 is checked off too". */
   plan: { plan: Plan; day: number } | null
 }
 
-const NONE: FinishInfo = { completed: false, first: false, readPaid: false, plan: null }
+const NONE: FinishInfo = {
+  completed: false,
+  first: false,
+  readPaid: false,
+  readFirst: false,
+  plan: null,
+}
 
 export function finishGuided(
   id: SessionId,
@@ -31,7 +39,7 @@ export function finishGuided(
   const r = completeSession(id, ctx, now)
   if (!r.completed) return NONE
   const script = getScript(id)
-  let info: FinishInfo = { completed: true, first: r.first, readPaid: false, plan: null }
+  let info: FinishInfo = { ...NONE, completed: true, first: r.first }
   if (script.goal) completeTodayGoal(script.goal, now)
   switch (script.quest) {
     case 'read-luke-2':
@@ -54,7 +62,7 @@ export function finishGuided(
     // Same as "Done reading" in the Study reader: finishes the plan day if this is it, pays the chapter once, counts toward "Read the Word".
     const read = finishReading(passage.book, passage.chapter, now)
     questEvents.chapterRead(passage.book, passage.chapter)
-    info = { ...info, readPaid: read.paid, plan: read.finished }
+    info = { ...info, readPaid: read.paid, readFirst: read.first, plan: read.finished }
   }
   track('session_completed', { session: id })
   return info

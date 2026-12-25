@@ -7,7 +7,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { GOAL_SEEDS, goalsLeftCopy, type Goal } from '../../lib/today-goals'
+import { useRewards } from '../../lib/rewards'
+import { goalsLeftCopy, type Goal } from '../../lib/today-goals'
 import { resumeLabel, type Progress } from '../../lib/session-state'
 import { tc } from '../../theme/today'
 import { Slab, Txt } from '../quests/parts'
@@ -134,6 +135,7 @@ export function GoalCard({
   onPress: () => void
 }) {
   const u = useDesignScale()
+  const reward = useRewards().goal
   const reduce = useReducedMotion()
   const o = useSharedValue(done ? 0.7 : 1)
   useEffect(() => {
@@ -145,7 +147,7 @@ export function GoalCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${goal.title}, ${part && !done ? resumeLabel(part, steps) : goal.tag}, ${GOAL_SEEDS} seeds, ${done ? 'done' : 'not done'}`}
+      accessibilityLabel={`${goal.title}, ${part && !done ? resumeLabel(part, steps) : goal.tag}, ${reward.words}, ${done ? 'done' : 'not done'}`}
       accessibilityHint={
         done
           ? undefined
@@ -219,7 +221,7 @@ export function GoalCard({
               style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u, marginRight: 7 * u }}
             >
               <Txt size={10} weight={400} color={tc.reward}>
-                {GOAL_SEEDS}
+                {reward.n}
               </Txt>
               <SeedIcon size={13 * u} />
             </View>

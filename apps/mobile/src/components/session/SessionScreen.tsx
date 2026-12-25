@@ -23,7 +23,7 @@ import { getTodayState } from '../../lib/today-store'
 import { getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
-import { SEEDS_PER_READING } from '../../lib/reading-state'
+import { getRewards, getRewardState, IN_BAG, readingGiven, seedWords } from '../../lib/rewards'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
 import {
   needsLeaveSheet,
@@ -35,7 +35,6 @@ import {
 } from '../../lib/session-engine'
 import {
   DEFAULT_PASSAGE,
-  SEEDS_PER_SESSION,
   fill,
   getScript,
   passageLabel,
@@ -183,6 +182,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   }, [done, onClose])
 
   const finish = useCallback(() => {
+    const given = readingGiven(getRewardState(), new Date())
     const info = finishGuided(id, ctxRef.current, passage)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
@@ -199,6 +199,8 @@ export function SessionScreen({ id }: { id: SessionId }) {
       : ''
     // The server streak counts today only once the completion is synced: a first session adds the day until then.
     const days = (Number(streak) || 0) + (info.first ? 1 : 0)
+    const { on } = getRewardState(),
+      { goal, reading } = getRewards()
     const d: DoneInfo = {
       headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
       line:
@@ -208,7 +210,11 @@ export function SessionScreen({ id }: { id: SessionId }) {
             ? `${planLine}${fill(lineText, vars)}`
             : fill(lineText, vars),
       sprouts: sd.sprouts,
-      seeds: SEEDS_PER_SESSION + (info.readPaid ? SEEDS_PER_READING : 0),
+      reward: seedWords(
+        on,
+        goal.n + ((on ? info.readFirst && !given : info.readPaid) ? reading.n : 0),
+      ),
+      pouch: on ? IN_BAG : 'Added to your pouch',
       streak: streakTile(info.first),
       streakDays: `${days} ${days === 1 ? 'day' : 'days'}`,
       left: whatsLeft(script.from, {

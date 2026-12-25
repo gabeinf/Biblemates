@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
 import { HOLD_MS, VERSE_LINES } from '../lib/onboarding-lesson'
+import { setGiftsOn } from '../lib/rewards'
 import Peek from '../app/(auth)/onboarding/1'
 import SneakPeek from '../app/(auth)/onboarding/2'
 import LessonRead from '../app/(auth)/onboarding/3'
@@ -239,6 +240,13 @@ describe('6 · Lesson done', () => {
 })
 
 describe('the lesson runs signed out', () => {
+  it('gives a mixed seed instead once rewards go to the pasture', async () => {
+    setGiftsOn(true)
+    await render(<LessonDone />)
+    expect(screen.getByLabelText('Plus 1 mixed seed')).toBeTruthy()
+    setGiftsOn(false)
+  })
+
   it('needs no account, circle or network: it only reads and writes the in-memory draft', async () => {
     mockStep = 6
     await render(<LessonDone />)

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { at, fakePasture, grownFarm } from './support/pasture-backend'
-import { pageErrors, signIn } from './support/signed-in'
+import { pageErrors, signIn, SUPABASE } from './support/signed-in'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'mobile', 'src', 'app')
 
@@ -65,6 +65,14 @@ for (const route of routes) {
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname)
     })
+
+    // The end of the lesson asks which reward the server gives. Nothing else here may need the network.
+    await page.route(`${SUPABASE}/rest/v1/pasture_gifts*`, (r) =>
+      r.fulfill({
+        json: [],
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      }),
+    )
 
     // The sheep's screens loop animations (falling leaves) that never settle; they are checked with reduced motion.
     await page.emulateMedia({ reducedMotion: 'reduce' })

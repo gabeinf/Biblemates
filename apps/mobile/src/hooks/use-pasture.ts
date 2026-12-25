@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import type { State } from '@biblemates/pasture'
-import { flush, openFarm, setClock, tick } from '../components/pasture/store'
+import { farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
+import { noteFarm } from '../lib/rewards'
 import { commitPasture, isPastureRefusal, openPasture } from '../services/pasture'
 import { useTodayState } from './use-today-state'
 
@@ -38,6 +39,7 @@ export function usePasture(userId: string, focused: boolean) {
   const [failed, setFailed] = useState(false)
   const sync = useRef<ReturnType<typeof createPastureSync> | null>(null)
   const started = useRef(false)
+  const heard = useRef(false)
 
   const start = useCallback(() => {
     const mine = sync.current,
@@ -56,6 +58,7 @@ export function usePasture(userId: string, focused: boolean) {
       if (started.current) flush()
       const replaced = await mine.refresh()
       if (sync.current !== mine) return
+      heard.current = true
       setFailed(false)
       const f = mine.farm()
       if (replaced || !started.current) start()
@@ -88,8 +91,13 @@ export function usePasture(userId: string, focused: boolean) {
 
   useEffect(() => {
     if (!focused) return
+    heard.current = false
     const send = () => {
-      if (started.current) flush()
+      if (started.current) {
+        flush()
+        // the phone's copy alone may be older than what the other tabs show
+        if (heard.current || sync.current?.waiting()) noteFarm(farmNow())
+      }
       sync.current?.flush().catch(() => undefined)
     }
     const first = setTimeout(

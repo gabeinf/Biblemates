@@ -1,5 +1,7 @@
 # Guided sessions: Today goals, Quests, and the Done / Resume loop
 
+**Rewards changed:** a session now gives 1 mixed seed for the pasture instead of 5 seeds, see `docs/specs/pasture-gifts.md`.
+
 Depends on: 5-tab bar (merged) and the Study handoff (plans, Reader, seeds, streak, Supabase patterns). Build after Study. Source of truth is the Design Lab (screen 13 "Session"); `lab-source/` has the exact CSS, markup, scripts, engine and the Today/Quests integration. `refs/` has true-ratio screenshots of every step type and state.
 
 ## What this is

@@ -1,11 +1,13 @@
 import { StyleSheet, View } from 'react-native'
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import {
   useBankedFreezes,
   useBuyStreakFreeze,
+  useGifts,
   useSeedBalance,
   useSeedHistory,
 } from '../../hooks/queries'
+import { farmAt, groupGiftsByDay, IN_BAG, seedWords, useRewardState } from '../../lib/rewards'
 import {
   FREEZE_COST,
   MAX_BANKED_FREEZES,
@@ -36,7 +38,71 @@ const dayTitle = (day: string) =>
   })
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
 
+/** Where rewards go: the gifts for the pasture, or the old balance while the server still keeps one. */
 export default function Seeds() {
+  return useRewardState().on ? <GiftList /> : <Balance />
+}
+
+/** What the farm was given lately. A packet still on its way is named; what a collected one held is in the bag there. */
+function GiftList() {
+  const router = useRouter()
+  const gifts = useGifts()
+  const { bag } = useRewardState()
+  if (gifts.isError)
+    return <ErrorState message={gifts.error.message} onRetry={() => gifts.refetch()} />
+  if (gifts.isPending) return <Loading />
+  const days = groupGiftsByDay(gifts.data, farmAt(bag, new Date()))
+  const mixed = bag?.mixed ?? 0
+  return (
+    <ScreenScaffold>
+      <Stack.Screen options={{ headerShown: true, title: 'Gifts', headerBackTitle: 'Back' }} />
+      <View style={styles.sheep}>
+        <Chibi mood="idle" sheep="happy" size={96} />
+      </View>
+      <View
+        style={styles.balance}
+        accessible
+        accessibilityLabel={`${seedWords(true, mixed)}. ${IN_BAG}`}
+      >
+        <SeedIcon size={56} />
+        <AppText variant="display">{mixed}</AppText>
+      </View>
+      <AppText variant="callout" color="textSecondary" style={styles.center}>
+        {IN_BAG}
+      </AppText>
+      <ChunkyButton label="Go to the pasture" onPress={() => router.dismissTo('/pasture')} />
+      {days.length === 0 ? (
+        <Card>
+          <AppText variant="body" color="textSecondary">
+            No gifts yet. Finish a goal, a quest or a chapter and it is on its way to the farm.
+          </AppText>
+        </Card>
+      ) : (
+        days.map((d) => (
+          <Card key={d.day}>
+            <AppText variant="callout" color="textSecondary" accessibilityRole="header">
+              {dayTitle(d.day)}
+            </AppText>
+            {d.gifts.map((g) => (
+              <View
+                key={g.id}
+                accessible
+                accessibilityLabel={`${g.from}, ${g.words}`}
+              >
+                <AppText variant="body">{g.from}</AppText>
+                <AppText variant="callout" color="rewardInk">
+                  {g.words}
+                </AppText>
+              </View>
+            ))}
+          </Card>
+        ))
+      )}
+    </ScreenScaffold>
+  )
+}
+
+function Balance() {
   const balance = useSeedBalance()
   const history = useSeedHistory()
   const banked = useBankedFreezes()
@@ -142,6 +208,7 @@ export default function Seeds() {
 
 const styles = StyleSheet.create({
   sheep: { alignItems: 'center' },
+  center: { textAlign: 'center' },
   balance: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   row: {
     flexDirection: 'row',

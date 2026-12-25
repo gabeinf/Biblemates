@@ -37,7 +37,7 @@ apps/mobile/src
                             private notes, circle reflections per verse, "mark today read"
     (main)/(tabs)/study     Study: Plans | Bible (search, book grid), profile sheet; plan data in lib/plans.ts
     (main)/(tabs)/plan      plan detail (a tab route so the bar stays up with Study lit; AppTabBar has no button for it)
-    (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (+15 seeds)
+    (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (the first one a day gives a mixed seed)
     (main)/session          guided session (`/session?id=pray`): every Today goal and Daily quest opens one; no tab bar
     (main)/reflect          modal: answer the day's question or reflect on a verse (private/circle)
     (main)/prayer           modal: new prayer request
@@ -77,7 +77,7 @@ ESV/NIV once licensed, replace `fetchFromProvider` in `services/bibleAPI.ts`.
 **Guided sessions** (spec: `docs/specs/guided-sessions.md`): a Today goal or a daily quest opens `/session?id=<id>` with ids
 `read pray love q0 q1 q2 q3 qc`. A script is a list of typed steps (`cards pick multi hold fill confirm`); the loader is a
 `ScriptSource`, so a remote content table can replace the bundled JSON later. Finishing is idempotent per user, session and
-local day: `complete_guided_session` (SQL) inserts the completion once, pays 5 seeds through the ledger (the three goal
+local day: `complete_guided_session` (SQL) inserts the completion once, gives 1 mixed seed for the pasture (docs/specs/pasture-gifts.md) (the three goal
 sessions share the `daily_goal_completions` row and ledger ref with `complete_daily_goal`, so either path pays once), counts the
 day toward the streak and, for a prayer, posts "praying for you" to the Circle. Resume points live per session and day on the
 device and in `guided_session_progress`, and end at local midnight. `read` also finishes the Study plan day (and the reader's

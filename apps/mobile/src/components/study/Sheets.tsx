@@ -6,6 +6,7 @@ import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Book, Flame, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
+import { useRewardState } from '../../lib/rewards'
 import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
 import { Bell, Chev, Gear, PlanGlyph } from './icons'
@@ -45,6 +46,7 @@ export function ProfileSheet({
 }) {
   const u = useDesignScale()
   const look = useMyLook()
+  const { on: gifts } = useRewardState()
   const go = (to: Parameters<typeof onGo>[0]) => () => {
     onClose()
     onGo(to)
@@ -62,7 +64,7 @@ export function ProfileSheet({
       id: 'shop',
       tile: sc.tileSeed,
       icon: <SeedIcon size={15 * u} />,
-      label: 'Shop',
+      label: gifts ? 'Gifts' : 'Shop',
       onPress: go('/seeds'),
     },
     {

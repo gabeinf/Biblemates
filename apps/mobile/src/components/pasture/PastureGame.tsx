@@ -4,6 +4,7 @@ import { useFrameCallback, useReducedMotion } from 'react-native-reanimated'
 import { stageColors as sc } from '../../theme/pasture/stage'
 import { BuildMode } from './build/BuildMode'
 import { Hud } from './Hud'
+import { Gifts } from './hud/Gifts'
 import { GoodMorning } from './night/GoodMorning'
 import { Night } from './night/Night'
 import { CartRide } from './ride/CartRide'
@@ -59,6 +60,7 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
       <AnimalLabels stage={stage} />
       <Guide />
       <Hud focused={focused} />
+      <Gifts focused={focused} />
       {build && <BuildMode build={build} />}
       {room === 'house' && <HouseRoom />}
       {room === 'coop' && <CoopRoom />}

@@ -87,6 +87,29 @@ export type TodayBackend = {
   rpcs: string[]
   study: StudyBackend
   sessions: SessionsBackend
+  /** Gifts for the pasture by ref, like the table pasture_gifts; null: a server without that migration. */
+  gifts: GiftsBackend | null
+  /** What claim_weekly_quests counts, and the farm's row. */
+  weekly: Record<'read-word' | 'pray' | 'circle-fire', number>
+  farm: { day: number; farm_day: number; chapter: number; mixed: number } | null
+}
+export type FakeGift = {
+  source: string
+  contents: Record<string, number>
+  created_at: string
+  claimed_at: string | null
+}
+export type GiftsBackend = Map<string, FakeGift>
+/** Like SQL give_gift: once per ref. */
+export const give = (
+  gifts: GiftsBackend,
+  source: string,
+  ref: string,
+  contents: FakeGift['contents'],
+) => {
+  if (gifts.has(ref)) return 0
+  gifts.set(ref, { source, contents, created_at: new Date().toISOString(), claimed_at: null })
+  return 1
 }
 
 /**
@@ -111,10 +134,13 @@ export async function signIn(
     noCircle = false,
     circle,
     study,
+    gifts = false,
   }: {
     done?: boolean
     step?: number
     noCircle?: boolean
+    /** Rewards are gifts for the pasture (migration 20261225130000). Without it the old seeds, as before that migration. */
+    gifts?: boolean
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -140,6 +166,9 @@ export async function signIn(
       rpcs: [],
     },
     sessions: { done: new Set(), progress: new Map(), seeds: [], prayers: [], rpcs: [] },
+    gifts: gifts ? new Map() : null,
+    weekly: { 'read-word': 0, pray: 0, 'circle-fire': 0 },
+    farm: null,
   }
   if (study?.psalmsDay)
     backend.study.plans.set('psalms-30', {
@@ -265,6 +294,8 @@ export async function signIn(
       })),
     daily_goal_completions: () =>
       [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
+    pasture_gifts: () => [...(backend.gifts ?? [])].reverse().map(([ref, g]) => ({ ref, ...g })),
+    pasture_farms: () => (backend.farm ? [backend.farm] : []),
     daily_heart_weather: (_select) =>
       [...backend.weather].map(([day, weather]) => ({ day, weather })),
     reflections: () => [
@@ -329,6 +360,27 @@ export async function signIn(
         })
       }
     }
+    const missing = (code: string) =>
+      route.fulfill({
+        status: 404,
+        json: { code, message: 'Could not find it in the schema cache' },
+        headers: { 'access-control-allow-origin': '*' },
+      })
+    if (!backend.gifts && rpcName === 'claim_weekly_quests') return missing('PGRST202')
+    if (!backend.gifts && url.pathname === '/rest/v1/pasture_gifts') return missing('PGRST205')
+    if (rpcName === 'claim_weekly_quests') {
+      const now = new Date(),
+        back = now.getDay() === 0 && now.getHours() < 18 ? 7 : now.getDay()
+      const week = localIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back))
+      return json({ week, n: backend.weekly, tree: true })
+    }
+    if (backend.gifts && rpcName === 'claim_quest_crate') {
+      const a = route.request().postDataJSON() as { p_day: string; p_tier: number }
+      const what = [{ mixed: 1 }, { mixed: 2 }, { good: 1 }][a.p_tier]
+      return json(
+        give(backend.gifts, 'quest', `crate:${a.p_day}:${a.p_tier}`, what as FakeGift['contents']),
+      )
+    }
     if (url.pathname === '/rest/v1/rpc/join_circle') {
       joined = true
       return json(CIRCLE_ROW)
@@ -369,6 +421,8 @@ export async function signIn(
           cur.completed = [...cur.completed, a.p_plan_day].sort((x, y) => x - y)
         st.plans.set(a.p_plan, cur)
       }
+      if (backend.gifts)
+        return json(give(backend.gifts, 'reading', `read:${a.p_day}`, { mixed: 1 }))
       if (fresh) st.seeds.push(15) // idempotent: a repeat pays nothing
       return json(fresh ? 15 : 0)
     }
@@ -397,8 +451,12 @@ export async function signIn(
         // The same row complete_daily_goal writes: whichever reaches the server first pays, the other pays nothing.
         if (!backend.goals.has(`${a.p_day}:${goal}`)) {
           backend.goals.add(`${a.p_day}:${goal}`)
-          seeds = 5
+          seeds = backend.gifts
+            ? give(backend.gifts, 'goal', `goal:${a.p_day}:${goal}`, { mixed: 1 })
+            : 5
         }
+      } else if (backend.gifts) {
+        seeds = give(backend.gifts, 'session', `session:${key}`, { mixed: 1 })
       } else {
         ss.seeds.push(5)
         seeds = 5
@@ -424,6 +482,7 @@ export async function signIn(
       const key = `${args.p_day}:${args.p_goal}`
       const paid = backend.goals.has(key) ? 0 : 5 // idempotent: a repeat pays nothing
       backend.goals.add(key)
+      if (backend.gifts) return json(give(backend.gifts, 'goal', `goal:${key}`, { mixed: 1 }))
       return json(paid)
     }
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
@@ -462,6 +521,10 @@ export async function signIn(
     const owner = url.searchParams.get('user_id')?.replace(/^eq\./, '')
     if (table === 'day_completions' && owner)
       rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
+    if (table === 'pasture_gifts' && url.searchParams.get('claimed_at') === 'is.null')
+      rows = rows.filter((r) => !(r as FakeGift).claimed_at)
+    if (table === 'pasture_gifts' && url.searchParams.get('ref'))
+      rows = rows.filter((r) => (r as { ref: string }).ref.startsWith('read:'))
     // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)

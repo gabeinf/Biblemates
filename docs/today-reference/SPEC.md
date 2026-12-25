@@ -30,7 +30,7 @@ Moods: 0 idle, 1 happy, 2 excited, 3 celebrate, 10 jump, 11 thinking, 13 encoura
 
 ## Decisions (the lab is a prototype; these are required in the app)
 - Goals come from real data (the daily plan), not the three fixed samples. Titles, icons, time tags and reward come from data; the layout stays the same for 1 to 3 goals (cards keep their slots, empty slots hidden).
-- A goal completes once per day and awards 5 seeds once, idempotently. The lab toggles done/undone on tap; the app does not undo (tapping a done goal is a no-op). Intentional deviation, list it in the PR.
+- A goal completes once per day and awards 5 seeds once, idempotently (now 1 mixed seed, see `docs/specs/pasture-gifts.md`). The lab toggles done/undone on tap; the app does not undo (tapping a done goal is a no-op). Intentional deviation, list it in the PR.
 - "Read Psalm 23" completes from the real reading event, not only a tap; self-reported goals ("Pray for a friend", "Show love to someone") complete on tap.
 - The heart-weather choice is saved per day and restored on reopen. It does not change other screens yet (Pasture sky tint is a later feature, out of scope).
 - Menu icon and goals-header sliders icon are not wired in the lab: open the existing menu / goal settings if the app has them, otherwise render them inert with accessibility labels and list it in the PR.

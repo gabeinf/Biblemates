@@ -63,6 +63,8 @@ const WIDE =
   '<svg width="25" height="25" viewBox="0 0 24 24"><path d="M12 23V8" stroke="#6F4524" stroke-width="4.200" stroke-linecap="round"/><path d="M12 23V8" stroke="#D29A5E" stroke-width="2" stroke-linecap="round"/><path d="M2 3H22V9H2Z" fill="#C3CEDA" stroke="#57657A" stroke-width="1.500" stroke-linejoin="round"/></svg>'
 
 export const shopIcons = {
+  /** A flame asleep in a drop of ice. */
+  freeze: `<svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 3C28 11 34 17 34 24.500A14 13 0 0 1 6 24.500C6 17 12 11 20 3Z" fill="#BFE3F5" stroke="#4E7F9E" stroke-width="1.800" stroke-linejoin="round"/><path d="M20.500 14C25 19 27 21.500 27 26A7 6.500 0 0 1 13 26C13 23 14.500 21.500 16 20 16.500 22 17.500 22.500 18.500 22.500 18 19 18.500 16.500 20.500 14Z" fill="#F29A3D" stroke="#B0601C" stroke-width="1.400" stroke-linejoin="round"/><path d="M11.500 20Q13 15.500 16 12.500" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`,
   mound:
     '<svg width="112" height="27" viewBox="0 0 112 27"><ellipse cx="56" cy="13.500" rx="56" ry="13.500" fill="#A87A4A"/></svg>',
   moon: MOON(9, '#8A93D8'),

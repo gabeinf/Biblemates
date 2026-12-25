@@ -15,7 +15,6 @@ import {
   CRATES,
   DAILY_QUESTS,
   DAILY_TOTAL,
-  SEEDS_PER_QUEST,
   crateStatus,
   doneCount,
   harvestMessage,
@@ -24,6 +23,7 @@ import {
   type QuestState,
 } from '../../lib/quests'
 import { barFill } from '../../lib/bar-fill'
+import { useRewards, useRewardState, type Reward } from '../../lib/rewards'
 import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-scripts'
 import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
 import { SeedIcon } from '../ui/SeedIcon'
@@ -79,11 +79,15 @@ const HERO_BAR_W = 189
 export function Harvest({
   state,
   onClaim,
+  note,
 }: {
   state: QuestState
   onClaim: (tier: number) => void
+  /** Said for a moment in place of the usual line: what a crate held. */
+  note?: string | null
 }) {
   const u = useDesignScale()
+  const { crates } = useRewards()
   const n = doneCount(state)
   const reduce = useReducedMotion()
   const fill = useSharedValue(n / DAILY_TOTAL)
@@ -115,8 +119,16 @@ export function Harvest({
         </Txt>
       </Box>
       <Box x={72} y={24}>
-        <Txt size={9} weight={500} color={qc.message} numberOfLines={1} fit testID="hero-message">
-          {harvestMessage(n)}
+        <Txt
+          size={9}
+          weight={500}
+          color={qc.message}
+          numberOfLines={1}
+          fit
+          testID="hero-message"
+          accessibilityLiveRegion="polite"
+        >
+          {note ?? harvestMessage(n, crates[2].name && crates[2].words)}
         </Txt>
       </Box>
       <Box
@@ -148,7 +160,7 @@ export function Harvest({
         <CrateButton
           key={c.tier}
           tier={c.tier}
-          seeds={c.seeds}
+          reward={crates[c.tier]}
           fraction={c.fraction}
           status={crateStatus(state, c.tier)}
           onPress={() => onClaim(c.tier)}
@@ -166,18 +178,19 @@ const STATUS_WORD: Record<CrateStatus, string> = {
 
 function CrateButton({
   tier,
-  seeds,
+  reward,
   fraction,
   status,
   onPress,
 }: {
   tier: number
-  seeds: number
+  reward: Reward
   fraction: number
   status: CrateStatus
   onPress: () => void
 }) {
   const u = useDesignScale()
+  const packets = useRewardState().on
   const reduce = useReducedMotion()
   const pulse = useSharedValue(1)
   const ready = status === 'ready'
@@ -227,7 +240,7 @@ function CrateButton({
           disabled={!ready}
           hitSlop={9 * u}
           accessibilityRole="button"
-          accessibilityLabel={`Crate, ${seeds} seeds, ${STATUS_WORD[status]}`}
+          accessibilityLabel={`Crate, ${reward.words}, ${STATUS_WORD[status]}`}
           accessibilityState={{ disabled: !ready }}
           style={{
             width: 26 * u,
@@ -248,9 +261,13 @@ function CrateButton({
           top: 27 * u,
           left: -7 * u,
           width: 40 * u,
+          flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1.5 * u,
         }}
       >
+        {packets && <SeedIcon crop={reward.k} size={9 * u} />}
         <Txt
           size={7.5}
           weight={700}
@@ -258,7 +275,7 @@ function CrateButton({
           numberOfLines={1}
           testID={`crate-${tier}-label`}
         >
-          {`+${seeds}`}
+          {`+${reward.n}`}
         </Txt>
       </View>
     </Box>
@@ -279,6 +296,7 @@ function QuestCard({
   onOpen: () => void
 }) {
   const u = useDesignScale()
+  const reward = useRewards().quest
   const bar = questBar(done, part, stepCount(SESSION_FOR_QUEST[quest.id]))
   return (
     <Rise testID={`card-${quest.id}`} index={index + 3}>
@@ -299,7 +317,7 @@ function QuestCard({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${quest.title}, ${SEEDS_PER_QUEST} seeds, ${done ? 'done' : part ? bar.text : 'not done'}`}
+          accessibilityLabel={`${quest.title}, ${reward.words}, ${done ? 'done' : part ? bar.text : 'not done'}`}
           style={{ flex: 1 }}
         >
           <Box
@@ -327,7 +345,7 @@ function QuestCard({
             }}
           >
             <Txt size={10} weight={600} color={qc.reward} testID={`card-${quest.id}-reward`}>
-              {SEEDS_PER_QUEST}
+              {reward.n}
             </Txt>
             <SeedIcon size={13 * u} />
           </Box>
@@ -412,8 +430,8 @@ function CircleCard({
   onOpen: () => void
 }) {
   const u = useDesignScale()
-  const sub =
-    part && !done ? `${resumeLabel(part, stepCount('qc'))} · 5 seeds` : CIRCLE_QUEST.subtitle
+  const { words } = useRewards().quest
+  const sub = `${part && !done ? resumeLabel(part, stepCount('qc')) : CIRCLE_QUEST.subtitle} · ${words}`
   return (
     <Rise testID="card-circle" index={8}>
       <Slab
