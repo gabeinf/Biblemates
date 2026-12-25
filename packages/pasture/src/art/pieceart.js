@@ -210,7 +210,7 @@ import { scenery } from './scenery.js'
     cat: 2,
     price: 0,
     tip: 'Glows after dark',
-    art: `<ellipse cx="14" cy="31" rx="7" ry="2" fill="#0002"/><path d="M14 31V15" stroke="${K}" stroke-width="3"/><path d="M14 -5L17.200 2.300L25 3L19 8.200L20.900 16L14 11.900L7.100 16L9 8.200L3 3L10.800 2.300Z" fill="#FFD66B" stroke="${K}" stroke-width="1.700" stroke-linejoin="round"/><path d="M11.800 5.500L11 9" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>`,
+    art: `<ellipse cx="14" cy="31" rx="7" ry="2" fill="#0002"/><path d="M14 31V11" stroke="${K}" stroke-width="3"/><path d="M14 -2L16.500 3.500L22.600 4.200L18.100 8.300L19.300 14.300L14 11.300L8.700 14.300L9.900 8.300L5.400 4.200L11.500 3.500Z" fill="#FFD66B" stroke="${K}" stroke-width="1.700" stroke-linejoin="round"/><path d="M12.200 5.500L11.700 8" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>`,
   })
   add('manger', {
     name: 'Manger',

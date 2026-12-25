@@ -33,7 +33,7 @@ Live lab: https://claude.ai/artifact/1QhDtMkgmgBhZ2pY34ReR9 (Quests tab is scree
 Cards: "Read the Word 5 days" 4/5 (80%, tile `#FFE4B0`), "Pray 3 times" 2/3 (66%, `#A9D4F5`), "Light the Circle fire 5 nights" 3/5 (60%, `#F6C443`). Each has a 10px progress bar (track `#EFEFEF`) under the title and a reward button on the right "25 / 15 / 30 [almond]". Footer note at top 446: "Weekly quests reset on Sunday evening" (9.5/600 `#5A7A5E`, centered).
 
 ## Season body
-Blue card top 212, 275x118, bg `#3B4A93`: "The Road to Bethlehem" (13/700 white), "9d 21h left · stop 6 of 14" (9.5 `#C9D1FF`), progress 43% fill `#FFD75E` on `#ffffff33`, "View Event" button (28 tall, `#5AA5D8`, shadow `0 3px 0 #3C7FAE`, white text) that opens the season popup. Footer at top 344: "New season stops unlock as the flock keeps walking".
+(Superseded by docs/specs/season.md; this card, without its button, shows only on a server without seasons.) Blue card top 212, 275x118, bg `#3B4A93`: "The Road to Bethlehem" (13/700 white), "9d 21h left · stop 6 of 14" (9.5 `#C9D1FF`), progress 43% fill `#FFD75E` on `#ffffff33`, "View Event" button (28 tall, `#5AA5D8`, shadow `0 3px 0 #3C7FAE`, white text) that opens the season popup. Footer at top 344: "New season stops unlock as the flock keeps walking".
 
 ## Behavior
 - **Replaced by `docs/specs/pasture-gifts.md`.** Daily seed rewards: 5 per quest; crates +10 (2 quests), +20 (4), +40 (5). Claiming a crate adds seeds to the global seed balance (single source of truth shared with Pasture).

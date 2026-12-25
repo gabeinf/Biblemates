@@ -191,10 +191,10 @@ export const SCENES: Record<string, Scene> = {
   'season-pieces': {
     h: 21,
     make: all(past(3), (st) => {
-      st.t['68,5'] = { o: 'lantern' }
-      st.t['70,5'] = { o: 'starlantern' }
-      st.t['72,5'] = { o: 'manger' }
-      st.t['74,5'] = { o: 'hay' }
+      st.t['70,5'] = { o: 'lantern' }
+      st.t['72,5'] = { o: 'starlantern' }
+      st.t['74,5'] = { o: 'manger' }
+      st.t['76,5'] = { o: 'hay' }
     }),
   },
   'good-morning': {
