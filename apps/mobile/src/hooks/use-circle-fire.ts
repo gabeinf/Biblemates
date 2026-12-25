@@ -8,7 +8,9 @@ import {
   withPrayed,
   type CircleTonight,
 } from '../lib/circle-fire'
+import { withReacted, type WallPost } from '../lib/circle-wall'
 import { getBoundQuestUser } from '../lib/quest-store'
+import { wallKey } from './use-circle-wall'
 import { questEvents } from '../lib/quest-events'
 import { dayKey, msUntilMidnight } from '../lib/quests'
 import {
@@ -97,21 +99,28 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
   const key = circleKey(userId, day)
 
   const optimistic = useCallback(
-    async (update: (t: CircleTonight) => CircleTonight) => {
+    async (update: (t: CircleTonight) => CircleTonight, wall?: (w: WallPost[]) => WallPost[]) => {
       await qc.cancelQueries({ queryKey: key })
+      if (wall) await qc.cancelQueries({ queryKey: wallKey(userId) })
       const before = qc.getQueryData<CircleTonight>(key)
+      const wallBefore = qc.getQueryData<WallPost[] | null>(wallKey(userId))
       if (before) qc.setQueryData(key, update(before))
-      return { before }
+      if (wall && wallBefore) qc.setQueryData(wallKey(userId), wall(wallBefore))
+      return { before, wallBefore: wall ? wallBefore : undefined }
     },
-    [qc, key],
+    [qc, key, userId],
   )
   const rollback =
     (action: WriteFailure['action']) =>
-    (e: unknown, _v: unknown, ctx?: { before?: CircleTonight }) => {
+    (e: unknown, _v: unknown, ctx?: { before?: CircleTonight; wallBefore?: WallPost[] | null }) => {
       if (ctx?.before) qc.setQueryData(key, ctx.before)
+      if (ctx?.wallBefore) qc.setQueryData(wallKey(userId), ctx.wallBefore)
       onFailure?.({ action, permanent: isPermanentCircleError(e) })
     }
-  const settle = () => qc.invalidateQueries({ queryKey: key })
+  const settle = () => {
+    qc.invalidateQueries({ queryKey: wallKey(userId) })
+    return qc.invalidateQueries({ queryKey: key })
+  }
   const stillMe = () => getBoundQuestUser() === userId
 
   const light = useMutation({
@@ -131,7 +140,11 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
   })
   const pray = useMutation({
     mutationFn: (requestId: string) => prayForRequest(requestId),
-    onMutate: (requestId) => optimistic((t) => withPrayed(t, requestId, userId)),
+    onMutate: (requestId) =>
+      optimistic(
+        (t) => withPrayed(t, requestId, userId),
+        (w) => withReacted(w, requestId, userId),
+      ),
     onError: rollback('pray'),
     onSuccess: () => {
       if (stillMe()) questEvents.circlePrayed()
@@ -140,7 +153,11 @@ export function useCircleFire(day: string, onFailure?: (f: WriteFailure) => void
   })
   const cheer = useMutation({
     mutationFn: (requestId: string) => cheerPraise(requestId),
-    onMutate: (requestId) => optimistic((t) => withCheered(t, requestId)),
+    onMutate: (requestId) =>
+      optimistic(
+        (t) => withCheered(t, requestId),
+        (w) => withReacted(w, requestId, userId),
+      ),
     onError: rollback('cheer'),
     onSettled: settle,
   })

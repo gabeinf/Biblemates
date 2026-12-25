@@ -165,6 +165,35 @@ export function createCircleBackend(opts: {
         if (inserted) encs.push({ from: opts.caller, request: r.id, kind, at: seq++ })
         return { inserted, count: count(r.id, kind) }
       }
+      case 'circle_wall':
+        // (no 14-day cut: the sample posts have fixed dates)
+        return [...requests]
+          .sort((a, b) => (b.answeredAt ?? b.createdAt).localeCompare(a.answeredAt ?? a.createdAt))
+          .map((r) => {
+            const kind = r.answeredAt ? 'heart' : 'praying'
+            return {
+              id: r.id,
+              board: r.answeredAt ? 'praise' : 'prayer',
+              body: r.body,
+              userId: r.userId,
+              authorName: nameOf(r.userId),
+              count: count(r.id, kind),
+              userIds: encs.filter((e) => e.request === r.id && e.kind === kind).map((e) => e.from),
+              done: did(r.id, kind),
+            }
+          })
+      case 'post_circle_prayer': {
+        if (requests.some((r) => r.id === args.p_id)) return { inserted: false }
+        const now = new Date().toISOString()
+        requests.push({
+          id: String(args.p_id),
+          userId: opts.caller,
+          body: String(args.p_body),
+          createdAt: now,
+          answeredAt: args.p_kind === 'praise' ? now : undefined,
+        })
+        return { inserted: true }
+      }
       default:
         throw new FakeError(`unknown function ${fn}`)
     }
@@ -193,8 +222,10 @@ export function referenceCircle(opts: {
   callerId: string
   lit?: number[]
   litAtIso?: string
+  /** A smaller circle: the first N of the six. */
+  size?: number
 }) {
-  const members = referenceMembers(opts.callerId)
+  const members = referenceMembers(opts.callerId).slice(0, opts.size ?? 6)
   const [, RACHEL, GIDEON, NAOMI, EZRA, LYDIA] = members.map((m) => m.id)
   const ghost = '00000000-0000-4000-8000-00000000f001'
   return createCircleBackend({

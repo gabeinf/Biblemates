@@ -126,11 +126,12 @@ export const CIRCLE_PLAYS = {
 } as const satisfies Record<string, readonly MoodStep[]>
 
 /**
- * Where each sheep stands (x, y, w, h in reference px) for a circle of 1..6, you first. The back row is smaller
- * (Design Lab v4.7, circle-wire.js `SL`).
+ * Where each sheep stands (x, y, w, h in reference px) for a circle of 1..6: you left of the fire, the second right of
+ * it, the rest smaller around the back (Design Lab v4.7, circle-wire.js `SL`), moved where needed so nobody covers
+ * the logs or the bonfire's flames, and so a member keeps their side as others join.
  */
 export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, number, number])[]> = {
-  1: [[98, 126, 104, 100]],
+  1: [[8, 128, 104, 100]],
   2: [
     [8, 128, 104, 100],
     [188, 130, 100, 98],
@@ -138,7 +139,7 @@ export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, num
   3: [
     [8, 128, 104, 100],
     [188, 130, 100, 98],
-    [100, 108, 82, 80],
+    [109, 80, 82, 76],
   ],
   4: [
     [8, 128, 104, 100],
@@ -150,16 +151,16 @@ export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, num
     [10, 134, 92, 90],
     [196, 136, 90, 88],
     [28, 106, 62, 60],
-    [118, 98, 64, 62],
     [208, 108, 62, 60],
+    [118, 92, 64, 62],
   ],
   6: [
     [10, 134, 92, 90],
     [196, 136, 90, 88],
     [8, 104, 58, 56],
+    [232, 106, 58, 56],
     [76, 98, 60, 58],
     [160, 98, 60, 58],
-    [232, 106, 58, 56],
   ],
 }
 

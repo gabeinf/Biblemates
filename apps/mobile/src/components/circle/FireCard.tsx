@@ -99,6 +99,7 @@ export function FireCard({ members }: { members: readonly TonightMember[] }) {
             width: 58 * u,
             flexDirection: 'row',
             flexWrap: 'wrap',
+            justifyContent: 'flex-end',
             columnGap: 2 * u,
             rowGap: 3 * u,
           }}

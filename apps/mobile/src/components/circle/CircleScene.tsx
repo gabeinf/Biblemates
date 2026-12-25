@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { View } from 'react-native'
 import Animated, {
   Easing,
@@ -184,49 +184,76 @@ function Zz({ x, y }: { x: number; y: number }) {
   )
 }
 
+/** A sheep's place: when it changes, the sheep glides there (reduced motion: cuts). */
+function Seat({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  const u = useDesignScale()
+  const reduce = useReducedMotion()
+  const dx = useSharedValue(0)
+  const dy = useSharedValue(0)
+  const last = useRef({ x, y })
+  useLayoutEffect(() => {
+    const from = last.current
+    last.current = { x, y }
+    if (reduce || (from.x === x && from.y === y)) return
+    dx.value = (from.x - x) * u
+    dy.value = (from.y - y) * u
+    dx.value = withTiming(0, { duration: 450, easing: EASE_IN_OUT })
+    dy.value = withTiming(0, { duration: 450, easing: EASE_IN_OUT })
+  }, [x, y, u, reduce, dx, dy])
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: dx.value }, { translateY: dy.value }],
+  }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0 }, style]}>
+      {children}
+    </Animated.View>
+  )
+}
+
 /**
  * One sheep per member, at most six, you first (the main Rive sheep, `mood`). A member who has not lit tonight's fire
- * sleeps (sleepy, darker, "z z"), you included, so you wake when you light it. Back-row sheep draw first.
- * Before the circle has loaded it is just you, awake.
+ * sleeps (sleepy, darker, "z z"), you included, so you wake when you light it. Draw order: the back row, then `fire`,
+ * then the two beside it. Before the circle has loaded it is just you, awake.
  */
 export function Flock({
   members,
   youId,
   mood,
   looks,
+  fire,
 }: {
   members: readonly TonightMember[]
   youId: string
   mood: SheepMood
   /** Each member's own sheep look by user id; a member without one keeps the tinted default. */
   looks?: Readonly<Record<string, SheepLook>>
+  fire?: ReactNode
 }) {
   const u = useDesignScale()
   const n = Math.min(6, Math.max(1, members.length))
-  const slots = SHEEP_SLOTS[n]
+  const sheep = SHEEP_SLOTS[n].map(([x, y, w, h], i) => {
+    const m = members[i]
+    const asleep = !!m && !m.lit
+    const look = looks?.[m?.userId ?? youId] // your own sheep from the first frame, before the circle has loaded
+    return (
+      <Seat key={m?.userId ?? 'you'} x={x} y={y}>
+        <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>
+          <LambView
+            view="front"
+            size={w * u}
+            mood={asleep ? 'sleepy' : i === 0 ? mood : 'happy'}
+            look={look}
+            tint={look ? undefined : sceneTint(i, asleep)}
+          />
+        </Box>
+        {asleep && <Zz x={x + w * 0.58} y={y + h * 0.12} />}
+      </Seat>
+    )
+  })
+  // One flat keyed list, so adding a back sheep never remounts the fire or the two beside it.
   return (
     <>
-      {slots
-        .map((slot, i) => ({ slot, i, m: members[i] }))
-        .reverse()
-        .map(({ slot: [x, y, w, h], i, m }) => {
-          const asleep = !!m && !m.lit
-          const look = looks?.[m?.userId ?? youId] // your own sheep from the first frame, before the circle has loaded
-          return (
-            <Fragment key={m?.userId ?? 'you'}>
-              <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>
-                <LambView
-                  view="front"
-                  size={w * u}
-                  mood={asleep ? 'sleepy' : i === 0 ? mood : 'happy'}
-                  look={look}
-                  tint={look ? undefined : sceneTint(i, asleep)}
-                />
-              </Box>
-              {asleep && <Zz x={x + w * 0.58} y={y + h * 0.12} />}
-            </Fragment>
-          )
-        })}
+      {[...sheep.slice(2).reverse(), <Fragment key="fire">{fire}</Fragment>, ...sheep.slice(0, 2)]}
     </>
   )
 }

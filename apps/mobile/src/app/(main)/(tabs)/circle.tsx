@@ -17,6 +17,10 @@ import { MembersRow } from '../../../components/circle/MembersRow'
 import { useLooks, useMyLook } from '../../../hooks/use-my-look'
 import { CircleStatus, CircleToast } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
+import { PostSheet } from '../../../components/circle/PostSheet'
+import { Wall, type WallActions } from '../../../components/circle/Wall'
+import { useCircleWall, useWallWrites, type NewPost } from '../../../hooks/use-circle-wall'
+import { newPostId } from '../../../lib/circle-wall'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
 import { Box, OutlinedTitle, Txt } from '../../../components/quests/parts'
@@ -168,8 +172,49 @@ function CircleScreen() {
     [fire, quests.done, userId, say, play],
   )
 
+  const wall = useCircleWall()
+  // The words stay in `draft` until the server has them; a failed send brings the sheet back with them.
+  const [draft, setDraft] = useState<(NewPost & { error?: string }) | null>(null)
+  const writes = useWallWrites(
+    (post, e) => {
+      const error = /too many posts/.test(e.message)
+        ? 'You’ve shared 10 today. Try again tomorrow'
+        : 'Couldn’t share it. Try again'
+      setDraft({ ...post, error })
+    },
+    () => say('Couldn’t reach your circle. Try again'),
+  )
+  const [wallSeeds, setWallSeeds] = useState<Record<string, number>>({})
+  const onCheer = (id: string, author: string | null) => {
+    haptic.success()
+    fire.cheer(id)
+    say(TOAST.cheered(firstName(author)))
+    play(CIRCLE_PLAYS.cheered)
+  }
+  const wallActions: WallActions = {
+    onPray: (post) => {
+      haptic.success()
+      const seeds = quests.done.includes('circle-prayed') ? 0 : SEEDS_PER_QUEST
+      setWallSeeds((s) => ({ ...s, [post.id]: seeds }))
+      fire.pray(post.id)
+      say(TOAST.prayed(firstName(post.authorName)))
+      play(CIRCLE_PLAYS.prayed)
+    },
+    onCheer: (post) => onCheer(post.id, post.authorName),
+    onDelete: (post) => writes.change({ action: 'delete', id: post.id }),
+    onAnswer: (post) => writes.change({ action: 'answer', id: post.id }),
+    onReport: (post) => writes.change({ action: 'report', id: post.id }),
+  }
+
   const mine = useMyLook()
-  const others = useLooks((data?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
+  const others = useLooks(
+    [
+      ...new Set([
+        ...(data?.members ?? []).map((m) => m.userId),
+        ...(wall.data ?? []).map((p) => p.userId),
+      ]),
+    ].filter((id) => id !== userId),
+  )
   const looks: Record<string, SheepLook> = { ...others, [userId]: mine }
 
   // Text measured with a fallback font would clip once Rubik arrives, so draw nothing but the sky until it has.
@@ -195,8 +240,13 @@ function CircleScreen() {
           <>
             <Box x={0} y={-lift} w={299} h={262}>
               <DuskScene width={299 * u} height={262 * u} />
-              <Campfire bonfire={bonfire} />
-              <Flock members={members} youId={userId} mood={mood} looks={looks} />
+              <Flock
+                members={members}
+                youId={userId}
+                mood={mood}
+                looks={looks}
+                fire={<Campfire bonfire={bonfire} />}
+              />
             </Box>
             <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
               <View
@@ -243,7 +293,17 @@ function CircleScreen() {
         }
       >
         <View style={{ paddingTop: data ? 0 : 12 * u }}>
-          {data ? (
+          {data && wall.data ? (
+            <Wall
+              posts={wall.data}
+              youId={userId}
+              looks={looks}
+              seeds={wallSeeds}
+              adding={writes.posting}
+              onAdd={(kind) => setDraft((d) => d ?? { id: newPostId(), kind, text: '' })}
+              {...wallActions}
+            />
+          ) : data && !wall.isPending ? (
             <>
               {prayer && (
                 <PrayerWallCard
@@ -261,16 +321,11 @@ function CircleScreen() {
                   praise={praise}
                   done={praise.cheered}
                   head={lookOf(praise.userId)}
-                  onCheer={() => {
-                    haptic.success()
-                    fire.cheer(praise.id)
-                    say(TOAST.cheered(firstName(praise.authorName)))
-                    play(CIRCLE_PLAYS.cheered)
-                  }}
+                  onCheer={() => onCheer(praise.id, praise.authorName)}
                 />
               )}
             </>
-          ) : (
+          ) : data ? null : (
             <CircleStatus
               error={tonight.isError && !tonight.isFetching}
               onRetry={() => void tonight.refetch()}
@@ -278,6 +333,21 @@ function CircleScreen() {
           )}
         </View>
       </TabScreen>
+      {draft && (
+        <PostSheet
+          kind={draft.kind}
+          text={draft.text}
+          error={draft.error}
+          visible={focused}
+          onChange={(text) => setDraft((d) => d && { ...d, text, error: undefined })}
+          onClose={() => setDraft(null)}
+          onSend={() => {
+            haptic.success()
+            writes.post({ id: draft.id, kind: draft.kind, text: draft.text })
+            setDraft(null)
+          }}
+        />
+      )}
     </View>
   )
 }
