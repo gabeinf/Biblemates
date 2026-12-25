@@ -529,7 +529,10 @@ test('each segment and each tab comes back where it was left', async ({ page }) 
   await page.goto('/study', { waitUntil: 'networkidle' })
   const scroll = onScreen(page, 'tab-scroll')
   const top = () => scroll.evaluate((el) => Math.round(el.scrollTop))
-  const scrollTo = (y: number) => scroll.evaluate((el, v) => void (el.scrollTop = v), y)
+  const scrollTo = async (y: number) => {
+    await scroll.evaluate((el, v) => void (el.scrollTop = v), y)
+    await page.waitForTimeout(150) // RN Web says where a scroll ended 100 ms after it: no finger is faster
+  }
   await page.getByTestId('seg-1').click()
   await page.getByText('Show all 39 books').click()
   await scrollTo(300)
