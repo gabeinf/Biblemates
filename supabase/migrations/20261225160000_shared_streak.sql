@@ -66,7 +66,7 @@ alter table public.studied_days enable row level security;
 alter table public.streaks enable row level security;
 alter table public.streak_days enable row level security;
 alter table public.streak_people enable row level security;
--- No policies on purpose: the app reads through streak_open(), which says of others only whether they studied today.
+-- No policies on purpose: the app reads through streak_open(), which says of others only whether they studied today, and whether they rest.
 
 -- A flame's time is now the time somebody studied: others may see that it burns, not since when.
 revoke select on public.circle_fire_lights from anon, authenticated;
@@ -364,7 +364,9 @@ select public.study_catch_up(); -- what came in between the first look and the t
 -- ---------------------------------------------------------------- the app
 -- Everything the app shows of the streak, for the caller's own date. p_seen is the last day of each full-screen moment this phone
 -- has shown ({first, roll, repair, mended, lost}); the answer's `seen` adds what other phones have.
---   people: everyone the day waits for, me first; in, of: how many are in today, of those the day waits for (and whoever studied anyway)
+--   people: everyone in the circle, me first, each with `counts` (the day waits for them, or they studied anyway) and `rest` (nothing
+--           for three days: shown asleep, and not waited for). Neither: joined today.
+--   in, of: how many are in, of those who count; the same for everyone who asks
 --   last:   the last complete day in `n`     repair: the missed day to mend first, whether it was me, how many there are
 --   fixed:  the last repair in `n`           lost:   the last missed day that ended a streak of 2 or more
 -- Errors: 'not allowed'.
@@ -393,10 +395,10 @@ begin
   return (
     select jsonb_build_object(
       'circle', s.circle_id is not null, 'day', d, 'n', s.n, 'best', p.best,
-      'in', count(*) filter (where w.studied), 'of', count(*) filter (where w.counted or w.studied or w.user_id = uid),
-      'people', (select jsonb_agg(jsonb_build_object('id', q.user_id, 'name', f.display_name, 'in', q.studied) order by q.user_id <> uid, q.joined, q.user_id)
-                   from (select * from streak_day(s.gid, d) x where x.counted or x.studied or x.user_id = uid
-                          order by x.user_id <> uid, x.joined, x.user_id) q left join profiles f on f.id = q.user_id))
+      'in', count(*) filter (where w.studied), 'of', count(*) filter (where w.counted or w.studied),
+      'people', (select jsonb_agg(jsonb_build_object('id', q.user_id, 'name', f.display_name, 'in', q.studied, 'counts', q.counted or q.studied,
+                          'rest', not (q.counted or q.studied) and q.since < d) order by q.user_id <> uid, q.joined, q.user_id)
+                   from streak_day(s.gid, d) q left join profiles f on f.id = q.user_id))
     from streak_day(s.gid, d) w
   ) || jsonb_build_object(
     'full', exists (select 1 from streak_days where gid = s.gid and day = d and state = 'complete'),
@@ -545,7 +547,8 @@ begin
   return jsonb_build_object('inserted', did);
 end $$;
 
--- As in 20261225120000_circle_wall.sql, but the streak is the shared one, a flame is a study, and only your own has a time.
+-- As in 20261225120000_circle_wall.sql, but the streak is the shared one, a flame is a study, only your own has a time, and everyone
+-- in the circle is a member, with `counts` and `rest` as in streak_open.
 create or replace function public.circle_tonight(p_day date) returns jsonb
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
 declare
@@ -563,11 +566,13 @@ begin
       select jsonb_agg(m order by m.ord) from (
         select cm.user_id as "userId", p.display_name as "displayName", cm.joined_at as "joinedAt",
                (l.user_id is not null) as lit, case when cm.user_id = uid then l.at end as "litAt",
+               w.counted or w.studied as counts, not (w.counted or w.studied) and w.since < p_day as rest,
                exists (select 1 from circle_bleats b where b.from_user = uid and b.to_user = cm.user_id and b.day = p_day) as nudged,
                row_number() over (order by (cm.user_id <> uid), cm.joined_at, cm.user_id) as ord
         from circle_members cm
         left join profiles p on p.id = cm.user_id
         left join studied_days l on l.user_id = cm.user_id and l.day = p_day
+        join streak_day(cid, p_day) w on w.user_id = cm.user_id
         where cm.circle_id = cid
         order by ord
       ) m), '[]'::jsonb),

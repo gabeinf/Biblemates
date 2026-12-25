@@ -5,7 +5,7 @@ type Data = {
   circle: boolean
   n: number
   best: number
-  people: { id: string; name: string; in: boolean }[]
+  people: { id: string; name: string; in: boolean; counts: boolean; rest: boolean }[]
   days: Record<string, Day>
   last: string | null
   repair: { day: string; newest: string; count: number; you: boolean } | null
@@ -39,11 +39,13 @@ export function fakeStreak(friends: boolean[], over: Partial<Data> = {}): Streak
       n: 12,
       best: 31,
       people: [
-        { id: me, name: 'Ruth Miller', in: false },
+        { id: me, name: 'Ruth Miller', in: false, counts: true, rest: false },
         ...friends.map((on, i) => ({
           id: `00000000-0000-4000-8000-00000000000${i + 2}`,
           name: names[i],
           in: on,
+          counts: true,
+          rest: false,
         })),
       ],
       days: days as Record<string, Day>,

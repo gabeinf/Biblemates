@@ -47,7 +47,7 @@ export default function Study() {
 
   const open = useCallback(
     (book: string, chapter: number, extra?: { verse?: number; vs?: number; ve?: number }) =>
-      router.push({
+      router.navigate({
         pathname: '/reader',
         params: {
           book,
@@ -123,7 +123,7 @@ export default function Study() {
             onRetry={retryReading}
             onRead={readToday}
             onStart={startAndRead}
-            onOpenPlan={(id) => router.push({ pathname: '/plan', params: { id } })}
+            onOpenPlan={(id) => router.navigate({ pathname: '/plan', params: { id } })}
             onBrowse={() => setBrowse(true)}
           />
         ) : (
@@ -146,7 +146,7 @@ export default function Study() {
         flock={circle === null ? 1 : members.data?.length}
         chapters={status === 'known' ? view.chapters : undefined}
         reminder={prefs ? (prefs.daily_reminder ? hourLabel(prefs.reminder_hour) : 'Off') : ''}
-        onGo={(to) => (to === '/quests?tab=season' ? router.navigate(to) : router.push(to))}
+        onGo={(to) => (to === '/quests?tab=season' ? router.navigate(to) : router.navigate(to))}
       />
       <BrowseSheet
         visible={browse}
@@ -155,7 +155,7 @@ export default function Study() {
         done={done}
         onOpen={(id) => {
           setBrowse(false)
-          router.push({ pathname: '/plan', params: { id } })
+          router.navigate({ pathname: '/plan', params: { id } })
         }}
         onStart={startAndRead}
       />

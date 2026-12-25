@@ -235,11 +235,12 @@ export function BigNumber({ n, from = n }: { n: number; from?: number }) {
 export function Flames({ s }: { s: SharedStreak }) {
   const u = useDesignScale()
   const mine = useMyLook()
-  const looks = useLooks(s.people.slice(1).map((p) => p.id))
+  const people = s.people.filter((p, i) => !i || p.counts) // those "x of y" speaks of
+  const looks = useLooks(people.slice(1).map((p) => p.id))
   if (!s.circle) return null
   return (
     <View testID="flames" style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 * u }}>
-      {s.people.map((p, i) => {
+      {people.map((p, i) => {
         const name = i ? firstName(p.name) : 'You'
         return (
           <View

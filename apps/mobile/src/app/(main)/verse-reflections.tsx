@@ -50,7 +50,7 @@ export default function VerseReflections() {
         label="Add your reflection"
         variant="outline"
         onPress={() =>
-          router.push({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })
+          router.navigate({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })
         }
       />
     </ScrollView>

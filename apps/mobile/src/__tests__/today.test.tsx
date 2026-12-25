@@ -19,11 +19,10 @@ import {
   startReadingPlan,
 } from '../lib/reading-store'
 
-const mockPush = jest.fn()
 const mockNavigate = jest.fn()
 let mockFocused = true
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useIsFocused: () => mockFocused,
   useNavigation: () => ({ getParent: () => undefined }),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
@@ -126,11 +125,11 @@ describe('Today screen', () => {
   it('opens a goal’s guided session instead of checking it off', async () => {
     await render(<Today />)
     await fireEvent.press(goal(/Read Psalm 23/))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'read' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'read' } })
     await fireEvent.press(goal(/Pray for a friend/))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
     await fireEvent.press(goal(/Show love/))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'love' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'love' } })
     expect(getTodayState().done).toEqual([]) // only finishing the session finishes the goal
   })
 
@@ -140,7 +139,7 @@ describe('Today screen', () => {
     expect(screen.getByText('Resume · step 2 of 3')).toBeTruthy()
     expect(screen.getByText('Evening · anything counts')).toBeTruthy() // other rows are untouched
     await fireEvent.press(goal(/Pray for a friend/))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'pray' } })
   })
 
   it('waits for the user to be back on the tab, then walks the path one stop and cheers', async () => {
@@ -157,9 +156,9 @@ describe('Today screen', () => {
   it('never undoes a goal: a done goal only makes the sheep happy', async () => {
     await render(<Today />)
     await finish('pray')
-    mockPush.mockClear()
+    mockNavigate.mockClear()
     await fireEvent.press(goal(/Pray for a friend/))
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
     expect(getTodayState().done).toEqual(['pray'])
     expect(getTodayState().pending).toHaveLength(1) // sent once
     expect(screen.getByLabelText('sheep happy')).toBeTruthy()
@@ -239,7 +238,7 @@ describe('Today screen', () => {
   it('opens the profile from the menu icon and labels the inert goal settings icon', async () => {
     await render(<Today />)
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }))
-    expect(mockPush).toHaveBeenCalledWith('/profile')
+    expect(mockNavigate).toHaveBeenCalledWith('/profile')
     expect(screen.getByLabelText('Goal settings, not available yet')).toBeTruthy()
   })
 })

@@ -38,7 +38,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({
     back: mockBack,
     canGoBack: () => mockCanGoBack,
-    push: mockPush,
+    navigate: mockPush,
     dismissTo: mockDismissTo,
     replace: mockReplace,
   }),

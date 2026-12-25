@@ -33,7 +33,7 @@ export default function CircleSetup() {
           <Button
             label="Account & settings"
             variant="ghost"
-            onPress={() => router.push('/profile')}
+            onPress={() => router.navigate('/profile')}
           />
         )}
       </KeyboardAvoidingView>

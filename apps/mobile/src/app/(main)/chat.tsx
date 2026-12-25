@@ -258,7 +258,7 @@ export default function Chat() {
               </Pressable>
               <Pressable
                 hitSlop={8}
-                onPress={() => router.push('/chat-history')}
+                onPress={() => router.navigate('/chat-history')}
                 accessibilityLabel="Chat history"
               >
                 <Ionicons name="time-outline" size={24} color={colors.Gold} />

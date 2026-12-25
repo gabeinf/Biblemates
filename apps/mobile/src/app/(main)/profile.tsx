@@ -303,7 +303,7 @@ export default function Profile() {
         <Button
           label="Edit profile"
           variant="outline"
-          onPress={() => router.push('/edit-profile')}
+          onPress={() => router.navigate('/edit-profile')}
           style={styles.editButton}
         />
         <Button
@@ -321,7 +321,7 @@ export default function Profile() {
             label="Streak"
             value={streak ?? blank(1)}
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
-            onPress={() => router.push('/streak')}
+            onPress={() => router.navigate('/streak')}
           />
           <StatTile
             kind="seed"
@@ -329,14 +329,14 @@ export default function Profile() {
             value={(on ? bag?.mixed : seeds.data) ?? blank(2)}
             icon={<SeedIcon />}
             index={1}
-            onPress={() => router.push('/seeds')}
+            onPress={() => router.navigate('/seeds')}
           />
           <StatTile
             kind="friends"
             label="Days read"
             value={history.data ? completedAt.length : blank(1)}
             index={2}
-            onPress={() => router.push('/streak')}
+            onPress={() => router.navigate('/streak')}
           />
         </View>
       )}

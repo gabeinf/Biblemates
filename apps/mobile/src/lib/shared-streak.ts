@@ -18,7 +18,15 @@ export const VERSE = {
 export type Seen = Partial<
   Record<'first' | 'roll' | 'repair' | 'mended' | 'lost', string | null>
 >
-export type StreakPerson = { id: string; name: string | null; in: boolean }
+export type StreakPerson = {
+  id: string
+  name: string | null
+  in: boolean
+  /** The day waits for them, or they studied anyway. */
+  counts: boolean
+  /** Nothing for three days: shown asleep, not waited for. Neither `counts` nor `rest`: joined today. */
+  rest: boolean
+}
 export type StreakDay = 'complete' | 'repaired' | 'missed'
 export type SharedStreak = {
   /** False: a player with no circle. */
@@ -30,7 +38,7 @@ export type SharedStreak = {
   in: number
   /** How many the day waits for, with whoever studied anyway. */
   of: number
-  /** At most six, me first. */
+  /** Everyone in the circle, me first. */
   people: StreakPerson[]
   /** Today is complete, and in `n`. */
   full: boolean

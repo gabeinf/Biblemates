@@ -44,7 +44,7 @@ import { useMoments } from './use-moments'
 
 const T = todayIso()
 const YESTERDAY = todayIso(new Date(Date.now() - 86_400_000))
-const person = (id: string, on: boolean) => ({ id, name: id, in: on })
+const person = (id: string, on: boolean) => ({ id, name: id, in: on, counts: true, rest: false })
 const streak = (over: Partial<SharedStreak> = {}): SharedStreak => ({
   circle: true,
   day: T,

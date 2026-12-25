@@ -204,7 +204,7 @@ export default function Bible() {
     if (!selected) return
     const v = selected
     setSelected(null)
-    router.push({
+    router.navigate({
       pathname: '/reflect',
       params: {
         mode: 'verse',
@@ -273,7 +273,7 @@ export default function Bible() {
                   <Pressable
                     style={styles.indicator}
                     onPress={() =>
-                      router.push({
+                      router.navigate({
                         pathname: '/verse-reflections',
                         params: {
                           book: bookId,
@@ -377,7 +377,7 @@ export default function Bible() {
           const v = selected
           setSelected(null)
           if (v)
-            router.push({
+            router.navigate({
               pathname: '/verse-reflections',
               params: { book: bookId, chapter: String(chapterNum), verse: String(v.verse) },
             })

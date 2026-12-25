@@ -1,6 +1,6 @@
 -- pgTAP, run by `supabase test db`. At most six in a circle. Two people taking the last seat at once: supabase/tests/concurrency.sh.
 begin;
-select plan(19);
+select plan(24);
 
 create function pg_temp.id(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000070' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.id(n)::text, true) $$;
@@ -39,6 +39,21 @@ insert into auth.users (id, email) values (pg_temp.id(21), 'apple@example.com');
 select pg_temp.act(21);
 select is(public.complete_onboarding('{"path":"join","inviteCode":"AAAA000001"}', 'Ana'), null, 'Apple: no error');
 select is(pg_temp.heads(pg_temp.id(90)), 6, 'and still six');
+
+-- ---------------------------------------------------------------- the one who made it goes, and the circle goes on
+select pg_temp.act(20);
+select set_config('test.code', (select invite_code from public.circles where name = 'Her own'), true);
+select pg_temp.act(6);
+select is(public.join_circle(current_setting('test.code')) ->> 'name', 'Her own', 'a friend comes in');
+select pg_temp.act(20);
+select public.leave_circle();
+select pg_temp.act(6);
+select is((select t ->> 'memberCount' from public.circle_tonight((now() at time zone public.home_tz(pg_temp.id(6)))::date) t), '1', 'the owner left: the friend still has the circle');
+select is((select members from public.preview_circle(current_setting('test.code'))), 1::bigint, 'its code still works');
+select pg_temp.act(21);
+select is(public.join_circle(current_setting('test.code')) ->> 'name', 'Her own', 'so somebody new can come in');
+select pg_temp.act(6);
+select is((select jsonb_array_length(public.streak_open() -> 'people')), 2, 'and the streak knows them');
 
 -- ---------------------------------------------------------------- a circle from before the limit
 alter table public.circle_members disable trigger circle_seat;

@@ -111,7 +111,7 @@ export default function Quests() {
     (id: DailyQuestId) => {
       haptic.tap()
       if (state.done.includes(id)) return play(MOOD_PLAYS.segment)
-      router.push({ pathname: '/session', params: { id: SESSION_FOR_QUEST[id] } })
+      router.navigate({ pathname: '/session', params: { id: SESSION_FOR_QUEST[id] } })
     },
     [router, state.done, play],
   )

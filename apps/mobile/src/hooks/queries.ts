@@ -461,7 +461,6 @@ export function useChapter(translation: TranslationId, bookId: string, chapter: 
     queryKey: qk.chapter(translation, bookId, chapter),
     queryFn: () => getChapter(translation, bookId, chapter),
     staleTime: Infinity,
-    retry: 1,
   })
 }
 

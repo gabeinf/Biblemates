@@ -62,6 +62,8 @@ const streak = (over: Partial<SharedStreak> = {}): SharedStreak => ({
     id: `u${i + 1}`,
     name,
     in: i < 3,
+    counts: true,
+    rest: false,
   })),
   full: false,
   days: { [Y]: 'missed' },

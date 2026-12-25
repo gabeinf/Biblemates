@@ -136,7 +136,7 @@ export default function Today() {
   const onGoal = (key: GoalKey) => {
     haptic.tap()
     if (shown.includes(key)) return play([{ mood: 'happy', ms: 1400 }])
-    router.push({ pathname: '/session', params: { id: SESSION_FOR_GOAL[key] } })
+    router.navigate({ pathname: '/session', params: { id: SESSION_FOR_GOAL[key] } })
   }
   const onWeather = (k: number) => {
     pickWeather(k)
@@ -173,7 +173,7 @@ export default function Today() {
           <>
             <Box testID="menu" x={10} y={menuTop}>
               <Pressable
-                onPress={() => router.push('/profile')}
+                onPress={() => router.navigate('/profile')}
                 hitSlop={12 * u}
                 accessibilityRole="button"
                 accessibilityLabel="Menu"

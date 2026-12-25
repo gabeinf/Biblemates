@@ -22,7 +22,7 @@ jest.mock('./quest-store', () => ({
 
 const D = '2026-12-25'
 const people = (...ins: boolean[]) =>
-  ins.map((on, i) => ({ id: `u${i}`, name: i ? `P${i} Q` : 'Me', in: on }))
+  ins.map((on, i) => ({ id: `u${i}`, name: i ? `P${i} Q` : 'Me', in: on, counts: true, rest: false }))
 const streak = (over: Partial<SharedStreak> = {}): SharedStreak => ({
   circle: true,
   day: D,
