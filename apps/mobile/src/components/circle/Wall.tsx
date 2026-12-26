@@ -13,11 +13,13 @@ export const BOARDS = {
     title: 'Prayer wall',
     add: 'Add a prayer request',
     empty: 'Nothing here yet. What can your circle pray for?',
+    alone: 'Nothing here yet. What would you like to pray for?',
   },
   praise: {
     title: 'Praise board',
     add: 'Share a praise',
     empty: 'Nothing here yet. What has God done?',
+    alone: 'Nothing here yet. What has God done?',
   },
 } as const
 
@@ -42,6 +44,7 @@ export function Wall({
   looks,
   seeds,
   adding,
+  alone,
   onAdd,
   ...actions
 }: {
@@ -52,13 +55,15 @@ export function Wall({
   seeds: Readonly<Record<string, number>>
   /** A post is still on its way: "+" waits. */
   adding: boolean
+  /** Nobody else to speak of (circle-people.ts). */
+  alone: boolean
   onAdd: (board: Board) => void
 } & WallActions) {
   const u = useDesignScale()
   return (
     <>
       {(['prayer', 'praise'] as const).map((board, i) => {
-        const { title, add, empty } = BOARDS[board]
+        const { title, add } = BOARDS[board]
         const list = posts.filter((p) => p.board === board)
         return (
           <Rise key={board} index={4 + i} testID={`wall-${board}`}>
@@ -109,7 +114,7 @@ export function Wall({
                 lineHeight={14}
                 style={{ paddingHorizontal: 14 * u, paddingBottom: 6 * u }}
               >
-                {empty}
+                {BOARDS[board][alone ? 'alone' : 'empty']}
               </Txt>
             ) : (
               list.map((post) => (

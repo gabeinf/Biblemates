@@ -4,6 +4,7 @@
  * Days are YYYY-MM-DD, so they compare as text.
  */
 import { firstName } from './circle-fire'
+import { circleNow, days, type CircleNow, type Person } from './circle-people'
 import { streakTile } from './session-engine'
 import { todayIso } from './study-day'
 
@@ -15,18 +16,8 @@ export const VERSE = {
 }
 
 /** The last day of each moment this player has had: first study, a completed day, a missed one, a friend's repair, a lost streak. */
-export type Seen = Partial<
-  Record<'first' | 'roll' | 'repair' | 'mended' | 'lost', string | null>
->
-export type StreakPerson = {
-  id: string
-  name: string | null
-  in: boolean
-  /** The day waits for them, or they studied anyway. */
-  counts: boolean
-  /** Nothing for three days: shown asleep, not waited for. Neither `counts` nor `rest`: joined today. */
-  rest: boolean
-}
+export type Seen = Partial<Record<'first' | 'roll' | 'repair' | 'mended' | 'lost', string | null>>
+export type StreakPerson = Required<Person>
 export type StreakDay = 'complete' | 'repaired' | 'missed'
 export type SharedStreak = {
   /** False: a player with no circle. */
@@ -121,16 +112,23 @@ export function seenBy({ k, s, guess }: Moment): Seen {
 }
 
 // ---------------------------------------------------------------- words
-const together = (s: SharedStreak) => (s.circle ? ', together' : '')
+/** The people of the day, me first. */
+export const peopleNow = (s: SharedStreak): CircleNow =>
+  circleNow(s.circle ? s.people : s.people.slice(0, 1), s.people[0]?.id ?? '')
+const together = (s: SharedStreak) => (peopleNow(s).alone ? '' : ', together')
 /** "Day 13, together." Alone: "Day 13." */
 export const dayLine = (s: SharedStreak) => `Day ${s.n}${together(s)}.`
 /** The day adds to the number on the screen: everyone is in, and no repair holds it back. */
 export const rolls = (s: SharedStreak) => s.full && !s.repair
 export function firstLines(s: SharedStreak): string[] {
   if (rolls(s)) return [dayLine(s)]
-  const now = s.circle ? `You’re in. ${s.in} of ${s.of} so far.` : 'You’re in.'
+  const c = peopleNow(s)
+  const now = c.alone ? 'You’re in.' : `You’re in. ${c.in} of ${c.of} so far.`
   if (s.repair) return [now, askLine(s)]
-  return [now, `Day ${s.n + 1} starts when everyone is in.`]
+  return [
+    now,
+    c.alone ? `Day ${s.n + 1} is on its way.` : `Day ${s.n + 1} starts when everyone is in.`,
+  ]
 }
 export const askLine = (s: SharedStreak) => `Your ${s.n} day streak needs a repair.`
 /** Never who: only "you" or "someone". */
@@ -142,21 +140,23 @@ export function missedLine(s: SharedStreak, today = todayIso()) {
     day === todayIso(yesterday)
       ? 'yesterday'
       : new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' })
-  const who = you || !s.circle ? 'You' : 'Someone in your circle'
+  const c = peopleNow(s)
+  // everyone else rests by now: still not me, and still nobody's name
+  const who = you || c.solo ? 'You' : c.alone ? 'A friend' : 'Someone in your circle'
   return `${who} missed ${when}.${count > 1 ? ` ${count} days were missed, and each needs its own repair.` : ''}`
 }
-export const mendedLine = (s: SharedStreak) => `Streak repaired. Still ${s.n} days${together(s)}.`
+export const mendedLine = (s: SharedStreak) => `Streak repaired. Still ${days(s.n)}${together(s)}.`
 export const mender = (s: SharedStreak) => (s.fixed?.name ? firstName(s.fixed.name) : 'A friend')
 
 /** The streak tile of a finished session. `legacy`: the personal streak of a server without the shared one. */
 export function streakWords(s: SharedStreak | null | undefined, first: boolean, legacy: number) {
-  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
   if (s === null) return { title: streakTile(first), sub: days(legacy + (first ? 1 : 0)) }
   if (!s) return { title: 'You’re in', sub: 'for today' }
-  const now = withMe(s)
-  return now.circle
-    ? { title: 'You’re in', sub: `${now.in} of ${now.of} so far` }
-    : { title: streakTile(first), sub: days(now.n) }
+  const now = withMe(s),
+    c = peopleNow(now)
+  return c.alone
+    ? { title: streakTile(first), sub: days(now.n) }
+    : { title: 'You’re in', sub: `${c.in} of ${c.of} so far` }
 }
 
 /** The last seven days, today last. */

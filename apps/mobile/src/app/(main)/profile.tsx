@@ -5,7 +5,6 @@ import {
   AppState,
   Linking,
   Pressable,
-  Share,
   StyleSheet,
   Switch,
   Text,
@@ -16,6 +15,7 @@ import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
+import { useCircleNow } from '../../hooks/use-circle-now'
 import {
   useLeaveCircle,
   useMembers,
@@ -31,6 +31,8 @@ import { getPushPermission, registerForPush, unregisterPush } from '../../servic
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/time-limit'
+import { MAX_CIRCLE } from '../../lib/invite-code'
+import { inviteText, shareInvite } from '../../lib/invites'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
@@ -120,13 +122,11 @@ function ToggleRow({
 /** Invite code, share button and members, for someone who is in a circle. */
 function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
   const members = useMembers(circle.id)
-  const shareInvite = () =>
-    Share.share({
-      message: `Join my Bible reading circle "${circle.name}" on Biblemates! Use invite code ${circle.invite_code}.`,
-    })
+  const full = (useCircleNow()?.seats.length ?? 0) >= MAX_CIRCLE
   return (
     <Card>
-      <Pressable
+      {full && <Muted>{`This circle is full: ${MAX_CIRCLE} is the most.`}</Muted>}
+      {!full && <Pressable
         style={styles.codeBox}
         onPress={async () => {
           await Clipboard.setStringAsync(circle.invite_code)
@@ -135,8 +135,13 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
       >
         <Text style={styles.code}>{circle.invite_code}</Text>
         <Muted>Tap to copy</Muted>
-      </Pressable>
-      <Button label="Invite someone" onPress={shareInvite} />
+      </Pressable>}
+      {!full && (
+        <Button
+          label="Invite someone"
+          onPress={() => void shareInvite(inviteText(circle.name, circle.invite_code))}
+        />
+      )}
       {members.isPending && <RowSkeleton count={3} avatar={30} />}
       {members.isError && !members.data && (
         <Button label="Try again" variant="outline" onPress={() => members.refetch()} />
@@ -342,7 +347,7 @@ export default function Profile() {
       )}
 
       {circle !== undefined && (
-        <Eyebrow>{circle ? 'Your circle' : 'Join or create a circle'}</Eyebrow>
+        <Eyebrow>{circle ? 'Circle' : 'Join or create a circle'}</Eyebrow>
       )}
       {circle === undefined ? null : circle ? (
         <CircleCard circle={circle} userId={userId} />

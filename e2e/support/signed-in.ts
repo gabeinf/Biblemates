@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { referenceCircle, FakeError } from './circle-backend'
+import { referenceCircle, FakeError, type FakePerson, type FakeRequest } from './circle-backend'
 import { study as studied, type StreakBackend } from './streak-backend'
 
 // Fakes the signed-in backend for the exported web build: session, REST rows and passage text, all at the
@@ -218,6 +218,9 @@ export async function signIn(
     circle?: {
       lit?: number[]
       size?: number
+      /** Any circle (crowd), instead of the reference one. */
+      people?: FakePerson[]
+      requests?: FakeRequest[]
       /** circle_tonight answers like a database that lacks the function (404 PGRST202) this many times first. */
       tonightFails?: number
       onBackend?: (b: ReturnType<typeof referenceCircle>) => void
@@ -274,6 +277,8 @@ export async function signIn(
         callerId: USER,
         lit: circle.lit,
         size: circle.size,
+        people: circle.people,
+        requests: circle.requests,
         litAtIso: new Date(new Date().setHours(7, 40, 0, 0)).toISOString(),
       })
     : null
@@ -291,13 +296,14 @@ export async function signIn(
         ? []
         : select.startsWith('circle:')
           ? [{ circle: CIRCLE_ROW }]
-          : [USER, PARTNER].map((u) => ({
+          : (circle?.people?.map((p) => p.id) ?? [USER, PARTNER]).map((u) => ({
               circle_id: CIRCLE,
               user_id: u,
               role: u === USER ? 'owner' : 'member',
               joined_at: '2026-01-01T00:00:00Z',
             })),
-    profiles: () => PROFILES,
+    profiles: () =>
+      circle?.people?.map((p) => ({ id: p.id, display_name: p.name, avatar_url: null })) ?? PROFILES,
     circle_studies: () => [
       {
         id: CIRCLE_STUDY,

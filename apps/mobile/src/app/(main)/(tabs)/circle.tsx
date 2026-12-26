@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useIsFocused } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -36,14 +36,15 @@ import {
   CIRCLE_PLAYS,
   TOAST,
   firstName,
-  isBonfire,
   litTimeLabel,
   newlyLit,
+  peopleOf,
   withLit,
   type CircleTonight,
   type PrayerCard,
-  type TonightMember,
 } from '../../../lib/circle-fire'
+import { circleNow, dayChip, type SeatOf } from '../../../lib/circle-people'
+import { inviteText, shareInvite } from '../../../lib/invites'
 import { checkOnline } from '../../../lib/online'
 import { setTabBarTint } from '../../../lib/tab-bar'
 import { getRewards } from '../../../lib/rewards'
@@ -75,7 +76,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const userId = useUserId()
   const day = useLocalDay()
   const quests = useQuestState()
-  const tonight = useCircleTonight(day)
+  const tonight = useCircleTonight(day, focused)
   const { mood, play } = useSheepMood('idle')
   const shared = useSharedStreak().data
 
@@ -85,6 +86,8 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const others = useLooks((found?.members ?? []).map((m) => m.userId).filter((id) => id !== userId))
   const data = others && found
   const looks: Record<string, SheepLook> = { ...others, [userId]: mine }
+  /** Who is shown, who counts and which words fit: nothing below counts members itself. */
+  const now = useMemo(() => circleNow(peopleOf(data?.members ?? []), userId), [data, userId])
   const failed = !found && !circle.isFetching && !tonight.isFetching
   const retry = () => {
     void checkOnline() // queries wait while we think we are offline: look again
@@ -106,7 +109,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const onFailure = useCallback(
     (f: WriteFailure) => {
       if (f.action === 'pray') setPinned(null)
-      say(f.permanent ? 'That didn’t go through' : 'Couldn’t reach your circle. Try again')
+      say(f.permanent ? 'That didn’t go through' : 'That didn’t go through. Try again')
     },
     [say],
   )
@@ -122,9 +125,9 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
     if (!before || before.circleId !== data.circleId) return
     const others = newlyLit(before.members, data.members).filter((m) => m.userId !== userId)
     if (!others.length) return
-    say(TOAST.litNow(firstName(others[0].displayName)))
-    play(isBonfire(data.members) ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
-  }, [data, heard, userId, say, play])
+    say(TOAST.litNow(now.seats.find((s) => s.id === others[0].userId)?.label ?? ''))
+    play(now.all ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
+  }, [data, heard, now, userId, say, play])
 
   useEffect(() => {
     if (!focused) return
@@ -133,13 +136,14 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   }, [focused])
 
   const onMember = useCallback(
-    (m: TonightMember) => {
-      if (!data) return
-      if (m.lit) {
+    (seat: SeatOf) => {
+      const m = data?.members.find((x) => x.userId === seat.id)
+      if (!data || !m) return
+      if (seat.state === 'in') {
         haptic.tap()
-        say(m.userId === userId ? litTimeLabel(m.litAt) : TOAST.litBy(firstName(m.displayName)))
+        say(seat.you ? litTimeLabel(m.litAt) : TOAST.litBy(seat.label))
         play(CIRCLE_PLAYS.happy)
-      } else if (m.userId === userId) {
+      } else if (seat.you) {
         if (shared !== null) {
           haptic.tap()
           return say(TOAST.study)
@@ -148,18 +152,21 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
         haptic.success()
         fire.light()
         say(litTimeLabel(new Date().toISOString()))
-        play(
-          isBonfire(withLit(data, userId, '').members) ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy,
-        )
+        const then = circleNow(peopleOf(withLit(data, userId, '').members), userId)
+        play(then.all ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
       } else if (!m.nudged) {
         haptic.tap()
         fire.bleat(m.userId)
-        say(TOAST.nudge(firstName(m.displayName)))
+        say(TOAST.nudge(seat.label))
         play(CIRCLE_PLAYS.bleat)
       }
     },
     [data, userId, fire, shared, say, play],
   )
+  const invite = () => {
+    const c = circle.data
+    if (c) void shareInvite(inviteText(c.name, c.invite_code))
+  }
 
   const onPray = useCallback(
     (card: PrayerCard) => {
@@ -198,7 +205,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
         : 'Couldn’t share it. Try again'
       setDraft({ ...post, error })
     },
-    () => say('Couldn’t reach your circle. Try again'),
+    () => say('That didn’t go through. Try again'),
   )
   const [wallSeeds, setWallSeeds] = useState<Record<string, number>>({})
   const onCheer = (id: string, author: string | null) => {
@@ -223,11 +230,9 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   }
 
 
-  const members = data?.members ?? []
   const lookOf = (id: string) => looks[id] ?? DEFAULT_LOOK
   const prayer = pinned?.card ?? data?.prayer ?? null
   const praise = data?.praise ?? null
-  const bonfire = isBonfire(members)
 
   return (
     <View style={{ flex: 1, backgroundColor: cc.panel }}>
@@ -244,21 +249,21 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
               <DuskScene width={299 * u} height={262 * u} />
               {data ? (
                 <Flock
-                  members={members}
+                  seats={now.seats}
                   youId={userId}
                   mood={mood}
                   looks={looks}
-                  fire={<Campfire bonfire={bonfire} />}
+                  fire={<Campfire bonfire={now.all} />}
                 />
               ) : (
-                <Campfire bonfire={bonfire} />
+                <Campfire bonfire={false} />
               )}
             </Box>
             <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
               <View
                 testID="chip"
                 accessible
-                accessibilityLabel={data ? `Day ${data.streak} together` : 'Days together'}
+                accessibilityLabel={data ? dayChip(data.streak, now) : 'Loading the days'}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -271,7 +276,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
               >
                 <Clock size={12 * u} />
                 <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
-                  {`Day ${data?.streak ?? blank(2)} together`}
+                  {data ? dayChip(data.streak, now) : `Day ${blank(2)}`}
                 </Txt>
               </View>
             </Box>
@@ -287,10 +292,10 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
           <View style={{ paddingTop: (12 - tight * 0.15) * u }}>
             {data ? (
               <>
-                <FireCard members={members} />
+                <FireCard now={now} onInvite={invite} />
                 <MembersRow
-                  members={members}
-                  youId={userId}
+                  now={now}
+                  nudged={(id) => !!data.members.find((m) => m.userId === id)?.nudged}
                   onPress={onMember}
                   looks={looks}
                   gap={10 - tight * 0.1}
@@ -311,6 +316,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
             looks={looks}
             seeds={wallSeeds}
             adding={writes.posting}
+            alone={now.alone}
             onAdd={(kind) => setDraft((d) => d ?? { id: newPostId(), kind, text: '' })}
             {...wallActions}
           />
@@ -346,6 +352,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
           text={draft.text}
           error={draft.error}
           visible={focused}
+          alone={now.alone}
           onChange={(text) =>
             // edited after a failure: a new post, in case the first one did reach the server
             setDraft((d) => d && { ...d, id: d.error ? newPostId() : d.id, text, error: undefined })

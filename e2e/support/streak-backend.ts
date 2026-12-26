@@ -1,11 +1,13 @@
 // Fakes streak_open and repair_streak: one circle's streak as the server tells it to me. The rules themselves are in
 // supabase/tests/database/shared_streak.test.sql; here a study puts me in, and a repair mends the one missed day.
+import type { FakePerson } from './circle-backend'
+
 type Day = 'complete' | 'repaired' | 'missed'
 type Data = {
   circle: boolean
   n: number
   best: number
-  people: { id: string; name: string; in: boolean; counts: boolean; rest: boolean }[]
+  people: FakePerson[]
   days: Record<string, Day>
   last: string | null
   repair: { day: string; newest: string; count: number; you: boolean } | null
@@ -62,7 +64,7 @@ export function fakeStreak(friends: boolean[], over: Partial<Data> = {}): Streak
       ...db.data,
       day: day(0),
       in: db.data.people.filter((p) => p.in).length,
-      of: db.data.people.length,
+      of: db.data.people.filter((p) => p.in || p.counts).length,
       full: db.data.days[day(0)] === 'complete',
       repairs: db.repairs,
       seen: db.seen,
@@ -80,6 +82,9 @@ export function fakeStreak(friends: boolean[], over: Partial<Data> = {}): Streak
   }
   return db
 }
+/** The same, for a circle as a word (crowd in circle-backend.ts). One person is someone with no circle, or alone in one. */
+export const streakOf = (people: FakePerson[], over: Partial<Data> = {}) =>
+  fakeStreak([], { circle: people.length > 1, people, ...over })
 export const missedYesterday = (you = false): Partial<Data> => ({
   days: { [day(1)]: 'missed', [day(2)]: 'complete', [day(3)]: 'complete', [day(4)]: 'repaired' },
   last: day(2),
@@ -89,8 +94,8 @@ export const missedYesterday = (you = false): Partial<Data> => ({
 /** I studied: my flame burns, and with everyone in the day counts. */
 export function study(db: StreakBackend | null) {
   if (!db || db.data.people[0].in) return
-  db.data.people[0].in = true
-  if (!db.data.people.every((p) => p.in)) return
+  Object.assign(db.data.people[0], { in: true, counts: true, rest: false })
+  if (!db.data.people.every((p) => p.in || !p.counts)) return
   db.data.days[day(0)] = 'complete'
   if (!db.data.repair) Object.assign(db.data, { n: db.data.n + 1, last: day(0) })
 }

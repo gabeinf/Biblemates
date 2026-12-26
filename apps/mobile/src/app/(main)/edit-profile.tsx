@@ -57,7 +57,7 @@ export default function EditProfile() {
   const dirty = name.trim() !== (profile?.display_name ?? '') || photo !== undefined
 
   const save = async () => {
-    if (!name.trim()) return Alert.alert('Name required', 'Your circle needs to know who you are.')
+    if (!name.trim()) return Alert.alert('Name required', 'Friends need to know who you are.')
     setSaving(true)
     try {
       const patch: { display_name: string; avatar_url?: string | null } = {
@@ -100,7 +100,7 @@ export default function EditProfile() {
             autoCapitalize="words"
             returnKeyType="done"
           />
-          <Muted>This is how you appear to your circle.</Muted>
+          <Muted>This is how you appear to friends.</Muted>
         </View>
 
         <Button label="Save" loading={saving} disabled={!dirty} onPress={save} />

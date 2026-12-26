@@ -6,6 +6,7 @@ import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Book, Flame, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
+import { days } from '../../lib/circle-people'
 import { useRewardState } from '../../lib/rewards'
 import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
@@ -57,7 +58,7 @@ export function ProfileSheet({
       tile: qc.tileBook,
       icon: <Flame size={15 * u} />,
       label: 'Streak',
-      value: streak === undefined ? undefined : `${streak} days`,
+      value: streak === undefined ? undefined : days(streak),
       onPress: go('/streak'),
     },
     {

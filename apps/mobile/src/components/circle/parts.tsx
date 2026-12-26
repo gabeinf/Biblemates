@@ -91,6 +91,7 @@ export function PlateButton({
       <Pressable
         onPress={onPress}
         disabled={disabled}
+        hitSlop={{ top: 8, bottom: 8 }} // 28 is 35 pt on the smallest phone: 44 to the finger
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
@@ -269,7 +270,7 @@ export function CircleStatus({
       <View
         testID="circle-loading"
         accessible
-        accessibilityLabel="Loading your circle"
+        accessibilityLabel="Loading tonight’s fire"
         accessibilityRole="progressbar"
       >
         <CardShell height={52} radius={13}>
@@ -291,7 +292,7 @@ export function CircleStatus({
     <CardShell testID="circle-error" height={96} radius={13}>
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 14 * u, gap: 4 * u }}>
         <Txt size={11.5} weight={700} color={cc.title}>
-          Your circle isn’t loading
+          The fire isn’t loading
         </Txt>
         <Txt size={10} weight={500} color={cc.muted} lineHeight={13}>
           We couldn’t load tonight’s fire just now.

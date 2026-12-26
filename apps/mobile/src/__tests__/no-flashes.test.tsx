@@ -380,7 +380,7 @@ describe('things that change while the app is closed or away', () => {
     qc.setQueryData(['sheep-looks', ['u2']], {})
     await show(Circle)
     expect(screen.getByTestId('chip-text')).toHaveTextContent('Day 12 together')
-    expect(screen.getByText('0 of 2 shepherds have lit it')).toBeTruthy()
+    expect(screen.getByText('Nobody is in yet')).toBeTruthy()
     expect(screen.getByLabelText('Boaz, asleep. Send a nudge')).toBeTruthy()
   })
 

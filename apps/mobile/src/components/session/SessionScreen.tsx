@@ -211,7 +211,10 @@ export function SessionScreen({ id }: { id: SessionId }) {
           ? `All three goals walked.${shared === null || shared?.circle === false ? ' Your streak is safe.' : ''}`
           : id === 'read'
             ? `${planLine}${fill(lineText, vars)}`
-            : fill(lineText, vars),
+            : // nobody in the circle was prayed for: nobody will read it there
+              /Circle/.test(lineText) && !c.whoId
+              ? 'He heard you.'
+              : fill(lineText, vars),
       sprouts: sd.sprouts,
       reward: seedWords(
         on,

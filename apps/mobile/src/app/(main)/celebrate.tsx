@@ -14,6 +14,7 @@ import {
 import { useUserId } from '../../hooks/use-auth-context'
 import { formatRef } from '../../constants/books'
 import { currentDay, currentDayNumber, isDayDone } from '../../lib/study-day'
+import { circleNow } from '../../lib/circle-people'
 import { celebrationClosed, celebrationMood } from '../../lib/celebrations'
 import { IN_BAG, useRewardState } from '../../lib/rewards'
 import { answerPushPriming, shouldPrimePush } from '../../services/notifications'
@@ -82,9 +83,14 @@ export default function Celebrate() {
   const done = completions.data ?? []
   const day = cs.data ? currentDay(cs.data) : undefined
   const dayNumber = cs.data ? currentDayNumber(cs.data) : undefined
-  const readToday = memberList.filter(
-    (m) => !!dayNumber && isDayDone(done, m.user_id, dayNumber),
-  ).length
+  const now = circleNow(
+    memberList.map((m) => ({
+      id: m.user_id,
+      name: m.profile?.display_name ?? null,
+      in: !!dayNumber && isDayDone(done, m.user_id, dayNumber),
+    })),
+    userId,
+  )
   // only a server without the shared streak still comes here for a check-in
   const streak = useStreak(done.filter((c) => c.user_id === userId).map((c) => c.completed_at)) ?? 0
   const shown = kind === 'study' ? 'study' : 'checkin'
@@ -118,8 +124,8 @@ export default function Celebrate() {
 
   const tiles: Tile[] = []
   if (kind !== 'study' && streak > 0) tiles.push({ kind: 'streak', label: 'Streak', value: streak })
-  if (memberList.length > 0) {
-    const value = kind === 'study' ? String(memberList.length) : `${readToday}/${memberList.length}`
+  if (!now.solo) {
+    const value = kind === 'study' ? String(now.seats.length) : `${now.in}/${now.of}`
     tiles.push({
       kind: 'friends',
       label: kind === 'study' ? 'Finished together' : 'Friends read',
@@ -133,7 +139,7 @@ export default function Celebrate() {
         lamb={<LambView view="front" look="default" mood={celebrationMood('study')} />}
         eyebrow={circle.name}
         headline="Study complete!"
-        body={cs.data ? `${cs.data.study.title}, together.` : undefined}
+        body={cs.data ? `${cs.data.study.title}${now.solo ? '' : ', together'}.` : undefined}
         tiles={tiles}
         primary={{ label: 'Continue', onPress: onContinue }}
       />
