@@ -331,7 +331,7 @@ export default function Profile() {
           <StatTile
             kind="seed"
             label={on ? 'Mixed seeds' : 'Seeds'}
-            value={(on ? bag?.mixed : seeds.data) ?? missing(seeds, 2)}
+            value={(on ? bag?.mixed : seeds.data) ?? missing({ isError: seeds.isError || history.isError }, 2)}
             icon={<SeedIcon />}
             index={1}
             onPress={() => router.navigate('/seeds')}

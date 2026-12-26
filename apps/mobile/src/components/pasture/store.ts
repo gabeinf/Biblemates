@@ -8,7 +8,7 @@
  *          `run(f => f.act(c, r))` does it, plays its `fx`, shows its `say`, ticks, saves.
  *          `onFx(play)` world/Effects listens here.
  * TIME     Server clock and home time zone only: `hour()` 0 to 24, `phase()`, `farmDay()`, `toDawn()`, `isNight()`, `shut()`.
- *          `ui.phase` and `ui.shut` redraw React when they turn.
+ *          `ui.phase`, `ui.shut` and `ui.dim` redraw React when they turn.
  * SCREEN   `useUi(u => u.sheet)` reads, `setUi({ sheet: { k: 'box' } })` opens, `ui()` peeks.
  *          place    where the player is               line    the one message, drawn by Hud
  *          sheet    box bag eat rebuild shop closet    rail    the tool menu is open
@@ -64,6 +64,8 @@ import { camRange, camStart, GUIDE_TOWN } from './stage'
 
 export type Place = 'farm' | 'town'
 export type Phase = 'late' | 'dawn' | 'day' | 'gold' | 'eve'
+/** How dark it is indoors. */
+export type Dim = 'day' | 'dusk' | 'night'
 export type ShopKey = 'barn' | 'smith' | 'bakery' | 'market' | 'carp' | 'tailor' | 'story'
 export type SheetState =
   | { k: 'box' }
@@ -115,6 +117,7 @@ export type Ui = {
   locked: boolean
   phase: Phase
   shut: boolean
+  dim: Dim
   bar: boolean
 }
 export type Clock = {
@@ -140,6 +143,7 @@ const START: Ui = {
   locked: false,
   phase: 'day',
   shut: false,
+  dim: 'day',
   bar: true,
 }
 const SAVE_MS = 500
@@ -233,6 +237,7 @@ export const farmDay = () => Math.floor((seconds() - DAWN * 3600) / 86400)
 export const phase = (h = hour()): Phase =>
   h < 4.9 || h >= 22 ? 'late' : h < 7.6 ? 'dawn' : h < 17.3 ? 'day' : h < 19.4 ? 'gold' : 'eve'
 export const isNight = (h = hour()) => h >= 20 || h < 5.5
+export const dim = (h = hour()): Dim => (isNight(h) ? 'night' : h >= 18.5 || h < 7 ? 'dusk' : 'day')
 /** Shops: 6 AM to 10 PM. */
 export const shut = (h = hour()) => h >= 22 || h < DAWN
 export function toDawn() {
@@ -256,7 +261,7 @@ function hear(next: Clock) {
 /** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
 export function tick() {
   if (state.scene?.k !== 'night') light.value = hour()
-  setUi({ phase: phase(), shut: shut() })
+  setUi({ phase: phase(), shut: shut(), dim: dim() })
   if (!dawn()) goals()
 }
 /** Goals belong to one farm day: they wait until the night before it has played. */
@@ -436,6 +441,7 @@ export function arrive(to: Place) {
     if (to === 'town') f.st.cnt.town = 1
   })
   setUi({ ride: null })
+  tick() // the ride may have crossed closing time or dusk
   if (to === 'town') glide(camRange('town')[0], 2000)
   look()
 }
@@ -476,7 +482,7 @@ export function openFarm(o: {
   hear(o.clock)
   sink = o.save ?? null
   const dressing = o.again && state.sheet?.k === 'closet'
-  state = { ...START, place: current.st.place, phase: phase(), shut: shut() }
+  state = { ...START, place: current.st.place, phase: phase(), shut: shut(), dim: dim() }
   if (dressing) openCloset()
   light.value = hour()
   camera.x.value = camStart(state.place)

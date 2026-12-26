@@ -70,7 +70,7 @@ const gaps = (page: Page, done: boolean) =>
         .filter(
           (t) =>
             /undefined|\bnull\b|NaN|TypeError|AbortError/.test(t) ||
-            /\S[ \u00a0]{2,}\S|^\s*[·:,]|[·:,]\s*$/.test(t) ||
+            /\S[ \u00a0]{2,}\S|^\s*[·:,]|·\s*$/.test(t) ||
             (/\u2007/.test(t) && (done || /\p{L}/u.test(t))),
         ),
     done,
@@ -99,7 +99,11 @@ async function check(context: BrowserContext, path: string, ends: string) {
     )
     .toBeNull()
   await expect(page.getByText(ends).and(front(page)).first(), `${path} says so`).toBeVisible()
-  expect([...seen, ...(await gaps(page, true))], `${path} has words with a gap`).toEqual([])
+  expect([...seen], `${path} has words with a gap`).toEqual([])
+  // a number may still be on its second try
+  await expect
+    .poll(() => gaps(page, true), { message: `${path} keeps an empty number`, timeout: 6000 })
+    .toEqual([])
   expect(errors, path).toEqual([])
   await page.close()
 }

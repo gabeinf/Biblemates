@@ -38,6 +38,11 @@ describe('StatTile countUp', () => {
     expect(screen.getByText('5')).toBeTruthy()
   })
 
+  it('reads out only its label while the number is not known', async () => {
+    await render(<StatTile kind="streak" label="Streak" value={'\u2007'} />)
+    expect(screen.getByLabelText('Streak', { exact: true })).toBeTruthy()
+  })
+
   it('is one text element labelled with its final value', async () => {
     await render(<StatTile kind="streak" label="Streak" value={5} />)
     expect(screen.getByRole('text', { name: 'Streak 5' })).toBeTruthy()

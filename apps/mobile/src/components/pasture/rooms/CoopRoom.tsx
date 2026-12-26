@@ -127,8 +127,13 @@ export function CoopRoom() {
     })
   }
 
-  // once, on the way in
+  // on the way in, and when night falls or morning comes while you are here
   const setOff = useEffectEvent(() => {
+    if (hens.some((h) => (h.mode === 'zz') !== light.night))
+      later(0, () => {
+        hens.forEach((h) => void (h.mode = light.night ? 'zz' : 'still'))
+        redraw()
+      })
     const wander = (h: Hen) => {
       const u9 = ui()
       if (!u9.locked && !u9.scene && !(h.stay > clock.value)) {
@@ -153,8 +158,11 @@ export function CoopRoom() {
   useEffect(() => {
     const pending = timers.current
     setOff()
-    return () => pending.forEach(clearTimeout)
-  }, [])
+    return () => {
+      pending.forEach(clearTimeout)
+      pending.clear()
+    }
+  }, [light.night])
 
   const [card, setCard] = useState<Card>(() => {
     const n = flock.length,
