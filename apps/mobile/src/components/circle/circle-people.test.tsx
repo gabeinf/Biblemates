@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { circleNow } from '../../lib/circle-people'
 
 jest.mock('../ui/LambView', () => {
@@ -126,6 +126,19 @@ describe('FireCard', () => {
     expect(screen.getByLabelText('2 of 3 lit').children).toHaveLength(3)
     expect(screen.getByText('2 of 3 are in')).toBeTruthy()
     expect(screen.queryByText('Invite a friend')).toBeNull()
+  })
+
+  it('alone, the words end before the button starts, and the button keeps its width at any text size', async () => {
+    await card(1, [])
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
+    const words = StyleSheet.flatten(screen.getByTestId('fire-title').parent!.props.style)
+    const button = flat('invite')
+    const u = Number(button.top) / 11
+    expect(Number(words.left) + Number(words.width)).toBeLessThan(
+      275 * u - Number(button.right) - Number(button.width),
+    )
+    for (const text of ['Invite a friend', 'Tonight’s fire', 'One study lights it'])
+      expect(screen.getByText(text).props.adjustsFontSizeToFit).toBe(true)
   })
 
   it('alone it is your fire, and the way on is a friend', async () => {

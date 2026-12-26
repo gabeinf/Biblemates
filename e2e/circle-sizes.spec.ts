@@ -286,7 +286,7 @@ test('names: long, emoji, none, and two people who share one', async ({ page }) 
   await shot(page, 'circle-names-375x667')
 })
 
-for (const n of [1, 2, 6])
+for (const n of SIZES)
   test(`an empty wall, and a post by someone who left, in a circle of ${n}`, async ({ page }) => {
     await page.setViewportSize(SCREENS[0])
     const people = crowd('i'.repeat(n))

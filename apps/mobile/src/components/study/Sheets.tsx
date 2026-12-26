@@ -38,8 +38,8 @@ export function ProfileSheet({
   visible: boolean
   onClose: () => void
   /** A number left out is not known yet: its place stays blank. */
-  streak?: number
-  seeds?: number
+  streak?: number | null
+  seeds?: number | null
   flock?: number
   chapters?: number
   reminder: string
@@ -58,7 +58,7 @@ export function ProfileSheet({
       tile: qc.tileBook,
       icon: <Flame size={15 * u} />,
       label: 'Streak',
-      value: streak === undefined ? undefined : days(streak),
+      value: streak == null ? undefined : days(streak),
       onPress: go('/streak'),
     },
     {
@@ -125,7 +125,7 @@ export function ProfileSheet({
             Your shepherd page
           </Txt>
           <Txt testID="profile-streak-line" size={9.5} weight={600} color={sc.orange}>
-            {streak === undefined ? ' ' : `${streak} day streak`}
+            {streak == null ? ' ' : `${streak} day streak`}
           </Txt>
         </View>
       </Box>
@@ -162,7 +162,7 @@ export function ProfileSheet({
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 * u }}>
                 {s.icon}
                 <Txt size={12} weight={700} color={qc.text} lineHeight={14}>
-                  {s.n ?? '–'}
+                  {s.n === null ? '–' : (s.n ?? ' ')}
                 </Txt>
                 <Txt size={7.5} weight={700} color={sc.statLabel}>
                   {s.label}

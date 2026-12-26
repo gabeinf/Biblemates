@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { useCircle, useCompletions, useDayReflections, useEncourage } from '../../../hooks/queries'
+import {
+  useCircle,
+  useCompletions,
+  useDayReflections,
+  useEncourage,
+  useSharedStreak,
+} from '../../../hooks/queries'
 import { useUserId } from '../../../hooks/use-auth-context'
 import { circleNow } from '../../../lib/circle-people'
 import { isDayDone } from '../../../lib/study-day'
@@ -24,15 +30,18 @@ export function TogetherStep({ day, circleStudy, members, onReady }: StepProps) 
   }, [onReady])
 
   const done = completions.data ?? []
+  // whom the day waits for is the server's to say; here only who finished this study day
+  const people = useSharedStreak().data?.people
   const now = circleNow(
     members.map((m) => ({
+      ...people?.find((p) => p.id === m.user_id),
       id: m.user_id,
       name: m.profile?.display_name ?? null,
       in: isDayDone(done, m.user_id, day.day_number),
     })),
     userId,
   )
-  const waiting = now.seats.filter((s) => !s.you && s.state !== 'in')
+  const waiting = now.seats.filter((s) => !s.you && s.state === 'open')
   const nameOf = (id: string) => now.seats.find((s) => s.id === id)?.label ?? 'A friend'
   // Only circle-visible answers, never private ones or my own.
   const answers = (reflections.data ?? []).filter(

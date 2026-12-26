@@ -16,9 +16,9 @@ export function StudyHeader({
   seeds,
   onProfile,
 }: {
-  /** Undefined: not known yet, so the chip keeps the room. */
-  streak: number | undefined
-  seeds: number | undefined
+  /** See StatChip. */
+  streak: number | null | undefined
+  seeds: number | null | undefined
   onProfile: () => void
 }) {
   const u = useDesignScale()
@@ -34,14 +34,14 @@ export function StudyHeader({
           testID="chip-streak"
           icon="flame"
           value={streak}
-          label={streak === undefined ? 'Streak' : `${streak} day streak`}
+          label={streak == null ? 'Streak' : `${streak} day streak`}
         />
         <StatChip
           testID="chip-seeds"
           icon="seed"
           value={seeds}
           label={
-            seeds === undefined ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
+            seeds == null ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
           }
         />
       </Box>

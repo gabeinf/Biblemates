@@ -140,8 +140,8 @@ export function StatChip({
   testID,
 }: {
   icon: 'flame' | 'seed'
-  /** Undefined: not known yet. The chip keeps its place, unseen. */
-  value: number | undefined
+  /** Undefined: not known yet. The chip keeps its place, unseen. Null: asking failed, so a dash. */
+  value: number | null | undefined
   label: string
   testID?: string
 }) {
@@ -164,7 +164,7 @@ export function StatChip({
     >
       {icon === 'flame' ? <Flame size={13 * u} /> : <SeedIcon size={13 * u} />}
       <Txt size={10} weight={700} color={qc.white} numberOfLines={1}>
-        {value ?? blank(2)}
+        {value === null ? '–' : (value ?? blank(2))}
       </Txt>
     </View>
   )

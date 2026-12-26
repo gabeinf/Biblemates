@@ -94,7 +94,7 @@ export const CHAPTERS = [
   },
   {
     t: 'The vineyard gate',
-    s: 'Grapes climb the old town gate. Friends from your Circle can stop by.',
+    s: 'Grapes climb the old town gate. Friends can stop by.',
     ...earn(4),
     r: 'The long table in the square',
   },

@@ -61,8 +61,11 @@ export function PlateButton({
   onPress,
   testID,
   style,
+  fit,
 }: {
   label: string
+  /** With a width in `style`: the label shrinks into it instead of growing past it. */
+  fit?: boolean
   face: string
   edge: string
   color: string
@@ -108,7 +111,7 @@ export function PlateButton({
           pressed && !disabled && { transform: [{ translateY: 2 * u }] },
         ]}
       >
-        <Txt size={10.5} weight={600} color={color} numberOfLines={1}>
+        <Txt size={10.5} weight={600} color={color} numberOfLines={1} fit={fit}>
           {label}
         </Txt>
       </Pressable>

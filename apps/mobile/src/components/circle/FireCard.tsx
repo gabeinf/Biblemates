@@ -45,6 +45,11 @@ function Pip({ lit, w }: { lit: boolean; w: number }) {
 
 /** The pips stand in one row; an old circle over six gets narrower ones. */
 const PIPS = 90
+/** The words start here; the button has a width of its own, so that larger text shrinks into both and neither covers the other. */
+const WORDS = 54
+const INVITE = 100
+const EDGE = 9
+const CARD = 275
 
 /**
  * "Tonight’s fire": the flame tile, the title and subtitle, and one pip for each person the day waits for. Alone there is nothing
@@ -80,10 +85,10 @@ export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => vo
           <View
             style={{
               position: 'absolute',
-              left: 54 * u,
+              left: WORDS * u,
               top: 0,
               bottom: 0,
-              width: (invite ? 104 : now.alone ? 208 : 116) * u,
+              width: (invite ? CARD - WORDS - INVITE - EDGE - 6 : now.alone ? 208 : 116) * u,
               justifyContent: 'center',
               gap: 2 * u,
             }}
@@ -99,7 +104,7 @@ export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => vo
                 color={cc.muted}
                 lineHeight={10}
                 fit
-                numberOfLines={2}
+                numberOfLines={1}
               >
                 {subtitle}
               </Txt>
@@ -109,7 +114,8 @@ export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => vo
         {invite && (
           <PlateButton
             testID="invite"
-            style={{ position: 'absolute', right: 9 * u, top: 11 * u }}
+            style={{ position: 'absolute', right: EDGE * u, top: 11 * u, width: INVITE * u }}
+            fit
             label="Invite a friend"
             face={cc.pray}
             edge={cc.prayEdge}

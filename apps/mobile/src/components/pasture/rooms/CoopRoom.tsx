@@ -106,12 +106,14 @@ export function CoopRoom() {
   const [, setSteps] = useState(0)
   const redraw = () => setSteps((n) => n + 1)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
-  const later = (ms: number, then: () => void) => {
+  /** The hens' own walks: they end when the light turns, whatever else is on its way does not. */
+  const walks = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const later = (ms: number, then: () => void, set = timers.current) => {
     const id = setTimeout(() => {
-      timers.current.delete(id)
+      set.delete(id)
       then()
     }, ms)
-    timers.current.add(id)
+    set.add(id)
   }
   const send = (h: Hen, c: number, r: number) => {
     const ms = Math.hypot(c - h.c, r - h.r) * TILE_MS,
@@ -151,18 +153,22 @@ export function CoopRoom() {
         if (ways.length)
           send(h, ...(ways[Math.floor(Math.random() * ways.length)] as [number, number]))
       }
-      later(2200 + Math.random() * 3600, () => wander(h))
+      later(2200 + Math.random() * 3600, () => wander(h), walks.current)
     }
-    if (!reduce && !light.night) hens.forEach((h, i) => later(900 + i * 600, () => wander(h)))
+    if (!reduce && !light.night) hens.forEach((h, i) => later(900 + i * 600, () => wander(h), walks.current))
   })
   useEffect(() => {
-    const pending = timers.current
+    const pending = walks.current
     setOff()
     return () => {
       pending.forEach(clearTimeout)
       pending.clear()
     }
   }, [light.night])
+  useEffect(() => {
+    const pending = timers.current
+    return () => pending.forEach(clearTimeout)
+  }, [])
 
   const [card, setCard] = useState<Card>(() => {
     const n = flock.length,

@@ -37,12 +37,16 @@ export type CircleNow = {
 const stateOf = (p: Person): SeatState =>
   p.in ? 'in' : (p.counts ?? true) ? 'open' : p.rest ? 'rest' : 'new'
 
-/** First names; two who share one get the first letter of their last name. */
+/** First names; two who share one get the first letter of their last name, and a number if that is the same too. */
 function labels(people: readonly Person[], youId: string) {
   const first = people.map((p) => (p.id === youId ? 'You' : firstName(p.name)))
-  return first.map((name, i) => {
+  const full = first.map((name, i) => {
     const last = people[i].name?.trim().split(/\s+/).slice(1).at(-1)
     return last && first.filter((n) => n === name).length > 1 ? `${name} ${[...last][0]}.` : name
+  })
+  return full.map((name, i) => {
+    const nth = full.slice(0, i).filter((n) => n === name).length + 1
+    return nth > 1 ? `${name} ${nth}` : name
   })
 }
 
@@ -90,7 +94,7 @@ export function fireWords(c: CircleNow): { title: string; subtitle: string; invi
   if (c.alone)
     return you?.state === 'in'
       ? { title: 'Your fire is lit.', subtitle: restLine(c), invite: c.solo }
-      : { title: 'Tonight’s fire', subtitle: 'Finish one study to light it', invite: c.solo }
+      : { title: 'Tonight’s fire', subtitle: 'One study lights it', invite: c.solo }
   return c.all
     ? { title: 'Bonfire night', subtitle: 'Everyone is here. Bonfire!', invite: false }
     : { title: 'Tonight’s fire', subtitle: inLine(c), invite: false }

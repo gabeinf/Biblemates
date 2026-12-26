@@ -1,5 +1,5 @@
 /** Who a prayer session offers: the circle's other members, each with their newest open request as the hint. */
-import { firstName } from './circle-fire'
+import { circleNow } from './circle-people'
 import type { Option } from './session-scripts'
 
 export type FriendSource = {
@@ -22,9 +22,14 @@ export function friendOptions(src: FriendSource): Option[] {
     src.prayers
       .filter((p) => p.user_id === id && !p.answered_at)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  const friends = src.members
-    .filter((m) => m.user_id !== src.me)
-    .map((m) => ({ id: m.user_id, name: firstName(m.profile?.display_name), req: open(m.user_id) }))
+  const people = src.members.map((m) => ({
+    id: m.user_id,
+    name: m.profile?.display_name ?? null,
+    in: false,
+  }))
+  const friends = circleNow(people, src.me)
+    .seats.filter((s) => !s.you)
+    .map((s) => ({ id: s.id, name: s.label, req: open(s.id) }))
     .sort((a, b) => Number(!!b.req) - Number(!!a.req))
     .slice(0, 4)
     .map((f): Option => ({ label: f.name, id: f.id, sub: f.req ? hint(f.req.body) : undefined }))

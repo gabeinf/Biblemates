@@ -85,7 +85,7 @@ describe('the circle, at every size and in every state', () => {
 
   it.each([
     ['i', 'Your fire is lit.', ''],
-    ['o', 'Tonight’s fire', 'Finish one study to light it'],
+    ['o', 'Tonight’s fire', 'One study lights it'],
     ['oo', 'Tonight’s fire', 'Nobody is in yet'],
     ['io', 'Tonight’s fire', '1 of 2 is in'],
     ['iioi', 'Tonight’s fire', '3 of 4 are in'],
@@ -134,6 +134,8 @@ describe('the circle, at every size and in every state', () => {
     ])
     expect(named('Me', 'Sam', 'Sam Ortiz')).toEqual(['You', 'Sam', 'Sam O.'])
     expect(named('Me', 'Sam', 'Sam 🌻')).toEqual(['You', 'Sam', 'Sam 🌻.'])
+    expect(named('Me', 'Ben', 'Ben', 'Sam Lee', 'Sam Long')).toEqual(['You', 'Ben', 'Ben 2', 'Sam L.', 'Sam L. 2'])
+    expect(named('Me', null, null)).toEqual(['You', 'A friend', 'A friend 2'])
     expect(named('Me', 'Maximiliana-Alexandrina-Sophie')).toEqual([
       'You',
       'Maximiliana-Alexandrina-Sophie',

@@ -115,7 +115,8 @@ function ToggleRow({
 /** Invite code, share button and members, for someone who is in a circle. */
 function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
   const members = useMembers(circle.id)
-  const full = (useCircleNow()?.seats.length ?? 0) >= MAX_CIRCLE
+  const known = useCircleNow()?.seats.length ?? 0
+  const full = (members.data?.length ?? known) >= MAX_CIRCLE
   return (
     <Card>
       {full && <Muted>{`This circle is full: ${MAX_CIRCLE} is the most.`}</Muted>}

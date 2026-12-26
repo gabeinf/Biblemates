@@ -8,10 +8,12 @@ const mockEncourage = jest.fn((_v: unknown, opts?: { onSuccess?: () => void }) =
 )
 let mockDone: { user_id: string; day_number: number }[] = []
 let mockReflections: Partial<Reflection>[] = []
+let mockPeople: { id: string; counts: boolean; rest: boolean }[] | null = null
 jest.mock('../../../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', invite_code: 'ABC123' }),
   useCompletions: () => ({ data: mockDone }),
   useDayReflections: () => ({ data: mockReflections }),
+  useSharedStreak: () => ({ data: mockPeople && { people: mockPeople } }),
   useEncourage: () => ({ mutate: mockEncourage, isPending: false, variables: undefined }),
 }))
 jest.mock('../../../hooks/use-auth-context', () => ({ useUserId: () => 'me' }))
@@ -44,6 +46,7 @@ describe('TogetherStep', () => {
     jest.clearAllMocks()
     mockDone = []
     mockReflections = []
+    mockPeople = null
   })
 
   it('unlocks Continue straight away', async () => {
@@ -82,6 +85,17 @@ describe('TogetherStep', () => {
       expect.anything(),
     )
     expect(screen.getByText('nudged:Amy')).toBeTruthy()
+  })
+
+  it('waits for nobody who rests or joined today, and asks for no prayer nudge to them', async () => {
+    mockPeople = [
+      { id: 'me', counts: true, rest: false },
+      { id: 'sam', counts: false, rest: true },
+      { id: 'amy', counts: false, rest: false },
+    ]
+    await show([ME, SAM, AMY])
+    expect(screen.queryByText(/Waiting on|Pray for/)).toBeNull()
+    expect(screen.getByText('chibi:cheer:encouraging')).toBeTruthy()
   })
 
   it('cheers once every partner is done', async () => {
