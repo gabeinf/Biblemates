@@ -12,6 +12,7 @@ import {
   fireWords,
   HEAD,
   inLine,
+  linesOf,
   PER_LINE,
   type Person,
   rowPitch,
@@ -184,6 +185,11 @@ describe('the places at the fire', () => {
       slots.slice(0, i).forEach((front) => expect(overlap(head, part(front, BODY))).toBe(0))
       expect(overlap(head, FLAMES)).toBe(0)
     })
+  })
+
+  it('six stay on one line, and an old circle of eight gets a second', () => {
+    const row = (n: number) => linesOf(Array.from({ length: n })).map((l) => l.length)
+    expect([row(1), row(6), row(8)]).toEqual([[1], [6], [6, 2]])
   })
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('%i: the row of portraits fits the panel', (n) => {

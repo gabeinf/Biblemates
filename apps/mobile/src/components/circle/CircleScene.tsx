@@ -24,10 +24,9 @@ import Svg, {
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { FIRE_SEATS, SHEEP_SLOTS, type SeatOf } from '../../lib/circle-people'
 import type { SheepMood } from '../../lib/rive-contract'
-import { sceneTint } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { LambView } from '../ui/LambView'
-import type { SheepLook } from '../../lib/sheepLook'
+import { DEFAULT_LOOK, type SheepLook } from '../../lib/sheepLook'
 import { Box, EASE_IN_OUT, Txt } from '../quests/parts'
 
 /** The dusk scene (reference y 0..262): sky, stars, hills, ground, glow and the logs under the fire. */
@@ -211,7 +210,7 @@ function Seat({ x, y, children }: { x: number; y: number; children: ReactNode })
 }
 
 /**
- * One sheep per seat, you first (the main Rive sheep, `mood`). Whoever has not studied today sleeps (sleepy, darker, "z z"), you
+ * One sheep per seat, you first (the main Rive sheep, `mood`). Whoever has not studied today sleeps (sleepy, "z z"), you
  * included, so you wake when you light the fire. Draw order: the back row, then `fire`, then the two beside it. Before the circle
  * has loaded it is just you, awake. A circle from before the limit has more than six: the rest are a "+2" by the fire.
  */
@@ -225,7 +224,7 @@ export function Flock({
   seats: readonly SeatOf[]
   youId: string
   mood: SheepMood
-  /** Each member's own sheep look by user id; a member without one keeps the tinted default. */
+  /** Each member's own sheep look by user id; a member without one has the default sheep. */
   looks?: Readonly<Record<string, SheepLook>>
   fire?: ReactNode
 }) {
@@ -235,7 +234,8 @@ export function Flock({
   const sheep = SHEEP_SLOTS[n].map(([x, y, w, h], i) => {
     const s = seats[i]
     const asleep = !!s && s.state !== 'in'
-    const look = looks?.[s?.id ?? youId] // your own sheep from the first frame, before the circle has loaded
+    // your own sheep from the first frame, before the circle has loaded; the same one as in the row below
+    const look = looks?.[s?.id ?? youId] ?? DEFAULT_LOOK
     return (
       <Seat key={s?.id ?? 'you'} x={x} y={y}>
         <Box testID={i === 0 ? 'sheep-main' : `sheep-${i}`} x={x} y={y} w={w} h={h}>
@@ -244,7 +244,6 @@ export function Flock({
             size={w * u}
             mood={asleep ? 'sleepy' : i === 0 ? mood : 'happy'}
             look={look}
-            tint={look ? undefined : sceneTint(i, asleep)}
           />
         </Box>
         {asleep && <Zz x={x + w * 0.58} y={y + h * 0.12} />}

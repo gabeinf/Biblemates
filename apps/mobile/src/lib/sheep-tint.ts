@@ -44,23 +44,6 @@ export const SHEEP_TINTS = {
   sleeper: [{ brightness: 0.62 }, { contrast: 1.1 }, { saturate: 0.85 }],
 } as const satisfies Record<string, SheepTint>
 
-/** Member i wears tint TINT_ORDER[i] (the lab's: You 0, Rachel 2, Gideon 1, Naomi 4, Ezra 3, Lydia 0); members have no stored tint. */
-export const TINT_ORDER = [0, 2, 1, 4, 3, 0] as const
-
-/** The scene sheep's tints (lab `stint`), and what a sleeping sheep adds. */
-export const SCENE_TINTS: readonly SheepTint[] = [
-  [],
-  SHEEP_TINTS.friend,
-  [{ grayscale: 0.9 }, { brightness: 0.62 }, { contrast: 1.1 }],
-  [{ grayscale: 0.7 }, { brightness: 0.95 }],
-  [{ sepia: 0.3 }, { hueRotate: -14 }, { saturate: 1.5 }],
-]
-const ASLEEP: SheepTint = [{ brightness: 0.7 }, { saturate: 0.85 }]
-export const sceneTint = (i: number, asleep: boolean): SheepTint => [
-  ...SCENE_TINTS[TINT_ORDER[i % TINT_ORDER.length]],
-  ...(asleep ? ASLEEP : []),
-]
-
 type Rgb = readonly [number, number, number]
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const m3 = (m: readonly number[], [r, g, b]: Rgb): Rgb => [

@@ -137,4 +137,9 @@ export const SHEEP_SLOTS: Record<number, readonly Slot[]> = {
 
 /** The row of portraits: at most six on a line, centred. Reference px between the middles of two, in the panel's 275. */
 export const PER_LINE = 6
+/** The lines of the row. Real rows, not a wrap: on a phone six rounded places are a hair wider than the line, and the sixth fell off. */
+export const linesOf = <T>(seats: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(seats.length / PER_LINE) }, (_, i) =>
+    seats.slice(i * PER_LINE, (i + 1) * PER_LINE),
+  )
 export const rowPitch = (n: number) => (Math.min(n, PER_LINE) >= 6 ? 45.8 : 55)

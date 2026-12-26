@@ -26,8 +26,8 @@ const circle = (size: number, lit: number): TonightMember[] =>
 describe('copy helpers', () => {
   it('uses first names', () => {
     expect(firstName('Rachel Green')).toBe('Rachel')
-    expect(firstName(null)).toBe('A shepherd')
-    expect(firstName('   ')).toBe('A shepherd')
+    expect(firstName(null)).toBe('A friend')
+    expect(firstName('   ')).toBe('A friend')
   })
 
   it("formats the caller's lit time like the reference", () => {

@@ -6,8 +6,8 @@ import { circleNow } from '../../lib/circle-people'
 jest.mock('../ui/LambView', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native')
   return {
-    LambView: ({ mood, tint, size }: { mood: string; tint: unknown[]; size: number }) => (
-      <View testID="lamb" accessibilityLabel={`${mood}:${tint.length}:${size}`} />
+    LambView: ({ mood, tint, size }: { mood: string; tint?: unknown[]; size: number }) => (
+      <View testID="lamb" accessibilityLabel={`${mood}:${tint?.length ?? 0}:${size}`} />
     ),
   }
 })
@@ -71,10 +71,10 @@ describe('Flock: one sheep per member', () => {
     expect(screen.queryAllByTestId('zz')).toHaveLength(0)
   })
 
-  it('darkens a sleeper: one more tint step than an awake sheep in the same slot', async () => {
+  it('a friend without a saved look is the same default sheep as in the row, not a darker one', async () => {
     await render(<Flock seats={seats(2, [0])} youId="u0" mood="idle" />)
     const [you, friend] = screen.getAllByTestId('lamb').map((l) => l.props.accessibilityLabel)
-    expect(friend).toMatch(/^sleepy:/)
+    expect(friend).toMatch(/^sleepy:0:/)
     expect(you).toMatch(/^idle:0:/)
   })
 })

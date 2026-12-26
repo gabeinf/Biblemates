@@ -30,7 +30,7 @@ describe('friend options', () => {
     expect(opts).toEqual([
       { label: 'Gideon', id: 'b', sub: 'Starting a new job' },
       { label: 'Rachel', id: 'a', sub: undefined },
-      { label: 'A shepherd', id: 'c', sub: undefined },
+      { label: 'A friend', id: 'c', sub: undefined },
     ])
   })
 

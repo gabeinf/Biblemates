@@ -14,7 +14,7 @@ import Svg, { Defs, G, Path, RadialGradient, Stop, SvgXml } from 'react-native-s
 import { PA } from '@biblemates/pasture'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useLooks, useMyLook } from '../../hooks/use-my-look'
-import { PER_LINE } from '../../lib/circle-people'
+import { linesOf } from '../../lib/circle-people'
 import { lastWeek, peopleNow, type SharedStreak } from '../../lib/shared-streak'
 import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { st } from '../../theme/streak'
@@ -239,71 +239,67 @@ export function Flames({ s }: { s: SharedStreak }) {
   const looks = useLooks(now.seats.slice(1).map((p) => p.id))
   if (now.solo) return null
   return (
-    <View
-      testID="flames"
-      style={{
-        width: PER_LINE * 47 * u,
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        rowGap: 6 * u,
-      }}
-    >
-      {now.seats.map((p) => {
-        const waited = p.state === 'in' || p.state === 'open'
-        const how = { in: 'in', open: 'not yet', rest: 'resting', new: 'new today' }[p.state]
-        return (
-          <View
-            key={p.id}
-            testID={`person-${p.state}`}
-            accessible
-            accessibilityLabel={`${p.label}, ${how}`}
-            style={{ width: 47 * u, alignItems: 'center', gap: 2 * u }}
-          >
-            <View style={{ opacity: waited ? 1 : 0.6 }}>
-              <SheepPfp
-                look={p.you ? mine : (looks?.[p.id] ?? DEFAULT_LOOK)}
-                size={28 * u}
-                name={p.label}
-              />
-            </View>
-            <View
-              style={{
-                width: 22 * u,
-                height: 22 * u,
-                borderRadius: 11 * u,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: p.state === 'in' ? st.coin : waited ? st.weekBar : 'transparent',
-              }}
-            >
-              {p.state === 'in' ? (
-                <Pop at={p.you ? 7 : 2}>
-                  <FlameIcon size={18 * u} />
-                </Pop>
-              ) : waited ? (
-                <View style={{ opacity: 0.5 }}>
-                  <FlameIcon size={18 * u} lit={false} />
+    <View testID="flames" style={{ gap: 6 * u }}>
+      {linesOf(now.seats).map((line, i) => (
+        <View key={i} style={{ flexDirection: 'row', justifyContent: 'center' }}>
+          {line.map((p) => {
+            const waited = p.state === 'in' || p.state === 'open'
+            const how = { in: 'in', open: 'not yet', rest: 'resting', new: 'new today' }[p.state]
+            return (
+              <View
+                key={p.id}
+                testID={`person-${p.state}`}
+                accessible
+                accessibilityLabel={`${p.label}, ${how}`}
+                style={{ width: 47 * u, alignItems: 'center', gap: 2 * u }}
+              >
+                <View style={{ opacity: waited ? 1 : 0.6 }}>
+                  <SheepPfp
+                    look={p.you ? mine : (looks?.[p.id] ?? DEFAULT_LOOK)}
+                    size={28 * u}
+                    name={p.label}
+                  />
                 </View>
-              ) : (
-                <Txt size={10} weight={700} color={st.white}>
-                  z z
+                <View
+                  style={{
+                    width: 22 * u,
+                    height: 22 * u,
+                    borderRadius: 11 * u,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor:
+                      p.state === 'in' ? st.coin : waited ? st.weekBar : 'transparent',
+                  }}
+                >
+                  {p.state === 'in' ? (
+                    <Pop at={p.you ? 7 : 2}>
+                      <FlameIcon size={18 * u} />
+                    </Pop>
+                  ) : waited ? (
+                    <View style={{ opacity: 0.5 }}>
+                      <FlameIcon size={18 * u} lit={false} />
+                    </View>
+                  ) : (
+                    <Txt size={10} weight={700} color={st.white}>
+                      z z
+                    </Txt>
+                  )}
+                </View>
+                <Txt
+                  testID="person-name"
+                  size={9}
+                  weight={600}
+                  color={st.white}
+                  numberOfLines={1}
+                  style={{ maxWidth: 45 * u }}
+                >
+                  {p.label}
                 </Txt>
-              )}
-            </View>
-            <Txt
-              testID="person-name"
-              size={9}
-              weight={600}
-              color={st.white}
-              numberOfLines={1}
-              style={{ maxWidth: 45 * u }}
-            >
-              {p.label}
-            </Txt>
-          </View>
-        )
-      })}
+              </View>
+            )
+          })}
+        </View>
+      ))}
     </View>
   )
 }

@@ -56,9 +56,9 @@ export const peopleOf = (members: readonly TonightMember[]): Person[] =>
     rest: m.rest,
   }))
 
-/** First name for toasts and the wall ("Rachel"); a member without a name is "A shepherd". */
+/** First name for toasts and the wall ("Rachel"); a member without a name is "A friend". */
 export const firstName = (name: string | null | undefined) =>
-  name?.trim().split(/\s+/)[0] || 'A shepherd'
+  name?.trim().split(/\s+/)[0] || 'A friend'
 
 /** "You lit the fire at 7:40 am" (the caller's own lit time, 12-hour, lower-case am/pm). */
 export function litTimeLabel(iso: string | null): string {

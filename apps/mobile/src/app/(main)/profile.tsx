@@ -23,6 +23,7 @@ import { getPushPermission, registerForPush, unregisterPush } from '../../servic
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/time-limit'
+import { CappedText } from '../../components/ui/AppText'
 import { MAX_CIRCLE } from '../../lib/invite-code'
 import { inviteText, shareInvite } from '../../lib/invites'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
@@ -72,8 +73,8 @@ function TimeRow({
         onPress={() => setOpen((o) => !o)}
         style={styles.row}
       >
-        <Text style={[styles.rowLabel, { flex: 1 }]}>{label}</Text>
-        <Text style={styles.timeValue}>{hourLabel(value)}</Text>
+        <CappedText style={[styles.rowLabel, { flex: 1 }]}>{label}</CappedText>
+        <CappedText style={styles.timeValue}>{hourLabel(value)}</CappedText>
       </Pressable>
       {open && (
         <WheelPicker
@@ -103,7 +104,7 @@ function ToggleRow({
   return (
     <View style={styles.row}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.rowLabel}>{label}</Text>
+        <CappedText style={styles.rowLabel}>{label}</CappedText>
         {sub ? <Muted>{sub}</Muted> : null}
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.Gold }} />
@@ -126,7 +127,7 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
             Alert.alert('Copied', 'Invite code copied to clipboard.')
           }}
         >
-          <Text style={styles.code}>{circle.invite_code}</Text>
+          <CappedText style={styles.code}>{circle.invite_code}</CappedText>
           <Muted>Tap to copy</Muted>
         </Pressable>
       )}
@@ -143,10 +144,10 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
       {(members.data ?? []).map((m) => (
         <View key={m.user_id} style={styles.member}>
           <Avatar name={m.profile?.display_name} uri={m.profile?.avatar_url} size={30} />
-          <Text style={styles.rowLabel}>
+          <CappedText style={styles.rowLabel}>
             {m.profile?.display_name ?? 'Member'}
             {m.user_id === userId ? ' (you)' : ''}
-          </Text>
+          </CappedText>
           {m.role === 'owner' && <Muted>owner</Muted>}
         </View>
       ))}
@@ -301,9 +302,9 @@ export default function Profile() {
       <View style={styles.identity}>
         <Chibi mood="idle" sheep={streak ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
-        <Text style={styles.name}>
+        <CappedText style={styles.name}>
           {profile === undefined ? ' ' : (profile?.display_name ?? 'You')}
-        </Text>
+        </CappedText>
         {circle && <Muted>{circle.name}</Muted>}
         <Button
           label="Edit profile"
@@ -431,7 +432,7 @@ export default function Profile() {
 
       <Eyebrow>Reading</Eyebrow>
       <Card style={{ gap: spacing.sm }}>
-        <Text style={styles.rowLabel}>Bible translation</Text>
+        <CappedText style={styles.rowLabel}>Bible translation</CappedText>
         <View style={styles.pills}>
           {TRANSLATIONS.map((t) => {
             const active = t.id === translation
@@ -444,9 +445,9 @@ export default function Profile() {
                 onPress={() => pickTranslation(t.id)}
                 style={[styles.pill, active && styles.pillActive]}
               >
-                <Text style={[styles.pillText, active && { color: colors.surface }]}>
+                <CappedText style={[styles.pillText, active && { color: colors.surface }]}>
                   {t.id.toUpperCase()}
-                </Text>
+                </CappedText>
               </Pressable>
             )
           })}
@@ -457,21 +458,21 @@ export default function Profile() {
       <Eyebrow>Subscription & legal</Eyebrow>
       <Card style={{ gap: spacing.md }}>
         <Pressable accessibilityRole="button" onPress={restorePurchases}>
-          <Text style={styles.rowLabel}>Restore purchases</Text>
+          <CappedText style={styles.rowLabel}>Restore purchases</CappedText>
         </Pressable>
         {privacyUrl() && (
           <Pressable
             accessibilityRole="link"
             onPress={() => Linking.openURL(privacyUrl()!).catch(() => {})}
           >
-            <Text style={styles.rowLabel}>Privacy policy</Text>
+            <CappedText style={styles.rowLabel}>Privacy policy</CappedText>
           </Pressable>
         )}
         <Pressable
           accessibilityRole="link"
           onPress={() => Linking.openURL(termsUrl()).catch(() => {})}
         >
-          <Text style={styles.rowLabel}>Terms of use</Text>
+          <CappedText style={styles.rowLabel}>Terms of use</CappedText>
         </Pressable>
       </Card>
 
