@@ -123,8 +123,9 @@ export function CoopRoom() {
     Object.assign(h, { flip: c < h.c, mode: light.night ? 'zz' : 'wk', c, r })
     redraw()
     later(ms, () => {
-      if (h.c !== c || h.r !== r) return
-      h.mode = light.night ? 'zz' : 'gz'
+      // asleep meanwhile: night fell on the way
+      if (h.c !== c || h.r !== r || h.mode !== 'wk') return
+      h.mode = 'gz'
       redraw()
     })
   }
@@ -155,7 +156,8 @@ export function CoopRoom() {
       }
       later(2200 + Math.random() * 3600, () => wander(h), walks.current)
     }
-    if (!reduce && !light.night) hens.forEach((h, i) => later(900 + i * 600, () => wander(h), walks.current))
+    if (!reduce && !light.night)
+      hens.forEach((h, i) => later(900 + i * 600, () => wander(h), walks.current))
   })
   useEffect(() => {
     const pending = walks.current

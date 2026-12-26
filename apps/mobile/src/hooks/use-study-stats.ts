@@ -24,7 +24,7 @@ export function useStudyStats() {
   const old = useSeedBalance(!!known && !on),
     balance = old.data
   const noStreak = ours.isError || past.isError ? null : undefined,
-    noSeeds = old.isError || past.isError ? null : undefined
+    noSeeds = old.isError ? null : undefined
   return useMemo(() => {
     const streak =
       shared === null

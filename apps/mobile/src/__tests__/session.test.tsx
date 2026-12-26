@@ -1,3 +1,4 @@
+import { dayKey } from '../lib/quests'
 // Screen test for the guided Session. Lives outside app/ so expo-router doesn't treat it as a route.
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
@@ -33,6 +34,8 @@ const mockMembers = {
     { user_id: 'g', profile: { display_name: 'Gideon Park' } },
   ] as unknown[],
 }
+/** Null: a server without the shared streak. */
+let mockShared: unknown = null
 jest.mock('../hooks/queries', () => ({
   useMyCircle: () => ({ data: { id: 'c1' } }),
   useMembers: () => mockMembers,
@@ -40,7 +43,7 @@ jest.mock('../hooks/queries', () => ({
     data: [{ user_id: 'r', body: 'Exam this week', answered_at: null, created_at: '2026-12-18' }],
   }),
   useStreak: () => 5,
-  useSharedStreak: () => ({ data: null }), // a server without the shared streak
+  useSharedStreak: () => ({ data: mockShared }),
 }))
 const mockFeedback = jest.fn()
 jest.mock('../lib/session-feedback', () => ({ feedback: (e: string) => mockFeedback(e) }))
@@ -366,6 +369,22 @@ describe('Done', () => {
     expect(screen.getByTestId('done-left').props.children).toBe(
       'The evening star is waiting on your path.',
     )
+  })
+
+  it('with friends who all rest, the third goal speaks to one person: the streak is safe', async () => {
+    const me = { id: 'u1', name: 'Ruth', in: false, counts: true, rest: false }
+    const ben = { id: 'u2', name: 'Ben', in: false, counts: false, rest: true }
+    const day = dayKey(new Date())
+    mockShared = { circle: true, day, n: 4, best: 4, in: 0, of: 1, people: [me, ben], full: false, days: {}, last: null, repair: null, fixed: null, lost: null, repairs: 0, coins: 0, seen: {} }
+    setReadTarget({ book_id: 'PSA', chapter: 23 })
+    completeTodayGoal('read')
+    completeTodayGoal('pray')
+    await render(open('love'))
+    await finishLove()
+    expect(screen.getByTestId('done-line').props.children).toBe(
+      'All three goals walked. Your streak is safe.',
+    )
+    expect(screen.queryByText(/everyone|together|your circle|\d of \d/i)).toBeNull()
   })
 
   it('a later session of the day says "Streak safe" and grows a second sprout; Back returns, the pasture link routes', async () => {

@@ -4,6 +4,7 @@ import Profile from '../app/(main)/profile'
 
 const mockPush = jest.fn()
 let mockDown = false
+let mockMembers: object[] = []
 
 jest.mock('../lib/supabase', () => ({ supabase: { auth: {} } }))
 jest.mock('../services/notifications', () => ({
@@ -17,7 +18,7 @@ jest.mock('../hooks/use-auth-context', () => ({
 }))
 jest.mock('../hooks/queries', () => ({
   useMyCircle: () => ({ data: ({ id: 'c1', name: 'Circle', invite_code: 'ABC123' }) }),
-  useMembers: () => ({ isPending: false, data: [] }),
+  useMembers: () => ({ isPending: false, data: mockMembers }),
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
@@ -42,6 +43,19 @@ describe('Profile stats header', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/seeds')
     await fireEvent.press(screen.getByLabelText('Days read 4'))
     expect(mockPush).toHaveBeenLastCalledWith('/streak')
+  })
+
+  it('a full circle offers no invite, by the people it lists; one seat free and the invite is back', async () => {
+    const some = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ user_id: `m${i}`, role: 'member', profile: { display_name: `Friend ${i}` } }))
+    mockMembers = some(6)
+    const { rerender } = await render(<Profile />)
+    expect(screen.getByText('This circle is full: 6 is the most.')).toBeTruthy()
+    expect(screen.queryByText('Invite someone')).toBeNull()
+    mockMembers = some(5)
+    await rerender(<Profile />)
+    expect(screen.getByText('Invite someone')).toBeTruthy()
+    mockMembers = []
   })
 
   it('shows a dash for each number the server did not give, never a gap', async () => {
