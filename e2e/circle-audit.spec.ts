@@ -8,6 +8,7 @@
 import { test, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { SHEEP_SLOTS } from '../apps/mobile/src/lib/circle-people'
 import { signIn } from './support/signed-in'
 
 const PHASE = process.env.CIRCLE_AUDIT
@@ -37,7 +38,7 @@ type State = {
   prayed: boolean
   cheered: boolean
   toast?: string
-  /** Who the caller has nudged (their name reads "Nudge sent"). */
+  /** Who the caller has nudged (their name reads "Nudged"). */
   nudged?: string
   who: [string, string]
   newTag: string
@@ -46,7 +47,7 @@ const STATES: State[] = [
   {
     name: '01-initial',
     ref: '01-circle-initial-4of6.png',
-    fire: ['Tonight’s fire', '4 of 6 shepherds have lit it'],
+    fire: ['Tonight’s fire', '4 of 6 are in'],
     litCount: 4,
     prayed: false,
     cheered: false,
@@ -56,7 +57,7 @@ const STATES: State[] = [
   {
     name: '02-bleat',
     ref: '02-circle-bleat-toast.png',
-    fire: ['Tonight’s fire', '4 of 6 shepherds have lit it'],
+    fire: ['Tonight’s fire', '4 of 6 are in'],
     litCount: 4,
     prayed: false,
     cheered: false,
@@ -68,7 +69,7 @@ const STATES: State[] = [
   {
     name: '03-5of6',
     ref: '03-circle-5of6-after-member-lit.png',
-    fire: ['Tonight’s fire', '5 of 6 shepherds have lit it'],
+    fire: ['Tonight’s fire', '5 of 6 are in'],
     litCount: 5,
     prayed: false,
     cheered: false,
@@ -79,7 +80,7 @@ const STATES: State[] = [
   {
     name: '04-prayed',
     ref: '04-circle-prayed-toast.png',
-    fire: ['Tonight’s fire', '5 of 6 shepherds have lit it'],
+    fire: ['Tonight’s fire', '5 of 6 are in'],
     litCount: 5,
     prayed: true,
     cheered: false,
@@ -90,7 +91,7 @@ const STATES: State[] = [
   {
     name: '05-cheered',
     ref: '05-circle-cheered-toast.png',
-    fire: ['Tonight’s fire', '5 of 6 shepherds have lit it'],
+    fire: ['Tonight’s fire', '5 of 6 are in'],
     litCount: 5,
     prayed: true,
     cheered: true,
@@ -145,13 +146,8 @@ function wants(s: State): Want[] {
       ff: F[800],
     },
     { id: 'panel', x: 0, y: 246, w: 299, bg: hex('#F3E7CF'), radius: 16 },
-    // six members: one sheep each (Design Lab v4.7 SL[6]); the lit ones are awake, the rest sleep
-    { id: 'sheep-main', x: 10, y: 134, w: 92, h: 90 },
-    { id: 'sheep-1', x: 196, y: 136, w: 90, h: 88 },
-    { id: 'sheep-2', x: 8, y: 104, w: 58, h: 56 },
-    { id: 'sheep-3', x: 76, y: 98, w: 60, h: 58 },
-    { id: 'sheep-4', x: 160, y: 98, w: 60, h: 58 },
-    { id: 'sheep-5', x: 232, y: 106, w: 58, h: 56 },
+    // six members, not as the design has them: there the back row stood behind the front one (lib/circle-people.ts)
+    ...SHEEP_SLOTS[6].map(([x, y, w, h], i) => ({ id: i ? `sheep-${i}` : 'sheep-main', x, y, w, h })),
     {
       id: 'fire-card',
       x: 12,
@@ -184,7 +180,7 @@ function wants(s: State): Want[] {
     { id: 'pips', x: 219, y: 270, w: 58 },
   ]
   NAMES.forEach((n, i) => {
-    // centred row, gap 5 at six members; a nudged sleeper's name reads "Nudge sent" (gold, 8px bold)
+    // centred row, gap 5 at six members; a nudged sleeper's name reads "Nudged" (gold, 8px bold)
     const sent = s.nudged === n
     out.push(
       { id: `member-${i}-av`, x: 16.5 + i * 46, y: 320, w: 36, h: 36, radius: 'pill' },
@@ -194,7 +190,7 @@ function wants(s: State): Want[] {
             y: 359,
             fs: 8,
             color: hex('#A8742C'),
-            text: 'Nudge sent',
+            text: 'Nudged',
             ff: F[700],
           }
         : { id: `member-${i}-name`, y: 359, fs: 8.5, color: hex('#5A4A2E'), text: n, ff: F[600] },
@@ -510,7 +506,7 @@ if (PHASE)
           let backend: { lightFor: (i: number, day: string) => void } | undefined
           await signIn(page, { circle: { lit: [0, 1, 2, 3], onBackend: (b) => (backend = b) } })
           await page.goto('/circle', { waitUntil: 'networkidle' })
-          await page.getByText('4 of 6 shepherds have lit it').waitFor({ timeout: 20_000 })
+          await page.getByText('4 of 6 are in').waitFor({ timeout: 20_000 })
           await page.evaluate(() => document.fonts.ready)
           const today = await page.evaluate(() => {
             const d = new Date()

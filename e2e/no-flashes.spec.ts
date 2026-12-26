@@ -24,7 +24,7 @@ const TABS = {
     whole: 'card-circle',
   },
   circle: {
-    never: [/Walk with a circle/, /Day 1 together/, /0 of 0/, /isn’t loading/],
+    never: [/Walk with a circle/, /Day 1 together/, /Day\s*together/, /0 of 0/, /isn’t loading/],
     still: ['tab-header', 'panel', 'title-text'],
     whole: 'fire-card',
   },

@@ -82,8 +82,8 @@ async function check(context: BrowserContext, path: string, ends: string) {
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  const from = Date.now()
   await page.goto(path)
+  // the clock starts here: on a phone the app is already there, a slow runner's download is not the wait
   const seen = new Set<string>()
   await expect
     .poll(
@@ -93,7 +93,7 @@ async function check(context: BrowserContext, path: string, ends: string) {
       },
       {
         message: `${path} is still waiting`,
-        timeout: LIMIT_MS - (Date.now() - from),
+        timeout: LIMIT_MS,
         intervals: [250],
       },
     )

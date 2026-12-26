@@ -100,14 +100,25 @@ export const tonightQuery = (qc: QueryClient, userId: string, day: string) =>
     initialDataUpdatedAt: 0,
   })
 
+/**
+ * Asked with everything else at launch, not when the Circle tab opens: the tab is whole sooner, and with a server that never answers
+ * it can say so 10 seconds after the launch instead of 10 seconds after the splash. `off`: known to have no circle.
+ */
+export function useTonightEarly(userId: string | null, off: boolean) {
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (userId && !off) void qc.prefetchQuery(tonightQuery(qc, userId, dayKey(new Date())))
+  }, [qc, userId, off])
+}
+
 /** How often the open Circle tab looks again: someone who leaves, or whose day ends, says nothing to the other phones. */
 const LOOK_AGAIN_MS = 30_000
 
-/** `watch`: the tab is in front. */
+/** `watch`: the tab is in front. With nothing to show yet, "Try again" is the player's. */
 export function useCircleTonight(day: string, watch = false) {
   return useQuery({
     ...tonightQuery(useQueryClient(), useUserId(), day),
-    refetchInterval: watch && LOOK_AGAIN_MS,
+    refetchInterval: (q) => watch && !!q.state.data && LOOK_AGAIN_MS,
   })
 }
 

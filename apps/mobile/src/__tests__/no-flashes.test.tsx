@@ -152,7 +152,7 @@ describe('nothing saved, and the server is slow', () => {
     expect(screen.getByTestId('circle-loading')).toBeTruthy()
     expect(screen.getByTestId('campfire')).toBeTruthy()
     expect(screen.getByLabelText('THE EVENING CIRCLE')).toBeTruthy()
-    expect(screen.getByTestId('chip-text')).not.toHaveTextContent(/\d/)
+    expect(screen.queryByTestId('chip')).toBeNull() // no "Day   together" around a number that is not there
     expect(screen.queryByTestId('sheep-main')).toBeNull() // where you stand depends on how many you are
   })
 
