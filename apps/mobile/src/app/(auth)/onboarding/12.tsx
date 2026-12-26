@@ -3,7 +3,7 @@
  * same call; logging in to an existing account skips it. Create goes on to send the invites (13), join and log in to the
  * trial (14). See docs/specs/onboarding.md → "12 · Save your progress".
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as AppleAuthentication from 'expo-apple-authentication'
@@ -28,9 +28,11 @@ import {
   signUpErrorMessage,
 } from '../../../lib/onboarding-signup'
 import { privacyUrl, termsUrl } from '../../../lib/purchases'
-import { createScratchClient, supabase } from '../../../lib/supabase'
+import { createScratchClient, storedUserId, supabase } from '../../../lib/supabase'
 import { usePlacement } from '../../../lib/superwall'
+import { NO_ANSWER } from '../../../lib/time-limit'
 import { setWelcome } from '../../../lib/welcome-store'
+import { getMyCircle } from '../../../services/circles'
 import { oc } from '../../../theme/onboarding'
 import { ss } from '../../../theme/session'
 
@@ -60,9 +62,14 @@ export default function SaveProgress() {
   const circle = draft.circleName ?? (join ? 'your circle' : 'The Flock')
   const friends = draft.friends?.length ?? 0
 
+  /** The email whose sign-up got no answer. */
+  const lost = useRef('')
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
-  const accountCreated = (shown: string) => {
-    setWelcome(shown)
+  const accountCreated = async (shown: string) => {
+    // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
+    const me = join ? storedUserId() : null
+    const mine = me ? await getMyCircle(me).catch(() => undefined) : undefined
+    setWelcome(shown, mine === null)
     registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
     track('onboarding_completed')
     router.replace(stepHref(join ? 14 : 13))
@@ -87,19 +94,27 @@ export default function SaveProgress() {
     const next = updateDraft({ displayName: name.trim() })
     begin()
     const answers = onboardingPayload(next, getMyLook())
-    const { data, error: e } = await supabase.auth.signUp({
+    const lostBefore = lost.current === email.trim()
+    let { data, error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: { data: { display_name: next.displayName, onboarding: answers } },
     })
-    if (e) return fail(signUpErrorMessage(e.message, join))
-    setLoading(false)
+    // The first try did make the account and only its answer was lost: these are its email and password, so go on with it.
+    if (lostBefore && e && /already registered/i.test(e.message))
+      ({ data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password }))
+    if (e) {
+      if (e.message.includes(NO_ANSWER)) lost.current = email.trim()
+      return fail(signUpErrorMessage(e.message, join))
+    }
     // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).
     if (!data.session) {
       setOnboardingTail(false)
+      setLoading(false)
       return setConfirmSent(true)
     }
-    accountCreated(next.displayName!)
+    await accountCreated(next.displayName!)
+    setLoading(false)
   }
 
   async function logIn() {
@@ -129,8 +144,8 @@ export default function SaveProgress() {
         getMyLook(),
       )
       if (message) return fail(message)
+      await accountCreated(shown ?? 'friend')
       setLoading(false)
-      accountCreated(shown ?? 'friend')
     } catch (e) {
       setOnboardingTail(false)
       setLoading(false)

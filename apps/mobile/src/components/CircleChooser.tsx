@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useCreateCircle, useJoinCircle } from '../hooks/queries'
+import { errorText } from '../lib/time-limit'
 import { Button, Card } from './ui'
 import { colors, radii, spacing, typography } from '../theme/tokens'
 
@@ -20,7 +21,7 @@ export function CircleChooser({
   const [code, setCode] = useState('')
   const create = useCreateCircle()
   const join = useJoinCircle()
-  const error = create.error?.message ?? join.error?.message
+  const failed = create.error ?? join.error
 
   return (
     <View style={[styles.root, style]}>
@@ -67,7 +68,7 @@ export function CircleChooser({
         </Card>
       )}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {failed ? <Text style={styles.error}>{errorText(failed)}</Text> : null}
     </View>
   )
 }

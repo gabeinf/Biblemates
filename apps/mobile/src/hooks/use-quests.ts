@@ -3,14 +3,15 @@ import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   bindQuestStore,
+  cratesOpened,
   getBoundQuestUser,
   getQuestState,
   notifyQuests,
   refreshQuests,
   settlePendingClaim,
 } from '../lib/quest-store'
-import { msUntilNextReset } from '../lib/quests'
-import { claimQuestCrate, isPermanentClaimError } from '../services/quests'
+import { dayKey, msUntilNextReset } from '../lib/quests'
+import { claimQuestCrate, fetchOpenedCrates, isPermanentClaimError } from '../services/quests'
 import { qk } from './queries'
 import { useQuestState } from './use-quest-state'
 
@@ -57,14 +58,23 @@ export function useQuestSync(userId: string | null) {
     return () => clearInterval(t)
   }, [userId, pending, flush])
 
+  const pull = useCallback(async () => {
+    if (!userId) return
+    const day = dayKey(new Date())
+    const tiers = await fetchOpenedCrates(day).catch(() => []) // offline: this phone's own are known
+    if (getBoundQuestUser() === userId) cratesOpened(day, tiers)
+  }, [userId])
+
   useEffect(() => {
+    void pull()
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return
       refreshQuests()
       flush()
+      void pull()
     })
     return () => sub.remove()
-  }, [flush])
+  }, [flush, pull])
 
   // Resets: refresh at the next local midnight or Sunday 18:00, whichever is first, then schedule the next one.
   const [resets, setResets] = useState(0)

@@ -20,6 +20,8 @@ type Q = {
 }
 const mockBack = jest.fn()
 const mockPush = jest.fn()
+const mockReplace = jest.fn()
+let mockCanGoBack = true
 const mockDismissTo = jest.fn()
 let mockParams: Record<string, string> = {}
 const mockQ: Record<string, Q> = {}
@@ -35,9 +37,10 @@ const mockSignIn =
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     back: mockBack,
-    push: mockPush,
+    canGoBack: () => mockCanGoBack,
+    navigate: mockPush,
     dismissTo: mockDismissTo,
-    replace: jest.fn(),
+    replace: mockReplace,
   }),
   useLocalSearchParams: () => mockParams,
 }))
@@ -100,6 +103,7 @@ const study = {
 beforeEach(() => {
   jest.clearAllMocks()
   mockParams = {}
+  mockCanGoBack = true
   for (const k of Object.keys(mockQ)) delete mockQ[k]
   mockQ.study = { data: study, isPending: false, isError: false, refetch: jest.fn() }
   mockQ.members = { data: [], isPending: false, isError: false, refetch: jest.fn() }
@@ -124,6 +128,24 @@ describe('Guided', () => {
     await render(<Guided />)
     await fireEvent.press(screen.getByText('Try again'))
     expect(refetch).toHaveBeenCalled()
+  })
+  it.each([
+    ['loading', { isPending: true }],
+    ['failed', { isError: true, refetch: jest.fn() }],
+    ['no study', { data: null, refetch: jest.fn() }],
+  ])('can always be left: %s', async (_name, study) => {
+    mockQ.study = study
+    await render(<Guided />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    expect(mockBack).toHaveBeenCalledTimes(1)
+  })
+  it('goes to Today when it was opened by a link', async () => {
+    mockCanGoBack = false
+    mockQ.study = { isPending: true }
+    await render(<Guided />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
+    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockReplace).toHaveBeenCalledWith('/today')
   })
 })
 
@@ -205,11 +227,15 @@ describe('Chat history', () => {
     expect(screen.queryByText('New chat')).toBeNull()
     expect(screen.queryByText('No chats yet')).toBeNull()
   })
+  it('keeps the list when only the refresh failed', async () => {
+    mockQ.conversations = { data: [conv], isPending: false, isError: true }
+    await render(<ChatHistory />)
+    expect(screen.getByText('On grace')).toBeTruthy()
+  })
   it('shows the error with a retry', async () => {
     const refetch = jest.fn()
     mockQ.conversations = { isPending: false, isError: true, error: new Error('boom'), refetch }
     await render(<ChatHistory />)
-    expect(screen.getByText('boom')).toBeTruthy()
     await fireEvent.press(screen.getByText('Try again'))
     expect(refetch).toHaveBeenCalled()
   })

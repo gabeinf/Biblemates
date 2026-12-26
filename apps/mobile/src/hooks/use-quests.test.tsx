@@ -9,7 +9,9 @@ jest.mock('react-native', () => ({
 }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 const mockClaim = jest.fn<(day: string, tier: number, done: number) => Promise<number>>()
+const mockOpened = jest.fn<(day: string) => Promise<number[]>>()
 jest.mock('../services/quests', () => ({
+  fetchOpenedCrates: (d: string) => mockOpened(d),
   claimQuestCrate: (d: string, t: number, n: number) => mockClaim(d, t, n),
   isPermanentClaimError: (e: unknown) =>
     e instanceof Error && /bad day|crate not ready/.test(e.message),
@@ -32,6 +34,7 @@ function openFirstCrate() {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockOpened.mockResolvedValue([])
   jest.useFakeTimers()
   bindQuestStore(null)
   bindQuestStore('u1')
@@ -41,6 +44,25 @@ afterEach(() => {
 })
 
 describe('useQuestSync', () => {
+  it('does not offer a crate that another phone opened', async () => {
+    mockOpened.mockResolvedValue([0])
+    completeDaily('read-luke-2')
+    completeDaily('answer-question')
+    await renderHook(() => useQuestSync('u1'), { wrapper })
+    await act(async () => undefined)
+    expect(openCrate(0)).toBeNull()
+    expect(mockClaim).not.toHaveBeenCalled()
+  })
+
+  it('keeps what this phone knows when the server cannot be asked', async () => {
+    mockOpened.mockRejectedValue(new Error('Network request failed'))
+    openFirstCrate()
+    mockClaim.mockResolvedValue(10)
+    await renderHook(() => useQuestSync('u1'), { wrapper })
+    await act(async () => undefined)
+    expect(getQuestState().claimed).toEqual([0])
+  })
+
   it('pays a pending crate and clears it', async () => {
     mockClaim.mockResolvedValue(10)
     openFirstCrate()

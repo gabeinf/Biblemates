@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import CircleSetup from '../app/(main)/circle-setup'
 
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockPush }) }))
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ profile: { display_name: 'Me Self' } }) }))
 jest.mock('../hooks/queries', () => ({
   useCreateCircle: () => ({ mutate: jest.fn(), isPending: false }),

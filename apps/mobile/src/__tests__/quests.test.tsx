@@ -6,10 +6,9 @@ import { bindQuestStore, completeDaily as complete, getQuestState } from '../lib
 import { bindSessionStore, leaveSession } from '../lib/session-store'
 import type { DailyQuestId } from '../lib/quests'
 
-const mockPush = jest.fn()
 const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
   useNavigation: () => ({ getParent: () => undefined }),
@@ -117,17 +116,17 @@ describe('Quests screen', () => {
   it('opens each quest card’s guided session, and a done quest only cheers', async () => {
     await render(<Quests />)
     await fireEvent.press(screen.getByLabelText('Start quest: Read Luke 2'))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q0' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q0' } })
     await fireEvent.press(screen.getByTestId('card-memorize-verse-open')) // the whole card is the target
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q2' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'q2' } })
     await fireEvent.press(screen.getByTestId('card-circle-open'))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'qc' } })
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/session', params: { id: 'qc' } })
     await fireEvent.press(screen.getByLabelText('Open Circle'))
     expect(mockNavigate).toHaveBeenCalledWith('/circle') // the Circle button still goes to the tab
     await act(async () => void completeDaily('answer-question'))
-    mockPush.mockClear()
+    mockNavigate.mockClear()
     await fireEvent.press(screen.getByTestId('card-answer-question-open'))
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   it('shows the bar text: "n steps", "Step 2 of 3" with a partial fill, then "Done"', async () => {

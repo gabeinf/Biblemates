@@ -18,7 +18,15 @@ export const VERSE = {
 export type Seen = Partial<
   Record<'first' | 'roll' | 'repair' | 'mended' | 'lost', string | null>
 >
-export type StreakPerson = { id: string; name: string | null; in: boolean }
+export type StreakPerson = {
+  id: string
+  name: string | null
+  in: boolean
+  /** The day waits for them, or they studied anyway. */
+  counts: boolean
+  /** Nothing for three days: shown asleep, not waited for. Neither `counts` nor `rest`: joined today. */
+  rest: boolean
+}
 export type StreakDay = 'complete' | 'repaired' | 'missed'
 export type SharedStreak = {
   /** False: a player with no circle. */
@@ -30,7 +38,7 @@ export type SharedStreak = {
   in: number
   /** How many the day waits for, with whoever studied anyway. */
   of: number
-  /** At most six, me first. */
+  /** Everyone in the circle, me first. */
   people: StreakPerson[]
   /** Today is complete, and in `n`. */
   full: boolean
@@ -76,11 +84,14 @@ export function withMe(s: SharedStreak, today = todayIso()): SharedStreak {
     s.day === today
       ? s
       : { ...s, day: today, full: false, in: 0, people: s.people.map((p) => ({ ...p, in: false })) }
-  const full = now.in + 1 >= now.of
+  // studying makes me count, also on the day I come back or came in
+  const of = now.of + (now.people[0]?.counts === false ? 1 : 0)
+  const full = now.in + 1 >= of
   return {
     ...now,
     in: now.in + 1,
-    people: now.people.map((p, i) => (i ? p : { ...p, in: true })),
+    of,
+    people: now.people.map((p, i) => (i ? p : { ...p, in: true, counts: true, rest: false })),
     full,
     n: full && !now.full && !now.repair ? now.n + 1 : now.n,
   }

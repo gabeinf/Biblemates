@@ -86,12 +86,14 @@ jest.mock('../hooks/use-notification-routing', () => ({ useNotificationRouting: 
 const mockRegister = jest.fn((_u: string) => Promise.resolve())
 const mockSyncTz = jest.fn((_u: string) => Promise.resolve())
 const mockAutoLight = jest.fn()
+const mockEarly = jest.fn()
 jest.mock('../services/notifications', () => ({
   registerForPush: (u: string) => mockRegister(u),
   syncTimezone: (u: string) => mockSyncTz(u),
 }))
 jest.mock('../hooks/use-circle-fire', () => ({
   useAutoLightFire: (u: string | null, enabled: boolean) => mockAutoLight(u, enabled),
+  useTonightEarly: (u: string | null, off: boolean) => mockEarly(u, off),
 }))
 const mockMoments = jest.fn((_u: string | null, _on: boolean) => ({ onMilestone: jest.fn(), clear: true }))
 jest.mock('../hooks/use-moments', () => ({
@@ -199,6 +201,15 @@ describe('(main) layout guards', () => {
       await cap()
       expect(open()).toBe(true) // slow, not offline: the tabs draw their own placeholders
       expect(mockReady).toHaveBeenCalled()
+    })
+
+    it('asks for tonight’s fire at once, before the circle is known, and not for someone without one', async () => {
+      mockCircle = { data: undefined }
+      await render(<MainLayout />)
+      expect(mockEarly).toHaveBeenLastCalledWith('u1', false)
+      mockCircle = { data: null }
+      await render(<MainLayout />)
+      expect(mockEarly).toHaveBeenLastCalledWith('u1', true)
     })
 
     it('does not take "not known yet" for "no circle": a deep link waits on Today, not on the setup', async () => {

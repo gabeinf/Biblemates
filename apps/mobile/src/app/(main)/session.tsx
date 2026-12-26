@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { useLocalSearchParams } from 'expo-router'
+import { Redirect, useLocalSearchParams } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { TabError, TabErrorBoundary } from '../../components/TabError'
+import { TabErrorBoundary } from '../../components/TabError'
 import { SessionScreen } from '../../components/session/SessionScreen'
 import { setTabBarHidden } from '../../lib/tab-bar'
 import { isSessionId } from '../../lib/session-scripts'
@@ -15,7 +15,7 @@ export default function Session() {
     setTabBarHidden(true)
     return () => setTabBarHidden(false)
   }, [])
-  if (!isSessionId(id)) return <TabError onRetry={() => undefined} />
+  if (!isSessionId(id)) return <Redirect href="/today" /> // a bad link: nothing to try again
   return (
     <>
       <StatusBar style="dark" />

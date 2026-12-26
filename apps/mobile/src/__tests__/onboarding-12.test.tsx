@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { setMyLook } from '../lib/look-store'
 import { DEFAULT_LOOK } from '../lib/sheepLook'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
+import { NO_ANSWER } from '../lib/time-limit'
 import { clearWelcome, getWelcome } from '../lib/welcome-store'
 import SaveProgress from '../app/(auth)/onboarding/12'
 
@@ -13,7 +14,10 @@ const mockApple = jest.fn<() => Promise<any>>()
 const mockSignUp = jest.fn<(args: any) => Promise<any>>()
 const mockSignIn = jest.fn<(args: any) => Promise<any>>()
 const mockReplace = jest.fn()
+const mockCircle = jest.fn<() => Promise<object | null>>()
+jest.mock('../services/circles', () => ({ getMyCircle: () => mockCircle() }))
 jest.mock('../lib/supabase', () => ({
+  storedUserId: () => 'u1',
   supabase: {
     auth: {
       signUp: (a: any) => mockSignUp(a),
@@ -58,6 +62,7 @@ beforeEach(() => {
   mockSignUp.mockReset()
   mockSignIn.mockReset()
   mockReplace.mockReset()
+  mockCircle.mockReset().mockResolvedValue({ id: 'c1' })
   mockIdToken.mockReset().mockResolvedValue({
     data: { session: { access_token: 'a', refresh_token: 'r' } },
     error: null,
@@ -156,6 +161,23 @@ describe('12 · Save your progress', () => {
     )
   })
 
+  it.each([
+    ['the last seat went meanwhile', () => Promise.resolve(null), { name: 'Ruth', full: true }],
+    ['the look at the circle failed', () => Promise.reject(new Error('x')), { name: 'Ruth' }],
+    ['they are in', () => Promise.resolve({ id: 'c1' }), { name: 'Ruth' }],
+  ])('join, and %s: the account is made and the trial comes', async (_n, circle, welcome) => {
+    updateDraft({ path: 'join', inviteCode: 'ABC123', circleName: 'Sunday Crew' })
+    mockCircle.mockImplementation(circle)
+    mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
+    await render(<SaveProgress />)
+    await openEmail()
+    await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByTestId('submit'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+    expect(getWelcome()).toEqual(welcome)
+  })
+
   it('stays on the screen with the error, and keeps the draft, when sign-up fails', async () => {
     updateDraft({ path: 'create', circleName: 'The Flock' })
     mockSignUp.mockResolvedValue({
@@ -171,6 +193,47 @@ describe('12 · Save your progress', () => {
     expect(mockReplace).not.toHaveBeenCalled()
     expect(getDraft().circleName).toBe('The Flock')
     expect(mockTail).toBe(false)
+  })
+
+  it('goes on when the account was made and only the answer was lost', async () => {
+    updateDraft({ path: 'create', circleName: 'The Flock' })
+    mockSignUp
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: NO_ANSWER } })
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'User already registered' },
+      })
+    mockSignIn.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
+    await render(<SaveProgress />)
+    await openEmail()
+    await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText(NO_ANSWER)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('submit'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/13'))
+    expect(mockSignIn).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret1' })
+    expect(getWelcome()).toEqual({ name: 'Ruth' })
+  })
+
+  it('another email that has an account already is not signed in to', async () => {
+    updateDraft({ path: 'create', circleName: 'The Flock' })
+    mockSignUp
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: NO_ANSWER } })
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'User already registered' },
+      })
+    await render(<SaveProgress />)
+    await openEmail()
+    await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+    await fillEmail()
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText(NO_ANSWER)).toBeTruthy()
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'old@b.co')
+    await fireEvent.press(screen.getByTestId('submit'))
+    expect(await screen.findByText('User already registered')).toBeTruthy()
+    expect(mockSignIn).not.toHaveBeenCalled()
   })
 
   it('with email confirmation on (no session yet) asks the player to check their inbox', async () => {

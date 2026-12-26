@@ -11,7 +11,7 @@ import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from 
 const mockBack = jest.fn()
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, replace: mockReplace, push: jest.fn() }),
+  useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: mockReplace, push: jest.fn() }),
 }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 const mockHaptic = jest.fn()

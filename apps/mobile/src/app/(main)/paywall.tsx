@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useRouter } from 'expo-router'
 import Paywall from '../../components/Paywall'
+import { useLeave } from '../../hooks/use-leave'
 import { usePaywallOffer } from '../../hooks/use-paywall'
 import { canRemind, scheduleTrialReminder } from '../../lib/trial-reminder'
 import { planViews } from '../../lib/paywall'
@@ -8,7 +8,7 @@ import { privacyUrl, purchase, restore, termsUrl } from '../../lib/purchases'
 
 /** Shown once after the first completed reading. Closing it never locks anything. */
 export default function PaywallScreen() {
-  const router = useRouter()
+  const leave = useLeave()
   const offer = usePaywallOffer()
   const [selected, setSelected] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -23,15 +23,15 @@ export default function PaywallScreen() {
   // Nothing to sell (no key, no offering): leave quietly instead of showing an empty sheet.
   const empty = !pkgs.length || !privacy
   useEffect(() => {
-    if (empty && !offer.isPending) router.back()
-  }, [empty, offer.isPending, router])
+    if (empty && !offer.isPending) leave()
+  }, [empty, offer.isPending, leave])
   if (empty) return null
 
   const run = async (task: () => Promise<boolean>, none?: string) => {
     setBusy(true)
     setError(null)
     try {
-      if (await task()) router.back()
+      if (await task()) leave()
       else if (none) setError(none)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
@@ -58,7 +58,7 @@ export default function PaywallScreen() {
       onSelect={setSelected}
       onSubscribe={() => run(subscribe)}
       onRestore={() => run(restore, 'No earlier purchase was found.')}
-      onClose={() => router.back()}
+      onClose={leave}
       remind={remind}
       busy={busy}
       error={error}

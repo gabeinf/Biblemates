@@ -189,6 +189,8 @@ select pg_temp.clock('2027-05-05 09:00+00');
 insert into public.circle_members (circle_id, user_id, joined_at) values (pg_temp.cid(61), pg_temp.uid(63), public.pasture_now());
 select is(pg_temp.n(63), 4, 'whoever joins has the streak as it is');
 select is(pg_temp.open(63) -> 'seen' ->> 'roll', '2027-05-05', 'with no news of days before');
+select is(pg_temp.open(61) -> 'people' -> 2 ->> 'name' || (pg_temp.open(61) -> 'people' -> 2 ->> 'counts') || (pg_temp.open(61) -> 'people' -> 2 ->> 'rest'),
+  'P63falsefalse', 'whoever joined today is shown, not waited for, and not resting');
 select pg_temp.study(61, '2027-05-05');
 select pg_temp.study(62, '2027-05-05');
 select is(pg_temp.n(61), 5, 'the day they join does not wait for them');
@@ -207,6 +209,9 @@ select public.repair_streak('2027-05-08');
 select pg_temp.days(61, 62, '2027-05-10', '2027-05-10');
 select is(pg_temp.open(61) - '{days,seen,fixed,coins,repairs,people,best,circle,repair,last,day}'::text[], '{"n": 1, "in": 2, "of": 2, "full": true, "lost": "2027-05-09"}',
   'after three missed days they rest: the day no longer waits for them');
+select is(pg_temp.open(61) -> 'people' -> 2 ->> 'name' || (pg_temp.open(61) -> 'people' -> 2 ->> 'counts') || (pg_temp.open(61) -> 'people' -> 2 ->> 'rest'),
+  'P63falsetrue', 'and they are shown, asleep');
+select is(pg_temp.open(63) - '{day,days,seen,fixed,coins,repairs,people,best,circle,repair,last,lost,n,full}'::text[], '{"in": 2, "of": 2}', 'they read the same count as everyone');
 select pg_temp.days(61, 62, '2027-05-11', '2027-05-11');
 select pg_temp.study(63, '2027-05-11');
 select is(pg_temp.open(61) ->> 'in', '3', 'studying wakes them');
@@ -308,7 +313,7 @@ select throws_ok($$insert into public.studied_days (user_id, day) values (auth.u
 select throws_ok($$insert into public.streak_people (user_id, repairs) values (auth.uid(), 2)$$, '42501', null, 'no repairs for the taking');
 select throws_ok($$select lit_at from public.circle_fire_lights$$, '42501', null, 'since when another flame burns is not told');
 select is((select count(distinct user_id)::int from public.circle_fire_lights), 2, 'that it burns is');
-select is((select array_agg(k order by k) from jsonb_object_keys(public.streak_open() -> 'people' -> 1) k), array['id', 'in', 'name'], 'of others: their name, and in or not');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.streak_open() -> 'people' -> 1) k), array['counts', 'id', 'in', 'name', 'rest'], 'of others: their name, in or not, and whether the day waits for them');
 select set_config('request.jwt.claim.sub', '', true);
 select throws_ok($$select public.streak_open()$$, 'not allowed', 'signed out there is no streak');
 select throws_ok($$select public.repair_streak('2027-06-14')$$, 'not allowed', 'and nothing to repair');

@@ -39,7 +39,7 @@ export default function PlanDetail() {
     (day: number) => {
       const p = plan && planDay(plan, day)
       if (!p) return
-      router.push({
+      router.navigate({
         pathname: '/reader',
         params: {
           book: p.bookId,

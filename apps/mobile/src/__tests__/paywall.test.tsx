@@ -11,7 +11,7 @@ const mockCanRemind = jest.fn<() => Promise<boolean>>()
 const mockSchedule = jest.fn<(d: Date) => Promise<void>>()
 const mockPrivacy = jest.fn<() => string | null>()
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }))
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }))
 jest.mock('../hooks/use-paywall', () => ({ usePaywallOffer: () => mockOffer() }))
 jest.mock('../lib/trial-reminder', () => ({
   canRemind: () => mockCanRemind(),

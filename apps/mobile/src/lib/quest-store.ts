@@ -9,6 +9,7 @@ import {
   claimCrate,
   completeQuest,
   emptyState,
+  openedElsewhere,
   parseState,
   recordChapterRead,
   recordFireNight,
@@ -105,6 +106,9 @@ export function openCrate(tier: number, now = new Date()): number | null {
   commit(r.state)
   return r.seeds
 }
+
+export const cratesOpened = (day: string, tiers: readonly number[]) =>
+  commit(openedElsewhere(state, day, tiers))
 
 export const settlePendingClaim = (c: Pick<PendingClaim, 'day' | 'tier'>) =>
   commit(settleClaim(state, c))

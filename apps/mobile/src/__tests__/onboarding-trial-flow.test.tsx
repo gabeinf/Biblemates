@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
+import { clearWelcome, setWelcome } from '../lib/welcome-store'
 import SendInvites from '../app/(auth)/onboarding/13'
 import FreeTrial from '../app/(auth)/onboarding/14'
 
@@ -78,6 +79,7 @@ const ready = (eligible: boolean) => ({
 
 beforeEach(() => {
   resetDraftCacheForTests()
+  clearWelcome()
   mockPush.mockReset()
   mockReplace.mockReset()
   mockTrack.mockReset()
@@ -192,6 +194,14 @@ describe('14 · Free trial', () => {
     expect(mockTail).toBe(false)
     expect(getDraft()).toEqual({})
     expect(mockTrack).toHaveBeenCalledWith('trial_started')
+  })
+
+  it('leads to the Circle tab when the circle they signed up for was full', async () => {
+    setWelcome('Ruth', true)
+    mockLoad.mockResolvedValue({ state: 'open' })
+    await render(<FreeTrial />)
+    await fireEvent.press(await screen.findByTestId('start-trial'))
+    expect(mockReplace).toHaveBeenCalledWith('/circle')
   })
 
   it('backing out of the store sheet keeps them here; a store error says so', async () => {

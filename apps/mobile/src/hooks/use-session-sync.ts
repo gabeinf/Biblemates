@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  applyServerSessions,
   bindSessionStore,
   getBoundSessionUser,
   getSessionState,
@@ -12,6 +11,7 @@ import {
   settlePendingSave,
   settlePendingSession,
 } from '../lib/session-store'
+import { heardSessions } from '../lib/session-events'
 import { dayKey, msUntilMidnight } from '../lib/quests'
 import {
   completeGuidedSession,
@@ -79,7 +79,7 @@ export function useSessionSync(userId: string | null) {
     if (!userId) return
     try {
       const server = await fetchSessionsServer(dayKey(new Date()))
-      if (getBoundSessionUser() === userId) applyServerSessions(server)
+      if (getBoundSessionUser() === userId) heardSessions(server)
     } catch {
       // offline or not reachable: the device's own day is still correct
     }

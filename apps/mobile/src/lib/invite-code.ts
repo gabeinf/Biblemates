@@ -5,6 +5,9 @@
  */
 export const INVITE_CODE_MIN = 6
 export const INVITE_CODE_MAX = 12
+/** Held by the server (SQL `circle_seat`, which refuses in the same words). A circle from before the limit may be larger. */
+export const MAX_CIRCLE = 6
+export const CIRCLE_FULL = 'This circle is full. Start your own, or ask for another code.'
 const CODE = /^[0-9A-F]{6,12}$/
 
 export function isInviteCode(code: string): boolean {

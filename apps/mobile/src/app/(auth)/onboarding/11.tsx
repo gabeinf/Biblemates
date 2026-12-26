@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { CircleChip, Field, Label } from '../../../components/onboarding/kit'
 import { Say, SheepSays } from '../../../components/onboarding/Say'
 import { BackChevron, Screen } from '../../../components/onboarding/Screen'
@@ -14,8 +14,9 @@ import { Txt } from '../../../components/quests/parts'
 import { DockButton } from '../../../components/session/parts'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { extractInviteCode, isInviteCode } from '../../../lib/invite-code'
-import { getDraft } from '../../../lib/onboarding-draft'
+import { CIRCLE_FULL, extractInviteCode, isInviteCode, MAX_CIRCLE } from '../../../lib/invite-code'
+import { getDraft, updateDraft } from '../../../lib/onboarding-draft'
+import { stepHref } from '../../../lib/onboarding-flow'
 import { previewCircle } from '../../../services/circles'
 import { oc } from '../../../theme/onboarding'
 import { ss } from '../../../theme/session'
@@ -33,6 +34,7 @@ const LOOKUP_DELAY_MS = 350
 
 export default function JoinWithCode() {
   const u = useDesignScale()
+  const router = useRouter()
   const { goNext, goBack } = useOnboardingNav()
   const params = useLocalSearchParams<{ code?: string }>()
   const [code, setCode] = useState(() => {
@@ -59,7 +61,13 @@ export default function JoinWithCode() {
     }
   }, [code, valid])
 
-  const found = lookup.state === 'found' ? lookup : null
+  const full = lookup.state === 'found' && lookup.members >= MAX_CIRCLE
+  const found = lookup.state === 'found' && !full ? lookup : null
+  /** Over to the other path: this step is not on it, so the draft is changed first and step 9 opened from here. */
+  const startOwn = () => {
+    updateDraft({ path: 'create', inviteCode: undefined, circleName: undefined })
+    router.push(stepHref(9))
+  }
   const line = found
     ? 'Found it! Looks like a lovely flock.'
     : 'Got a code from a friend? Pop it in, baa.'
@@ -68,7 +76,9 @@ export default function JoinWithCode() {
       ? 'We couldn’t find a circle with that code. Check it and try again.'
       : lookup.state === 'error'
         ? 'We couldn’t check that code right now. Check your connection and try again.'
-        : null
+        : full
+          ? CIRCLE_FULL
+          : null
 
   return (
     <Screen
@@ -76,12 +86,16 @@ export default function JoinWithCode() {
       gap={14}
       header={<BackChevron onPress={goBack} />}
       footer={
-        <DockButton
-          testID="join"
-          label="Join circle"
-          ready={!!found}
-          onPress={() => found && goNext({ inviteCode: code, circleName: found.name, path: 'join' })}
-        />
+        full ? (
+          <DockButton testID="start-own" label="Start your own" ready onPress={startOwn} />
+        ) : (
+          <DockButton
+            testID="join"
+            label="Join circle"
+            ready={!!found}
+            onPress={() => found && goNext({ inviteCode: code, circleName: found.name, path: 'join' })}
+          />
+        )
       }
     >
       <SheepSays sheep={<Sheep size={92} mood={found ? 'excited' : 'curious'} />}>

@@ -8,6 +8,7 @@ jest.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
 }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
+jest.mock('../components/ui/haptics', () => ({ haptic: { success: () => undefined } }))
 type Id = 'read' | 'pray' | 'love' | 'q0' | 'q1' | 'q2' | 'q3' | 'qc'
 const mockComplete =
   jest.fn<(day: string, id: Id, ctx: object) => Promise<{ inserted: boolean; seeds: number }>>()

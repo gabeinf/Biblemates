@@ -17,7 +17,7 @@ import {
 } from './reading-store'
 import { bindSessionStore, getSessionState } from './session-store'
 import { emptyBase, viewOf } from './reading-state'
-import { finishGuided, readFinishedInStudy } from './session-events'
+import { finishGuided, heardSessions, readFinishedInStudy } from './session-events'
 import { todayEvents } from './today-events'
 import { DEFAULT_PASSAGE } from './session-scripts'
 
@@ -75,6 +75,31 @@ describe('finishing a quest session', () => {
     finishGuided('q1', {}, DEFAULT_PASSAGE, noon)
     finishGuided('q1', {}, DEFAULT_PASSAGE, noon)
     expect(getQuestState().done).toEqual(['answer-question'])
+  })
+})
+
+describe('what another phone finished', () => {
+  const heard = (day: string, done: string[]) => heardSessions({ day, done, progress: [] }, noon)
+
+  it('finishes the quest here too, once, and queues nothing for the server', () => {
+    heard('2026-12-19', ['q2', 'pray', 'later-version'])
+    heard('2026-12-19', ['q2'])
+    expect(getQuestState().done).toEqual(['memorize-verse'])
+    expect(getSessionState()).toMatchObject({ done: ['q2', 'pray'], pending: [] })
+  })
+
+  it('closes a card that an earlier version left open: session known, quest not', () => {
+    finishGuided('q2', {}, DEFAULT_PASSAGE, noon)
+    bindQuestStore(null)
+    bindQuestStore('u1') // nothing saved
+    expect(getQuestState().done).toEqual([])
+    heard('2026-12-19', ['q2'])
+    expect(getQuestState().done).toEqual(['memorize-verse'])
+  })
+
+  it('leaves today alone when the answer is about another day', () => {
+    heard('2026-12-18', ['q2'])
+    expect(getQuestState().done).toEqual([])
   })
 })
 

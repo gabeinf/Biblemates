@@ -40,6 +40,9 @@ export default function VerseReflections() {
         {list.map((r) => (
           <ReflectionCard key={r.id} reflection={r} members={members.data ?? []} />
         ))}
+        {reflections.isError && !reflections.data && (
+          <Button label="Try again" variant="outline" onPress={() => reflections.refetch()} />
+        )}
         {reflections.isSuccess && !list.length && <Muted>No reflections on this verse yet.</Muted>}
       </Card>
 
@@ -47,7 +50,7 @@ export default function VerseReflections() {
         label="Add your reflection"
         variant="outline"
         onPress={() =>
-          router.push({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })
+          router.navigate({ pathname: '/reflect', params: { mode: 'verse', book, chapter, verse } })
         }
       />
     </ScrollView>

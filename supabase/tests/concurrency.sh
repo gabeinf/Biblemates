@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Concurrency check for the Circle writes and the gifts for the farm (run by scripts/db-test.sh, which sets PSQL_Q to a psql on the test database).
 # Many sessions race: two members study 10 times each, in several ways, and 10 sessions pray for the same request.
-# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once.
+# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once. Last, ten people take the one free seat of a circle.
 set -euo pipefail
 Q="${PSQL_Q:?run through scripts/db-test.sh}"
 $Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
@@ -61,8 +61,18 @@ for i in $(seq 1 10); do
     jsonb_build_array(jsonb_build_object('t', 'repair', 'd', 1, 'id', current_date - 1, 'c', 300))) ->> 'ok'" > "$OUT/mend-$u-$i" 2>&1 & done
 done
 wait
+$Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
+insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000' || p || n)::uuid from unnest(array['e1', 'e2', 'e3', 'e4', 'e5', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'ba', 'bb', 'bc', 'bd']) p(p), (values ('')) v(n);
+insert into public.circles (id, name, created_by, invite_code) values ('00000000-0000-0000-0000-0000000000d2', 'One seat', '00000000-0000-0000-0000-0000000000e1', 'ABCDEF0001');
+insert into public.circle_members (circle_id, user_id) select '00000000-0000-0000-0000-0000000000d2', id from auth.users where id::text like '%0e_';
+SQL
+for u in 4 5 6 7 8 9 a b c d; do call $u "select public.join_circle('ABCDEF0001') ->> 'name'" > "$OUT/seat-$u" 2>&1 & done
+wait
+seats="$($Q -t -A -c "select count(*) from public.circle_members where circle_id = '00000000-0000-0000-0000-0000000000d2'")"
+sat="$(cat "$OUT"/seat-* | grep -c '^One seat$' || true)"
+refused="$(cat "$OUT"/seat-* | grep -c 'This circle is full' || true)"
 streak="$($Q -t -A -c "select n || ' ' || (select string_agg(state, ' ' order by day) from public.streak_days d where d.gid = s.gid) || ' ' ||
-  (select string_agg(coins::text, ' ' order by coins) from public.pasture_farms where user_id::text not like '%0b3') from public.streaks s where circle_id is not null")"
+  (select string_agg(coins::text, ' ' order by coins) from public.pasture_farms where user_id::text not like '%0b3') from public.streaks s where circle_id = '00000000-0000-0000-0000-0000000000d1'")"
 mended="$(cat "$OUT"/mend-* | grep -c '^true$' || true)"
 season="$($Q -t -A -c "select (select walked from public.season_totals) || ' ' ||
   string_agg(right(user_id::text, 1) || ref, ' ' order by user_id, ref) from public.pasture_gifts where source = 'season'")"
@@ -85,5 +95,6 @@ echo "free clothes=$worn, taken by $took of 10 phones (want 1 / 1)"
 echo "session rows=$sess_rows (want 2), gifts=$sess_paid (want 2), calls that paid: $sess_calls (want 2)"
 echo "reading payments=$paid (want 2), calls that paid: $read_paid (want 2)"
 echo "streak: $streak (want 6, a repaired and a complete day, and one of two purses lighter), saves that paid: $mended (want 1)"
+echo "the last seat: $seats members (want 6), taken by $sat of 10 (want 1), told it is full: $refused (want 9)"
 echo "fire rows=$rows (want 2), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
-[ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]
+[ "$seats $sat $refused" = "6 1 9" ] && [ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]

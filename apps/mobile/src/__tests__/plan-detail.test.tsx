@@ -12,10 +12,9 @@ import {
 } from '../lib/reading-store'
 
 let mockParams: Record<string, string | undefined> = { id: 'psalms-30' }
-const mockPush = jest.fn()
 const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useIsFocused: () => true,
   useLocalSearchParams: () => mockParams,
 }))
@@ -68,12 +67,12 @@ describe('Plan detail', () => {
     onDaySix()
     await render(<PlanDetail />)
     await fireEvent.press(screen.getByTestId('today-read'))
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: '/reader',
       params: { book: 'PSA', chapter: '23' },
     })
     await fireEvent.press(screen.getByTestId('day-4'))
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: '/reader',
       params: { book: 'PSA', chapter: '19' },
     })
@@ -83,7 +82,7 @@ describe('Plan detail', () => {
     onDaySix()
     await render(<PlanDetail />)
     await fireEvent.press(screen.getByTestId('day-8'))
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
     expect(screen.getByTestId('toast')).toHaveTextContent('Finish day 7 first.')
   })
 
@@ -112,7 +111,7 @@ describe('Plan detail', () => {
     expect(screen.getByText('Switch to Gospel of Luke?')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('switch-confirm'))
     expect(getReadingState().outbox.at(-1)).toMatchObject({ t: 'start', plan: 'luke-24' })
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: '/reader',
       params: { book: 'LUK', chapter: '1' },
     })
@@ -123,7 +122,7 @@ describe('Plan detail', () => {
     startReadingPlan('sermon-5')
     await render(<PlanDetail />)
     await fireEvent.press(screen.getByTestId('today-read'))
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: '/reader',
       params: { book: 'MAT', chapter: '5', vs: '1', ve: '26' },
     })

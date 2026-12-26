@@ -22,7 +22,7 @@ jest.mock('./quest-store', () => ({
 
 const D = '2026-12-25'
 const people = (...ins: boolean[]) =>
-  ins.map((on, i) => ({ id: `u${i}`, name: i ? `P${i} Q` : 'Me', in: on }))
+  ins.map((on, i) => ({ id: `u${i}`, name: i ? `P${i} Q` : 'Me', in: on, counts: true, rest: false }))
 const streak = (over: Partial<SharedStreak> = {}): SharedStreak => ({
   circle: true,
   day: D,
@@ -58,6 +58,24 @@ describe('my first study of the day', () => {
     const s = withMe(streak({ in: 3, people: people(false, true, true, true) }), D)
     expect(firstLines(s)).toEqual(['Day 13, together.'])
     expect(seenBy({ k: 'first', s })).toEqual({ first: D, roll: D })
+  })
+
+  it.each([
+    ['back after resting', true],
+    ['on the day I joined', false],
+  ])('%s I was not waited for, and count once I study', (_n, rest) => {
+    const all = people(false, true, true, false)
+    all[0] = { ...all[0], counts: false, rest }
+    const s = withMe(streak({ in: 2, of: 3, people: all }), D)
+    expect(s).toMatchObject({ n: 12, in: 3, of: 4, full: false })
+    expect(s.people[0]).toMatchObject({ in: true, counts: true, rest: false })
+    expect(firstLines(s)[0]).toBe('You’re in. 3 of 4 so far.')
+  })
+
+  it('back after resting, with no circle, it is my day at once', () => {
+    const me = { ...people(false)[0], counts: false, rest: true }
+    const s = withMe(streak({ circle: false, in: 0, of: 0, people: [me] }), D)
+    expect(s).toMatchObject({ in: 1, of: 1, full: true, n: 13 })
   })
 
   it('alone it counts at once', () => {

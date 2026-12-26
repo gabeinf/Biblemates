@@ -10,6 +10,13 @@ export async function claimQuestCrate(day: string, tier: number, done: number): 
   return data ?? 0
 }
 
+/** The crates of one day that are opened already, on this phone or another. RLS scopes the read to the signed-in user. */
+export async function fetchOpenedCrates(day: string): Promise<number[]> {
+  const { data, error } = await supabase.from('quest_crate_claims').select('tier').eq('day', day)
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((r) => r.tier as number)
+}
+
 /** Server refusals that retrying can never fix (a claim older than a day, a bad tier). The device drops those. */
 export const isPermanentClaimError = (e: unknown) =>
   e instanceof Error && /bad day|bad tier|crate not ready|not allowed/.test(e.message)

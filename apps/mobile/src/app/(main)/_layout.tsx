@@ -3,7 +3,8 @@ import { markAppReady } from '../../lib/splash'
 import { useEffect, useState } from 'react'
 import { useEntitlementGate } from '../../hooks/use-entitlement'
 import { setOnboardingTail } from '../../lib/onboarding-tail'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
 import { useCircleRealtime, useCircleStudy, useMyCircle, useSharedStreak } from '../../hooks/queries'
@@ -16,7 +17,7 @@ import { TabError } from '../../components/TabError'
 import { registerForPush, syncTimezone } from '../../services/notifications'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 import { usePushPriming } from '../../hooks/use-push-priming'
-import { useAutoLightFire } from '../../hooks/use-circle-fire'
+import { useAutoLightFire, useTonightEarly } from '../../hooks/use-circle-fire'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
@@ -30,6 +31,17 @@ import { colors, typography } from '../../theme/tokens'
 
 /** The longest the splash waits for the first tab's data; after that its placeholders do. */
 export const LAUNCH_CAP_MS = 2500
+
+const LinkedBack = ({ onPress }: { onPress: () => void }) => (
+  <Pressable
+    onPress={onPress}
+    accessibilityRole="button"
+    accessibilityLabel="Back to Today"
+    style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+  >
+    <Ionicons name="chevron-back" size={24} color={colors.Gold} />
+  </Pressable>
+)
 
 export default function MainLayout() {
   const { userId } = useAuthContext()
@@ -46,6 +58,7 @@ export default function MainLayout() {
   }, [gate, router])
   useNotificationRouting()
   useOnlineProbe()
+  useTonightEarly(userId, circle.data === null)
   useQuestSync(userId)
   useLookSync(userId)
   useTodaySync(userId)
@@ -116,13 +129,17 @@ export default function MainLayout() {
       <OfflineNotice topInset />
       <PushPrimingSheet visible={priming.asking} onAnswer={priming.answer} />
       <Stack
-        screenOptions={{
+        screenOptions={({ navigation }) => ({
+          // opened by a link there is nothing behind it, and so no back button of its own
+          ...(!navigation.canGoBack() && {
+            headerLeft: () => <LinkedBack onPress={() => router.replace('/today')} />,
+          }),
           headerShown: false,
           headerTintColor: colors.Gold,
           headerTitleStyle: { fontFamily: typography.fontFamily.body },
           headerStyle: { backgroundColor: colors.paper },
           contentStyle: { backgroundColor: colors.paper },
-        }}
+        })}
       >
         {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
         <Stack.Protected guard={circle.data === null} redirectTo="/today">

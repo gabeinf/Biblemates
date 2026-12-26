@@ -25,7 +25,7 @@ jest.mock('../hooks/queries', () => ({
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useSeedBalance: () => ({ data: 42 }),
 }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockPush }) }))
 
 beforeEach(() => {
   jest.clearAllMocks()

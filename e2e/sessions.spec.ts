@@ -261,10 +261,12 @@ test('Sessions: a prayer session offline is replayed once the server is back', a
   expect(backend.sessions.prayers).toHaveLength(1)
 })
 
-test('Sessions: a bad id shows the error screen, not a crash', async ({ page }) => {
+test('Sessions: a bad id leads to Today, not to a dead end', async ({ page }) => {
   await signIn(page)
   await page.goto('/session?id=nope', { waitUntil: 'networkidle' })
   await expect(page.getByTestId('session-screen')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/today$/)
+  await expect(page.getByTestId('path-card')).toBeVisible()
   expect(pageErrors.get(page)).toEqual([])
 })
 

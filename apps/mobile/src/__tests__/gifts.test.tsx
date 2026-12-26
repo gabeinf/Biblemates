@@ -22,7 +22,6 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../services/season', () => ({}))
-jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 jest.mock('../components/ui/haptics', () => ({
   haptic: { success: () => undefined, tap: () => undefined },
 }))
@@ -165,7 +164,7 @@ describe('the page of gifts', () => {
     expect(screen.getByText(/No gifts yet/)).toBeTruthy()
     mockGifts = { isError: true, error: new Error('Network request failed') }
     await view.rerender(<Seeds />)
-    await fireEvent.press(screen.getByRole('button'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
     expect(mockRefetch).toHaveBeenCalledTimes(1)
   })
 })
