@@ -44,6 +44,7 @@ import {
   useCircleFire,
   useCircleTonight,
   useLocalDay,
+  useTonightEarly,
 } from './use-circle-fire'
 
 const DAY = '2026-12-19'
@@ -115,6 +116,26 @@ async function mount(onFailure?: jest.Mock) {
   await waitFor(() => expect(hook.result.current.q.data).toBeTruthy())
   return hook
 }
+
+describe('tonight, asked for at launch', () => {
+  const day = dayKey(new Date())
+  it('is one request: a tab opened meanwhile waits for the same answer, and fails with it', async () => {
+    const call = deferred<CircleTonight>()
+    mockGet.mockReturnValue(call.promise)
+    await renderHook(() => useTonightEarly('u1', false), { wrapper })
+    const tab = await renderHook(() => useCircleTonight(day), { wrapper })
+    expect(mockGet.mock.calls).toEqual([[day]])
+    await act(async () => call.reject(new Error('The server did not answer.')))
+    await waitFor(() => expect(tab.result.current.isError).toBe(true))
+    expect(tab.result.current.isFetching).toBe(false)
+    expect(mockGet).toHaveBeenCalledTimes(1)
+  })
+  it('is not asked for by someone with no circle, or signed out', async () => {
+    await renderHook(() => useTonightEarly('u1', true), { wrapper })
+    await renderHook(() => useTonightEarly(null, false), { wrapper })
+    expect(mockGet).not.toHaveBeenCalled()
+  })
+})
 
 describe('light the fire', () => {
   it('lights you at once, then keeps what the server says, and feeds the weekly fire quest', async () => {

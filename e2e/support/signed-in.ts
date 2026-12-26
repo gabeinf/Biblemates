@@ -27,7 +27,8 @@ export const SESSION = {
 
 export const localIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export const STARTED_ON = localIso(new Date(Date.now() - 2 * 86_400_000)) // today is day 3
+/** Today is day 3. Asked for each time: a run may cross midnight. */
+export const startedOn = () => localIso(new Date(Date.now() - 2 * 86_400_000))
 export const TOTAL_DAYS = 7
 export const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => ({
   id: `day-${i + 1}`,
@@ -303,7 +304,7 @@ export async function signIn(
         id: CIRCLE_STUDY,
         circle_id: CIRCLE,
         study_id: STUDY,
-        started_on: STARTED_ON,
+        started_on: startedOn(),
         status: 'active',
         study: {
           id: STUDY,

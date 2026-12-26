@@ -58,8 +58,8 @@ async function check(context: BrowserContext, path: string, ends: string) {
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  const from = Date.now()
   await page.goto(path)
+  const from = Date.now() // on a phone the app is already there: a slow runner's download is not the wait
   await expect
     .poll(() => waitingFor(page), {
       message: `${path} is still waiting`,

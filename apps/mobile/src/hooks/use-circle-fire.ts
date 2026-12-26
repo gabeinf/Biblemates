@@ -100,6 +100,17 @@ export const tonightQuery = (qc: QueryClient, userId: string, day: string) =>
     initialDataUpdatedAt: 0,
   })
 
+/**
+ * Asked with everything else at launch, not when the Circle tab opens: the tab is whole sooner, and with a server that never answers
+ * it can say so 10 seconds after the launch instead of 10 seconds after the splash. `off`: known to have no circle.
+ */
+export function useTonightEarly(userId: string | null, off: boolean) {
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (userId && !off) void qc.prefetchQuery(tonightQuery(qc, userId, dayKey(new Date())))
+  }, [qc, userId, off])
+}
+
 export function useCircleTonight(day: string) {
   return useQuery(tonightQuery(useQueryClient(), useUserId(), day))
 }

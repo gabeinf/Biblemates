@@ -17,7 +17,7 @@ import { TabError } from '../../components/TabError'
 import { registerForPush, syncTimezone } from '../../services/notifications'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 import { usePushPriming } from '../../hooks/use-push-priming'
-import { useAutoLightFire } from '../../hooks/use-circle-fire'
+import { useAutoLightFire, useTonightEarly } from '../../hooks/use-circle-fire'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
@@ -58,6 +58,7 @@ export default function MainLayout() {
   }, [gate, router])
   useNotificationRouting()
   useOnlineProbe()
+  useTonightEarly(userId, circle.data === null)
   useQuestSync(userId)
   useLookSync(userId)
   useTodaySync(userId)
