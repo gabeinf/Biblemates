@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { bindMoments, getSeen, noteSeen, noteShown } from './moments'
 import {
   firstDue,
+  dayLine,
   firstLines,
   lastWeek,
   mendedLine,
@@ -158,6 +159,49 @@ describe('words', () => {
       'Someone in your circle missed Wednesday.',
     )
     expect(missedLine(streak({ repair: { ...repair, count: 2 } }), D)).toMatch(/2 days were missed/)
+  })
+
+  /** One letter per person, me first: i in, o not yet, r resting, n joined today. */
+  const circleOf = (code: string) => {
+    const all = [...code].map((c, i) => ({
+      id: `u${i}`,
+      name: ['Ruth', 'Rachel', 'Gideon', 'Naomi', 'Ezra', 'Lydia'][i],
+      in: c === 'i',
+      counts: c === 'i' || c === 'o',
+      rest: c === 'r',
+    }))
+    const of = all.filter((p) => p.counts).length
+    const isIn = all.filter((p) => p.in).length
+    return streak({ circle: code.length > 1, people: all, of, in: isIn, full: isIn === of })
+  }
+  const missed = [
+    ['me', { ...repair, you: true }],
+    ['a friend', repair],
+    ['several, on two days', { ...repair, count: 2 }],
+    ['everyone', { ...repair, you: true, count: 2 }],
+  ] as const
+  it.each(
+    [1, 2, 3, 4, 5, 6].flatMap((n) => [
+      ['some are in', 'i' + 'o'.repeat(n - 1)],
+      ['everyone is in', 'i'.repeat(n)],
+      ['the others rest', 'i' + 'r'.repeat(n - 1)],
+      ['the others came today', 'i' + 'n'.repeat(n - 1)],
+    ]),
+  )('fit the people: %s (%s)', (_what, code) => {
+    const s = circleOf(code)
+    const alone = !/[io]/.test(code.slice(1))
+    const said = [
+      dayLine(s),
+      ...firstLines(s),
+      mendedLine(s),
+      streakWords({ ...s, day: D }, true, 0).sub,
+      ...missed.flatMap(([, r]) => [missedLine({ ...s, repair: r }, D), ...firstLines({ ...s, repair: r })]),
+    ].join(' ')
+    expect(said).not.toMatch(/0 of|undefined|NaN|\b1 days|Rachel|Gideon|Naomi|Ezra|Lydia/)
+    if (alone) expect(said).not.toMatch(/everyone|together|your circle|\d of \d/i)
+    else expect(dayLine(s)).toBe('Day 12, together.')
+    // whoever missed it, only I am ever told that it was me
+    expect(missedLine({ ...s, repair }, D)).not.toMatch(code.length > 1 ? /^You/ : /someone/i)
   })
 
   it('mends', () => {

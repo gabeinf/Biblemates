@@ -21,6 +21,7 @@ export function PostSheet({
   text,
   error,
   visible,
+  alone,
   onChange,
   onSend,
   onClose,
@@ -30,6 +31,7 @@ export function PostSheet({
   /** Why the last send failed; the words are still here. */
   error?: string
   visible: boolean
+  alone: boolean
   onChange: (text: string) => void
   onSend: () => void
   onClose: () => void
@@ -39,6 +41,7 @@ export function PostSheet({
   const reduce = useReducedMotion()
   useHold(true) // written half: nothing may cover it
   const dirty = !!text.trim()
+  const send = alone ? 'Put it on the wall' : 'Share with your circle'
   const close = () => {
     if (!dirty) return onClose()
     Alert.alert('Throw this away?', undefined, [
@@ -139,12 +142,12 @@ export function PostSheet({
             </Txt>
             <PlateButton
               testID="post-send"
-              label="Share with your circle"
+              label={send}
               face={dirty ? cc.pray : cc.prayDone}
               edge={dirty ? cc.prayEdge : cc.prayDoneEdge}
               color={dirty ? cc.white : cc.prayDoneText}
               disabled={!dirty}
-              accessibilityLabel="Share with your circle"
+              accessibilityLabel={send}
               onPress={onSend}
             />
           </View>

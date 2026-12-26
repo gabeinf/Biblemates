@@ -50,6 +50,15 @@ describe('SheepCreator', () => {
     expect(screen.getByTestId('creator-tiles').props.contentContainerStyle).toMatchObject({ alignContent: 'flex-start' })
   })
 
+  it('a color’s name stays on one line at any text size: "Chocolate" shrinks, and never breaks', async () => {
+    await render(<SheepCreator initial={WOOLLY} onDone={() => {}} />)
+    expect(screen.getByText('Chocolate').props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+      maxFontSizeMultiplier: 1.3,
+    })
+  })
+
   it('onboarding: Surprise me changes only wool, face and cheeks', async () => {
     const onDone = jest.fn()
     const initial = { ...WOOLLY, name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow', ring: 'berry' } as typeof DEFAULT_LOOK

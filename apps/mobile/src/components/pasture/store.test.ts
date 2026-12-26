@@ -9,6 +9,7 @@ import {
   clock,
   close,
   dawn,
+  dim,
   endScene,
   farm,
   farmDay,
@@ -87,6 +88,42 @@ describe('time', () => {
   ] as const)('%d h is %s, shops shut: %s', (h, p, closed) => {
     expect(phase(h)).toBe(p)
     expect(shut(h)).toBe(closed)
+  })
+})
+
+describe('one clock for every place', () => {
+  const town = { ...played({ place: 'town' }), cnt: { ...fresh(TODAY).cnt, town: 1 } }
+  const HOURS = Array.from({ length: 24 }, (_, h) => h)
+
+  it.each(HOURS)('%d:20 is the same on the farm, on the way and in town', (h) => {
+    // before 6 AM it is still the farm day of the evening before
+    const day = h < 6 ? { fd: TODAY - 1 } : {}
+    for (const from of ['farm', 'town'] as const) {
+      open(
+        { ...(from === 'town' ? town : played()), ...day },
+        `2026-12-23T${String(h).padStart(2, '0')}:20:00Z`,
+      )
+      const now = () => ({ phase: ui().phase, shut: ui().shut, dim: ui().dim })
+      const want = { phase: phase(h + 1 / 3), shut: h >= 22 || h < 6, dim: dim(h + 1 / 3) }
+      expect([ui().place, now()]).toEqual([from, want])
+      expect(light.value).toBeCloseTo(h + 1 / 3)
+      const to = from === 'farm' ? 'town' : 'farm'
+      travel(to)
+      jest.advanceTimersByTime(3000)
+      arrive(to)
+      expect([ui().place, now()]).toEqual([to, want])
+      expect(light.value).toBeCloseTo(h + 1 / 3, 1)
+    }
+  })
+
+  it('a ride that crosses closing time arrives at shut shops, without waiting for the next tick', () => {
+    open(played(), '2026-12-23T21:59:58Z')
+    expect(ui().shut).toBe(false)
+    travel('town')
+    jest.advanceTimersByTime(3000)
+    arrive('town')
+    expect(ui()).toMatchObject({ place: 'town', shut: true, phase: 'late' })
+    expect(light.value).toBeCloseTo(22, 2)
   })
 })
 

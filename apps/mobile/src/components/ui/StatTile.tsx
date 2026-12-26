@@ -62,9 +62,9 @@ export function StatTile({
   const valueInk = { seed: 'rewardInk', streak: 'streakInk', friends: 'primary' }[kind] as 'rewardInk' | 'streakInk' | 'primary'
   return (
     <Reveal delay={delay} scaleFrom={0.95} style={styles.flex}>
-      <Pressable disabled={!onPress} onPress={onPress} accessible accessibilityRole={onPress ? 'link' : 'text'} accessibilityLabel={`${label} ${value}`} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
+      <Pressable disabled={!onPress} onPress={onPress} accessible accessibilityRole={onPress ? 'link' : 'text'} accessibilityLabel={`${label} ${value}`.trim()} style={[styles.tile, { backgroundColor: theme.surface, borderColor: strip }]}>
         <View style={[styles.strip, { backgroundColor: strip }]}>
-          <AppText variant="label" color={stripInk}>
+          <AppText variant="label" color={stripInk} numberOfLines={1} adjustsFontSizeToFit>
             {label}
           </AppText>
         </View>

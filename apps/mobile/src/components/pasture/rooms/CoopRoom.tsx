@@ -106,12 +106,14 @@ export function CoopRoom() {
   const [, setSteps] = useState(0)
   const redraw = () => setSteps((n) => n + 1)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
-  const later = (ms: number, then: () => void) => {
+  /** The hens' own walks: they end when the light turns, whatever else is on its way does not. */
+  const walks = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const later = (ms: number, then: () => void, set = timers.current) => {
     const id = setTimeout(() => {
-      timers.current.delete(id)
+      set.delete(id)
       then()
     }, ms)
-    timers.current.add(id)
+    set.add(id)
   }
   const send = (h: Hen, c: number, r: number) => {
     const ms = Math.hypot(c - h.c, r - h.r) * TILE_MS,
@@ -121,14 +123,20 @@ export function CoopRoom() {
     Object.assign(h, { flip: c < h.c, mode: light.night ? 'zz' : 'wk', c, r })
     redraw()
     later(ms, () => {
-      if (h.c !== c || h.r !== r) return
-      h.mode = light.night ? 'zz' : 'gz'
+      // asleep meanwhile: night fell on the way
+      if (h.c !== c || h.r !== r || h.mode !== 'wk') return
+      h.mode = 'gz'
       redraw()
     })
   }
 
-  // once, on the way in
+  // on the way in, and when night falls or morning comes while you are here
   const setOff = useEffectEvent(() => {
+    if (hens.some((h) => (h.mode === 'zz') !== light.night))
+      later(0, () => {
+        hens.forEach((h) => void (h.mode = light.night ? 'zz' : 'still'))
+        redraw()
+      })
     const wander = (h: Hen) => {
       const u9 = ui()
       if (!u9.locked && !u9.scene && !(h.stay > clock.value)) {
@@ -146,13 +154,21 @@ export function CoopRoom() {
         if (ways.length)
           send(h, ...(ways[Math.floor(Math.random() * ways.length)] as [number, number]))
       }
-      later(2200 + Math.random() * 3600, () => wander(h))
+      later(2200 + Math.random() * 3600, () => wander(h), walks.current)
     }
-    if (!reduce && !light.night) hens.forEach((h, i) => later(900 + i * 600, () => wander(h)))
+    if (!reduce && !light.night)
+      hens.forEach((h, i) => later(900 + i * 600, () => wander(h), walks.current))
   })
   useEffect(() => {
-    const pending = timers.current
+    const pending = walks.current
     setOff()
+    return () => {
+      pending.forEach(clearTimeout)
+      pending.clear()
+    }
+  }, [light.night])
+  useEffect(() => {
+    const pending = timers.current
     return () => pending.forEach(clearTimeout)
   }, [])
 

@@ -146,24 +146,34 @@ const brightness = async (page: Page) => {
     return (r! + g! + b!) / 3
   }, png.toString('base64'))
 }
-for (const [when, now, dark] of [
-  ['at night it is night', at('2026-12-23T23:00:00Z'), true],
-  ['by day it is day', NOON, false],
+// Each hour of the sky, in both places, before and right after the ride between them.
+for (const [when, hour, least, most] of [
+  ['first light', 5.7, 60, 200],
+  ['day', 11, 140, 255],
+  ['the gold hour', 18.3, 100, 220],
+  ['evening', 20.8, 20, 150],
+  ['late', 23, 10, 125],
 ] as const)
-  test(`the ride from town to the farm: ${when} in both places`, async ({ page }) => {
+  test(`the ride between town and farm: ${when} in both places`, async ({ page }) => {
+    const now = at('2026-12-23T00:00:00Z') + hour * 3600_000
     await signIn(page)
     await fakePasture(page, { rev: 1, state: grownFarm(now, { place: 'town', cam: 0 }), now })
     await open(page)
     await page.waitForTimeout(800)
-    const town = await brightness(page)
-    await page.getByText('Home', { exact: true }).click()
-    await expect(page.getByText('Town', { exact: true })).toBeVisible({ timeout: 15_000 })
-    await page.waitForTimeout(800)
-    const farm = await brightness(page)
-    await shot(page, `pasture-home-${dark ? 'night' : 'day'}`)
-    for (const light of [town, farm]) {
-      if (dark) expect(light).toBeLessThan(115)
-      else expect(light).toBeGreaterThan(140)
+    const lights = [await brightness(page)]
+    for (const [key, there] of [
+      ['Home', 'Town'],
+      ['Town', 'Home'],
+    ]) {
+      await page.getByText(key, { exact: true }).click()
+      await expect(page.getByText(there, { exact: true })).toBeVisible({ timeout: 15_000 })
+      await page.waitForTimeout(800)
+      lights.push(await brightness(page))
+      await shot(page, `pasture-${key.toLowerCase()}-${String(hour).replace('.', '-')}`)
+    }
+    for (const light of lights) {
+      expect(light).toBeGreaterThan(least)
+      expect(light).toBeLessThan(most)
     }
   })
 

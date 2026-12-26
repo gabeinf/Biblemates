@@ -4,7 +4,7 @@ import { seedWords, useRewardState } from '../../lib/rewards'
 import type { SheepMood } from '../../lib/rive-contract'
 import { LambView } from '../ui/LambView'
 import { SheepPfp } from '../SheepPfp'
-import { Box, OutlinedTitle, Slab, Txt, blank } from '../quests/parts'
+import { Box, OutlinedTitle, Slab, Txt } from '../quests/parts'
 import { StatChip } from './parts'
 import { StudyScene } from './icons'
 import { qc } from '../../theme/quests'
@@ -16,9 +16,9 @@ export function StudyHeader({
   seeds,
   onProfile,
 }: {
-  /** Undefined: not known yet, so the chip keeps the room. */
-  streak: number | undefined
-  seeds: number | undefined
+  /** See StatChip. */
+  streak: number | null | undefined
+  seeds: number | null | undefined
   onProfile: () => void
 }) {
   const u = useDesignScale()
@@ -33,15 +33,15 @@ export function StudyHeader({
         <StatChip
           testID="chip-streak"
           icon="flame"
-          value={streak ?? blank(1)}
-          label={streak === undefined ? 'Streak' : `${streak} day streak`}
+          value={streak}
+          label={streak == null ? 'Streak' : `${streak} day streak`}
         />
         <StatChip
           testID="chip-seeds"
           icon="seed"
-          value={seeds ?? blank(3)}
+          value={seeds}
           label={
-            seeds === undefined ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
+            seeds == null ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
           }
         />
       </Box>

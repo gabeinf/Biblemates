@@ -152,7 +152,7 @@ describe('nothing saved, and the server is slow', () => {
     expect(screen.getByTestId('circle-loading')).toBeTruthy()
     expect(screen.getByTestId('campfire')).toBeTruthy()
     expect(screen.getByLabelText('THE EVENING CIRCLE')).toBeTruthy()
-    expect(screen.getByTestId('chip-text')).not.toHaveTextContent(/\d/)
+    expect(screen.queryByTestId('chip')).toBeNull() // no "Day   together" around a number that is not there
     expect(screen.queryByTestId('sheep-main')).toBeNull() // where you stand depends on how many you are
   })
 
@@ -380,7 +380,7 @@ describe('things that change while the app is closed or away', () => {
     qc.setQueryData(['sheep-looks', ['u2']], {})
     await show(Circle)
     expect(screen.getByTestId('chip-text')).toHaveTextContent('Day 12 together')
-    expect(screen.getByText('0 of 2 shepherds have lit it')).toBeTruthy()
+    expect(screen.getByText('Nobody is in yet')).toBeTruthy()
     expect(screen.getByLabelText('Boaz, asleep. Send a nudge')).toBeTruthy()
   })
 

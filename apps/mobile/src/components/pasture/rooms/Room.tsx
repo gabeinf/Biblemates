@@ -1,5 +1,5 @@
 /** What both rooms share: the circle wipe, the backdrop, dusk light, the way out and the card at the bottom. */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
@@ -29,7 +29,7 @@ import { BigButton } from '../parts/BigButton'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { announce } from '../sheets/common'
 import { useStage } from '../stage'
-import { close, farm, hour, isNight, setUi, useUi } from '../store'
+import { close, farm, hour, setUi, useUi } from '../store'
 import { skyAt } from '../world/ground/sky'
 
 const IN_MS = 480
@@ -37,20 +37,18 @@ const OUT_MS = 380
 
 export type Point = [number, number]
 
-/** The light and season a room opens with; it keeps them until it is left. */
+/** The season, the light, and the sky in the windows. They follow the clock: a phone left in the house overnight wakes to the morning. */
 export function useRoomLight() {
-  const [light] = useState(() => {
-    const h = hour(),
-      sky = skyAt(h),
-      night = isNight(h)
+  const dim = useUi((s) => s.dim)
+  return useMemo(() => {
+    const sky = skyAt(hour())
     return {
       sea: farm().sea(),
-      night,
-      dusk: night || h >= 18.5 || h < 7,
+      night: dim === 'night',
+      dusk: dim !== 'day',
       sky: { top: sky.top, bot: sky.low },
     }
-  })
-  return light
+  }, [dim])
 }
 
 /** The walls and floor, `top` design px down, on grass that runs to the foot of any phone. */
@@ -58,9 +56,13 @@ export function useBackdrop(
   o: Omit<Parameters<typeof PA.inside>[0], 's'>,
   light: ReturnType<typeof useRoomLight>,
 ) {
-  const [svg] = useState<string>(() =>
-    PA.inside({ ...o, sea: light.sea, s: light.sky, night: light.night ? 1 : 0 }),
-  )
+  const draw = () => ({
+    light,
+    svg: PA.inside({ ...o, sea: light.sea, s: light.sky, night: light.night ? 1 : 0 }) as string,
+  })
+  const [drawn, setDrawn] = useState(draw)
+  if (drawn.light !== light) setDrawn(draw())
+  const { svg } = drawn
   const { top, height } = useStage()
   const room = still(svg)
   const [grass, foot, path] = [rc.grass[light.sea], rc.foot[light.sea], rc.path]

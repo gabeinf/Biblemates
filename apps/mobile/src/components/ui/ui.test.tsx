@@ -3,9 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { ThemeProvider, makeTheme, palettes, useTheme } from '../../theme'
 import {
+  AppText,
   CelebrationScaffold,
   ChunkyButton,
   LambView,
+  Muted,
   PastureView,
   Pill,
   ProgressBar,
@@ -40,6 +42,19 @@ describe('ui kit', () => {
   it('Pill caps Dynamic Type so header rows never overflow', async () => {
     await render(<Pill kind="friends" value="3/4" />)
     expect(screen.getByText('3/4').props.maxFontSizeMultiplier).toBe(1.3)
+  })
+
+  it('text grows to 130%, which every button and tile can hold; scripture grows as far as asked', async () => {
+    await render(
+      <>
+        <AppText>Save</AppText>
+        <AppText variant="scripture">For God so loved the world</AppText>
+        <Muted>Tap to copy</Muted>
+      </>,
+    )
+    const cap = (t: string) => screen.getByText(t).props.maxFontSizeMultiplier
+    expect([cap('Save'), cap('Tap to copy')]).toEqual([1.3, 1.3])
+    expect(cap('For God so loved the world')).toBeUndefined()
   })
 
   it('ProgressBar clamps its value', async () => {

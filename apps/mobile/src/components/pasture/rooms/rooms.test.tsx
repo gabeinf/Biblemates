@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh, PA, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
-import { farm, openFarm, say, setUi, ui } from '../store'
+import { farm, openFarm, say, setClock, setUi, ui } from '../store'
 import { CoopRoom } from './CoopRoom'
 import { HouseRoom } from './HouseRoom'
 
@@ -44,6 +44,27 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
+describe('the light indoors', () => {
+  it.each([
+    ['the house', HouseRoom],
+    ['the coop', CoopRoom],
+  ])('%s left open overnight wakes to the morning', async (_name, Room) => {
+    jest.useFakeTimers()
+    const inside = jest.spyOn(PA, 'inside')
+    const night = () => (inside.mock.lastCall![0] as { night: number }).night
+    open()
+    setClock({ now: Date.UTC(2026, 11, 23, 23), offset: 0, goals: 0, at: Date.now() })
+    await render(<Room />)
+    expect(night()).toBe(1)
+    // the phone comes back at 9: the server's clock says so
+    await act(() =>
+      setClock({ now: Date.UTC(2026, 11, 24, 9), offset: 0, goals: 0, at: Date.now() }),
+    )
+    expect(night()).toBe(0)
+    inside.mockRestore()
+  })
+})
+
 describe('the coop', () => {
   it('says so when there is nothing to feed them', async () => {
     open()
@@ -70,6 +91,20 @@ describe('the coop', () => {
     expect(screen.getByText(/From Dot, still warm/)).toBeTruthy()
     await press('Dot’s nest')
     expect(farm().st.bag.egg).toBe(1)
+  })
+
+  it('an egg on its way still arrives when night falls in between', async () => {
+    jest.useFakeTimers()
+    open({ eggs: { 1: 1 } })
+    await render(<CoopRoom />)
+    await press('Dot’s nest, one egg')
+    const flying = () => screen.queryAllByText('+1', { includeHiddenElements: true })
+    expect(flying()).toHaveLength(1)
+    await act(() =>
+      setClock({ now: Date.UTC(2026, 11, 23, 20, 1), offset: 0, goals: 0, at: Date.now() }),
+    )
+    await act(() => jest.advanceTimersByTime(1200))
+    expect(flying()).toHaveLength(0)
   })
 
   it('opens a talk with a hen once a day, then says hello', async () => {

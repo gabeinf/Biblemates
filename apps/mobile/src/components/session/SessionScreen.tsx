@@ -26,7 +26,7 @@ import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
 import { getRewards, getRewardState, IN_BAG, readingGiven, seedWords } from '../../lib/rewards'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
-import { streakWords } from '../../lib/shared-streak'
+import { peopleNow, streakWords } from '../../lib/shared-streak'
 import {
   needsLeaveSheet,
   runReducer,
@@ -208,10 +208,13 @@ export function SessionScreen({ id }: { id: SessionId }) {
       headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
       line:
         allGoals && script.from === 'today'
-          ? `All three goals walked.${shared === null || shared?.circle === false ? ' Your streak is safe.' : ''}`
+          ? `All three goals walked.${shared === null || (shared && peopleNow(shared).alone) ? ' Your streak is safe.' : ''}`
           : id === 'read'
             ? `${planLine}${fill(lineText, vars)}`
-            : fill(lineText, vars),
+            : // nobody in the circle was prayed for: nobody will read it there
+              /Circle/.test(lineText) && !c.whoId
+              ? 'He heard you.'
+              : fill(lineText, vars),
       sprouts: sd.sprouts,
       reward: seedWords(
         on,

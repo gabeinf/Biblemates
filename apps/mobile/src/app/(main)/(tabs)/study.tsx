@@ -9,7 +9,8 @@ import { PlansBody } from '../../../components/study/PlansBody'
 import { StudyHeader, StudySheep } from '../../../components/study/StudyHeader'
 import { BrowseSheet, ChapterSheet, ProfileSheet } from '../../../components/study/Sheets'
 import { SegmentedControl } from '../../../components/quests/SegmentedControl'
-import { useMembers, useMyCircle, usePrefs } from '../../../hooks/queries'
+import { useCircleNow } from '../../../hooks/use-circle-now'
+import { usePrefs } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingState, useReadingStatus, useReadingView } from '../../../hooks/use-reading-state'
@@ -40,8 +41,7 @@ export default function Study() {
   const status = useReadingStatus()
   const stats = useStudyStats()
   const starter = usePlanStarter()
-  const circle = useMyCircle().data
-  const members = useMembers(circle?.id)
+  const flock = useCircleNow()?.seats.length
   const prefs = usePrefs().data
   const now = new Date() // read each render: the day rolls over with the next state change or tab switch
 
@@ -143,7 +143,7 @@ export default function Study() {
         onClose={() => setProfile(false)}
         streak={stats.streak}
         seeds={stats.seeds}
-        flock={circle === null ? 1 : members.data?.length}
+        flock={flock}
         chapters={status === 'known' ? view.chapters : undefined}
         reminder={prefs ? (prefs.daily_reminder ? hourLabel(prefs.reminder_hour) : 'Off') : ''}
         onGo={(to) => router.navigate(to)}

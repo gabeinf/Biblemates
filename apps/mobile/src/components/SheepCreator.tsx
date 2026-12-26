@@ -1,3 +1,4 @@
+import { TEXT_CAP } from './ui/AppText'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   AccessibilityInfo,
@@ -114,7 +115,7 @@ function Tile({
       {locked && price ? (
         <View style={styles.price}>
           <SvgXml xml={PA.coin(40)} width={14} height={14} />
-          <AppText variant="caption" style={styles.tileLabel}>
+          <AppText variant="caption" numberOfLines={1} style={styles.tileLabel}>
             {price.toLocaleString('en-US')}
           </AppText>
         </View>
@@ -371,6 +372,7 @@ export function Dresser({
           </Pressable>
         </View>
         <TextInput
+          maxFontSizeMultiplier={TEXT_CAP}
           value={look.name}
           onChangeText={(name) => setLook((l) => ({ ...l, name: name.slice(0, NAME_MAX) }))}
           placeholder="Name your sheep"

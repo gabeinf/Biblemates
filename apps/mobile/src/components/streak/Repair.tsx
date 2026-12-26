@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useRepair, type RepairEnd } from '../../hooks/use-repair'
+import { days } from '../../lib/circle-people'
 import { noteShown } from '../../lib/moments'
 import {
   askLine,
   mendedLine,
   mender,
   missedLine,
+  peopleNow,
   NEW_WALK,
   REPAIR_COINS,
   VERSE,
@@ -200,7 +202,7 @@ export function Repair({
                 {short && (
                   <Line>{`You have ${s.coins} coins, and a repair is ${REPAIR_COINS}.`}</Line>
                 )}
-                {short && s.circle && <Line>Anyone in your circle can repair it.</Line>}
+                {short && !peopleNow(s).alone && <Line>Anyone in your circle can repair it.</Line>}
                 {note && (
                   <Txt
                     testID="repair-error"
@@ -220,7 +222,7 @@ export function Repair({
             {phase === 'lost' && (
               <>
                 <Line bold>{`Day ${Math.max(1, s.n)}`}</Line>
-                <Line>{`Your best streak, ${s.best} days, is still yours.`}</Line>
+                <Line>{`Your best streak, ${days(s.best)}, is still yours.`}</Line>
               </>
             )}
             {phase === 'thanks' && s.fixed && !s.fixed.me && (

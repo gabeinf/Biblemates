@@ -4,6 +4,7 @@
 // Also about the shared streak (SQL streak_reminder), for a streak of 2 or more and outside quiet hours: in the evening to
 // whoever the day still waits for, and once on the morning after a missed day that can be repaired. Never says who missed it.
 import { adminClient, inQuietHours, isAuthorized, localNow, type PushMessage, sendExpoPush } from "../_shared/push.ts";
+import { eveningBody, morningBody, type Streak } from "../_shared/words.ts";
 
 const EVENING_HOUR = 20;
 const MORNING_HOUR = 9;
@@ -11,14 +12,6 @@ const MIN_STREAK = 2;
 
 function daysBetween(fromIso: string, toIso: string) {
   return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000);
-}
-
-type Streak = { n: number; circle: boolean; in: number; of: number; waiting: boolean; repair: string | null };
-
-function eveningBody(s: Streak) {
-  return s.circle
-    ? `${s.in} of ${s.of} are in. Your circle is waiting for you.`
-    : `Your ${s.n} day streak is waiting for you.`;
 }
 
 async function streakPushes(admin: any): Promise<number> {
@@ -43,7 +36,7 @@ async function streakPushes(admin: any): Promise<number> {
     for (const t of tokens?.filter((t: any) => t.user_id === p.user_id) ?? []) {
       messages.push({
         to: t.token,
-        body: morning ? `Your ${s.circle ? "circle's " : ""}streak needs a repair.` : eveningBody(s),
+        body: morning ? morningBody(s) : eveningBody(s),
         sound: "default",
         data: { url: morning ? "/streak" : "/today" },
       });
@@ -91,7 +84,7 @@ Deno.serve(async (req) => {
     const cs = activeStudies?.find((s) => s.circle_id === circleId);
     const study = cs?.studies as any;
 
-    let body = "Your circle's reading is ready. Take 5 minutes in the Word.";
+    let body = "Today's reading is ready. Take 5 minutes in the Word.";
     let title: string | undefined;
     let url = "/study"; // no active study to open yet
     if (cs && study) {

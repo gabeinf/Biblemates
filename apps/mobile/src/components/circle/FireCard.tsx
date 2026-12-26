@@ -7,13 +7,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { fireCopy, litCount, type TonightMember } from '../../lib/circle-fire'
+import { fireWords, type CircleNow } from '../../lib/circle-people'
 import { cc } from '../../theme/circle'
 import { Box, EASE_OUT, Rise, Txt } from '../quests/parts'
-import { CardShell, FlameIcon } from './parts'
+import { CardShell, FlameIcon, PlateButton } from './parts'
 
-/** One of the six flame pips: unlit is 25% and gray, lit is full and pops in (scale .3 to 1, 450 ms). */
-function Pip({ lit }: { lit: boolean }) {
+/** One flame pip: unlit is 25% and gray, lit is full and pops in (scale .3 to 1, 450 ms). `w`: its share of the row. */
+function Pip({ lit, w }: { lit: boolean; w: number }) {
   const u = useDesignScale()
   const reduce = useReducedMotion()
   const s = useSharedValue(1)
@@ -29,7 +29,7 @@ function Pip({ lit }: { lit: boolean }) {
   return (
     <View
       style={{
-        width: 18 * u,
+        width: w * u,
         height: 14 * u,
         alignItems: 'center',
         justifyContent: 'center',
@@ -37,22 +37,34 @@ function Pip({ lit }: { lit: boolean }) {
       }}
     >
       <Animated.View style={anim}>
-        <FlameIcon size={15 * u} lit={lit} />
+        <FlameIcon size={Math.min(15, w) * u} lit={lit} />
       </Animated.View>
     </View>
   )
 }
 
-/** "Tonight’s fire": the flame tile, the title and subtitle, and one pip per member (at most six, three per row). */
-export function FireCard({ members }: { members: readonly TonightMember[] }) {
+/** The pips stand in one row; an old circle over six gets narrower ones. */
+const PIPS = 90
+/** The words start here; the button has a width of its own, so that larger text shrinks into both and neither covers the other. */
+const WORDS = 54
+const INVITE = 100
+const EDGE = 9
+const CARD = 275
+
+/**
+ * "Tonight’s fire": the flame tile, the title and subtitle, and one pip for each person the day waits for. Alone there is nothing
+ * to count: with nobody else in the circle, `onInvite` is the way on.
+ */
+export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => void }) {
   const u = useDesignScale()
-  const { title, subtitle } = fireCopy(members)
+  const { title, subtitle, invite } = fireWords(now)
+  const counted = now.seats.filter((s) => s.state === 'in' || s.state === 'open')
   return (
     <Rise index={2}>
       <CardShell testID="fire-card" height={52} radius={13}>
         <View
           accessible
-          accessibilityLabel={`${title}. ${subtitle}`}
+          accessibilityLabel={subtitle ? `${title.replace(/\.$/, '')}. ${subtitle}` : title}
           style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
         >
           <Box
@@ -70,44 +82,66 @@ export function FireCard({ members }: { members: readonly TonightMember[] }) {
           >
             <FlameIcon size={22 * u} />
           </Box>
-          <Box x={54} y={9}>
-            <Txt testID="fire-title" size={11.5} weight={700} color={cc.title} numberOfLines={1}>
+          <View
+            style={{
+              position: 'absolute',
+              left: WORDS * u,
+              top: 0,
+              bottom: 0,
+              width: (invite ? CARD - WORDS - INVITE - EDGE - 6 : now.alone ? 208 : 116) * u,
+              justifyContent: 'center',
+              gap: 2 * u,
+            }}
+          >
+            <Txt testID="fire-title" size={11.5} weight={700} color={cc.title} numberOfLines={1} fit>
               {title}
             </Txt>
-          </Box>
-          <Box x={54} y={26} w={121} h={20}>
-            <Txt
-              testID="fire-subtitle"
-              size={8.5}
-              weight={500}
-              color={cc.muted}
-              lineHeight={10}
-              fit
-              numberOfLines={2}
-            >
-              {subtitle}
-            </Txt>
-          </Box>
+            {!!subtitle && (
+              <Txt
+                testID="fire-subtitle"
+                size={8.5}
+                weight={500}
+                color={cc.muted}
+                lineHeight={10}
+                fit
+                numberOfLines={1}
+              >
+                {subtitle}
+              </Txt>
+            )}
+          </View>
         </View>
-        <View
-          testID="pips"
-          accessibilityLabel={`${litCount(members)} of ${members.length} lit`}
-          style={{
-            position: 'absolute',
-            right: 10 * u,
-            top: 12 * u,
-            width: 58 * u,
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'flex-end',
-            columnGap: 2 * u,
-            rowGap: 3 * u,
-          }}
-        >
-          {members.map((m) => (
-            <Pip key={m.userId} lit={m.lit} />
-          ))}
-        </View>
+        {invite && (
+          <PlateButton
+            testID="invite"
+            style={{ position: 'absolute', right: EDGE * u, top: 11 * u, width: INVITE * u }}
+            fit
+            label="Invite a friend"
+            face={cc.pray}
+            edge={cc.prayEdge}
+            color={cc.white}
+            accessibilityLabel="Invite a friend"
+            onPress={onInvite}
+          />
+        )}
+        {!now.alone && (
+          <View
+            testID="pips"
+            accessibilityLabel={`${now.in} of ${now.of} lit`}
+            style={{
+              position: 'absolute',
+              right: 10 * u,
+              top: 0,
+              bottom: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            {counted.map((s) => (
+              <Pip key={s.id} lit={s.state === 'in'} w={PIPS / Math.max(6, counted.length)} />
+            ))}
+          </View>
+        )}
       </CardShell>
     </Rise>
   )

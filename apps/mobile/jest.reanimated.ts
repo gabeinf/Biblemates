@@ -22,6 +22,7 @@ export function reanimatedStub() {
     createAnimatedComponent: hold,
     Easing: { bezier: () => (t: number) => t, out: hold, inOut: hold, quad: hold, cubic: hold, ease: hold },
     ReduceMotion: { System: 'system' },
+    LinearTransition: { duration: () => undefined },
     makeMutable: cell,
     useFrameCallback: () => ({ setActive: () => undefined, isActive: false }),
     withDecay: () => 0,

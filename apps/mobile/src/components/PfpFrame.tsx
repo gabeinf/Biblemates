@@ -49,7 +49,7 @@ export function PfpFrame({
           color={sheepColors.ink}
           maxFontSizeMultiplier={1}
         >
-          {(name || look.name).trim().charAt(0).toUpperCase()}
+          {([...(name || look.name).trim()][0] ?? '').toUpperCase()}
         </Txt>
       )}
     </View>

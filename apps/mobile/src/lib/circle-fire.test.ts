@@ -1,16 +1,13 @@
 import { describe, expect, it } from '@jest/globals'
 import {
-  fireCopy,
   firstName,
-  isBonfire,
-  litCount,
   litTimeLabel,
   newlyLit,
+  peopleOf,
   withCheered,
   withLit,
   withNudged,
   withPrayed,
-  SHEEP_SLOTS,
   type CircleTonight,
   type TonightMember,
 } from './circle-fire'
@@ -26,34 +23,11 @@ const member = (i: number, lit: boolean): TonightMember => ({
 const circle = (size: number, lit: number): TonightMember[] =>
   Array.from({ length: size }, (_, i) => member(i, i < lit))
 
-describe('bonfire rule: every shown member lit', () => {
-  it.each([2, 3, 4, 5, 6])('burns only when all %i members are lit', (size) => {
-    expect(isBonfire(circle(size, size))).toBe(true)
-    for (let lit = 0; lit < size; lit++) expect(isBonfire(circle(size, lit))).toBe(false)
-  })
-
-  it('never burns for an empty circle', () => expect(isBonfire([])).toBe(false))
-
-  it('counts the lit members and words the card with the member count', () => {
-    expect(litCount(circle(6, 4))).toBe(4)
-    expect(fireCopy(circle(6, 4))).toEqual({
-      title: 'Tonight’s fire',
-      subtitle: '4 of 6 shepherds have lit it',
-    })
-    expect(fireCopy(circle(3, 2)).subtitle).toBe('2 of 3 shepherds have lit it')
-    expect(fireCopy(circle(6, 6))).toEqual({
-      title: 'Bonfire night',
-      subtitle: 'Everyone is here. Bonfire!',
-    })
-    expect(fireCopy(circle(2, 2)).title).toBe('Bonfire night')
-  })
-})
-
 describe('copy helpers', () => {
   it('uses first names', () => {
     expect(firstName('Rachel Green')).toBe('Rachel')
-    expect(firstName(null)).toBe('A shepherd')
-    expect(firstName('   ')).toBe('A shepherd')
+    expect(firstName(null)).toBe('A friend')
+    expect(firstName('   ')).toBe('A friend')
   })
 
   it("formats the caller's lit time like the reference", () => {
@@ -90,6 +64,7 @@ describe('optimistic updates', () => {
   it('lights only the caller, once, and keeps the original time on a repeat', () => {
     const a = withLit(base, 'u2', '2026-12-19T20:00:00Z')
     expect(a.members.map((m) => m.lit)).toEqual([true, false, true])
+    expect(peopleOf(a.members)[2]).toMatchObject({ in: true, counts: true, rest: false })
     const again = withLit(a, 'u2', '2026-12-19T21:00:00Z')
     expect(again.members[2].litAt).toBe('2026-12-19T20:00:00Z')
     expect(base.members[2].lit).toBe(false) // not mutated
@@ -122,14 +97,5 @@ describe('withNudged', () => {
     const next = withNudged(t, 'u2')
     expect(next.members.map((m) => m.nudged)).toEqual([false, false, true])
     expect(next.members[0]).toBe(t.members[0])
-  })
-})
-
-describe('SHEEP_SLOTS', () => {
-  it('has one slot per member for a circle of 1 to 6, you first and the back row smaller', () => {
-    for (let n = 1; n <= 6; n++) {
-      expect(SHEEP_SLOTS[n]).toHaveLength(n)
-      if (n > 2) expect(SHEEP_SLOTS[n][n - 1][2]).toBeLessThan(SHEEP_SLOTS[n][0][2])
-    }
   })
 })

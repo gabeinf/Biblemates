@@ -14,8 +14,8 @@ import Svg, { Defs, G, Path, RadialGradient, Stop, SvgXml } from 'react-native-s
 import { PA } from '@biblemates/pasture'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useLooks, useMyLook } from '../../hooks/use-my-look'
-import { firstName } from '../../lib/circle-fire'
-import { lastWeek, type SharedStreak } from '../../lib/shared-streak'
+import { linesOf } from '../../lib/circle-people'
+import { lastWeek, peopleNow, type SharedStreak } from '../../lib/shared-streak'
 import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { st } from '../../theme/streak'
 import { FlameIcon } from '../circle/parts'
@@ -231,58 +231,75 @@ export function BigNumber({ n, from = n }: { n: number; from?: number }) {
   )
 }
 
-/** A flame per person of the day, under their picture. Mine lights last. */
+/** Under each picture a flame for everyone the day waits for, mine last. A friend who rests, or joined today, sleeps without one. */
 export function Flames({ s }: { s: SharedStreak }) {
   const u = useDesignScale()
   const mine = useMyLook()
-  const people = s.people.filter((p, i) => !i || p.counts) // those "x of y" speaks of
-  const looks = useLooks(people.slice(1).map((p) => p.id))
-  if (!s.circle) return null
+  const now = peopleNow(s)
+  const looks = useLooks(now.seats.slice(1).map((p) => p.id))
+  if (now.solo) return null
   return (
-    <View
-      testID="flames"
-      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 * u }}
-    >
-      {people.map((p, i) => {
-        const name = i ? firstName(p.name) : 'You'
-        return (
-          <View
-            key={p.id}
-            accessible
-            accessibilityLabel={`${name}, ${p.in ? 'in' : 'not yet'}`}
-            style={{ width: 45 * u, alignItems: 'center', gap: 2 * u }}
-          >
-            <SheepPfp
-              look={i ? (looks?.[p.id] ?? DEFAULT_LOOK) : mine}
-              size={28 * u}
-              name={p.name ?? undefined}
-            />
-            <View
-              style={{
-                width: 22 * u,
-                height: 22 * u,
-                borderRadius: 11 * u,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: p.in ? st.coin : st.weekBar,
-              }}
-            >
-              {p.in ? (
-                <Pop at={i ? 2 : 7}>
-                  <FlameIcon size={18 * u} />
-                </Pop>
-              ) : (
-                <View style={{ opacity: 0.5 }}>
-                  <FlameIcon size={18 * u} lit={false} />
+    <View testID="flames" style={{ gap: 6 * u }}>
+      {linesOf(now.seats).map((line, i) => (
+        <View key={i} style={{ flexDirection: 'row', justifyContent: 'center' }}>
+          {line.map((p) => {
+            const waited = p.state === 'in' || p.state === 'open'
+            const how = { in: 'in', open: 'not yet', rest: 'resting', new: 'new today' }[p.state]
+            return (
+              <View
+                key={p.id}
+                testID={`person-${p.state}`}
+                accessible
+                accessibilityLabel={`${p.label}, ${how}`}
+                style={{ width: 47 * u, alignItems: 'center', gap: 2 * u }}
+              >
+                <View style={{ opacity: waited ? 1 : 0.6 }}>
+                  <SheepPfp
+                    look={p.you ? mine : (looks?.[p.id] ?? DEFAULT_LOOK)}
+                    size={28 * u}
+                    name={p.label}
+                  />
                 </View>
-              )}
-            </View>
-            <Txt size={9} weight={600} color={st.white} numberOfLines={1}>
-              {name}
-            </Txt>
-          </View>
-        )
-      })}
+                <View
+                  style={{
+                    width: 22 * u,
+                    height: 22 * u,
+                    borderRadius: 11 * u,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor:
+                      p.state === 'in' ? st.coin : waited ? st.weekBar : 'transparent',
+                  }}
+                >
+                  {p.state === 'in' ? (
+                    <Pop at={p.you ? 7 : 2}>
+                      <FlameIcon size={18 * u} />
+                    </Pop>
+                  ) : waited ? (
+                    <View style={{ opacity: 0.5 }}>
+                      <FlameIcon size={18 * u} lit={false} />
+                    </View>
+                  ) : (
+                    <Txt size={10} weight={700} color={st.white}>
+                      z z
+                    </Txt>
+                  )}
+                </View>
+                <Txt
+                  testID="person-name"
+                  size={9}
+                  weight={600}
+                  color={st.white}
+                  numberOfLines={1}
+                  style={{ maxWidth: 45 * u }}
+                >
+                  {p.label}
+                </Txt>
+              </View>
+            )
+          })}
+        </View>
+      ))}
     </View>
   )
 }

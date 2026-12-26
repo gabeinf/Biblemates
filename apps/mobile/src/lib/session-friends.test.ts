@@ -30,8 +30,23 @@ describe('friend options', () => {
     expect(opts).toEqual([
       { label: 'Gideon', id: 'b', sub: 'Starting a new job' },
       { label: 'Rachel', id: 'a', sub: undefined },
-      { label: 'A shepherd', id: 'c', sub: undefined },
+      { label: 'A friend', id: 'c', sub: undefined },
     ])
+  })
+
+  it('two friends with one name can be told apart, as on the Circle', () => {
+    const twins = [
+      m('me', 'Ruth'),
+      m('a', 'Sam Lee'),
+      m('b', 'Sam Ortiz'),
+      m('c', 'Ben'),
+      m('d', 'Ben'),
+    ]
+    expect(
+      friendOptions({ members: twins, me: 'me', prayers: [] }).map(
+        (o) => typeof o === 'object' && o.label,
+      ),
+    ).toEqual(['Sam L.', 'Sam O.', 'Ben', 'Ben 2'])
   })
 
   it('shortens a long request and offers at most four friends', () => {

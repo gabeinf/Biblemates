@@ -3,7 +3,19 @@
 // bleat per sender, target and day, one prayer or cheer per request, and the same read model. Errors carry the SQL's
 // messages ('not allowed', 'bad day', 'already lit').
 
-export type FakeMember = { id: string; name: string }
+export type FakeMember = { id: string; name: string | null }
+export type FakePerson = FakeMember & { in: boolean; counts: boolean; rest: boolean }
+
+const NAMES = ['Ruth Miller', 'Rachel', 'Gideon', 'Naomi', 'Ezra', 'Lydia', 'Boaz', 'Hannah']
+/** A circle as a word, one letter per person, me first: i in, o not yet, r resting, n joined today. */
+export const crowd = (code: string, names: readonly (string | null)[] = NAMES): FakePerson[] =>
+  [...code].map((c, i) => ({
+    id: i ? `00000000-0000-4000-8000-0000000c0${i + 1}00` : '00000000-0000-4000-8000-000000000001',
+    name: names[i],
+    in: c === 'i',
+    counts: c === 'i' || c === 'o',
+    rest: c === 'r',
+  }))
 export type FakeRequest = {
   id: string
   userId: string
@@ -27,6 +39,8 @@ export function createCircleBackend(opts: {
   members: FakeMember[]
   caller: string
   circleId: string
+  /** Who counts and who rests, as a server with the shared streak says it. Read on every answer, so a test can change it. */
+  people?: FakePerson[]
   /** Member indexes that already lit tonight (at 7:40 am local of the day they are asked about). */
   lit?: number[]
   /** Days (before tonight) on which somebody lit, for "Day N together". */
@@ -96,8 +110,9 @@ export function createCircleBackend(opts: {
       circleId: opts.circleId,
       memberCount: opts.members.length,
       streak: lit(day) ? run : run + 1,
-      members: opts.members.slice(0, 6).map((m, i) => {
+      members: opts.members.map((m, i) => {
         const l = lights.get(`${m.id}|${day}`)
+        const p = opts.people?.find((x) => x.id === m.id)
         return {
           userId: m.id,
           displayName: m.name,
@@ -105,6 +120,7 @@ export function createCircleBackend(opts: {
           lit: !!l,
           litAt: l?.at ?? null,
           nudged: bleats.has(`${opts.caller}|${m.id}|${day}`),
+          ...(p && { counts: p.counts || !!l, rest: p.rest && !l }),
         }
       }),
       prayer: card && {
@@ -207,7 +223,15 @@ export function createCircleBackend(opts: {
       at: new Date().toISOString(),
     })
   }
-  return Object.assign(rpc, { lightFor })
+  /** The circle is these people from now on: someone joins, leaves, or studies. */
+  const setPeople = (people: FakePerson[]) => {
+    opts.people = people
+    opts.members = people
+    opts.lit = people.flatMap((p, i) => (p.in ? [i] : []))
+    for (const day of seeded) for (const m of people) lights.delete(`${m.id}|${day}`)
+    seeded.clear()
+  }
+  return Object.assign(rpc, { lightFor, setPeople })
 }
 
 /** The Circle reference's sample circle (docs/circle-reference/screens/01): four of six lit, a prayer and an answered prayer. */
@@ -224,18 +248,21 @@ export function referenceCircle(opts: {
   litAtIso?: string
   /** A smaller circle: the first N of the six. */
   size?: number
+  people?: FakePerson[]
+  requests?: FakeRequest[]
 }) {
-  const members = referenceMembers(opts.callerId).slice(0, opts.size ?? 6)
+  const members = opts.people ?? referenceMembers(opts.callerId).slice(0, opts.size ?? 6)
   const [, RACHEL, GIDEON, NAOMI, EZRA, LYDIA] = members.map((m) => m.id)
   const ghost = '00000000-0000-4000-8000-00000000f001'
   return createCircleBackend({
     members,
     caller: opts.callerId,
     circleId: opts.circleId,
-    lit: opts.lit ?? [0, 1, 2, 3],
+    people: opts.people,
+    lit: opts.people?.flatMap((p, i) => (p.in ? [i] : [])) ?? opts.lit ?? [0, 1, 2, 3],
     previousRun: 11,
     litAtIso: opts.litAtIso,
-    requests: [
+    requests: opts.requests ?? [
       {
         id: 'req-exam',
         userId: RACHEL,

@@ -6,7 +6,6 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
@@ -14,23 +13,24 @@ import {
 import type { ReactNode } from 'react'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import { initials } from '../../lib/format'
+import { CappedText } from './AppText'
 import { ChunkyButton } from './ChunkyButton'
 
 export function Eyebrow({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <View style={styles.eyebrowRow}>
-      <Text style={styles.eyebrow}>{children}</Text>
-      {right ? <Text style={styles.eyebrowRight}>{right}</Text> : null}
+      <CappedText style={styles.eyebrow}>{children}</CappedText>
+      {right ? <CappedText style={styles.eyebrowRight}>{right}</CappedText> : null}
     </View>
   )
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>
+  return <CappedText style={styles.sectionTitle}>{children}</CappedText>
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: any }) {
-  return <Text style={[styles.muted, style]}>{children}</Text>
+  return <CappedText style={[styles.muted, style]}>{children}</CappedText>
 }
 
 type ButtonProps = {
@@ -82,7 +82,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={colors.Gold} />
       ) : (
-        <Text style={styles.buttonText}>{label}</Text>
+        <CappedText style={styles.buttonText}>{label}</CappedText>
       )}
     </Pressable>
   )
@@ -103,11 +103,11 @@ export function Avatar({ name, uri, size = 36, dim }: AvatarProps) {
       {uri ? (
         <Image source={{ uri }} style={[shape, dim && { opacity: 0.45 }]} />
       ) : (
-        <Text
+        <CappedText
           style={[styles.avatarText, { fontSize: size * 0.36 }, dim && { color: colors.muted }]}
         >
           {initials(name)}
-        </Text>
+        </CappedText>
       )}
     </View>
   )

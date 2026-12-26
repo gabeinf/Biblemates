@@ -111,8 +111,15 @@ export function useTonightEarly(userId: string | null, off: boolean) {
   }, [qc, userId, off])
 }
 
-export function useCircleTonight(day: string) {
-  return useQuery(tonightQuery(useQueryClient(), useUserId(), day))
+/** How often the open Circle tab looks again: someone who leaves, or whose day ends, says nothing to the other phones. */
+const LOOK_AGAIN_MS = 30_000
+
+/** `watch`: the tab is in front. With nothing to show yet, "Try again" is the player's. */
+export function useCircleTonight(day: string, watch = false) {
+  return useQuery({
+    ...tonightQuery(useQueryClient(), useUserId(), day),
+    refetchInterval: (q) => watch && !!q.state.data && LOOK_AGAIN_MS,
+  })
 }
 
 /** What a failed write did: `permanent` means the server refused it (it will never work), otherwise retrying may. */

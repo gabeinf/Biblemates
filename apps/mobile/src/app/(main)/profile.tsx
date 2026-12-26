@@ -1,21 +1,12 @@
 import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  AppState,
-  Linking,
-  Pressable,
-  Share,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native'
+import { Alert, AppState, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
+import { useCircleNow } from '../../hooks/use-circle-now'
 import {
   useLeaveCircle,
   useMembers,
@@ -24,6 +15,7 @@ import {
   useSeedBalance,
   useStreak,
   useStreakHistory,
+  useSharedStreak,
   useUpdatePrefs,
 } from '../../hooks/queries'
 import { useRewardState } from '../../lib/rewards'
@@ -31,6 +23,9 @@ import { getPushPermission, registerForPush, unregisterPush } from '../../servic
 import { deleteAccount } from '../../services/profile'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/time-limit'
+import { CappedText } from '../../components/ui/AppText'
+import { MAX_CIRCLE } from '../../lib/invite-code'
+import { inviteText, shareInvite } from '../../lib/invites'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
@@ -51,7 +46,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import { icon, useTheme } from '../../theme'
-import { blank } from '../../components/quests/parts'
+import { missing } from '../../components/quests/parts'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const hour12 = (h: number) => String(((h + 11) % 12) + 1)
@@ -78,8 +73,8 @@ function TimeRow({
         onPress={() => setOpen((o) => !o)}
         style={styles.row}
       >
-        <Text style={[styles.rowLabel, { flex: 1 }]}>{label}</Text>
-        <Text style={styles.timeValue}>{hourLabel(value)}</Text>
+        <CappedText style={[styles.rowLabel, { flex: 1 }]}>{label}</CappedText>
+        <CappedText style={styles.timeValue}>{hourLabel(value)}</CappedText>
       </Pressable>
       {open && (
         <WheelPicker
@@ -109,7 +104,7 @@ function ToggleRow({
   return (
     <View style={styles.row}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.rowLabel}>{label}</Text>
+        <CappedText style={styles.rowLabel}>{label}</CappedText>
         {sub ? <Muted>{sub}</Muted> : null}
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.Gold }} />
@@ -120,23 +115,29 @@ function ToggleRow({
 /** Invite code, share button and members, for someone who is in a circle. */
 function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
   const members = useMembers(circle.id)
-  const shareInvite = () =>
-    Share.share({
-      message: `Join my Bible reading circle "${circle.name}" on Biblemates! Use invite code ${circle.invite_code}.`,
-    })
+  const known = useCircleNow()?.seats.length ?? 0
+  const full = (members.data?.length ?? known) >= MAX_CIRCLE
   return (
     <Card>
-      <Pressable
-        style={styles.codeBox}
-        onPress={async () => {
-          await Clipboard.setStringAsync(circle.invite_code)
-          Alert.alert('Copied', 'Invite code copied to clipboard.')
-        }}
-      >
-        <Text style={styles.code}>{circle.invite_code}</Text>
-        <Muted>Tap to copy</Muted>
-      </Pressable>
-      <Button label="Invite someone" onPress={shareInvite} />
+      {full && <Muted>{`This circle is full: ${MAX_CIRCLE} is the most.`}</Muted>}
+      {!full && (
+        <Pressable
+          style={styles.codeBox}
+          onPress={async () => {
+            await Clipboard.setStringAsync(circle.invite_code)
+            Alert.alert('Copied', 'Invite code copied to clipboard.')
+          }}
+        >
+          <CappedText style={styles.code}>{circle.invite_code}</CappedText>
+          <Muted>Tap to copy</Muted>
+        </Pressable>
+      )}
+      {!full && (
+        <Button
+          label="Invite someone"
+          onPress={() => void shareInvite(inviteText(circle.name, circle.invite_code))}
+        />
+      )}
       {members.isPending && <RowSkeleton count={3} avatar={30} />}
       {members.isError && !members.data && (
         <Button label="Try again" variant="outline" onPress={() => members.refetch()} />
@@ -144,10 +145,10 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
       {(members.data ?? []).map((m) => (
         <View key={m.user_id} style={styles.member}>
           <Avatar name={m.profile?.display_name} uri={m.profile?.avatar_url} size={30} />
-          <Text style={styles.rowLabel}>
+          <CappedText style={styles.rowLabel}>
             {m.profile?.display_name ?? 'Member'}
             {m.user_id === userId ? ' (you)' : ''}
-          </Text>
+          </CappedText>
           {m.role === 'owner' && <Muted>owner</Muted>}
         </View>
       ))}
@@ -160,7 +161,12 @@ function LeaveCircleButton({ circle }: { circle: Circle }) {
   const confirmLeave = () =>
     Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate(undefined, { onError: (e) => Alert.alert('Could not leave', errorText(e)) }) },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () =>
+          leave.mutate(undefined, { onError: (e) => Alert.alert('Could not leave', errorText(e)) }),
+      },
     ])
   return <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
 }
@@ -195,6 +201,7 @@ export default function Profile() {
     })
   const theme = useTheme()
   const history = useStreakHistory()
+  const shared = useSharedStreak()
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
   const { on, known, bag } = useRewardState()
@@ -296,9 +303,9 @@ export default function Profile() {
       <View style={styles.identity}>
         <Chibi mood="idle" sheep={streak ? 'proud' : 'idle'} size={72} />
         <Avatar name={profile?.display_name} uri={profile?.avatar_url} size={96} />
-        <Text style={styles.name}>
+        <CappedText style={styles.name}>
           {profile === undefined ? ' ' : (profile?.display_name ?? 'You')}
-        </Text>
+        </CappedText>
         {circle && <Muted>{circle.name}</Muted>}
         <Button
           label="Edit profile"
@@ -319,14 +326,14 @@ export default function Profile() {
           <StatTile
             kind="streak"
             label="Streak"
-            value={streak ?? blank(1)}
+            value={streak ?? missing(shared, 1)}
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
             onPress={() => router.navigate('/streak')}
           />
           <StatTile
             kind="seed"
             label={on ? 'Mixed seeds' : 'Seeds'}
-            value={(on ? bag?.mixed : seeds.data) ?? blank(2)}
+            value={(on ? bag?.mixed : seeds.data) ?? missing({ isError: seeds.isError || history.isError }, 2)}
             icon={<SeedIcon />}
             index={1}
             onPress={() => router.navigate('/seeds')}
@@ -334,16 +341,14 @@ export default function Profile() {
           <StatTile
             kind="friends"
             label="Days read"
-            value={history.data ? completedAt.length : blank(1)}
+            value={history.data ? completedAt.length : missing(history, 1)}
             index={2}
             onPress={() => router.navigate('/streak')}
           />
         </View>
       )}
 
-      {circle !== undefined && (
-        <Eyebrow>{circle ? 'Your circle' : 'Join or create a circle'}</Eyebrow>
-      )}
+      {circle !== undefined && <Eyebrow>{circle ? 'Circle' : 'Join or create a circle'}</Eyebrow>}
       {circle === undefined ? null : circle ? (
         <CircleCard circle={circle} userId={userId} />
       ) : (
@@ -428,7 +433,7 @@ export default function Profile() {
 
       <Eyebrow>Reading</Eyebrow>
       <Card style={{ gap: spacing.sm }}>
-        <Text style={styles.rowLabel}>Bible translation</Text>
+        <CappedText style={styles.rowLabel}>Bible translation</CappedText>
         <View style={styles.pills}>
           {TRANSLATIONS.map((t) => {
             const active = t.id === translation
@@ -441,9 +446,9 @@ export default function Profile() {
                 onPress={() => pickTranslation(t.id)}
                 style={[styles.pill, active && styles.pillActive]}
               >
-                <Text style={[styles.pillText, active && { color: colors.surface }]}>
+                <CappedText style={[styles.pillText, active && { color: colors.surface }]}>
                   {t.id.toUpperCase()}
-                </Text>
+                </CappedText>
               </Pressable>
             )
           })}
@@ -454,21 +459,21 @@ export default function Profile() {
       <Eyebrow>Subscription & legal</Eyebrow>
       <Card style={{ gap: spacing.md }}>
         <Pressable accessibilityRole="button" onPress={restorePurchases}>
-          <Text style={styles.rowLabel}>Restore purchases</Text>
+          <CappedText style={styles.rowLabel}>Restore purchases</CappedText>
         </Pressable>
         {privacyUrl() && (
           <Pressable
             accessibilityRole="link"
             onPress={() => Linking.openURL(privacyUrl()!).catch(() => {})}
           >
-            <Text style={styles.rowLabel}>Privacy policy</Text>
+            <CappedText style={styles.rowLabel}>Privacy policy</CappedText>
           </Pressable>
         )}
         <Pressable
           accessibilityRole="link"
           onPress={() => Linking.openURL(termsUrl()).catch(() => {})}
         >
-          <Text style={styles.rowLabel}>Terms of use</Text>
+          <CappedText style={styles.rowLabel}>Terms of use</CappedText>
         </Pressable>
       </Card>
 

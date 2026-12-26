@@ -13,6 +13,7 @@ let mockRefuse: string | null = null
 let mockFocused = true
 const mockPush = jest.fn()
 let mockLit = true
+let mockSize = 2
 const mockCalls: [string, Record<string, unknown>][] = []
 const mockOk = (data: unknown): Answer => ({ data, error: null })
 
@@ -25,7 +26,10 @@ jest.mock('../lib/supabase', () => ({
           circleId: 'c1',
           memberCount: 2,
           streak: 1,
-          members: [{ userId: 'u1', displayName: 'Ruth', lit: mockLit, litAt: null, nudged: false }],
+          members: [
+            { userId: 'u1', displayName: 'Ruth', lit: mockLit, litAt: null, nudged: false },
+            { userId: 'u2', displayName: 'Boaz', lit: false, litAt: null, nudged: false },
+          ].slice(0, mockSize),
           prayer: null,
           praise: { id: 'old', body: 'Old card praise', userId: 'u2', authorName: 'Boaz' },
         })
@@ -155,6 +159,18 @@ describe('the boards', () => {
     expect(screen.getByRole('button', { name: 'Share a praise' })).toBeTruthy()
   })
 
+  it('speak to one person when nobody else is there', async () => {
+    mockSize = 1
+    await open()
+    await waitFor(() => expect(screen.getByTestId('wall-prayer')).toBeTruthy())
+    expect(screen.getByText('Nothing here yet. What would you like to pray for?')).toBeTruthy()
+    await press('Add a prayer request')
+    expect(screen.getByRole('button', { name: 'Put it on the wall' })).toBeTruthy()
+    expect(screen.queryByText(/your circle|everyone|together/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Invite a friend' })).toBeTruthy()
+    mockSize = 2
+  })
+
   it('show every post, offering Report on another’s and Delete and Answered on yours', async () => {
     mockWall = [mine, post({}), post({ id: 'p3', board: 'praise', body: 'Got the job!' })]
     await open()
@@ -188,7 +204,7 @@ describe('the boards', () => {
     await press('Delete your post')
     await answer('Delete')
     await waitFor(() =>
-      expect(screen.getByText('Couldn’t reach your circle. Try again')).toBeTruthy(),
+      expect(screen.getByText('That didn’t go through. Try again')).toBeTruthy(),
     )
     expect(screen.getByText('My exam.')).toBeTruthy()
   })

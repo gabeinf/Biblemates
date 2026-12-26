@@ -18,7 +18,7 @@
     "bg": "#FFE3C4",
     "done": ["Prayer sent", "{who|Your friend} will see it in the Circle tonight."],
     "steps": [
-      { "type": "pick", "key": "who", "title": "Who are you praying for?", "sub": "Someone from your Circle.", "say": "Who is on your heart today?", "mood": "curious", "opts": "friends" },
+      { "type": "pick", "key": "who", "title": "Who are you praying for?", "sub": "Someone who could use it today.", "say": "Who is on your heart today?", "mood": "curious", "opts": "friends" },
       { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": ["Peace", "Strength", "Wisdom", "Joy"] },
       { "type": "hold", "title": "Hold and pray for {who|your friend}", "sub": "Ask for {ask:lower|peace}. One minute is plenty.", "label": "Hold to pray", "go": "Amen", "say": "Close your eyes. I will keep watch.", "mood": "sleepy" }
     ]

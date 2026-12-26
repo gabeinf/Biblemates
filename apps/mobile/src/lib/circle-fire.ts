@@ -1,10 +1,9 @@
 /**
- * Circle tab rules, as pure functions: what the fire card says, when the bonfire burns, and how a tap changes the
+ * Circle tab rules, as pure functions: how a tap changes the
  * cached tonight (optimistic updates). The server is the source of truth (supabase/migrations/..._circle_fire.sql).
  */
 import type { MoodStep } from '../hooks/use-sheep-mood'
-
-export const MAX_MEMBERS_SHOWN = 6
+import type { Person } from './circle-people'
 
 export type TonightMember = {
   userId: string
@@ -14,6 +13,9 @@ export type TonightMember = {
   litAt: string | null
   /** The caller already nudged this member tonight (server answer, so it survives a restart). */
   nudged: boolean
+  /** See circle-people.ts. Missing on a server without the shared streak. */
+  counts?: boolean
+  rest?: boolean
 }
 export type PrayerCard = {
   id: string
@@ -38,33 +40,25 @@ export type CircleTonight = {
   memberCount: number
   /** "Day N together". */
   streak: number
-  /** Caller first, then by join date, at most MAX_MEMBERS_SHOWN. */
+  /** Everyone, caller first, then by join date. */
   members: TonightMember[]
   prayer: PrayerCard | null
   praise: PraiseCard | null
 }
 
-export const litCount = (members: readonly TonightMember[]) => members.filter((m) => m.lit).length
+/** Tonight's members for the one source of people and words (circle-people.ts). */
+export const peopleOf = (members: readonly TonightMember[]): Person[] =>
+  members.map((m) => ({
+    id: m.userId,
+    name: m.displayName,
+    in: m.lit,
+    counts: m.counts,
+    rest: m.rest,
+  }))
 
-/** The bonfire burns when every shown member has lit the fire (a circle of more than six shows and counts the first six). */
-export const isBonfire = (members: readonly TonightMember[]) =>
-  members.length > 0 && litCount(members) === members.length
-
-/** Copy of the "Tonight’s fire" card (the reference's, with the member count in place of 6). */
-export function fireCopy(members: readonly TonightMember[]) {
-  if (isBonfire(members)) return { title: 'Bonfire night', subtitle: 'Everyone is here. Bonfire!' }
-  return {
-    title: 'Tonight’s fire',
-    subtitle: `${litCount(members)} of ${members.length} shepherds have lit it`,
-  }
-}
-
-/** First name for toasts and the wall ("Rachel"); a member without a name is "A shepherd". */
+/** First name for toasts and the wall ("Rachel"); a member without a name is "A friend". */
 export const firstName = (name: string | null | undefined) =>
-  name?.trim().split(/\s+/)[0] || 'A shepherd'
-
-export const memberLabel = (m: TonightMember, youId: string) =>
-  m.userId === youId ? 'You' : firstName(m.displayName)
+  name?.trim().split(/\s+/)[0] || 'A friend'
 
 /** "You lit the fire at 7:40 am" (the caller's own lit time, 12-hour, lower-case am/pm). */
 export function litTimeLabel(iso: string | null): string {
@@ -80,7 +74,7 @@ export function litTimeLabel(iso: string | null): string {
 export const withLit = (t: CircleTonight, userId: string, nowIso: string): CircleTonight => ({
   ...t,
   members: t.members.map((m) =>
-    m.userId === userId && !m.lit ? { ...m, lit: true, litAt: nowIso } : m,
+    m.userId === userId && !m.lit ? { ...m, lit: true, litAt: nowIso, counts: true, rest: false } : m,
   ),
 })
 
@@ -130,45 +124,6 @@ export const CIRCLE_PLAYS = {
   /** The sixth fire. */
   bonfire: [{ mood: 'celebrate', ms: 3200 }],
 } as const satisfies Record<string, readonly MoodStep[]>
-
-/**
- * Where each sheep stands (x, y, w, h in reference px) for a circle of 1..6: you left of the fire, the second right of
- * it, the rest smaller around the back (Design Lab v4.7, circle-wire.js `SL`), moved where needed so nobody covers
- * the logs or the bonfire's flames, and so a member keeps their side as others join.
- */
-export const SHEEP_SLOTS: Record<number, readonly (readonly [number, number, number, number])[]> = {
-  1: [[8, 128, 104, 100]],
-  2: [
-    [8, 128, 104, 100],
-    [188, 130, 100, 98],
-  ],
-  3: [
-    [8, 128, 104, 100],
-    [188, 130, 100, 98],
-    [110, 84, 78, 72],
-  ],
-  4: [
-    [8, 128, 104, 100],
-    [188, 130, 100, 98],
-    [52, 108, 70, 68],
-    [176, 110, 70, 68],
-  ],
-  5: [
-    [10, 134, 92, 90],
-    [196, 136, 90, 88],
-    [28, 106, 62, 60],
-    [208, 108, 62, 60],
-    [118, 92, 64, 62],
-  ],
-  6: [
-    [10, 134, 92, 90],
-    [196, 136, 90, 88],
-    [8, 104, 58, 56],
-    [232, 106, 58, 56],
-    [76, 98, 60, 58],
-    [160, 98, 60, 58],
-  ],
-}
 
 /** Toast copy (the reference's). */
 export const TOAST = {

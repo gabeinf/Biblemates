@@ -43,7 +43,10 @@ jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null, TabEr
 jest.mock('../services/season', () => ({}))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../components/circle/NoCircle', () => ({ NoCircle: () => null }))
-jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
+jest.mock('../hooks/use-auth-context', () => ({
+  useUserId: () => 'u1',
+  useAuthContext: () => ({ userId: 'u1' }),
+}))
 jest.mock('../hooks/use-my-look', () => ({
   useLooks: () => ({}),
   useMyLook: () =>
