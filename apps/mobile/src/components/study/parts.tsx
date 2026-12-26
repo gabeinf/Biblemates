@@ -20,7 +20,7 @@ import { barFill } from '../../lib/bar-fill'
 import { useHold } from '../../lib/moments'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
-import { Box, EASE_OUT, Slab, Txt } from '../quests/parts'
+import { Box, EASE_OUT, Slab, Txt, blank } from '../quests/parts'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
 
@@ -140,7 +140,8 @@ export function StatChip({
   testID,
 }: {
   icon: 'flame' | 'seed'
-  value: number | string
+  /** Undefined: not known yet. The chip keeps its place, unseen. */
+  value: number | undefined
   label: string
   testID?: string
 }) {
@@ -148,9 +149,10 @@ export function StatChip({
   return (
     <View
       testID={testID}
-      accessible
+      accessible={value !== undefined}
       accessibilityLabel={label}
       style={{
+        opacity: value === undefined ? 0 : 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 5 * u,
@@ -162,7 +164,7 @@ export function StatChip({
     >
       {icon === 'flame' ? <Flame size={13 * u} /> : <SeedIcon size={13 * u} />}
       <Txt size={10} weight={700} color={qc.white} numberOfLines={1}>
-        {value}
+        {value ?? blank(2)}
       </Txt>
     </View>
   )

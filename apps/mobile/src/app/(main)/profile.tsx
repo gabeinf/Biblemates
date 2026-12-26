@@ -1,15 +1,6 @@
 import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  AppState,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native'
+import { Alert, AppState, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
@@ -24,6 +15,7 @@ import {
   useSeedBalance,
   useStreak,
   useStreakHistory,
+  useSharedStreak,
   useUpdatePrefs,
 } from '../../hooks/queries'
 import { useRewardState } from '../../lib/rewards'
@@ -53,7 +45,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { NotificationPrefsSkeleton, RowSkeleton } from '../../components/Skeleton'
 import { colors, radii, spacing, typography } from '../../theme/tokens'
 import { icon, useTheme } from '../../theme'
-import { blank } from '../../components/quests/parts'
+import { missing } from '../../components/quests/parts'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const hour12 = (h: number) => String(((h + 11) % 12) + 1)
@@ -126,16 +118,18 @@ function CircleCard({ circle, userId }: { circle: Circle; userId: string }) {
   return (
     <Card>
       {full && <Muted>{`This circle is full: ${MAX_CIRCLE} is the most.`}</Muted>}
-      {!full && <Pressable
-        style={styles.codeBox}
-        onPress={async () => {
-          await Clipboard.setStringAsync(circle.invite_code)
-          Alert.alert('Copied', 'Invite code copied to clipboard.')
-        }}
-      >
-        <Text style={styles.code}>{circle.invite_code}</Text>
-        <Muted>Tap to copy</Muted>
-      </Pressable>}
+      {!full && (
+        <Pressable
+          style={styles.codeBox}
+          onPress={async () => {
+            await Clipboard.setStringAsync(circle.invite_code)
+            Alert.alert('Copied', 'Invite code copied to clipboard.')
+          }}
+        >
+          <Text style={styles.code}>{circle.invite_code}</Text>
+          <Muted>Tap to copy</Muted>
+        </Pressable>
+      )}
       {!full && (
         <Button
           label="Invite someone"
@@ -165,7 +159,12 @@ function LeaveCircleButton({ circle }: { circle: Circle }) {
   const confirmLeave = () =>
     Alert.alert('Leave circle?', `You'll stop seeing ${circle.name}'s reading and reflections.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => leave.mutate(undefined, { onError: (e) => Alert.alert('Could not leave', errorText(e)) }) },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () =>
+          leave.mutate(undefined, { onError: (e) => Alert.alert('Could not leave', errorText(e)) }),
+      },
     ])
   return <Button label="Leave circle" variant="ghost" onPress={confirmLeave} />
 }
@@ -200,6 +199,7 @@ export default function Profile() {
     })
   const theme = useTheme()
   const history = useStreakHistory()
+  const shared = useSharedStreak()
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
   const { on, known, bag } = useRewardState()
@@ -324,14 +324,14 @@ export default function Profile() {
           <StatTile
             kind="streak"
             label="Streak"
-            value={streak ?? blank(1)}
+            value={streak ?? missing(shared, 1)}
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
             onPress={() => router.navigate('/streak')}
           />
           <StatTile
             kind="seed"
             label={on ? 'Mixed seeds' : 'Seeds'}
-            value={(on ? bag?.mixed : seeds.data) ?? blank(2)}
+            value={(on ? bag?.mixed : seeds.data) ?? missing(seeds, 2)}
             icon={<SeedIcon />}
             index={1}
             onPress={() => router.navigate('/seeds')}
@@ -339,16 +339,14 @@ export default function Profile() {
           <StatTile
             kind="friends"
             label="Days read"
-            value={history.data ? completedAt.length : blank(1)}
+            value={history.data ? completedAt.length : missing(history, 1)}
             index={2}
             onPress={() => router.navigate('/streak')}
           />
         </View>
       )}
 
-      {circle !== undefined && (
-        <Eyebrow>{circle ? 'Circle' : 'Join or create a circle'}</Eyebrow>
-      )}
+      {circle !== undefined && <Eyebrow>{circle ? 'Circle' : 'Join or create a circle'}</Eyebrow>}
       {circle === undefined ? null : circle ? (
         <CircleCard circle={circle} userId={userId} />
       ) : (

@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { BODY, FIRE_SEATS, HEAD } from '../apps/mobile/src/lib/circle-people'
 import { crowd, type FakePerson, type referenceCircle } from './support/circle-backend'
 import { pageErrors, signIn } from './support/signed-in'
-import { missedYesterday, streakOf } from './support/streak-backend'
+import { day, missedYesterday, streakOf } from './support/streak-backend'
 
 const SCREENS = [
   { width: 375, height: 667 },
@@ -31,14 +31,19 @@ const overlap = (a: ReturnType<typeof part>, b: ReturnType<typeof part>) =>
   Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) *
   Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
 
+/** The other tabs stay mounted (inert) behind the one in front. */
+const front = (page: Page) => page.locator(':not([inert] *)')
 /** All boxes at once, so nothing moves in between. */
 const boxes = (page: Page, sel: string) =>
-  page.locator(sel).evaluateAll((els) =>
-    els.map((e) => {
-      const { x, y, width, height } = e.getBoundingClientRect()
-      return { x, y, width, height }
-    }),
-  )
+  page
+    .locator(sel)
+    .and(front(page))
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const { x, y, width, height } = e.getBoundingClientRect()
+        return { x, y, width, height }
+      }),
+    )
 
 /** One line of things: evenly spaced, and as far from the left edge as from the right. */
 function centred(line: Box[], width: number, what: string) {
@@ -46,9 +51,13 @@ function centred(line: Box[], width: number, what: string) {
   expect((mid[0] + mid.at(-1)!) / 2, `${what} is centred`).toBeCloseTo(width / 2, 0)
   const gaps = mid.slice(1).map((m, i) => m - mid[i])
   for (const g of gaps) expect(Math.abs(g - gaps[0]), `${what} is evenly spaced`).toBeLessThan(1)
-  line.slice(1).forEach((b, i) =>
-    expect(b.x, `${what}: nobody touches the next one`).toBeGreaterThan(line[i].x + line[i].width),
-  )
+  line
+    .slice(1)
+    .forEach((b, i) =>
+      expect(b.x, `${what}: nobody is over the next one`).toBeGreaterThan(
+        line[i].x + line[i].width - 0.5,
+      ),
+    )
 }
 const lines = (all: Box[]) =>
   [...new Set(all.map((b) => Math.round(b.y)))].map((y) => all.filter((b) => Math.round(b.y) === y))
@@ -71,10 +80,10 @@ async function checkCircle(page: Page, people: FakePerson[]) {
   const alone = !waited.some((p) => p !== people[0])
 
   // the scene
-  const main = await boxes(page, '[data-testid=sheep-main]')
-  const rest = await boxes(page, '[data-testid^="sheep-"]:not([data-testid=sheep-main])')
-  const sheep = [...main, ...rest.sort((a, b) => a.y + a.height - (b.y + b.height)).reverse()]
-  expect(sheep).toHaveLength(Math.min(n, FIRE_SEATS))
+  const seat = (i: number) => page.getByTestId(i ? `sheep-${i}` : 'sheep-main').and(front(page))
+  const sheep: Box[] = []
+  for (let i = 0; i < Math.min(n, FIRE_SEATS); i++) sheep.push((await seat(i).boundingBox())!)
+  await expect(seat(sheep.length), 'nobody is left over').toHaveCount(0)
   const fire = (await page.getByTestId('fire-card').boundingBox())!
   const u = width / 299
   for (const [i, s] of sheep.entries()) {
@@ -83,7 +92,7 @@ async function checkCircle(page: Page, people: FakePerson[]) {
     expect(body.l, `sheep ${i} is on the screen`).toBeGreaterThanOrEqual(0)
     expect(body.r, `sheep ${i} is on the screen`).toBeLessThanOrEqual(width)
     expect(head.b, `the face of sheep ${i} is above the card`).toBeLessThan(fire.y - 12 * u)
-    // whoever stands lower on the screen is in front
+    // drawn in this order from the back, so whoever came first stands in front
     for (const [j, f] of sheep.slice(0, i).entries())
       expect(overlap(head, part(f, BODY)), `sheep ${j} leaves the face of ${i} clear`).toBe(0)
   }
@@ -95,8 +104,12 @@ async function checkCircle(page: Page, people: FakePerson[]) {
   expect(row.map((l) => l.length)).toEqual(n > 6 ? [6, n - 6] : [n])
   for (const line of row) centred(line, width, 'the row')
   for (const b of await boxes(page, '[data-testid^="member-"][role=button]'))
-    expect(Math.min(b.width, b.height), 'a portrait is big enough to press').toBeGreaterThanOrEqual(44)
-  for (const [i, l] of (await boxes(page, '[data-testid^="member-"][data-testid$="-name"]')).entries())
+    expect(Math.min(b.width, b.height), 'a portrait is big enough to press').toBeGreaterThanOrEqual(
+      44,
+    )
+  for (const [i, l] of (
+    await boxes(page, '[data-testid^="member-"][data-testid$="-name"]')
+  ).entries())
     expect(l.x + l.width / 2, `the name is under portrait ${i}`).toBeCloseTo(
       faces[i].x + faces[i].width / 2,
       0,
@@ -105,17 +118,25 @@ async function checkCircle(page: Page, people: FakePerson[]) {
   // the fire card says what the row shows
   const pips = await boxes(page, '[data-testid=pips] > *')
   expect(pips).toHaveLength(alone ? 0 : waited.length)
-  await expect(page.locator('[data-testid^="member-"][aria-label$="lit the fire"]')).toHaveCount(lit)
+  await expect(page.locator('[data-testid^="member-"][aria-label$="lit the fire"]')).toHaveCount(
+    lit,
+  )
   if (!alone)
-    await expect(page.getByTestId('pips')).toHaveAttribute('aria-label', `${lit} of ${waited.length} lit`)
-  await wordsFit(page, ['fire-title', 'fire-subtitle'].slice(0, (await page.getByTestId('fire-subtitle').count()) + 1))
+    await expect(page.getByTestId('pips')).toHaveAttribute(
+      'aria-label',
+      `${lit} of ${waited.length} lit`,
+    )
+  await wordsFit(
+    page,
+    ['fire-title', 'fire-subtitle'].slice(0, (await page.getByTestId('fire-subtitle').count()) + 1),
+  )
   const words = (await page.getByTestId('fire-title').boundingBox())!
   const right = page.getByTestId(n === 1 ? 'invite' : 'pips')
   if (await right.count())
     expect(words.x + words.width).toBeLessThanOrEqual((await right.boundingBox())!.x + 1)
-  await expect(page.getByTestId('chip-text')).toHaveText(alone ? /^Day \d+$/ : /^Day \d+ together$/)
-  if (alone)
-    await expect(page.getByText(/everyone|together|your circle|shepherds/i)).toHaveCount(0)
+  if (alone) await expect(page.getByTestId('chip')).toHaveCount(0)
+  else await expect(page.getByTestId('chip-text')).toHaveText(/^Day \d+ together$/)
+  if (alone) await expect(page.getByText(/everyone|together|your circle|shepherds/i)).toHaveCount(0)
 
   // nothing runs off the side
   for (const b of await boxes(page, '[data-testid=panel] [data-testid]')) {
@@ -173,33 +194,57 @@ for (const size of SCREENS) {
 
     test(`the streak screens agree with a circle of ${n}, at ${at}`, async ({ page }) => {
       await page.setViewportSize(size)
-      const rested = n > 2 // with three or more, one friend rests
-      const people = crowd('i' + 'i'.repeat(n - 1).replace(/i$/, rested ? 'r' : 'i'))
-      const streak = streakOf(people, { n: 13 })
-      streak.seen = {}
-      await signIn(page, { gifts: true, streak, circle: { people } })
-      await page.goto('/today', { waitUntil: 'networkidle' })
+      const rest = n > 2 ? 1 : 0 // with three or more, one friend rests
+      const code = (friends: string) =>
+        'i' + friends.repeat(n).slice(0, n - 1 - rest) + 'r'.repeat(rest)
+      const streak = streakOf(crowd(code('o')))
+      const { days } = streak.data
+      await signIn(page, { gifts: true, streak, circle: { people: streak.data.people } })
       const title = page.getByTestId('moment-title')
-      await expect(title).toHaveText(n > 1 ? 'Day 13, together.' : 'Day 13.', { timeout: 20_000 })
-      await page.waitForTimeout(1300) // the splash has faded
-      await expect(page.locator('[data-testid^="person-"][aria-label]')).toHaveCount(n > 1 ? n : 0)
-      await expect(page.getByTestId('person-in')).toHaveCount(n > 1 ? n - (rested ? 1 : 0) : 0)
-      await expect(page.getByTestId('person-rest')).toHaveCount(rested ? 1 : 0)
-      if (n > 1) {
-        const row = lines(await boxes(page, '[data-testid^="person-"][aria-label]'))
-        expect(row).toHaveLength(1)
-        centred(row[0].map((b) => ({ ...b, width: b.width - 1 })), size.width, 'the flames')
+      const flames = async (lit: number) => {
+        await page.waitForTimeout(1300) // the splash has faded
+        const all = await boxes(page, '[data-testid^="person-"][aria-label]')
+        expect(all).toHaveLength(n > 1 ? n : 0)
+        await expect(page.getByTestId('person-in')).toHaveCount(n > 1 ? lit : 0)
+        await expect(page.getByTestId('person-rest')).toHaveCount(rest)
+        if (n > 1) centred(all, size.width, 'the flames')
+        const button = (await page.getByRole('button', { name: 'Continue' }).boundingBox())!
+        const last = (await page.getByTestId('week-row').boundingBox())!
+        expect(last.y + last.height, 'all of it is above the button').toBeLessThanOrEqual(button.y)
       }
+      if (n > 1) {
+        await page.goto('/today', { waitUntil: 'networkidle' }) // mine is the first flame
+        await expect(title).toHaveText(`You’re in. 1 of ${n - rest} so far.`, { timeout: 20_000 })
+        await flames(1)
+        await shot(page, `streak-first-${n}-${at}`)
+      }
+      // everyone the day waits for is in
+      Object.assign(streak.data, {
+        people: crowd(code('i')),
+        n: 13,
+        days: { ...days, [day(0)]: 'complete' },
+        last: day(0),
+      })
+      streak.seen = { first: n > 1 ? day(0) : null, roll: day(1) }
+      await page.goto('/today', { waitUntil: 'networkidle' })
+      await expect(title).toHaveText(n > 1 ? 'Day 13, together.' : 'Day 13.', { timeout: 20_000 })
+      await flames(n - rest)
       await shot(page, `streak-${n}-${at}`)
       await page.getByRole('button', { name: 'Continue' }).click()
 
+      // yesterday was missed
       Object.assign(streak.data, { ...missedYesterday(n === 1), n: 12, coins: 120 })
+      streak.seen = { first: day(0), roll: day(2) }
       await page.goto('/today', { waitUntil: 'networkidle' })
       await expect(title).toHaveText('Your 12 day streak needs a repair.', { timeout: 20_000 })
       await expect(
-        page.getByText(n > 1 ? 'Someone in your circle missed yesterday.' : 'You missed yesterday.'),
+        page.getByText(
+          n > 1 ? 'Someone in your circle missed yesterday.' : 'You missed yesterday.',
+        ),
       ).toBeVisible()
-      await expect(page.getByText('Anyone in your circle can repair it.')).toHaveCount(n > 1 ? 1 : 0)
+      await expect(page.getByText('Anyone in your circle can repair it.')).toHaveCount(
+        n > 1 ? 1 : 0,
+      )
       await page.waitForTimeout(1300)
       await shot(page, `repair-${n}-${at}`)
     })

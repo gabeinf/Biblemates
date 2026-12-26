@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     const cs = activeStudies?.find((s) => s.circle_id === circleId);
     const study = cs?.studies as any;
 
-    let body = "Your circle's reading is ready. Take 5 minutes in the Word.";
+    let body = "Today's reading is ready. Take 5 minutes in the Word.";
     let title: string | undefined;
     let url = "/study"; // no active study to open yet
     if (cs && study) {

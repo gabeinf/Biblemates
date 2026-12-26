@@ -4,7 +4,7 @@ import { seedWords, useRewardState } from '../../lib/rewards'
 import type { SheepMood } from '../../lib/rive-contract'
 import { LambView } from '../ui/LambView'
 import { SheepPfp } from '../SheepPfp'
-import { Box, OutlinedTitle, Slab, Txt, blank } from '../quests/parts'
+import { Box, OutlinedTitle, Slab, Txt } from '../quests/parts'
 import { StatChip } from './parts'
 import { StudyScene } from './icons'
 import { qc } from '../../theme/quests'
@@ -33,13 +33,13 @@ export function StudyHeader({
         <StatChip
           testID="chip-streak"
           icon="flame"
-          value={streak ?? blank(1)}
+          value={streak}
           label={streak === undefined ? 'Streak' : `${streak} day streak`}
         />
         <StatChip
           testID="chip-seeds"
           icon="seed"
-          value={seeds ?? blank(3)}
+          value={seeds}
           label={
             seeds === undefined ? 'Seeds' : `${seedWords(on, seeds)}${on ? ' in the bag' : ''}`
           }

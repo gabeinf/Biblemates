@@ -71,8 +71,8 @@ export const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 /** "1 of 2 is in", "3 of 4 are in". Only where somebody else counts too. supabase/functions/_shared/words.ts says the same. */
 export const inLine = (c: Pick<CircleNow, 'in' | 'of'>) =>
   c.in === 0 ? 'Nobody is in yet' : `${c.in} of ${c.of} ${c.in === 1 ? 'is' : 'are'} in`
-export const dayChip = (n: number | string, c: Pick<CircleNow, 'alone'>) =>
-  `Day ${n}${c.alone ? '' : ' together'}`
+/** The pill of the Circle tab: only for someone who is not alone, and only once the number is known. */
+export const dayChip = (n: number) => `Day ${n} together`
 
 /** Why there are friends on the screen who are not waited for. */
 function restLine(c: CircleNow) {

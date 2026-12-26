@@ -27,7 +27,8 @@ export const SESSION = {
 
 export const localIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export const STARTED_ON = localIso(new Date(Date.now() - 2 * 86_400_000)) // today is day 3
+/** Today is day 3. Asked for each time: a run may cross midnight. */
+export const startedOn = () => localIso(new Date(Date.now() - 2 * 86_400_000))
 export const TOTAL_DAYS = 7
 export const DAYS = Array.from({ length: TOTAL_DAYS }, (_, i) => ({
   id: `day-${i + 1}`,
@@ -303,13 +304,14 @@ export async function signIn(
               joined_at: '2026-01-01T00:00:00Z',
             })),
     profiles: () =>
-      circle?.people?.map((p) => ({ id: p.id, display_name: p.name, avatar_url: null })) ?? PROFILES,
+      circle?.people?.map((p) => ({ id: p.id, display_name: p.name, avatar_url: null })) ??
+      PROFILES,
     circle_studies: () => [
       {
         id: CIRCLE_STUDY,
         circle_id: CIRCLE,
         study_id: STUDY,
-        started_on: STARTED_ON,
+        started_on: startedOn(),
         status: 'active',
         study: {
           id: STUDY,
@@ -460,7 +462,8 @@ export async function signIn(
       s.see((route.request().postDataJSON() as { p_seen?: Record<string, string> }).p_seen ?? {})
       return json(s.answer())
     }
-    if (/^complete_(reading|guided_session|daily_goal)$/.test(rpcName ?? '')) studied(backend.streak)
+    if (/^complete_(reading|guided_session|daily_goal)$/.test(rpcName ?? ''))
+      studied(backend.streak)
     if (rpcName?.startsWith('season_')) {
       const s = backend.season
       if (!s) return missing('PGRST202')

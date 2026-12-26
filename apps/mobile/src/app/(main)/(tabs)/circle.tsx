@@ -18,7 +18,7 @@ import { useCircleWall, useWallWrites, type NewPost } from '../../../hooks/use-c
 import { newPostId } from '../../../lib/circle-wall'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
-import { Box, OutlinedTitle, Txt, blank } from '../../../components/quests/parts'
+import { Box, OutlinedTitle, Txt } from '../../../components/quests/parts'
 import {
   useCircleFire,
   useCircleTonight,
@@ -229,7 +229,6 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
     onReport: (post) => writes.change({ action: 'report', id: post.id }),
   }
 
-
   const lookOf = (id: string) => looks[id] ?? DEFAULT_LOOK
   const prayer = pinned?.card ?? data?.prayer ?? null
   const praise = data?.praise ?? null
@@ -260,25 +259,28 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
               )}
             </Box>
             <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
-              <View
-                testID="chip"
-                accessible
-                accessibilityLabel={data ? dayChip(data.streak, now) : 'Loading the days'}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5 * u,
-                  backgroundColor: cc.chip,
-                  borderRadius: 99,
-                  paddingVertical: 3 * u,
-                  paddingHorizontal: 10 * u,
-                }}
-              >
-                <Clock size={12 * u} />
-                <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
-                  {data ? dayChip(data.streak, now) : `Day ${blank(2)}`}
-                </Txt>
-              </View>
+              {/* its place is its own, so nothing moves when it comes */}
+              {data && !now.alone && (
+                <View
+                  testID="chip"
+                  accessible
+                  accessibilityLabel={dayChip(data.streak)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5 * u,
+                    backgroundColor: cc.chip,
+                    borderRadius: 99,
+                    paddingVertical: 3 * u,
+                    paddingHorizontal: 10 * u,
+                  }}
+                >
+                  <Clock size={12 * u} />
+                  <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
+                    {dayChip(data.streak)}
+                  </Txt>
+                </View>
+              )}
             </Box>
             <Box x={0} y={46 - lift * 0.6} w={299} rise={1} style={{ alignItems: 'center' }}>
               <View style={{ alignSelf: 'center' }}>

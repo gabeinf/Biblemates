@@ -21,7 +21,7 @@ import {
   SeedIcon,
 } from '../../components/ui'
 import { Waiting } from '../../components/TabError'
-import { blank } from '../../components/quests/parts'
+import { missing } from '../../components/quests/parts'
 import { space } from '../../theme'
 
 const dayTitle = (day: string) =>
@@ -132,14 +132,14 @@ function Balance() {
         accessibilityLabel={balance.data === undefined ? 'Seeds' : `${balance.data} seeds`}
       >
         <SeedIcon size={56} />
-        <AppText variant="display">{balance.data ?? blank(2)}</AppText>
+        <AppText variant="display">{balance.data ?? missing(balance, 2)}</AppText>
       </View>
 
       <Card>
         <AppText variant="headline">How to earn</AppText>
         <AppText variant="body">{SEEDS_PER_DAY} seeds each day you finish your reading.</AppText>
         <AppText variant="body">
-          {SEEDS_PER_REFLECTION} seeds for each reflection you share with your circle.
+          {SEEDS_PER_REFLECTION} seeds for each reflection you share.
         </AppText>
       </Card>
 

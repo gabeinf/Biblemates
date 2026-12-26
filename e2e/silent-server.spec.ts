@@ -51,6 +51,30 @@ const waitingFor = (page: Page) =>
       return 'placeholder'
     return any('[role=button], [role=tab], a, button') ? null : 'blank'
   })
+/**
+ * Words built around a value that is not there: "Day   together", "Day  · ", "undefined seeds". `done`: a number that is still only
+ * its empty room counts too.
+ */
+const gaps = (page: Page, done: boolean) =>
+  page.evaluate(
+    (done) =>
+      [...document.querySelectorAll('body *')]
+        .filter((e) => !e.closest('[inert], script, style') && e.getBoundingClientRect().width > 0)
+        .filter(
+          (e) =>
+            !(e as Element & { checkVisibility: (o: object) => boolean }).checkVisibility ||
+            e.checkVisibility({ opacityProperty: true }),
+        )
+        .flatMap((e) => [e.children.length ? null : e.textContent, e.getAttribute('aria-label')])
+        .filter((t): t is string => !!t)
+        .filter(
+          (t) =>
+            /undefined|\bnull\b|NaN|TypeError|AbortError/.test(t) ||
+            /\S[ \u00a0]{2,}\S|^\s*[·:,]|[·:,]\s*$/.test(t) ||
+            (/\u2007/.test(t) && (done || /\p{L}/u.test(t))),
+        ),
+    done,
+  )
 /** Screens stay mounted (inert) behind the one in front. */
 const front = (page: Page) => page.locator(':not([inert] *)')
 
@@ -60,15 +84,22 @@ async function check(context: BrowserContext, path: string, ends: string) {
   page.on('pageerror', (e) => errors.push(e.message))
   const from = Date.now()
   await page.goto(path)
+  const seen = new Set<string>()
   await expect
-    .poll(() => waitingFor(page), {
-      message: `${path} is still waiting`,
-      timeout: LIMIT_MS - (Date.now() - from),
-      intervals: [250],
-    })
+    .poll(
+      async () => {
+        for (const t of await gaps(page, false)) seen.add(t)
+        return waitingFor(page)
+      },
+      {
+        message: `${path} is still waiting`,
+        timeout: LIMIT_MS - (Date.now() - from),
+        intervals: [250],
+      },
+    )
     .toBeNull()
   await expect(page.getByText(ends).and(front(page)).first(), `${path} says so`).toBeVisible()
-  await expect(page.getByText(/TypeError|AbortError|undefined|NaN/)).toHaveCount(0)
+  expect([...seen, ...(await gaps(page, true))], `${path} has words with a gap`).toEqual([])
   expect(errors, path).toEqual([])
   await page.close()
 }

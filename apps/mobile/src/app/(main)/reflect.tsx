@@ -84,7 +84,7 @@ export default function Reflect() {
           <Chibi mood="idle" sheep="thinking" size={72} />
         </View>
         <Eyebrow>
-          {isDay ? `Day ${dayNumber ?? ''} · ${day?.title ?? ''}` : 'Reflect on this verse'}
+          {!isDay ? 'Reflect on this verse' : day ? `Day ${dayNumber} · ${day.title}` : ' '}
         </Eyebrow>
         {heading ? <Text style={styles.heading}>{heading}</Text> : <Bone width="85%" height={26} />}
 
@@ -114,7 +114,7 @@ export default function Reflect() {
         </View>
         <Muted>
           {visibility === 'circle'
-            ? 'Your circle will see this and can encourage you.'
+            ? 'Friends will see this and can encourage you.'
             : 'Only you can see this note.'}
         </Muted>
 

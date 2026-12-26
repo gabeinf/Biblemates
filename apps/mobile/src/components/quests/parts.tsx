@@ -81,6 +81,8 @@ export function Txt({
 
 /** The room of a number that is not known yet: a figure space is as wide as a digit. Never show 0 for it. */
 export const blank = (digits: number) => '\u2007'.repeat(digits)
+/** The same once asking for it has failed: a dash, so no gap stays on the screen. */
+export const missing = (q: { isError: boolean }, digits: number) => (q.isError ? '–' : blank(digits))
 
 /** A reference-px absolute box. Give `rise` (the stagger index) to rise it in with the first screen (see `Rise`). */
 export function Box({

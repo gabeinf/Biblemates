@@ -218,7 +218,7 @@ function Footer(p: ShownProps & { open: boolean; onExited: () => void }) {
           {expanded ? (
             <Animated.View key="more" style={styles.more} entering={FadeIn.duration(180).delay(60)} exiting={FadeOut.duration(120)}>
               <Text style={styles.ref}>{ref}</Text>
-              <Row icon="people-outline" label="Share a reflection with your circle" onPress={p.onShare} />
+              <Row icon="people-outline" label="Share a reflection" onPress={p.onShare} />
               {p.circleReflectionCount > 0 && (
                 <Row
                   icon="chatbubbles-outline"

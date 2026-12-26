@@ -162,7 +162,7 @@ export function ProfileSheet({
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 * u }}>
                 {s.icon}
                 <Txt size={12} weight={700} color={qc.text} lineHeight={14}>
-                  {s.n ?? ' '}
+                  {s.n ?? '–'}
                 </Txt>
                 <Txt size={7.5} weight={700} color={sc.statLabel}>
                   {s.label}

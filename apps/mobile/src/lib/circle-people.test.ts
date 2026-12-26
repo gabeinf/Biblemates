@@ -1,5 +1,9 @@
 import { describe, expect, it } from '@jest/globals'
-import { eveningBody, inLine as pushLine, morningBody } from '../../../../supabase/functions/_shared/words'
+import {
+  eveningBody,
+  inLine as pushLine,
+  morningBody,
+} from '../../../../supabase/functions/_shared/words'
 import {
   BODY,
   circleNow,
@@ -64,7 +68,7 @@ describe('the circle, at every size and in every state', () => {
     expect(c.alone).toBe(!/[io]/.test(code.slice(1)))
 
     const { title, subtitle, invite } = fireWords(c)
-    const said = [title, subtitle, dayChip(13, c)].join(' ')
+    const said = [title, subtitle].join(' ')
     expect(said).not.toMatch(/0 of|missed|undefined|NaN/)
     expect(invite).toBe(n === 1)
     if (c.alone) expect(said).not.toMatch(/everyone|together|your circle|shepherds|\d of \d/i)
@@ -105,7 +109,14 @@ describe('the circle, at every size and in every state', () => {
   })
 
   it('nobody known yet is nobody, not a crash', () => {
-    expect(circleNow([], 'p0')).toMatchObject({ seats: [], in: 0, of: 0, solo: true, alone: true, all: false })
+    expect(circleNow([], 'p0')).toMatchObject({
+      seats: [],
+      in: 0,
+      of: 0,
+      solo: true,
+      alone: true,
+      all: false,
+    })
   })
 
   it('names: two who share one, long, emoji, and none', () => {
@@ -114,10 +125,18 @@ describe('the circle, at every size and in every state', () => {
         names.map((name, i) => ({ id: `p${i}`, name, in: false })),
         'p0',
       ).seats.map((s) => s.label)
-    expect(named('Me', 'Sam Lee', 'Sam Ortiz', 'Ruth Lee')).toEqual(['You', 'Sam L.', 'Sam O.', 'Ruth'])
+    expect(named('Me', 'Sam Lee', 'Sam Ortiz', 'Ruth Lee')).toEqual([
+      'You',
+      'Sam L.',
+      'Sam O.',
+      'Ruth',
+    ])
     expect(named('Me', 'Sam', 'Sam Ortiz')).toEqual(['You', 'Sam', 'Sam O.'])
     expect(named('Me', 'Sam', 'Sam 🌻')).toEqual(['You', 'Sam', 'Sam 🌻.'])
-    expect(named('Me', 'Maximiliana-Alexandrina-Sophie')).toEqual(['You', 'Maximiliana-Alexandrina-Sophie'])
+    expect(named('Me', 'Maximiliana-Alexandrina-Sophie')).toEqual([
+      'You',
+      'Maximiliana-Alexandrina-Sophie',
+    ])
     for (const none of [null, '', '   ']) expect(named('Me', none)[1]).toMatch(/\w/)
   })
 })
@@ -125,14 +144,17 @@ describe('the circle, at every size and in every state', () => {
 describe('the words', () => {
   it('count one as one', () => {
     expect([days(0), days(1), days(2)]).toEqual(['0 days', '1 day', '2 days'])
-    expect([dayChip(3, { alone: true }), dayChip(3, { alone: false })]).toEqual(['Day 3', 'Day 3 together'])
+    expect(dayChip(1)).toBe('Day 1 together')
   })
 
   it('are the same in a push', () => {
     for (let of = 2; of <= 6; of++)
       for (let i = 0; i <= of; i++) expect(pushLine({ in: i, of })).toBe(inLine({ in: i, of }))
     const s = { n: 13, in: 0, of: 1, waiting: true, repair: null }
-    for (const words of [eveningBody({ ...s, circle: false }), morningBody({ ...s, circle: false })])
+    for (const words of [
+      eveningBody({ ...s, circle: false }),
+      morningBody({ ...s, circle: false }),
+    ])
       expect(words).not.toMatch(/circle|everyone|together|\d of/i)
   })
 })
@@ -146,7 +168,8 @@ const part = ([x, y, w, h]: readonly number[], [l, t, r, b]: readonly number[]):
   b: y + h * b,
 })
 const overlap = (a: Box, b: Box) =>
-  Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
+  Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) *
+  Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
 const FLAMES: Box = { l: 125, t: 157, r: 175, b: 230 }
 
 describe('the places at the fire', () => {
