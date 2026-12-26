@@ -35,3 +35,18 @@ One streak for the whole circle, and the only one in the app. The rules live in 
 ## Reminders
 `daily-reminder` reads `streak_reminder`: at 20:00 to whoever the day waits for, at 9:00 once after a missed day that can be repaired.
 Redeploy it after the migration.
+
+## Who is shown, and what the words say
+
+One pure function decides it for every screen: `circleNow` in `apps/mobile/src/lib/circle-people.ts`. It takes the server's people (`in`, `counts`, `rest`) and gives the seats, "x of y", and whether somebody is alone. No screen counts members itself.
+
+- **Alone** means nobody else counts today: no circle, a circle of one, or friends who all rest or joined today. Resting friends stay on the screen, asleep. The words then never say "everyone", "together" or "your circle", there is no "x of y", and no "Day N together" pill.
+- **Never** who missed a day. A resting friend is "resting".
+- A circle of one gets "Invite a friend". A full circle gets no invite.
+- Old circles with more than six: everyone is in the row and in the counts, six sit at the fire, and "+2" stands for the others.
+- Seats, rows and flames have one layout per size, in the same file.
+- A push says the same: `supabase/functions/_shared/words.ts`, held to the app by a test.
+
+What holds it in place: `lib/circle-people.test.ts` (every size and state), `lib/shared-streak.test.ts` (the streak's words), `e2e/circle-sizes.spec.ts` (positions at three phone sizes).
+
+A number that is not known yet is empty room, and a dash once asking has failed. Words around it wait until it is there. `e2e/silent-server.spec.ts` looks for such gaps on every screen.
