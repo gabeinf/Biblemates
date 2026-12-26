@@ -231,6 +231,8 @@ for (const size of SCREENS) {
       await flames(n - rest)
       await shot(page, `streak-${n}-${at}`)
       await page.getByRole('button', { name: 'Continue' }).click()
+      await expect(page).toHaveURL(/\/today$/) // it has closed: the next load is not cut off by it
+      await expect(title).toHaveCount(0)
 
       // yesterday was missed
       Object.assign(streak.data, { ...missedYesterday(n === 1), n: 12, coins: 120 })
