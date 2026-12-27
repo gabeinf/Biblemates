@@ -26,7 +26,7 @@ import { barFill } from '../../lib/bar-fill'
 import { useRewards } from '../../lib/rewards'
 import { SESSION_FOR_QUEST, stepCount, type SessionId } from '../../lib/session-scripts'
 import { questBar, resumeLabel, type Progress } from '../../lib/session-state'
-import { SeedIcon } from '../ui/SeedIcon'
+import { SEED_MIN_HEIGHT, SeedIcon } from '../ui/SeedIcon'
 import { Arrow, Basket, CheckBadge, Crate, Flame } from './icons'
 import { Box, EASE_IN_OUT, EASE_OUT, QuestGlyph, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
@@ -104,7 +104,8 @@ export function Harvest({
         marginTop: 4 * u,
         marginBottom: 6 * u, // a strip of panel under the white card, so rows never run into it
         marginHorizontal: 12 * u,
-        height: 74 * u,
+        // Room for the packet under each crate, which does not shrink with `u`. Also before rewards are known: nothing moves.
+        height: 66 * u + SEED_MIN_HEIGHT,
         borderRadius: 13 * u,
         backgroundColor: qc.white,
       }}

@@ -239,7 +239,7 @@ describe('Today screen', () => {
     await render(<Today />)
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }))
     expect(mockNavigate).toHaveBeenCalledWith('/profile')
-    expect(screen.getByLabelText('Goal settings, not available yet')).toBeTruthy()
+    expect(screen.queryByLabelText(/Goal settings/)).toBeNull()
   })
 })
 
