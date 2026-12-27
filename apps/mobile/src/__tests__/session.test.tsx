@@ -7,7 +7,7 @@ import { classicContent } from '../../jest.content'
 import { SessionScreen } from '../components/session/SessionScreen'
 import { bindQuestStore, getQuestState, setCircleNow, setContent } from '../lib/quest-store'
 import { bindReadingStore } from '../lib/reading-store'
-import { bindSessionStore, getSessionState } from '../lib/session-store'
+import { bindSessionStore, getSessionState, leaveSession } from '../lib/session-store'
 import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from '../lib/today-store'
 
 const mockBack = jest.fn()
@@ -461,6 +461,13 @@ describe('Done', () => {
       whoId: 'r',
       ask: 'Peace',
     })
+  })
+
+  it('a Circle prayer picked up again is for whoever the card names now', async () => {
+    leaveSession('qc', 1, { who: 'Gideon', whoId: 'g', ask: 'Joy' })
+    setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam this week' } })
+    await render(open('qc'))
+    expect(screen.getByTestId('step-title').props.children).toBe('Hold and pray for Rachel')
   })
 
   it('the Circle quest prays for the friend with an open request without asking who', async () => {

@@ -105,6 +105,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
       friendOptions({ members: members.data ?? [], prayers: prayers.data ?? [], me: userId ?? '' }),
     [members.data, prayers.data, userId],
   )
+  // Before what was saved: the card may name someone else by now.
   const [preset] = useState((): Ctx => {
     if (id !== 'qc') return {}
     const friend = getQuestState().circle
@@ -115,7 +116,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const [run, dispatch] = useReducer(runReducer, undefined, () =>
     startRun(sessions.progress[id], total),
   )
-  const ctx = useMemo<Ctx>(() => ({ ...preset, ...run.ctx }), [preset, run.ctx])
+  const ctx = useMemo<Ctx>(() => ({ ...run.ctx, ...preset }), [preset, run.ctx])
   const step: Step = script.steps[run.i]
 
   // ---- the sheep: a line and a mood, each change pops

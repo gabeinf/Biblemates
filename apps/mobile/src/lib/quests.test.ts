@@ -169,6 +169,12 @@ describe('the Circle quest comes and goes', () => {
     expect(harvestMessage(three)).toBe('2 more quests to open the next crate')
   })
 
+  it('asks in the numbers of an older server too, which opens crates at 2, 4 and 5', () => {
+    const four = withDone(4, null)
+    expect([0, 1, 2].map((t) => claimCrate(four, t, FRI)!.pending[0].done)).toEqual([4, 4, 5])
+    expect(claimCrate(withDone(3, null), 1, FRI)!.pending[0].done).toBe(4)
+  })
+
   it('is the same object when nothing changed, and starts the next day clean', () => {
     const s = setCircle(withDone(3, null), { team: true, circle: RACHEL }, FRI)
     expect(setCircle(s, { team: true, circle: { ...RACHEL } }, FRI)).toBe(s)

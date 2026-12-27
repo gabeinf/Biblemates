@@ -102,6 +102,32 @@ describe('Quests', () => {
     )
   })
 
+  it('a server that cannot count the new kinds keeps the week it pays for', async () => {
+    setContent({
+      daily: [],
+      weekly: [
+        {
+          week: weekKey(new Date()),
+          quests: ['gratitude', 'verse', 'circle-fire'].map((kind) => ({
+            kind,
+            target: 2,
+            title: `New ${kind}`,
+          })),
+        },
+      ],
+    })
+    await render(<Quests />)
+    await fireEvent.press(screen.getByText('Weekly'))
+    expect(screen.queryByText(/^New/)).toBeNull()
+    expect(screen.getByText('Light the Circle fire 5 nights')).toBeTruthy()
+    await act(async () => setCircleNow({ team: false, circle: null }))
+    expect(screen.queryByText(/fire/)).toBeNull()
+    const n = { 'read-word': 0, pray: 0, 'circle-fire': 0, gratitude: 1, verse: 2, question: 0 }
+    await act(async () => setBag('u1', bag(n)))
+    expect(screen.getByText('New verse')).toBeTruthy()
+    expect(screen.getAllByText('In your bag at the pasture')).toHaveLength(1)
+  })
+
   it('counts the week as the server does, and names what each quest gives, with no prize for all three', async () => {
     for (let i = 0; i < 5; i++) {
       readChapter('JHN', 3) // the phone thinks it has read more, or less: the server pays

@@ -2,9 +2,9 @@ import { View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { barFill } from '../../lib/bar-fill'
 import { useContent } from '../../hooks/use-quest-state'
-import { weeklyFor } from '../../lib/content'
+import { EVERGREEN_WEEKS, weeklyFor } from '../../lib/content'
 import type { QuestState } from '../../lib/quests'
-import { IN_BAG, rewardsOf, useRewardState, weeklyCount } from '../../lib/rewards'
+import { fixedWeek, IN_BAG, rewardsOf, useRewardState, weeklyCount } from '../../lib/rewards'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Box, QuestGlyph, Rise, Slab, Txt } from './parts'
 import { qc } from '../../theme/quests'
@@ -14,7 +14,10 @@ export function WeeklyBody({ state, now }: { state: QuestState; now: Date }) {
   const u = useDesignScale()
   const rewards = useRewardState()
   const gifts = rewardsOf(rewards, now)?.weekly
-  const quests = weeklyFor(useContent(), state.week, state.team)
+  const content = useContent()
+  const quests = fixedWeek(rewards)
+    ? EVERGREEN_WEEKS[0].filter((q) => state.team || q.id !== 'circle-fire')
+    : weeklyFor(content, state.week, state.team)
   const counts = quests.map((q) => weeklyCount(rewards, state, q, now))
   return (
     <View style={{ marginHorizontal: 12 * u, paddingTop: 6 * u, gap: 8 * u }}>

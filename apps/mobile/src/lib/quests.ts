@@ -31,7 +31,7 @@ export const SEASON = {
   ends: new Date(2027, 0, 4),
 } as const
 
-/** A crate claim that has been opened on the device but not yet paid by the server. `done` is the quest count at claim time. */
+/** A crate claim that has been opened on the device but not yet paid by the server. `done` is the quest count the server hears. */
 export type PendingClaim = { day: string; tier: number; done: number }
 
 export type QuestState = {
@@ -218,7 +218,8 @@ export function completeQuest(s0: QuestState, id: DailyQuestId, now: Date): Comp
 export function claimCrate(s0: QuestState, tier: number, now: Date): QuestState | null {
   const s = rollover(s0, now)
   if (!cratesOf(s)[tier] || crateStatus(s, tier) !== 'ready') return null
-  const claim: PendingClaim = { day: s.day, tier, done: s.done.length }
+  // At least what a server from before 20261227130000 asks for, which would turn the crate away for good.
+  const claim: PendingClaim = { day: s.day, tier, done: Math.max(s.done.length, [2, 4, 5][tier]) }
   return { ...s, claimed: [...s.claimed, tier], pending: [...s.pending, claim] }
 }
 

@@ -103,6 +103,9 @@ export function weeklyCount(
   return n === undefined ? weeklyProgress(quests, q) : Math.min(n, q.target)
 }
 
+/** A server from before 20261227130000: it counts and pays the first set only, every week. */
+export const fixedWeek = (s: RewardState) => s.on && !!s.bag?.week && !('verse' in s.bag.week.n)
+
 /** One gift as the server has it. `claimed_at`: when the farm collected it. */
 export type GiftRow = {
   ref: string
