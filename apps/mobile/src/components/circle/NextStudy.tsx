@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useCircleStudy, useMembers } from '../../hooks/queries'
+import { useAppConfig, useCircleStudy, useMembers } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { firstName } from '../../lib/circle-fire'
@@ -16,8 +16,9 @@ export function NextStudy({ circleId }: { circleId: string }) {
   const me = useUserId()
   const cs = useCircleStudy(circleId).data
   const owner = useMembers(circleId).data?.find((m) => m.role === 'owner')
+  const known = !!useAppConfig() // it came with the picking: a server without one lacks the other
   const [picking, setPicking] = useState(false)
-  if (!cs || !(isOver(cs) || cs.next)) return null
+  if (!known || !cs || !(isOver(cs) || cs.next)) return null
   return (
     <View style={{ marginBottom: 8 * u }}>
       <CardShell testID="next-study">

@@ -84,7 +84,8 @@ export default function ResetPassword() {
         asked.current = { email: to, at: Date.now() }
       }
       setCode('')
-      if (step === 'code') setNote('We sent a new code. The old one no longer works.')
+      if (step === 'code')
+        setNote(`If ${to} has an account, a new code is on its way. Use the newest one.`)
       else go('code')
     })
 
@@ -97,6 +98,7 @@ export default function ResetPassword() {
         type: 'recovery',
       })
       if (e) return anyones(e) ?? (e.status === 500 ? NO_ANSWER : BAD_CODE)
+      asked.current = { email: '', at: 0 } // used now: whoever comes back here needs another one
       const ways: string[] = data.user?.app_metadata?.providers ?? []
       go(ways.includes('apple') && !ways.includes('email') ? 'apple' : 'password')
     })

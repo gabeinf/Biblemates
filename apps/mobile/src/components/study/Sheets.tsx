@@ -430,27 +430,29 @@ export function NextStudySheet({
   const studies = useStudies()
   const start = useStartStudy(cs.circle_id)
   const on = cs.next?.study_id ?? (isOver(cs) ? undefined : cs.study_id)
-  const saving = useRef(false) // known before the next render: a double tap is one pick
-  const save = (s: Study) => {
-    if (saving.current) return
-    saving.current = true
+  const busy = useRef(false) // known before the next render: a double tap is one question and one pick
+  const free = () => void (busy.current = false)
+  const save = (s: Study) =>
     start.mutate(s.id, {
       onSuccess: onClose,
       onError: (e) => Alert.alert('Could not save', errorText(e)),
-      onSettled: () => (saving.current = false),
+      onSettled: free,
     })
+  const pick = (s: Study) => {
+    if (busy.current) return
+    busy.current = true
+    if (ask)
+      Alert.alert(
+        `Change to ${s.title}?`,
+        `${daysIn(cs) <= cs.study.total_days ? 'Today’s reading stays, then it starts at day 1. ' : ''}Everyone keeps their finished days, and the streak goes on.`,
+        [
+          { text: 'Cancel', style: 'cancel', onPress: free },
+          { text: 'Change', onPress: () => save(s) },
+        ],
+        { onDismiss: free },
+      )
+    else save(s)
   }
-  const pick = (s: Study) =>
-    ask
-      ? Alert.alert(
-          `Change to ${s.title}?`,
-          `${daysIn(cs) <= cs.study.total_days ? 'Today’s reading stays. ' : ''}Everyone keeps their finished days, and the streak goes on.`,
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Change', onPress: () => save(s) },
-          ],
-        )
-      : save(s)
   return (
     <BottomSheet
       visible={visible}

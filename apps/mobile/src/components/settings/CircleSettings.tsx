@@ -68,7 +68,7 @@ function Mine({ circle }: { circle: Circle }) {
   const leave = useLeaveCircle()
   const [copied, setCopied] = useState('')
   const [naming, setNaming] = useState(false)
-  const install = useAppConfig()?.install_url
+  const config = useAppConfig()
   const study = useCircleStudy(circle.id).data
   const [picking, setPicking] = useState(false)
 
@@ -152,7 +152,9 @@ function Mine({ circle }: { circle: Circle }) {
             <PlateButton
               {...GREEN}
               label="Invite someone"
-              onPress={() => void shareInvite(inviteText(circle.name, circle.invite_code, install))}
+              onPress={() =>
+                void shareInvite(inviteText(circle.name, circle.invite_code, config?.install_url))
+              }
             />
             <PlateButton
               {...QUIET}
@@ -185,7 +187,7 @@ function Mine({ circle }: { circle: Circle }) {
       {mayChange && (
         <Section title="For the owner">
           <Row label="Rename" disabled={busy} onPress={() => setNaming(true)} />
-          {study && (
+          {study && config && (
             <Row
               label="Change study"
               sub={study.next && startsLine(study.next)}

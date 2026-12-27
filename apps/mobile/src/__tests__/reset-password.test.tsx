@@ -202,9 +202,21 @@ describe('the code', () => {
     const now = Date.now()
     const clock = jest.spyOn(Date, 'now').mockImplementation(() => now + 61_000)
     await fireEvent.press(screen.getByTestId('resend'))
-    expect(await screen.findByText('We sent a new code. The old one no longer works.')).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'If a@b.co has an account, a new code is on its way. Use the newest one.',
+      ),
+    ).toBeTruthy()
     clock.mockRestore()
     expect(asked).toEqual(['recover a@b.co', 'recover a@b.co'])
+  })
+
+  it('once used is replaced at once', async () => {
+    await toPassword()
+    await fireEvent.press(screen.getByTestId('back'))
+    await press()
+    await screen.findByText('Check your email')
+    expect(asked.at(-1)).toBe('recover a@b.co')
   })
 
   it('of an account that signs in with Apple leads back to Apple', async () => {

@@ -43,9 +43,9 @@ export function initAnalytics() {
 /** An error's own text may quote what was being saved, so only its first line goes, without quoted parts and addresses. */
 const plain = (text: string) =>
   text
-    .split('\n')[0]
     .replace(/[^\s@]+@[^\s@]+/g, '[email]')
     .replace(/"[^"]*"|“[^”]*”|'[^']*'/g, '[…]')
+    .split('\n')[0]
     .slice(0, 200)
 
 /** A report without who it is about or what they wrote: where it broke, the app and the phone's model stay. */

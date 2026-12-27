@@ -62,7 +62,7 @@ describe('initAnalytics', () => {
         values: [
           {
             type: 'Error',
-            value: 'bad value "please pray for secret" of ruth@example.com\nsecret',
+            value: 'bad value "please pray\nfor secret" of ruth@example.com\nsecret',
           },
         ],
       },

@@ -66,8 +66,8 @@ for (const route of routes) {
       if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname)
     })
 
-    // The end of the lesson asks which reward the server gives. Nothing else here may need the network.
-    await page.route(`${SUPABASE}/rest/v1/pasture_gifts*`, (r) =>
+    // The end of the lesson asks which reward the server gives. 13 and 14 ask what app_config says. Nothing else here may need the network.
+    await page.route(/\/rest\/v1\/(pasture_gifts|app_config)/, (r) =>
       r.fulfill({
         json: [],
         headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },

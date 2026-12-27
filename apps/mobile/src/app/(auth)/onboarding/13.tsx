@@ -29,7 +29,7 @@ export default function SendInvites() {
   const { goNext } = useOnboardingNav()
   const { userId } = useAuthContext()
   const circle = useMyCircle()
-  const install = useAppConfig()?.install_url
+  const config = useAppConfig()
   const friends: OnboardingFriend[] = getDraft().friends ?? []
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set())
   const [shared, setShared] = useState(false)
@@ -45,7 +45,8 @@ export default function SendInvites() {
 
   const code = circle.data?.invite_code
   const name = circle.data?.name ?? getDraft().circleName ?? 'Your circle'
-  const message = code ? inviteText(name, code, install) : null
+  // friends without the app need its address: wait until it is known whether there is one
+  const message = code && config !== undefined ? inviteText(name, code, config?.install_url) : null
   const done = friends.length === 0 ? shared : allSent(friends, sent)
 
   const sendOne = async (f: OnboardingFriend) => {

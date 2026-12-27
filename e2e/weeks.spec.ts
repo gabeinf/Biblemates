@@ -50,6 +50,9 @@ async function studies(page: Page, rows: Row[]) {
     const found = body(rows.filter((x) => !until || x.started_on <= until).at(-1))
     return r.fulfill({ json: found ? [found] : [], headers: CORS })
   })
+  await page.route(`${SUPABASE}/rest/v1/app_config*`, (r) =>
+    r.fulfill({ json: [{ install_url: '', help_email: 'help@example.com' }], headers: CORS }),
+  )
   await page.route(`${SUPABASE}/rest/v1/studies*`, (r) =>
     r.fulfill({ json: STUDIES, headers: CORS }),
   )
@@ -107,6 +110,7 @@ for (const size of [
     await shot(page, `picked-${at}`)
     await button(page, 'Menu').click()
     const row = button(page, 'Change study, Faith Over Fear')
+    await expect(page.getByRole('link', { name: 'Get help' })).toHaveCount(1)
     await row.scrollIntoViewIfNeeded()
     await expect(row).toContainText('Rest starts tomorrow.')
     await shot(page, `settings-${at}`)

@@ -29,12 +29,13 @@ const study = (title: string, startsIn: number, next?: object) => ({
 })
 let mockCs: object | null
 let mockMe = 'u1'
+const mockConfig = jest.fn<() => Promise<object>>()
 const mockStart = jest.fn<(id: string) => Promise<void>>()
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: () => undefined }) }))
 jest.mock('expo-clipboard', () => ({}))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 jest.mock('../services/notifications', () => ({}))
-jest.mock('../services/app-config', () => ({ getAppConfig: async () => ({}) }))
+jest.mock('../services/app-config', () => ({ getAppConfig: () => mockConfig() }))
 jest.mock('../services/study', () => ({
   getActiveCircleStudy: async () => mockCs,
   listStudies: async () => mockStudies,
@@ -72,6 +73,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   alert.mockImplementation(() => {})
   mockMe = 'u1'
+  mockConfig.mockImplementation(async () => ({}))
   mockCs = study('Fear', -6)
   mockStart.mockImplementation(async (id) => {
     mockCs = study('Fear', -6, study(id, 1))
@@ -118,6 +120,13 @@ describe('the Circle tab', () => {
     expect(await screen.findByText('Rest starts tomorrow.')).toBeTruthy()
   })
 
+  it('shows nothing on a server without the migration', async () => {
+    mockConfig.mockRejectedValue(new Error('Could not find the table'))
+    await show('tab')
+    await act(async () => {})
+    expect(screen.queryByTestId('next-study')).toBeNull()
+  })
+
   it('tells the others who is choosing', async () => {
     mockMe = 'u2'
     await show('tab')
@@ -133,12 +142,16 @@ describe('Settings', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Change study, Fear' }))
     await screen.findByText('Rest · 7 days')
     expect(row(/^Fear, 7 days/).props.accessibilityState).toMatchObject({ disabled: true })
-    await fireEvent.press(row(/^Rest/))
+    await act(async () => {
+      fireEvent.press(row(/^Rest/))
+      fireEvent.press(row(/^Rest/))
+    })
+    expect(alert).toHaveBeenCalledTimes(1)
     expect(mockStart).not.toHaveBeenCalled()
     const [title, text, buttons] = alert.mock.lastCall!
     expect(title).toBe('Change to Rest?')
     expect(text).toBe(
-      'Today’s reading stays. Everyone keeps their finished days, and the streak goes on.',
+      'Today’s reading stays, then it starts at day 1. Everyone keeps their finished days, and the streak goes on.',
     )
     await act(async () => (buttons as AlertButton[])[1].onPress!())
     expect(mockStart).toHaveBeenCalledWith('Rest')

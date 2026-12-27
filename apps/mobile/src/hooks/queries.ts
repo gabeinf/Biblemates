@@ -386,8 +386,11 @@ export function useMarkDayComplete(csId: string) {
 
 // ---------------------------------------------------------------- what the server says about the app
 
-/** Undefined while it is not known, and on a server without it: whatever needs it is hidden. */
-export const useAppConfig = () => useQuery({ queryKey: qk.appConfig, queryFn: getAppConfig }).data
+/** Undefined while it is not known; null when it could not be had, also from a server without it. What needs it is hidden. */
+export function useAppConfig() {
+  const q = useQuery({ queryKey: qk.appConfig, queryFn: getAppConfig })
+  return q.data ?? (q.isError ? null : undefined)
+}
 
 // ---------------------------------------------------------------- streak and gifts
 
