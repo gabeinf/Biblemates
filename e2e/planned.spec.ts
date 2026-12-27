@@ -105,6 +105,9 @@ for (const size of [
     const box = (await title.boundingBox())!
     expect(box.x, 'the longest title fits').toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+    const words = (await page.getByText(/^Eighty characters/).boundingBox())!
+    const card = (await page.getByTestId('today-card').boundingBox())!
+    expect(words.y + words.height, 'the longest blurb ends above the card').toBeLessThan(card.y)
     await shot(page, 'plan')
   })
 }
