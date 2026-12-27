@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import { close, farm, run, setUi, ui } from '../components/pasture/store'
+import { close, farm, run, setUi, testFarm, time, ui } from '../components/pasture/store'
 import { noteClothes, owns } from '../lib/closet'
 import { getMyLook, setMyLook } from '../lib/look-store'
 import { bindRewards, getRewardState, setBag } from '../lib/rewards'
@@ -39,7 +39,11 @@ jest.mock('react-native-reanimated', () => {
   const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
     '../../jest.reanimated',
   )
-  return { ...reanimatedStub(), FadeIn: { duration: () => undefined } }
+  return {
+    ...reanimatedStub(),
+    FadeIn: { duration: () => undefined },
+    useAnimatedStyle: (style: () => object) => style(),
+  }
 })
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
@@ -257,6 +261,44 @@ describe('Pasture tab', () => {
     expect(owns('wool', 'butter')).toBe(false)
     expect(ui().line?.text).toBe('That did not go through. Tabitha still has it.')
     noteClothes(null)
+  })
+
+  it('saves the hour the player last saw on leaving, once', async () => {
+    const { rerender } = await render(<Tab />)
+    await settle()
+    mockFocused = false
+    await rerender(<Tab />)
+    await settle()
+    expect(mockCommit).toHaveBeenCalledTimes(1)
+    const [, state, ev] = mockCommit.mock.calls[0]!
+    expect((state as { saw: number }).saw).toBeCloseTo(NOON / 3600e3, 1)
+    expect(ev).toEqual([])
+    mockFocused = true
+    await rerender(<Tab />)
+    await settle()
+    mockFocused = false
+    await rerender(<Tab />)
+    await settle()
+    expect(mockCommit).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing of a test farm, and has the real one back when the tab is left', async () => {
+    bindRewards('u1')
+    mockOpen.mockResolvedValue(server({ coins: 77, seeds: { mixed: 4 } }))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    await act(async () => {
+      testFarm(time() + 48)
+      run((f) => void Object.assign(f.st, { coins: 5, seeds: { mixed: 99 } }))
+    })
+    mockFocused = false
+    await rerender(<Tab />)
+    await settle()
+    expect(farm().st).toMatchObject({ coins: 77, fd: day })
+    expect(getRewardState().bag?.mixed).toBe(4)
+    for (const [, state] of mockCommit.mock.calls)
+      expect(state).toMatchObject({ coins: 77, fd: day })
+    bindRewards(null)
   })
 
   it('gives the bar back when the tab is left', async () => {

@@ -1,7 +1,7 @@
 /** Who is out, where each may walk, who sleeps and what each one says. Pure rules; the words come from `PA`. */
 import { BN, COLS, PA, ROWS, scenery, type Farm } from '@biblemates/pasture'
 import { GUIDE_TOWN } from '../../stage'
-import type { Phase } from '../../store'
+import type { Phase, Ui } from '../../store'
 
 export type Folk = {
   n: string
@@ -61,7 +61,21 @@ export function nearest(ok: Ok, c: number, r: number): [number, number] {
   return best ? [best[0], best[1]] : [c, r]
 }
 
-export function cast(farm: Farm, phase: Phase): Member[] {
+/**
+ * There is one Barnaby. True while something else draws him: his cart, a card he speaks on, or the shop he keeps. Then he is
+ * not out walking.
+ */
+export function barnabyBusy({ cart, ride, scene, sheet }: Ui): boolean {
+  if (cart || ride) return true
+  if (sheet?.k === 'shop') return sheet.shop === 'barn' || sheet.shop === 'story'
+  if (scene?.k === 'talk') return scene.who === 'Barnaby'
+  if (scene?.k === 'morning') return !scene.paid
+  if (scene?.k === 'story') return scene.beats.some((b) => !b.art)
+  return scene?.k === 'intro' || scene?.k === 'chapter' || scene?.k === 'season'
+}
+
+/** `parked`: Barnaby came home with the cart overnight, and waits by the house. */
+export function cast(farm: Farm, phase: Phase, parked = false): Member[] {
   const { st } = farm,
     grass = free(farm),
     together = gathers(phase),
@@ -97,7 +111,7 @@ export function cast(farm: Farm, phase: Phase): Member[] {
   }
   const barnaby = FOLK.find((f) => f.w === 'dk')!
   return [
-    member(barnaby, atHome ? porch : plaza, atHome ? BN + 3 : 3, 3),
+    member(barnaby, atHome || parked ? porch : plaza, atHome || parked ? BN + 3 : 3, 3),
     ...FOLK.filter((f) => f.w === 'farm')
       .slice(0, sheep)
       .map((f, i) =>

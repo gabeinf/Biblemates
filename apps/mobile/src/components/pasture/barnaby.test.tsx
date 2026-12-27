@@ -1,0 +1,129 @@
+// There is one Barnaby: in every scene, at every hour, he is drawn at most once.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { act, render, screen } from '@testing-library/react-native'
+import { PA } from '@biblemates/pasture'
+import { loadSkia } from '../../../jest.skia'
+import { PastureGame } from './PastureGame'
+import { openScene, SCENES } from './scenes'
+import { clock, endScene, farm, setUi, travel, ui } from './store'
+import { park, sync, useBarnabyOut, useHerd, walkers, whereIs } from './world/animals/herd'
+
+jest.mock('react-native-reanimated', () => {
+  const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
+    '../../../jest.reanimated',
+  )
+  const enter: object = { duration: () => undefined, delay: () => enter }
+  return { ...reanimatedStub(), FadeIn: enter, FadeOut: enter, FadeInDown: enter }
+})
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({ getParent: () => undefined }),
+  useRouter: () => ({}),
+}))
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
+jest.mock('react-native-gesture-handler', () => ({
+  usePanGesture: (c: object) => c,
+  GestureDetector: ({ children }: { children: unknown }) => children,
+}))
+jest.mock('../../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
+jest.mock('../ui/LambView', () => ({ LambView: () => null }))
+jest.mock('./parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+// a drawing says what it draws
+jest.mock('./parts/ArtImage', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { ArtImage: ({ svg }: { svg: string }) => <View testID="art" accessibilityHint={svg} /> }
+})
+jest.mock('./parts/ArtView', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { ArtView: ({ svg }: { svg: string }) => <View testID="art" accessibilityHint={svg} /> }
+})
+// the canvas: only whether his walker is out, and in the place that is shown
+jest.mock('./world/World', () => ({ World: () => <MockWalker /> }))
+function MockWalker() {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
+  const { herd } = useHerd()
+  const out = useBarnabyOut()
+  return out && herd.some((w) => w.name === 'Barnaby') ? <View testID="walker" /> : null
+}
+
+/** His scarf and the pink of his ears: together in every one of his drawings, and in nobody else's. */
+const HIS = [PA.barnaby({ cls: 'talk' }), PA.portrait.dk({}), PA.mini(), PA.ride.back()]
+const his = (svg: string) => svg.includes('#3F8F86') && svg.includes('#E9B7A8')
+const all = { includeHiddenElements: true }
+/** On views, plus what is drawn straight on a canvas: the ride's cart, the sunrise of Good Morning, the night's cart. */
+const count = () =>
+  screen.queryAllByTestId('art', all).filter((a) => his(a.props.accessibilityHint as string))
+    .length +
+  screen.queryAllByTestId('walker', all).length +
+  screen.queryAllByTestId('ride', all).length +
+  (ui().scene?.k === 'morning' && !(ui().scene as { paid?: boolean }).paid ? 1 : 0)
+
+beforeAll(loadSkia)
+beforeEach(() => void jest.useFakeTimers())
+afterEach(() => void jest.useRealTimers())
+
+describe('one Barnaby', () => {
+  it('is known by his drawings', () => {
+    expect(HIS.every(his)).toBe(true)
+    expect([PA.portrait.beav(), PA.keeper.tailor({}), PA.ride.front()].some(his)).toBe(false)
+  })
+
+  const HOURS = [5.7, 11, 18.3, 20.8, 23.5]
+  it.each(Object.keys(SCENES))('%s, at every hour', async (name) => {
+    for (const h of HOURS) {
+      openScene(name, h)
+      sync()
+      await render(<PastureGame focused />)
+      expect(count()).toBeLessThanOrEqual(1)
+      await act(() => jest.advanceTimersByTime(1000))
+      expect(count()).toBeLessThanOrEqual(1)
+      await screen.unmount()
+    }
+  })
+
+  it('is out walking on a plain farm, and again after a talk', async () => {
+    openScene('farm-day')
+    sync()
+    await render(<PastureGame focused />)
+    expect(screen.getByTestId('walker', all)).toBeTruthy()
+    await act(() => setUi({ sheet: { k: 'shop', shop: 'barn' } }))
+    expect(screen.queryByTestId('walker', all)).toBeNull()
+    await act(() => setUi({ sheet: null }))
+    expect(screen.queryByTestId('walker', all)).toBeNull() // his sheet is still sliding away
+    await act(() => jest.advanceTimersByTime(500))
+    expect(screen.getByTestId('walker', all)).toBeTruthy()
+  })
+
+  it('stays on the cart until its circle has closed', async () => {
+    openScene('farm-day')
+    sync()
+    await render(<PastureGame focused />)
+    await act(() => travel('town'))
+    for (let t = 0; t < 4500; t += 100) {
+      expect(count()).toBe(1)
+      await act(() => jest.advanceTimersByTime(100))
+      if (!screen.queryByTestId('ride', all)) break
+    }
+    expect(ui().place).toBe('town')
+    await act(() => jest.advanceTimersByTime(600))
+    expect(count()).toBe(1)
+  })
+
+  it('hauls the box overnight, then stands where the cart stopped until he drives to town', () => {
+    openScene('night')
+    sync()
+    setUi({ cart: true })
+    clock.value = 6000
+    park(2106, 263)
+    const him = () => walkers().find((w) => w.name === 'Barnaby')!
+    expect(whereIs(him(), 6000)).toEqual({ x: 2106 - 31, y: 263 - 32 })
+    expect(him()).toMatchObject({ c: 74, r: 3 })
+    farm().turn()
+    endScene()
+    sync()
+    expect(him()).toMatchObject({ c: 74, r: 3 })
+    setUi({ place: 'town' })
+    sync()
+    expect(him().c).toBeLessThan(14)
+  })
+})

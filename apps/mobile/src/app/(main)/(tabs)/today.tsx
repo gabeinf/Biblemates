@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
-import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCircleStudy, useMyCircle } from '../../../hooks/queries'
@@ -25,7 +25,6 @@ import { markGoalDone, pickWeather, setReadTarget } from '../../../lib/today-sto
 import { clearWelcome, useWelcome } from '../../../lib/welcome-store'
 import { Say } from '../../../components/onboarding/Say'
 import { SESSION_FOR_GOAL, stepCount } from '../../../lib/session-scripts'
-import { setTabBarTint } from '../../../lib/tab-bar'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { TabScreen, useTighten } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
@@ -63,14 +62,6 @@ export default function Today() {
   const sessions = useSessionState()
   const reduceMotion = useReducedMotion()
   const { mood, play } = useSheepMood('idle')
-
-  // This screen's tab bar colors (reference: green bar, dark green labels).
-  useFocusEffect(
-    useCallback(() => {
-      setTabBarTint({ bg: tc.tabBar, label: tc.tabLabel, active: tc.tabPill })
-      return () => setTabBarTint(null)
-    }, []),
-  )
 
   // The active reading plan's passage is today's read goal; without one (or once the plan is finished) it is the circle's study day.
   const studyDay = cs.data ? currentDay(cs.data) : undefined

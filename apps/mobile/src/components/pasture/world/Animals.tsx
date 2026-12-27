@@ -4,7 +4,7 @@ import { Skia, useTypeface } from '@shopify/react-native-skia'
 import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold'
 import type { Stage } from '../stage'
 import { onTap, ui, useFarm, useUi } from '../store'
-import { animalAt, greet, step, sync, useHerd } from './animals/herd'
+import { animalAt, greet, step, sync, useBarnabyOut, useHerd } from './animals/herd'
 import { Walker } from './animals/Walker'
 
 /** How often somebody may fall asleep, arrive or set off. */
@@ -23,6 +23,7 @@ export function Animals({ stage: { u } }: { stage: Stage }) {
   const face = useTypeface(Rubik_800ExtraBold)
   const font = useMemo(() => face && Skia.Font(face, 8), [face])
   const { herd } = useHerd()
+  const barnaby = useBarnabyOut()
 
   useEffect(() => sync(), [who, opened, phase])
   useEffect(() => {
@@ -38,22 +39,24 @@ export function Animals({ stage: { u } }: { stage: Stage }) {
       }),
     [rest],
   )
-  return herd.map((a, i) => (
-    <Walker
-      key={a.name}
-      walk={a.walk}
-      mode={a.mode}
-      flip={a.flip}
-      row={a.r}
-      kind={a.kind}
-      id={a.key}
-      svg={a.svg}
-      w={a.w}
-      h={a.h}
-      u={u}
-      rest={rest}
-      font={font}
-      lag={i * 370}
-    />
-  ))
+  return herd.map((a, i) =>
+    a.kind === 'barnaby' && !barnaby ? null : (
+      <Walker
+        key={a.name}
+        walk={a.walk}
+        mode={a.mode}
+        flip={a.flip}
+        row={a.r}
+        kind={a.kind}
+        id={a.key}
+        svg={a.svg}
+        w={a.w}
+        h={a.h}
+        u={u}
+        rest={rest}
+        font={font}
+        lag={i * 370}
+      />
+    ),
+  )
 }

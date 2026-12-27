@@ -2,13 +2,14 @@
  * The animals that are out right now. The canvas draws them, the views over it speak for them, and both read this.
  * Steps are decided here on the JS thread, a few times a second; the walk between two tiles plays on the UI thread.
  */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
-import { TH, TW, type Farm } from '@biblemates/pasture'
+import { BN, TH, TW, type Farm } from '@biblemates/pasture'
 import { cornerOf } from '../../stage'
-import { clock, farm, hour, phase, run, say, setUi, ui } from '../../store'
+import { clock, farm, hour, phase, run, say, setUi, ui, useUi } from '../../store'
 import { guideStep } from '../../story/guide'
 import {
+  barnabyBusy,
   cast,
   gathers,
   helloOf,
@@ -45,9 +46,12 @@ export type Hello = { id: number; name: string; text: string }
 const PACE = { barnaby: 900, sheep: 1100, critter: 1100 }
 const HELLO_MS = 2100
 const STAY_MS = 2600
+/** A sheet or a ride he was on is off the screen by then. */
+const BACK_MS = 480
 
 let herd: Walker[] = []
 let owner: Farm | null = null
+let parked = false
 let hello: Hello | null = null
 let hellos = 0
 let quiet: ReturnType<typeof setTimeout> | undefined
@@ -68,6 +72,18 @@ export const useHerd = () => {
   return { herd, hello }
 }
 export const walkers = () => herd
+/** Is Barnaby out walking? Gone at once when something else draws him, back when that has left. */
+export function useBarnabyOut() {
+  const busy = useUi(barnabyBusy)
+  const [out, setOut] = useState(!busy)
+  if (busy && out) setOut(false)
+  useEffect(() => {
+    if (busy) return
+    const t = setTimeout(() => setOut(true), BACK_MS)
+    return () => clearTimeout(t)
+  }, [busy])
+  return out
+}
 
 const place = (m: Pick<Member, 'w' | 'h'>, c: number, r: number) => {
   const [x, y] = cornerOf(c, r)
@@ -88,10 +104,12 @@ export function sync() {
   if (f !== owner) {
     herd = []
     hello = null
+    parked = false
   }
   owner = f
+  if (ui().place === 'town') parked = false // he drove the player there
   const old = new Map(herd.map((w) => [w.name, w]))
-  herd = cast(f, phase()).map((m, i) => {
+  herd = cast(f, phase(), parked).map((m, i) => {
     const was = old.get(m.name),
       stays = was && m.ok(was.c, was.r)
     if (was && stays) return { ...was, ...m, c: was.c, r: was.r }
@@ -108,6 +126,18 @@ export function sync() {
       hellos: was?.hellos ?? 0,
     } satisfies Walker
   })
+  tell()
+}
+
+/** The cart has stopped with its right edge at `x` and its wheels at `y`: Barnaby steps out of it to the porch. */
+export function park(x: number, y: number) {
+  parked = true
+  sync()
+  const w = herd.find((a) => a.kind === 'barnaby')!
+  Object.assign(w, { c: BN + 3, r: 3, flip: !asleep(w), mode: asleep(w) ? 'zz' : 'wk' })
+  const to = place(w, w.c, w.r),
+    from = w.mode === 'wk' ? { x0: x - w.w, y0: y - w.h } : { x0: to.x, y0: to.y }
+  w.walk.value = { ...from, ...to, t0: clock.value, ms: PACE.barnaby, hop: -1e9 }
   tell()
 }
 
@@ -174,7 +204,9 @@ function choose(w: Walker, all: Way[], pick: () => number): Way {
 
 /** The animal under a world point, the nearer row first. Its touch area is larger than it looks. */
 export function animalAt(x: number, y: number): Walker | undefined {
-  return [...herd]
+  const busy = barnabyBusy(ui())
+  return herd
+    .filter((w) => !busy || w.kind !== 'barnaby')
     .sort((a, b) => b.r - a.r)
     .find((w) => {
       const p = whereIs(w)

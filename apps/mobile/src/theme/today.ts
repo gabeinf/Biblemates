@@ -32,9 +32,6 @@ export const tc = {
   resumeEdge: '#F0D78C',
   resumeRing: '#E9A32A',
   checkEdge: '#438832',
-  tabBar: '#8FB873F2',
-  tabLabel: '#3E6530',
-  tabPill: '#ffffff38',
   // scene
   skyTop: '#2A2A74',
   skyMid: '#9A5A8C',

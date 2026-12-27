@@ -22,24 +22,3 @@ export function useTabBarHidden() {
     () => hidden,
   )
 }
-
-export type TabBarTint = { bg: string; label: string; active: string }
-let tint: TabBarTint | null = null
-const tintListeners = new Set<() => void>()
-
-/** A screen's own tab bar colors (Circle: cream bar, brown labels). Pass null to go back to the theme's. */
-export function setTabBarTint(next: TabBarTint | null) {
-  if (next === tint) return
-  tint = next
-  tintListeners.forEach((l) => l())
-}
-
-export function useTabBarTint() {
-  return useSyncExternalStore(
-    (l) => {
-      tintListeners.add(l)
-      return () => tintListeners.delete(l)
-    },
-    () => tint,
-  )
-}
