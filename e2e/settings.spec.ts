@@ -11,11 +11,10 @@ test.afterEach(({ page }) => expect(pageErrors.get(page) ?? []).toEqual([]))
 const front = (page: Page) => page.locator(':not([inert] *)')
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).and(front(page))
-const shot = (page: Page, name: string, fullPage = false) =>
+const shot = (page: Page, name: string) =>
   page.screenshot({
     path: `artifacts/screenshots/settings-${name}.png`,
     animations: 'disabled',
-    fullPage,
   })
 const members = (page: Page) => page.getByTestId('settings-member')
 
@@ -81,6 +80,12 @@ for (const size of [
       await fits(page)
       await shot(page, `owner-${n}-${at}`)
       if (n === 1) return
+      if (n === 4) {
+        await page.setViewportSize({ width: size.width, height: 2000 }) // the whole page at once
+        await fits(page)
+        await shot(page, `whole-${size.width}`)
+        await page.setViewportSize(size)
+      }
       owned.people = owned.people.slice(0, -1)
       owned.row.invite_code = 'C0DE000009'
       await lookAgain(page)
