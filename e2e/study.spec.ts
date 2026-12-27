@@ -18,6 +18,7 @@ const studyLit = (page: Page) =>
 test('Study: read, highlight, note, finish; everything updates and survives a relaunch', async ({
   page,
 }) => {
+  test.setTimeout(60_000) // a third of Psalm 23's reading time really passes, on top of the whole tour
   const backend = await signIn(page, { study: { psalmsDay: 6 } })
   const study = backend.study
   // Open three chapters first, so Recent shows its chips and the gold dot sits on Psalms (as the reference draws).
