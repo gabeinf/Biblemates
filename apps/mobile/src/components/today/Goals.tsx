@@ -174,7 +174,7 @@ export function GoalCard({
                 weight={600}
                 lineHeight={13}
                 color={tc.title}
-                numberOfLines={1}
+                numberOfLines={2} // a scheduled one has up to 36 characters
                 fit
                 style={strike}
               >

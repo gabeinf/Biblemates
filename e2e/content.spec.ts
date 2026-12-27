@@ -71,7 +71,7 @@ for (const size of SIZES) {
             scripts: null,
             goals: {
               pray: { title: 'Pray for the people next door', tag: 'Midday · before lunch' },
-              love: { title: 'Call someone you have not seen', tag: 'Evening · ten minutes' },
+              love: { title: 'Write to someone you miss very much!', tag: 'Evening · ten minutes' },
             },
           },
         ],
@@ -107,7 +107,14 @@ for (const size of SIZES) {
     await page.getByTestId('close').click()
     await page.getByRole('tab', { name: 'Today' }).click()
     await expect(page.getByText('Pray for the people next door')).toBeVisible()
-    await expect(page.getByText('Call someone you have not seen')).toBeVisible()
+    await expect(page.getByText('Write to someone you miss very much!')).toBeVisible()
+    for (const goal of ['pray', 'love']) {
+      const words = page.getByTestId(`goal-${goal}`).getByText(/^(Pray for|Write to)/)
+      const cut = await words.evaluate(
+        (e) => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth,
+      )
+      expect(cut, `the title of ${goal} is all there`).toBe(false)
+    }
     await shot(page, 'published-goals')
     expect(pageErrors.get(page)).toEqual([])
   })
