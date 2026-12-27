@@ -17,7 +17,9 @@ export type FeedItem = {
   kind: FeedKind
   userId: string
   name: string | null
-  at: string
+  /** When. Studying (`studied`, `lit`) has only its `day`: the server does not say what time somebody studied. */
+  at?: string
+  day?: string
   /** Of `lit`: the streak's number. */
   n?: number
   /** The rest, of a `note`. */
@@ -49,12 +51,19 @@ const WORDS: Record<FeedKind, string> = {
   note: 'shared a note',
 }
 
+const dayOf = (i: FeedItem) => i.day ?? dayKey(new Date(i.at ?? 0))
+/** Within a day: the last flame, then what has a time, newest first, then who studied. */
+const rank = (i: FeedItem) =>
+  i.kind === 'lit' ? Infinity : i.kind === 'studied' ? 0 : Date.parse(i.at ?? '') || 0
+
 /** The same kind by one person on one day is one line; newest first. */
 export function feedLines(items: readonly FeedItem[], youId: string, now = new Date()): FeedLine[] {
   const lines = new Map<string, FeedLine>()
   const today = dayKey(now)
-  for (const i of [...items].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
-    const day = dayKey(new Date(i.at))
+  const newest = (a: FeedItem, b: FeedItem) =>
+    dayOf(b).localeCompare(dayOf(a)) || (rank(b) > rank(a) ? 1 : rank(b) < rank(a) ? -1 : 0)
+  for (const i of [...items].sort(newest)) {
+    const day = dayOf(i)
     const key = `${i.kind}:${i.userId}:${day}`
     let line = lines.get(key)
     if (!line) {

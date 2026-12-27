@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Alert, type AlertButton } from 'react-native'
 import { CircleToday } from '../components/circle/Today'
 import type { Feed, FeedItem } from '../lib/circle-feed'
+import { dayKey } from '../lib/quests'
 
 let mockFeed: Feed | null = null
 let mockRefuse = false
@@ -59,6 +60,8 @@ const note = item({
   body: 'He keeps me.',
 })
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+const studied = (over: Partial<FeedItem> = {}) =>
+  item({ at: undefined, day: dayKey(new Date()), ...over })
 
 async function open() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -93,9 +96,9 @@ describe('Today in your circle', () => {
     mockFeed = {
       alone: false,
       items: [
-        item({}),
-        item({}),
-        item({ kind: 'lit', n: 13 }),
+        studied(),
+        studied(),
+        studied({ kind: 'lit', n: 13 }),
         item({ kind: 'repaired' }),
         item({ kind: 'plan' }),
         item({ kind: 'joined' }),
@@ -106,11 +109,11 @@ describe('Today in your circle', () => {
     await open()
     await screen.findByTestId('circle-today')
     expect(screen.getAllByTestId(/^today-(?!all)/)).toHaveLength(5)
-    expect(screen.getByText('Boaz finished today’s study')).toBeTruthy()
     expect(screen.getByText('Boaz lit the last flame. Day 13, together')).toBeTruthy()
     expect(screen.queryByText('Boaz posted a praise')).toBeNull()
     await fireEvent.press(screen.getByText('See all'))
     expect(screen.getByText('Boaz posted a praise')).toBeTruthy()
+    expect(screen.getByText('Boaz finished today’s study')).toBeTruthy()
     expect(screen.getByText('You posted a prayer')).toBeTruthy()
     expect(screen.getAllByTestId(/^today-(?!all)/)).toHaveLength(7)
   })

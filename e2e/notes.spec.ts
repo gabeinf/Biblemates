@@ -48,7 +48,8 @@ for (const [width, height] of [
 
     await page.goto('/circle', { waitUntil: 'networkidle' })
     await page.getByTestId('circle-today').scrollIntoViewIfNeeded()
-    await expect(page.getByText('lit the last flame. Day 13, together')).toBeVisible()
+    await expect(page.getByText('You shared a note')).toBeVisible()
+    await expect(page.getByTestId('circle-today').getByText('He leads me.')).toBeVisible()
     await shot('notes-circle-today')
     expect(pageErrors.get(page) ?? []).toEqual([])
   })

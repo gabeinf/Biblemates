@@ -212,23 +212,8 @@ export function createCircleBackend(opts: {
         })
         return { inserted: true }
       }
-      case 'circle_feed': {
-        const at = new Date().toISOString()
-        const said = (i: number) => ({
-          userId: opts.members[i].id,
-          name: nameOf(opts.members[i].id),
-          at,
-        })
-        return {
-          alone: opts.members.length < 2,
-          items: [
-            ...shared,
-            { kind: 'lit', ...said(1), n: 13 },
-            { kind: 'studied', ...said(1) },
-            { kind: 'joined', ...said(2) },
-          ],
-        }
-      }
+      case 'circle_feed': // only what was shared here: an empty one shows nothing, so the other specs see no section
+        return { alone: opts.members.length < 2, items: [...shared] }
       case 'share_circle_note':
         shared.unshift({
           kind: 'note',

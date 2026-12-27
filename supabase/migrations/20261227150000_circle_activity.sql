@@ -45,8 +45,9 @@ begin
   select s.user_id into who from studied_days s join circle_members m on m.user_id = s.user_id
    where m.circle_id = new.circle_id and s.day = d order by s.at desc, s.user_id limit 1;
   if who is not null then
-    insert into activity (circle_id, actor_id, kind, meta)
-    values (new.circle_id, who, 'lit_day', jsonb_build_object('day', d, 'n', new.n));
+    -- the row is readable by the circle: noon, never the clock time somebody studied
+    insert into activity (circle_id, actor_id, kind, meta, created_at)
+    values (new.circle_id, who, 'lit_day', jsonb_build_object('day', d, 'n', new.n), (d + time '12:00') at time zone 'UTC');
   end if;
   return null;
 end $$;
@@ -126,7 +127,8 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- the news
--- The last 14 days of my circle, newest first. Only people in it now, and only what they did since they came.
+-- The last 14 days of my circle, newest first. Only people in it now, and only what they did since they came. Studying
+-- ('studied', 'lit') is told by its day alone: when somebody studied is theirs.
 create or replace function public.circle_feed() returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -142,28 +144,33 @@ begin
         select m.user_id, p.display_name as name, greatest(m.joined_at, oldest) as since
           from circle_members m left join profiles p on p.id = m.user_id where m.circle_id = cid
       ), news as (
-        select 'studied' as kind, w.user_id, w.name, s.at, null::jsonb as extra
+        select 'studied' as kind, w.user_id, w.name, null::timestamptz as at, s.day, null::jsonb as extra
           from studied_days s join who w on w.user_id = s.user_id and s.at >= w.since
         union all
         select case a.kind when 'prayer_request' then case when a.meta ->> 'post' = 'praise' then 'praise' else 'prayer' end
                            when 'lit_day' then 'lit' when 'plan_completed' then 'plan' else a.kind end,
-               w.user_id, w.name, a.created_at, case when a.kind = 'lit_day' then jsonb_build_object('n', a.meta -> 'n') end
-          from activity a join who w on w.user_id = a.actor_id and a.created_at >= w.since
+               w.user_id, w.name, case when a.kind <> 'lit_day' then a.created_at end,
+               case when a.kind = 'lit_day' then (a.meta ->> 'day')::date else (a.created_at at time zone 'UTC')::date end,
+               case when a.kind = 'lit_day' then jsonb_build_object('n', a.meta -> 'n') end
+          from activity a join who w on w.user_id = a.actor_id
+           and case when a.kind = 'lit_day' then (a.meta ->> 'day')::date >= (w.since at time zone 'UTC')::date
+                    else a.created_at >= w.since end
          where a.circle_id = cid and a.kind in ('joined', 'plan_completed', 'prayer_request', 'lit_day', 'repaired')
            -- a post that was deleted, or that I reported, is no news
            and (a.kind <> 'prayer_request' or exists (
              select 1 from prayer_requests r where r.id = a.subject_id and r.circle_id = cid
                 and not exists (select 1 from prayer_reports x where x.request_id = r.id and x.user_id = uid)))
         union all
-        select 'note', w.user_id, w.name, n.created_at,
+        select 'note', w.user_id, w.name, n.created_at, (n.created_at at time zone 'UTC')::date,
                jsonb_build_object('noteId', n.id, 'book', n.book_id, 'chapter', n.chapter, 'verses', to_jsonb(n.verses), 'body', n.body)
           from circle_notes n join who w on w.user_id = n.user_id and n.created_at >= oldest
          where n.circle_id = cid
            and not exists (select 1 from circle_note_reports x where x.note_id = n.id and x.user_id = uid)
       )
-      select jsonb_agg(jsonb_build_object('kind', kind, 'userId', user_id, 'name', name, 'at', at)
-                       || coalesce(extra, '{}'::jsonb) order by at desc, user_id, kind)
-        from (select * from news order by at desc limit 300) t
+      select jsonb_agg(jsonb_build_object('kind', kind, 'userId', user_id, 'name', name)
+                       || case when at is null then jsonb_build_object('day', day) else jsonb_build_object('at', at) end
+                       || coalesce(extra, '{}'::jsonb) order by day desc, at desc nulls last, user_id, kind)
+        from (select * from news order by day desc, at desc nulls last limit 300) t
     ), '[]'::jsonb));
 end $$;
 

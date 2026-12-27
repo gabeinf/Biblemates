@@ -1,6 +1,6 @@
 -- pgTAP. The circle's news and the notes shared with it: who may read and write them, and what never gets in.
 begin;
-select plan(31);
+select plan(33);
 
 create function pg_temp.id(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000090' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.id(n)::text, true) $$;
@@ -52,6 +52,10 @@ select pg_temp.act(1);
 insert into public.reading_log (user_id, day, book_id, chapter) values (pg_temp.id(1), current_date, 'PSA', 23);
 insert into public.reading_log (user_id, day, book_id, chapter) values (pg_temp.id(2), current_date, 'PSA', 23);
 select ok(pg_temp.kinds() @> array['studied', 'studied'], 'who finished today is news');
+select ok(not exists (select 1 from jsonb_array_elements(public.circle_feed() -> 'items') i
+  where i ->> 'kind' in ('studied', 'lit') and (i ? 'at' or i ->> 'day' <> current_date::text)), 'by the day, never the time');
+select ok(not exists (select 1 from public.activity where kind = 'lit_day' and (created_at at time zone 'UTC')::time <> '12:00'),
+  'nor in the row the circle can read');
 
 -- Another circle sees none of it and can touch none of it.
 select pg_temp.act(9);
