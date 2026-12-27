@@ -592,9 +592,13 @@ test('circle-setup leads to Settings, and from there to joining with a code', as
   )
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Start a new circle')).toBeVisible({ timeout: 15_000 }),
+    expect(page.getByText('Reminders', { exact: true })).toBeVisible({ timeout: 15_000 }),
   )
-  await page.getByRole('button', { name: 'I have an invite code' }).click()
+  // the setup behind it has the same button, inert
+  await page
+    .getByRole('button', { name: 'I have an invite code' })
+    .and(page.locator(':not([inert] *)'))
+    .click()
   await expect(page).toHaveURL(/\/circle$/) // the form it asked for is open, once
   await page.getByPlaceholder('ABC123').fill('F3A9C1')
   await page.getByRole('button', { name: 'Join circle' }).click()
