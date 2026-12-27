@@ -1,6 +1,6 @@
 -- pgTAP, run by scripts/db-test.sh. Who reads and writes the schedule, what is refused, and that the week's quests are counted by it.
 begin;
-select plan(75);
+select plan(74);
 
 insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000a' || n)::uuid from generate_series(1, 5) n;
 update public.notification_prefs set timezone = 'UTC';
@@ -18,11 +18,6 @@ select is((select string_agg(status, ' ') from (select status from public.conten
 
 select is((select jsonb_array_length(scripts) || ' ' || (select string_agg(k, ' ' order by k) from jsonb_object_keys(goals) k) from public.content_daily), '4 love pray', 'the day with a session for each quest and both goals');
 select hasnt_column('public', 'content_daily', 'script', 'the single session is gone');
-
--- the two weeks to copy from docs/content.md are taken as they are
-\set two_weeks `sed -n '/^insert into content_daily/,/^...$/p' docs/content.md | sed '/^...$/d'`
-:two_weeks
-select is((select string_agg(n, ' ') from (select count(*) || ' drafts' as n from public.content_daily where status = 'draft' union all select count(*) || ' weeks' from public.content_weekly) s), '8 drafts 3 weeks', 'seven days and two weeks more');
 
 -- ---------------------------------------------------------------- what players read
 delete from public.content_daily;

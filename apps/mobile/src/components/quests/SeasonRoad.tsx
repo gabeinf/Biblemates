@@ -1,4 +1,4 @@
-/** The Season tab while a season runs: the shared goal (stays still) and your road, one stop a day, under a night sky. */
+/** The Season tab while a season runs: the shared goal (stays still) and your road, one stop a day, in the look of the season. */
 import { Pressable, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Path, SvgXml } from 'react-native-svg'
 import { PA, giftPacks } from '@biblemates/pasture'
@@ -9,6 +9,7 @@ import { useMyLook } from '../../lib/look-store'
 import { farmAt, useRewardState } from '../../lib/rewards'
 import {
   goalFraction,
+  roadLook,
   seasonWords,
   stopState,
   timeLeft,
@@ -54,6 +55,7 @@ export function SeasonGoal({
   note,
 }: Props & { now: Date; note?: string | null }) {
   const u = useDesignScale()
+  const c = roadLook(season)
   const { levels } = season,
     { total } = state
   const next = levels.find((l) => total < l.need)
@@ -66,14 +68,7 @@ export function SeasonGoal({
       index={0}
       style={{ marginTop: 4 * u, marginBottom: 10 * u, marginHorizontal: 12 * u }}
     >
-      <Slab
-        w={275}
-        h={levels.length ? 104 : 46}
-        radius={14}
-        bg={qc.night}
-        edge={qc.cardEdge}
-        lift={2}
-      >
+      <Slab w={275} h={levels.length ? 104 : 46} radius={14} bg={c.bg} edge={qc.cardEdge} lift={2}>
         <Box x={14} y={9} style={{ right: 14 * u }}>
           <Txt
             testID="season-title"
@@ -88,14 +83,7 @@ export function SeasonGoal({
           </Txt>
         </Box>
         <Box x={14} y={27} style={{ right: 14 * u }}>
-          <Txt
-            testID="season-meta"
-            size={9.5}
-            weight={500}
-            color={qc.seasonSub}
-            numberOfLines={1}
-            fit
-          >
+          <Txt testID="season-meta" size={9.5} weight={500} color={c.sub} numberOfLines={1} fit>
             {`${timeLeft(season.ends, now)} · stop ${state.days} of ${season.stops}`}
           </Txt>
         </Box>
@@ -158,19 +146,14 @@ export function SeasonGoal({
                         height: 26 * u,
                         borderRadius: 13 * u,
                         borderWidth: 2 * u,
-                        borderColor: done ? qc.yellow : qc.seasonSub,
-                        backgroundColor: done ? qc.doneBg : qc.skyGrid,
+                        borderColor: done ? qc.yellow : c.sub,
+                        backgroundColor: done ? qc.doneBg : c.bed,
                       },
                     ]}
                   >
                     <GiftArt gift={l.gift} id={`season:${season.id}:goal:${i + 1}`} size={18} />
                   </View>
-                  <Txt
-                    size={8}
-                    weight={700}
-                    color={done ? qc.yellow : qc.seasonSub}
-                    numberOfLines={1}
-                  >
+                  <Txt size={8} weight={700} color={done ? qc.yellow : c.sub} numberOfLines={1}>
                     {l.need}
                   </Txt>
                 </Box>
@@ -201,6 +184,7 @@ export function SeasonRoad({
 }: Props & { onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
   const look = useMyLook()
+  const c = roadLook(season)
   const { days } = state,
     at = Math.min(days, season.stops)
   const stops = Array.from({ length: season.stops }, (_, i) => i + 1)
@@ -212,7 +196,7 @@ export function SeasonRoad({
         marginHorizontal: 12 * u,
         height: (yOf(season.stops) + 52) * u,
         borderRadius: 14 * u,
-        backgroundColor: qc.night,
+        backgroundColor: c.bg,
         overflow: 'hidden',
       }}
     >
@@ -220,7 +204,7 @@ export function SeasonRoad({
         <Txt
           size={9.5}
           weight={600}
-          color={qc.seasonSub}
+          color={c.sub}
           numberOfLines={1}
           fit
           style={{ textAlign: 'center' }}
@@ -233,11 +217,12 @@ export function SeasonRoad({
         y={yOf(0) - 10}
         w={20}
         h={20}
-        style={{ borderRadius: 10 * u, backgroundColor: qc.skyGrid }}
+        style={{ borderRadius: 10 * u, backgroundColor: c.bed }}
       />
       {stops.map((n) => (
         <Piece
           key={n}
+          c={c}
           from={xOf(n - 1)}
           to={xOf(n)}
           y={yOf(n - 1)}
@@ -255,14 +240,16 @@ export function SeasonRoad({
   )
 }
 
-/** The stretch between two stops, and the stars beside it. */
+/** The stretch between two stops, and the stars or flowers beside it. */
 function Piece({
+  c,
   from,
   to,
   y,
   walked,
   odd,
 }: {
+  c: ReturnType<typeof roadLook>
   from: number
   to: number
   y: number
@@ -280,9 +267,9 @@ function Piece({
       importantForAccessibility="no-hide-descendants"
     >
       <Svg width={275 * u} height={STEP * u} viewBox={`0 0 275 ${STEP}`}>
-        <Circle cx={odd ? 236 : 34} cy={16} r={1.8} fill={qc.star} />
-        <Circle cx={odd ? 22 : 255} cy={30} r={1.3} fill={qc.star} />
-        <Path d={d} stroke={qc.skyGrid} strokeWidth={20} fill="none" />
+        <Beside c={c} x={odd ? 236 : 34} y={16} r={1.8} />
+        <Beside c={c} x={odd ? 22 : 255} y={30} r={1.3} />
+        <Path d={d} stroke={c.bed} strokeWidth={20} fill="none" />
         <Path
           d={d}
           stroke={walked ? qc.yellow : qc.seasonTrack}
@@ -296,6 +283,35 @@ function Piece({
   )
 }
 
+/** A star, or a flower of five petals. */
+function Beside({
+  c,
+  x,
+  y,
+  r,
+}: {
+  c: ReturnType<typeof roadLook>
+  x: number
+  y: number
+  r: number
+}) {
+  if (!c.bloom) return <Circle cx={x} cy={y} r={r} fill={c.beside} />
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Circle
+          key={i}
+          cx={x + Math.sin(i * 1.2566) * r * 1.5}
+          cy={y - Math.cos(i * 1.2566) * r * 1.5}
+          r={r}
+          fill={c.beside}
+        />
+      ))}
+      <Circle cx={x} cy={y} r={r * 0.8} fill={qc.yellow} />
+    </>
+  )
+}
+
 const WORD = { ahead: 'not reached yet', ready: 'ready to collect', got: 'collected' } as const
 
 function Stop({
@@ -305,6 +321,7 @@ function Stop({
   onCollect,
 }: Props & { n: number; onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
+  const c = roadLook(season)
   const is = stopState(state, n)
   const gift = season.rewards[n - 1],
     words = seasonWords(gift)
@@ -331,7 +348,7 @@ function Stop({
             {
               borderRadius: (NODE / 2) * u,
               borderWidth: 3 * u,
-              borderColor: is === 'ready' ? qc.gold : is === 'got' ? qc.green : qc.seasonSub,
+              borderColor: is === 'ready' ? qc.gold : is === 'got' ? qc.green : c.sub,
               backgroundColor:
                 is === 'ready' ? qc.crateReady : is === 'got' ? qc.doneBg : qc.tileAnswer,
             },
@@ -353,7 +370,7 @@ function Stop({
           h={STEP}
           style={{ justifyContent: 'center', gap: 1 * u }}
         >
-          <Txt size={8.5} weight={600} color={qc.seasonSub} style={!left && styles.right}>
+          <Txt size={8.5} weight={600} color={c.sub} style={!left && styles.right}>
             {`Stop ${n}`}
           </Txt>
           <Txt

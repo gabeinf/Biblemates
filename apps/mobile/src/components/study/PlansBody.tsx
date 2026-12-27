@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { PLANS, passageLabel, planSubtitle, type Plan } from '../../lib/plans'
+import { getPlans, passageLabel, planSubtitle, usePlans, type Plan } from '../../lib/plans'
 import { activePlanId, todaysReading, weekStrip, type Base } from '../../lib/reading-state'
 import type { ReadingStatus } from '../../lib/reading-store'
 import { Box, Rise, Slab, Txt } from '../quests/parts'
@@ -13,7 +13,7 @@ import { sc } from '../../theme/study'
 export function continueCard(view: Base, now: Date) {
   const t = todaysReading(view, now)
   if (!t) {
-    const plan = PLANS[0]
+    const plan = getPlans()[0]
     return {
       kind: 'start' as const,
       plan,
@@ -128,6 +128,7 @@ export function PlansBody({
   onBrowse: () => void
 }) {
   const u = useDesignScale()
+  const plans = usePlans()
   const card = continueCard(view, now)
   const done = card.kind === 'done' || card.kind === 'finished'
   const total = card.plan.days.length
@@ -244,7 +245,7 @@ export function PlansBody({
             gap: 8 * u,
           }}
         >
-          {PLANS.map((plan) => {
+          {plans.map((plan) => {
             const p = view.plans[plan.id]
             const on = active === plan.id
             return (
@@ -265,7 +266,7 @@ export function PlansBody({
                       height: 50 * u,
                       borderTopLeftRadius: 14 * u,
                       borderTopRightRadius: 14 * u,
-                      backgroundColor: sc.plans[plan.id].band,
+                      backgroundColor: sc.plans[plan.icon].band,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
@@ -274,7 +275,7 @@ export function PlansBody({
                       w={34}
                       h={34}
                       radius={11}
-                      bg={sc.plans[plan.id].tile}
+                      bg={sc.plans[plan.icon].tile}
                       edge={sc.edge14}
                       lift={2}
                     >

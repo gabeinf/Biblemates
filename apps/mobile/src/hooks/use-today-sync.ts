@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { now as clockNow } from '../lib/clock'
 import {
   applyServerToday,
   bindTodayStore,
@@ -76,7 +77,7 @@ export function useTodaySync(userId: string | null) {
 
   const pull = useCallback(async () => {
     if (!userId) return
-    const day = dayKey(new Date())
+    const day = dayKey(clockNow())
     try {
       const server = await fetchTodayServer(day)
       if (getBoundTodayUser() === userId) applyServerToday(server)

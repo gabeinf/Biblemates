@@ -15,6 +15,7 @@ import { useReadingState, useReadingStatus, useReadingView } from '../../../hook
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useStudyStats } from '../../../hooks/use-study-stats'
 import { getBook } from '../../../constants/books'
+import { now as clockNow } from '../../../lib/clock'
 import { planDay, type Plan } from '../../../lib/plans'
 import { activePlanId, todaysReading, viewOf } from '../../../lib/reading-state'
 import { getReadingState, retryReading } from '../../../lib/reading-store'
@@ -39,7 +40,7 @@ export default function Study() {
   const starter = usePlanStarter()
   const plansLater = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(plansLater.current), [])
-  const now = new Date() // read each render: the day rolls over with the next state change or tab switch
+  const now = clockNow() // read each render: the day rolls over with the next state change or tab switch
 
   const open = useCallback(
     (book: string, chapter: number, extra?: { verse?: number; vs?: number; ve?: number }) =>

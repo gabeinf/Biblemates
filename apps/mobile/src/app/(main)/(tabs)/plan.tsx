@@ -13,6 +13,7 @@ import { LambView } from '../../../components/ui/LambView'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingView } from '../../../hooks/use-reading-state'
+import { now as clockNow } from '../../../lib/clock'
 import { getPlan, nextPlanDay, passageLabel, planDay } from '../../../lib/plans'
 import { activePlanId, todaysReading } from '../../../lib/reading-state'
 import { qc } from '../../../theme/quests'
@@ -31,7 +32,7 @@ export default function PlanDetail() {
   const view = useReadingView()
   const starter = usePlanStarter()
   const toast = useToast()
-  const now = new Date() // read each render: the tab stays mounted past midnight
+  const now = clockNow() // read each render: the tab stays mounted past midnight
 
   const back = useCallback(() => router.navigate('/study'), [router])
   const open = useCallback(

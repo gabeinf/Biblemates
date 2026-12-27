@@ -34,6 +34,9 @@ export type Study = {
   title: string;
   description: string;
   total_days: number;
+  /** Not on a server from before 20261228150000. */
+  status?: 'draft' | 'published';
+  position?: number;
 };
 
 export type StudyDay = {

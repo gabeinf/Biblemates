@@ -7,6 +7,7 @@ insert into public.studies (id, slug, title, description, total_days)
   values ('00000000-0000-0000-0000-0000000000b2', 'guard-test', 'T', 'T', 10);
 insert into public.study_days (study_id, day_number, title, book_id, chapter, question)
   select '00000000-0000-0000-0000-0000000000b2', n, 'D' || n, 'JHN', 1, 'Q' from generate_series(1, 10) n;
+update public.studies set status = 'published' where slug = 'guard-test';
 insert into public.circles (id, name, created_by)
   values ('00000000-0000-0000-0000-0000000000c2', 'C', '00000000-0000-0000-0000-0000000000a2');
 insert into public.circle_members (circle_id, user_id, role)

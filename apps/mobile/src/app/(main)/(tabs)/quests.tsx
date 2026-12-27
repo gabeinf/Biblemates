@@ -8,7 +8,7 @@ import { TabStatusBar } from '../../../components/TabStatusBar'
 import { DailyBody, Harvest } from '../../../components/quests/DailyBody'
 import { QuestsHeader } from '../../../components/quests/Header'
 import { SegmentedControl, type Segment } from '../../../components/quests/SegmentedControl'
-import { SeasonBody } from '../../../components/quests/SeasonBody'
+import { SeasonBody, SeasonNote } from '../../../components/quests/SeasonBody'
 import { roadStart, SeasonGoal, SeasonRoad } from '../../../components/quests/SeasonRoad'
 import { WeeklyBody } from '../../../components/quests/WeeklyBody'
 import { haptic } from '../../../components/ui/haptics'
@@ -17,12 +17,13 @@ import { useContent, useQuestState } from '../../../hooks/use-quest-state'
 import { useCollect } from '../../../hooks/use-season'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
+import { now as clockNow } from '../../../lib/clock'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { lastDay } from '../../../lib/content'
 import { openCrate } from '../../../lib/quest-store'
 import { doneCount, inSeason, questTotal, type DailyQuestId } from '../../../lib/quests'
 import { getRewards, IN_BAG } from '../../../lib/rewards'
-import { collectable, running, seasonWords, useSeason } from '../../../lib/season'
+import { collectable, running, seasonWords, startsIn, useSeason } from '../../../lib/season'
 import { qc } from '../../../theme/quests'
 
 export { TabErrorBoundary as ErrorBoundary }
@@ -125,10 +126,12 @@ export default function Quests() {
     const t = setInterval(() => tick((x) => x + 1), TICK_MS)
     return () => clearInterval(t)
   }, [focused, segment])
-  const now = new Date() // read each render
+  const now = clockNow() // read each render
   const walk = useSeason()
-  const season = running(walk, now)
-  const road = segment === 2 && walk && season ? { season, state: walk } : null
+  const on = running(walk, now)
+  const season = on?.season
+  const road = segment === 2 && on ? { season: on.season, state: on } : null
+  const soon = startsIn(walk, now)
   const collect = useCollect()
   const onCollect = async (stop: number) => {
     if (!season) return
@@ -188,8 +191,9 @@ export default function Quests() {
         )}
         {segment === 1 && <WeeklyBody state={state} now={now} />}
         {road && <SeasonRoad {...road} onCollect={onCollect} />}
+        {road && soon && <SeasonNote text={soon} />}
         {segment === 2 && !road && (
-          <SeasonBody state={state} now={now} card={!walk && inSeason(now)} />
+          <SeasonBody state={state} now={now} card={!walk && inSeason(now)} soon={soon} />
         )}
       </TabScreen>
     </>

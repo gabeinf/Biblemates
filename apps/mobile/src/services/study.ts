@@ -27,7 +27,8 @@ async function readCircleStudy(circleId: string): Promise<CircleStudy | null> {
 export async function listStudies(): Promise<Study[]> {
   const { data, error } = await supabase.from('studies').select('*').order('title');
   if (error) throw new Error(error.message);
-  return data;
+  // One that was taken back is still readable for the circle that is on it: not to pick. No status: a server from before it.
+  return (data as Study[]).filter((s) => s.status !== 'draft').sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 }
 
 export async function startStudy(studyId: string) {
