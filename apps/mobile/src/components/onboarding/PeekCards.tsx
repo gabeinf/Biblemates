@@ -9,7 +9,6 @@ import { Book, Pray } from '../quests/icons'
 import { Box, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
 import { Heart } from '../today/icons'
-import { SeedIcon } from '../ui/SeedIcon'
 
 export const CARD_W = 241
 export const CARD_H = 312
