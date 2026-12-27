@@ -8,6 +8,7 @@ import { SessionScreen } from '../components/session/SessionScreen'
 import { bindQuestStore, getQuestState, setCircleNow, setContent } from '../lib/quest-store'
 import { bindReadingStore } from '../lib/reading-store'
 import { bindSessionStore, getSessionState, leaveSession } from '../lib/session-store'
+import { bundledSource } from '../lib/session-scripts'
 import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from '../lib/today-store'
 
 const mockBack = jest.fn()
@@ -324,6 +325,22 @@ describe('leave and Resume', () => {
     expect(screen.getByTestId('step-sub').props.children).toBe(
       'Ask for peace. One minute is plenty.',
     )
+  })
+
+  it('a session that got other steps while it was open is not picked up in the middle', async () => {
+    await render(open('love'))
+    await fireEvent.press(screen.getByTestId('opt-1'))
+    const [day] = classicContent().daily as Record<string, unknown>[]
+    const session = {
+      ...bundledSource.get('love')!,
+      steps: bundledSource.get('love')!.steps.slice(1),
+    }
+    const goals = { love: { title: 'Be kind', tag: 'Later', session } }
+    setContent({ daily: [{ ...day, goals }], weekly: [] })
+    await fireEvent.press(screen.getByTestId('close'))
+    await fireEvent.press(screen.getByTestId('save-leave'))
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(getSessionState().progress).toEqual({})
   })
 
   it('"Remind me later" on the love step saves and leaves', async () => {

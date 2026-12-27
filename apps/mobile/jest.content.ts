@@ -13,7 +13,8 @@ export const classicContent = (now = new Date()): ContentRows => ({
         { kind: 'gratitude', title: 'Practice gratitude' },
       ],
       passage: null,
-      script: null,
+      scripts: null,
+      goals: null,
     },
   ],
   weekly: [

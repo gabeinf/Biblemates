@@ -26,14 +26,15 @@ beforeEach(() => {
 })
 
 describe('fetchContent', () => {
-  it('asks for today and seven days ahead, and from the week that is running', async () => {
+  it('asks from yesterday, whose row may count today, to seven days ahead, and from the week that is running', async () => {
     await expect(fetchContent(NOW)).resolves.toEqual({
       daily: [{ day: '2026-12-30' }],
       weekly: [{ week: '2026-12-27' }],
     })
     expect(mockAsked).toEqual(
       expect.arrayContaining([
-        'day >= 2026-12-30',
+        'content_daily: day, quests, passage, scripts, goals',
+        'day >= 2026-12-29',
         'day <= 2027-01-06',
         'week >= 2026-12-27',
         'week <= 2027-01-06',
@@ -45,6 +46,14 @@ describe('fetchContent', () => {
     for (const t in mockAnswers)
       mockAnswers[t] = { data: null, error: { code: 'PGRST205', message: 'no such table' } }
     await expect(fetchContent(NOW)).resolves.toEqual({ daily: [], weekly: [] })
+  })
+
+  it('has no days, but its weeks, on a server without the newest columns', async () => {
+    mockAnswers.content_daily = { data: null, error: { code: '42703', message: 'no such column' } }
+    await expect(fetchContent(NOW)).resolves.toEqual({
+      daily: [],
+      weekly: [{ week: '2026-12-27' }],
+    })
   })
 
   it('fails when the server cannot be asked, so what the phone keeps stays', async () => {

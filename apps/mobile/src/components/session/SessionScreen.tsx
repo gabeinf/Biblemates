@@ -175,9 +175,10 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
 
   const leave = useCallback(() => {
     const r = runRef.current
-    // A quest of yesterday cannot be picked up again: today's may have other steps.
-    if (needsLeaveSheet(r) && !(script.quest && startedOn !== dayKey(new Date())))
-      leaveSession(id, r.i, ctxRef.current)
+    // A quest of yesterday cannot be picked up again, nor a session that has other steps by now.
+    const over = !!script.quest && startedOn !== dayKey(new Date())
+    const same = JSON.stringify(getScript(id).steps) === JSON.stringify(script.steps)
+    if (needsLeaveSheet(r) && !over && same) leaveSession(id, r.i, ctxRef.current)
     track('session_left', { session: id, step: r.i })
     goBack()
   }, [id, script, startedOn, goBack])

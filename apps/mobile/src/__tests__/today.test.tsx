@@ -1,5 +1,6 @@
 // Screen test for the Today tab. Lives outside app/ so expo-router doesn't treat it as a route.
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { Dimensions, StyleSheet } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Today from '../app/(main)/(tabs)/today'
 import {
@@ -9,6 +10,8 @@ import {
   getTodayState,
   pickWeather,
 } from '../lib/today-store'
+import { classicContent } from '../../jest.content'
+import { setContent } from '../lib/quest-store'
 import { bindSessionStore, leaveSession } from '../lib/session-store'
 import { clearWelcome, getWelcome, setWelcome } from '../lib/welcome-store'
 import { emptyBase } from '../lib/reading-state'
@@ -73,6 +76,7 @@ beforeEach(() => {
   bindSessionStore('u1')
   bindReadingStore(null)
   bindReadingStore('u1')
+  setContent({ daily: [], weekly: [] })
   applyServerReading(emptyBase()) // the server says: no plan
 })
 afterEach(() => {
@@ -101,6 +105,36 @@ describe('Today screen', () => {
     expect(screen.getByText('Show love to someone')).toBeTruthy()
     for (const w of ['Sunny', 'Partly cloudy', 'Cloudy', 'Rainy', 'Stormy'])
       expect(screen.getByRole('radio', { name: w })).toBeTruthy()
+  })
+
+  it('says what is scheduled for pray and love, and counts the same goals', async () => {
+    await render(<Today />)
+    const [day] = classicContent().daily as Record<string, unknown>[]
+    const goals = { love: { title: 'Call someone you miss', tag: 'Before dinner' } }
+    await act(async () => setContent({ daily: [{ ...day, goals }], weekly: [] }))
+    expect(screen.getByText('Call someone you miss')).toBeTruthy()
+    expect(screen.getByText('Before dinner')).toBeTruthy()
+    expect(screen.queryByText('Show love to someone')).toBeNull()
+    expect(screen.getByText('Pray for a friend')).toBeTruthy()
+    expect(screen.getByText('Read Psalm 23')).toBeTruthy()
+    await finish('love')
+    expect(screen.getByText('2 goals left for today!')).toBeTruthy()
+  })
+
+  it.each([1, 1.3])('a title of two lines fits its card at %f text', async (fontScale) => {
+    const window = Dimensions.get('window')
+    Dimensions.set({ window: { ...window, fontScale } })
+    await render(<Today />)
+    const at = (el: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(el.props.style as never) as Record<string, number>
+    const title = at(screen.getByText('Pray for a friend'))
+    const tag = at(screen.getByTestId('goal-pray-tag'))
+    const unit = title.fontSize / 11.5
+    // the phone multiplies a line's height by the text scale
+    const tall = (2 * title.lineHeight + tag.lineHeight) * fontScale + tag.marginTop
+    expect(tall / unit).toBeLessThanOrEqual(50)
+    expect(title.lineHeight * fontScale).toBeGreaterThanOrEqual(title.fontSize * fontScale)
+    Dimensions.set({ window })
   })
 
   it('moves the path with each finished goal: label, message, count and progress value', async () => {
