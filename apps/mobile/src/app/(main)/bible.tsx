@@ -216,13 +216,21 @@ export default function Bible() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.toolbar}>
-        <Pressable onPress={() => setPickerOpen(true)} style={styles.refButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPickerOpen(true)}
+          style={styles.refButton}
+        >
           <Text style={styles.refText}>
             {getBook(bookId).name} {chapterNum}
           </Text>
           <Ionicons name="chevron-down" size={16} color={colors.Ink} />
         </Pressable>
-        <Pressable onPress={() => setPickerOpen(true)} style={styles.translationPill}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPickerOpen(true)}
+          style={styles.translationPill}
+        >
           <Text style={styles.translationText}>{translation.toUpperCase()}</Text>
         </Pressable>
       </View>

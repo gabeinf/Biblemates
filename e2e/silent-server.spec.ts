@@ -23,7 +23,7 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/reader?book=JHN&chapter=3', 'Nicodemus'],
   ['/session?id=q3', '1 / '],
   ['/together', RETRY], // nothing to show: Today
-  ['/bible', 'In the beginning was the Word'],
+  ['/bible', RETRY, 'In the beginning was the Word'],
   ['/guided', RETRY],
   ['/chat', RETRY, 'How are you feeling?'],
   ['/chat-history', RETRY],

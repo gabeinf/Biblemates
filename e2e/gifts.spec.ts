@@ -89,12 +89,19 @@ for (const size of [
     await readUntil(110)
     expect(backend.gifts!.size).toBe(0)
     await page.getByLabel('Next: John 4').click()
-    await readUntil(185)
-    await expect(page.getByText('Here is a gift for reading.')).toBeVisible()
+    await readUntil(170)
+    // a second at a time: he leaves again after five
+    const woolly = page.getByText('Here is a gift for reading.')
+    await expect
+      .poll(() => page.clock.runFor(1000).then(() => woolly.isVisible()), {
+        intervals: [50],
+        timeout: 30_000,
+      })
+      .toBe(true)
     await shot(page, `gifts-reader-${name}`)
     await expect.poll(() => backend.gifts!.size).toBe(1)
     await page.clock.runFor(6000)
-    await expect(page.getByText('Here is a gift for reading.')).toBeHidden()
+    await expect(woolly).toBeHidden()
 
     await page.goto('/pasture', { waitUntil: 'networkidle' })
     await expect(page.getByText('From your reading: 1 mixed seed.')).toBeVisible({
