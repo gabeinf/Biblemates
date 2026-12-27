@@ -19,20 +19,12 @@ export const SKINS = [
   { id: 'stone', hex: '#B9B3AE', label: 'Stone' },
   { id: 'snow', hex: '#F6E7D8', label: 'Snow' },
 ] as const
-export const RINGS = [
-  { id: 'sun', hex: '#F6C443', label: 'Sun' },
-  { id: 'amber', hex: '#F29A4A', label: 'Amber' },
-  { id: 'coral', hex: '#E57045', label: 'Coral' },
-  { id: 'berry', hex: '#D9534A', label: 'Berry' },
-  { id: 'iris', hex: '#6C7BD9', label: 'Iris' },
-  { id: 'sky', hex: '#5AA5D8', label: 'Sky' },
-  { id: 'leaf', hex: '#5DAE48', label: 'Leaf' },
-  { id: 'sand', hex: '#B9A27A', label: 'Sand' },
-] as const
 export const sheepColors = {
   /** Laid over the sheep to darken it. */
   shade: '#000000',
   ink: '#2B1B12',
+  /** Behind every sheep's picture. */
+  sun: '#F6C443',
   blush: { none: '#F3E6CF', pink: '#FF9AAE', coral: '#FF8E72' },
   boy: '#2F86E0',
   girl: '#EC5C8C',

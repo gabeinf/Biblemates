@@ -3,11 +3,11 @@ import { Pressable } from 'react-native'
 import { useDerivedValue, useReducedMotion, useSharedValue } from 'react-native-reanimated'
 import { createPicture, Skia, type SkCanvas } from '@shopify/react-native-skia'
 import { drawArt, PA, pose, type Compiled } from '@biblemates/pasture'
-import { WALLS, roomColors as rc, SPARKLE } from '../../../theme/pasture/rooms'
+import { WALLS, roomColors as rc, SPARKLE, WARDROBE_OPEN } from '../../../theme/pasture/rooms'
 import { clip, drawing } from '../art'
-import { useStage } from '../stage'
-import { clock, hour, run, setUi, useFarm } from '../store'
-import { drawDusk, Room, useBackdrop, useRoomLight, type Card } from './Room'
+import { HOUSE_DOOR, useStage } from '../stage'
+import { camera, clock, hour, openWardrobe, run, setUi, ui, useFarm, useUi } from '../store'
+import { drawDusk, Room, useBackdrop, useRoomLight, type Card, type Point } from './Room'
 
 /** id, name, x, y, w, h, line, verse, reference */
 type Thing = [string, string, number, number, number, number, string, string, string]
@@ -38,6 +38,10 @@ const opened = (svg: string) =>
     '<g class="cl9" transform="translate(0 14) scale(1 .7) translate(0 -19)"',
   )
 
+/** The wardrobe's doors, between its frame and its drawer, stand open. */
+export const wideOpen = (svg: string) =>
+  svg.replace(/<path d="M6 13H24V64H6Z.*?(?=<path d="M6 67H42)/, WARDROBE_OPEN)
+
 /** Inside the player's house. The table opens the eat sheet over it, the wardrobe the closet. */
 export function HouseRoom() {
   const { u, top, height } = useStage()
@@ -46,6 +50,12 @@ export function HouseRoom() {
   const light = useRoomLight()
   const back = useBackdrop({ rows: 10, bare: 1, wins: [44, 160], wall: WALLS.house }, light)
   const [open, setOpen] = useState(false)
+  const wardrobe = useUi((s) => s.way === 'wardrobe' || s.sheet?.k === 'closet')
+  // the room opens out of the house, wherever the view has it
+  const [from] = useState<Point>(() => [
+    Math.max(0, Math.min(299, HOUSE_DOOR - camera.x.value)),
+    250,
+  ])
   const [card, setCard] = useState<Card>(() => ({
     id: 0,
     text: PA.HOMEHI[f.st.look._n ? f.st.day % PA.HOMEHI.length : 0],
@@ -58,6 +68,7 @@ export function HouseRoom() {
   const things = THINGS.map(([id, , x, y, w, h]) => {
     let svg: string = PA.BP[id](f.st.hm[id] || 0)
     if (id === 'chest' && open) svg = opened(svg)
+    if (id === 'closet' && wardrobe) svg = wideOpen(svg)
     return {
       id,
       x,
@@ -128,6 +139,7 @@ export function HouseRoom() {
   })
 
   const touch = ([id, name, , , , , line, verse, ref]: Thing) => {
+    if (ui().way) return // a screen reader can still reach it
     let text = line
     run(({ st }) => {
       if ((id === 'bed' || id === 'rug') && st.look[id])
@@ -141,7 +153,7 @@ export function HouseRoom() {
     if (id === 'rug') text = 'Woven by hand. Tap again for other colors.'
     if (id === 'chest') setOpen((o) => !o)
     hit.set({ id, at: clock.value })
-    if (id === 'closet') return setUi({ sheet: { k: 'closet' } })
+    if (id === 'closet') return openWardrobe(reduce)
     setCard((c) => ({
       id: c.id + 1,
       title: name,
@@ -153,7 +165,7 @@ export function HouseRoom() {
   }
 
   return (
-    <Room title="YOUR HOME" from={[76, 250]} door={396} picture={picture} card={card}>
+    <Room title="YOUR HOME" from={from} door={396} picture={picture} card={card}>
       {[...THINGS]
         .sort((a, b) => (a[0] === 'rug' ? -1 : b[0] === 'rug' ? 1 : 0))
         .map((t) => (

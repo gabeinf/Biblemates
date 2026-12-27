@@ -4,7 +4,7 @@ import { fresh, PA, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
 import { farm, openFarm, say, setClock, setUi, ui } from '../store'
 import { CoopRoom } from './CoopRoom'
-import { HouseRoom } from './HouseRoom'
+import { HouseRoom, wideOpen } from './HouseRoom'
 
 jest.mock('react-native-reanimated', () => {
   const stub = jest.requireActual<typeof import('../../../../jest.reanimated')>(
@@ -134,8 +134,13 @@ describe('the house', () => {
     open()
     setUi({ room: 'house' })
     await render(<HouseRoom />)
+    jest.useFakeTimers()
     await press('Your wardrobe')
-    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    await press('The bookshelf') // nothing else answers meanwhile
+    expect(screen.queryByText('Psalm 119:105, KJV')).toBeNull()
+    expect(ui()).toMatchObject({ way: 'wardrobe', locked: true, sheet: null })
+    await act(() => jest.advanceTimersByTime(400))
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' }, way: null, locked: false })
     expect(farm().st.look.closet).toBe(1) // no twinkle any more
     type Box = [string, string, number, number, number, number]
     const things = PA.HOMEB as Box[]
@@ -143,6 +148,14 @@ describe('the house', () => {
     for (const [id, , a, b, c, d] of things)
       if (id !== 'closet')
         expect([id, x < a + c && a < x + w && y < b + d && b < y + h]).toEqual([id, false])
+  })
+
+  it('has a wardrobe whose doors really open', () => {
+    const shut = PA.BP.closet(0) as string
+    const open = wideOpen(shut)
+    expect(open).not.toBe(shut)
+    expect(open).not.toContain('M6 13H24') // the shut doors
+    expect(open).toContain('M6 67H42') // the drawer
   })
 
   it('answers with a verse, changes the quilt the second time and opens the food from the table', async () => {

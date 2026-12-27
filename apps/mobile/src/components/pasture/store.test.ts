@@ -18,6 +18,7 @@ import {
   flush,
   giftsReady,
   giftWaits,
+  hasCloset,
   hour,
   landGifts,
   leave,
@@ -41,8 +42,12 @@ import {
   tick,
   time,
   toDawn,
+  stopCloset,
   travel,
   ui,
+  visitCloset,
+  WAY_LIMIT_MS,
+  WAY_MS,
   type Clock,
 } from './store'
 
@@ -483,6 +488,158 @@ describe('the closet', () => {
     openFarm(next) // another player
     expect(ui()).toMatchObject({ room: null, sheet: null })
   })
+})
+
+describe('the way to the closet', () => {
+  const OPEN = { room: 'house', sheet: { k: 'closet' }, way: null, locked: false, ride: null }
+  const HOME = WAY_MS.farm + WAY_MS.room + WAY_MS.wardrobe
+  const town = { place: 'town' as const }
+
+  it('goes to the house, into the room and to the wardrobe, once, in about 2 seconds', () => {
+    open(played())
+    visitCloset()
+    visitCloset() // a second tap
+    expect(ui()).toMatchObject({ way: 'farm', locked: true, bar: false, room: null, sheet: null })
+    expect(tapAt(0, 0)).toBe(false)
+    jest.advanceTimersByTime(WAY_MS.farm)
+    expect(ui()).toMatchObject({ way: 'room', room: 'house', sheet: null })
+    jest.advanceTimersByTime(WAY_MS.room)
+    expect(ui()).toMatchObject({ way: 'wardrobe', room: 'house', sheet: null })
+    jest.advanceTimersByTime(WAY_MS.wardrobe)
+    expect(ui()).toMatchObject(OPEN)
+    expect(HOME).toBeLessThan(2000)
+    close('sheet')
+    close('room')
+    jest.advanceTimersByTime(WAY_LIMIT_MS)
+    expect(ui()).toMatchObject({ room: null, sheet: null, locked: false, bar: true })
+  })
+
+  it('rides home from town first', () => {
+    open(played(town))
+    visitCloset()
+    expect(ui()).toMatchObject({ way: 'ride', ride: { to: 'farm', ms: 1200 } })
+    jest.advanceTimersByTime(1200)
+    arrive('farm') // the cart says so
+    expect(ui()).toMatchObject({ place: 'farm', way: 'farm', ride: null })
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
+  it('takes only the last steps for a player who is in the house, and none at an open closet', () => {
+    open(played())
+    setUi({ room: 'house' })
+    visitCloset()
+    expect(ui().way).toBe('wardrobe')
+    jest.advanceTimersByTime(WAY_MS.wardrobe)
+    expect(ui()).toMatchObject(OPEN)
+    visitCloset()
+    expect(ui()).toMatchObject(OPEN)
+  })
+
+  it.each([
+    ['the farm', {}],
+    ['town', town],
+  ])('with reduced motion goes from %s straight to the room', (_, more) => {
+    open(played(more))
+    visitCloset(true)
+    expect(ui()).toMatchObject({ place: 'farm', way: 'room', room: 'house', ride: null })
+    jest.advanceTimersByTime(WAY_MS.room)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
+  it.each([
+    ['a chapter', { pend: 3 }, 'chapter'],
+    ['a night', { fd: TODAY - 1 }, 'night'],
+    ['a night, in town,', { fd: TODAY - 1, ...town }, 'night'],
+  ])('lets %s that waits play first', (_, more, k) => {
+    open(played(more))
+    visitCloset()
+    jest.advanceTimersByTime(WAY_LIMIT_MS) // however long it takes
+    expect(ui()).toMatchObject({ scene: { k }, way: null, room: null })
+    if (k === 'chapter') farm().st.pend = 0
+    else run((f) => f.turn())
+    for (let i = 0; i < 5 && ui().scene; i++) {
+      farm().st.report = null
+      endScene()
+    }
+    expect(ui()).toMatchObject({ scene: null, way: 'farm' })
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
+  it('waits for a milestone, and closes the bag or the coop', () => {
+    open(played())
+    lock(true)
+    visitCloset()
+    expect(ui().way).toBeNull()
+    lock(false)
+    expect(ui().way).toBe('farm')
+    for (const left of [{ sheet: { k: 'bag' } }, { room: 'coop' }] as const) {
+      open(played())
+      setUi(left)
+      visitCloset()
+      expect(ui()).toMatchObject({ way: 'farm', sheet: null, room: null })
+    }
+  })
+
+  it.each([
+    ['a ruin', { barn: 0 }, {}],
+    ['a new player', { intro: 0 }, {}],
+    ['someone building', {}, { build: { mode: 'place', k: null, cat: 0 } }],
+  ] as const)('is not there for %s', (_, state, screen) => {
+    open(played(state as Partial<State>))
+    setUi(screen as Parameters<typeof setUi>[0])
+    const before = ui()
+    expect(hasCloset()).toBe(false)
+    visitCloset()
+    expect(ui()).toBe(before)
+  })
+
+  it('ends by itself when the cart never arrives, with nothing left behind', () => {
+    open(played(town))
+    visitCloset()
+    jest.advanceTimersByTime(WAY_LIMIT_MS)
+    expect(ui()).toMatchObject({ way: null, locked: false, ride: null, place: 'farm', bar: true })
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject({ room: null, sheet: null })
+  })
+
+  it.each([
+    ['on the farm', 0, null],
+    ['in the room', WAY_MS.farm, 'house'],
+    ['at the wardrobe', WAY_MS.farm + WAY_MS.room, 'house'],
+  ])('can be stopped %s, and goes no further', (_, ms, room) => {
+    open(played())
+    visitCloset()
+    jest.advanceTimersByTime(ms)
+    stopCloset()
+    jest.advanceTimersByTime(WAY_LIMIT_MS)
+    expect(ui()).toMatchObject({ way: null, locked: false, room, sheet: null })
+  })
+
+  it('is forgotten when it is stopped before a story has ended', () => {
+    open(played({ pend: 3 }))
+    visitCloset()
+    stopCloset()
+    farm().st.pend = 0
+    endScene()
+    expect(ui()).toMatchObject({ way: null, room: null })
+  })
+
+  it.each([0, WAY_MS.farm, WAY_MS.farm + WAY_MS.room])(
+    'arrives when the same farm comes back from the server after %d ms',
+    (ms) => {
+      open(played())
+      visitCloset()
+      jest.advanceTimersByTime(ms)
+      openFarm({ state: played({ coins: 5 }), clock: at(NOON), again: true })
+      jest.advanceTimersByTime(HOME)
+      expect(ui()).toMatchObject(OPEN)
+      openFarm({ state: played(), clock: at(NOON) }) // another player
+      jest.advanceTimersByTime(HOME)
+      expect(ui()).toMatchObject({ way: null, room: null, sheet: null })
+    },
+  )
 })
 
 describe('Tabitha', () => {

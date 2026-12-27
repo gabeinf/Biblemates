@@ -16,6 +16,7 @@
  *          scene    a story, talk, chapter, night…     build   placing, moving, putting away, or the coop
  *          ride     the cart is on its way to `to`     bar     the tab bar shows
  *          cart     Barnaby is on the screen with his cart: overnight, or on a ride until its circle has closed
+ *          way      the player is being taken to the closet, which owns every touch until it is open (`visitCloset`)
  *          `close('sheet' | 'room' | 'build')` and `endScene()` when done: they also open whatever has been waiting (a dawn,
  *          a chapter, the sale), and so does `lock(false)`. Close nothing any other way.
  *          `busy()` anything but the plain farm has the screen: the rest of the app waits with its own (hooks/use-moments.ts).
@@ -63,7 +64,7 @@ import {
   type Tool,
 } from '@biblemates/pasture'
 import { haptic } from '../ui/haptics'
-import { camRange, camStart, GUIDE_TOWN } from './stage'
+import { camRange, camStart, GUIDE_TOWN, HOUSE_DOOR } from './stage'
 
 export type Place = 'farm' | 'town'
 export type Phase = 'late' | 'dawn' | 'day' | 'gold' | 'eve'
@@ -113,11 +114,14 @@ export type Ui = {
   sheet: SheetState | null
   room: 'house' | 'coop' | null
   scene: SceneState | null
-  ride: { to: Place } | null
+  /** `ms`: a shorter ride than usual. */
+  ride: { to: Place; ms?: number } | null
   build: BuildState | null
   rail: boolean
   line: { id: number; text: string } | null
   locked: boolean
+  /** On the way to the closet: riding home, moving to the house, in the room, at the open wardrobe. */
+  way: 'ride' | 'farm' | 'room' | 'wardrobe' | null
   phase: Phase
   shut: boolean
   dim: Dim
@@ -147,6 +151,7 @@ const START: Ui = {
   rail: false,
   line: null,
   locked: false,
+  way: null,
   phase: 'day',
   shut: false,
   dim: 'day',
@@ -155,6 +160,10 @@ const START: Ui = {
   test: 0,
 }
 const SAVE_MS = 500
+/** The way to the closet, step by step: about 2 seconds from the farm, with the sheet's own rise. */
+export const WAY_MS = { ride: 1200, farm: 700, room: 600, wardrobe: 350 }
+/** No way takes longer than this, whatever happens to it. */
+export const WAY_LIMIT_MS = 6000
 /** Without a last look, the night begins this long before its dawn: at 8:18 PM. */
 const EVENING = 9.7
 /** The longest sweep shows a week, or the days would flicker. */
@@ -436,7 +445,10 @@ export function dawn(): boolean {
 }
 /** Opens the one thing that has waited longest, if nothing is open. `after`: what just closed, never shown twice in a row. */
 export function look(after?: SceneState | 'build') {
-  if (!free()) return
+  if (!free()) {
+    if (wish && free('house')) toCloset() // the player stands in the house already
+    return
+  }
   const { st } = current
   const again = (scene: SceneState) =>
     typeof after === 'object' &&
@@ -452,18 +464,81 @@ export function look(after?: SceneState | 'build') {
   if (st.built && open({ k: 'built' })) return
   if (st.plan && state.place === 'farm' && after !== 'build')
     return setUi({ build: { mode: 'coop', k: 'coop', cat: 0 } })
+  if (wish) return toCloset()
   goals()
 }
-/**
- * The player's house with the closet open, from anywhere in the app. False, and nothing touched, when there is no going in
- * now: a ruin, the town, or anything that has the screen.
- */
+/** The player's house with the closet open, at once. False, and nothing touched, when something else has the screen. */
 export function openCloset(): boolean {
   if (state.sheet?.k === 'closet') return true
   if (!free('house') || state.place !== 'farm' || !current.st.barn) return false
   setUi({ room: 'house', sheet: { k: 'closet' } })
   return true
 }
+
+// ------------------------------------------------------------------ the way to the closet
+/** Asked for: it goes as soon as nothing else has the screen or waits for it. */
+let wish = false
+/** Reduced motion: no ride, no moving view. */
+let calm = false
+let step: ReturnType<typeof setTimeout> | undefined
+let limit: ReturnType<typeof setTimeout> | undefined
+
+/** Can the player be taken to the closet at home? Not to a ruin, before the first story, or while building. */
+export const hasCloset = () => !real && !!current.st.intro && !!current.st.barn && !state.build
+/** Takes the player to the closet from wherever they are. A dawn, a story or a chapter that is due plays first. */
+export function visitCloset(still = false) {
+  if (!hasCloset() || state.way || state.sheet?.k === 'closet') return
+  wish = true
+  calm = still
+  if (state.sheet || state.room === 'coop')
+    setUi({ sheet: null, room: state.room === 'house' ? 'house' : null })
+  look()
+}
+function toCloset() {
+  wish = false
+  if (state.room === 'house') return openWardrobe(calm)
+  if (state.place === 'town') {
+    if (!calm) return go('ride', { ride: { to: 'farm', ms: WAY_MS.ride } }) // `arrive` goes on
+    run(() => stand('farm'))
+  }
+  toHouse()
+}
+function toHouse() {
+  if (calm) return go('room', { room: 'house' }, () => openWardrobe(true))
+  glide(HOUSE_DOOR - 150, WAY_MS.farm)
+  go('farm', {}, () => go('room', { room: 'house' }, () => openWardrobe(false)))
+}
+/** The last two steps, also for a tap on the wardrobe: its doors open, and the closet slides up. */
+export function openWardrobe(still: boolean) {
+  if (state.way === 'wardrobe') return
+  const open = () => {
+    endWay()
+    setUi({ room: 'house', sheet: { k: 'closet' }, way: null, locked: false })
+  }
+  // on the test farm the closet stays shut, and says so
+  if (still || real) open()
+  else go('wardrobe', {}, open)
+}
+function go(way: NonNullable<Ui['way']>, more: Parameters<typeof setUi>[0], next?: () => void) {
+  if (!state.way) limit = setTimeout(stopCloset, WAY_LIMIT_MS)
+  setUi({ ...more, way, locked: true, line: null, rail: false })
+  clearTimeout(step)
+  if (next) step = setTimeout(next, WAY_MS[way])
+}
+function endWay() {
+  clearTimeout(step)
+  clearTimeout(limit)
+}
+/** Lets go of the player wherever the way has come to, and forgets one that has not begun. */
+export function stopCloset() {
+  wish = false
+  if (!state.way) return
+  endWay()
+  const { ride } = state
+  setUi({ way: null, locked: false })
+  if (ride) arrive(ride.to)
+}
+
 /** From the open closet: can the cart take the player to Tabitha now, and is her door open? */
 export const canRide = () =>
   state.sheet?.k === 'closet' &&
@@ -509,6 +584,7 @@ export function arrive(to: Place) {
   })
   setUi({ ride: null })
   tick() // the ride may have crossed closing time or dusk
+  if (state.way === 'ride') return toHouse()
   if (to === 'town') glide(camRange('town')[0], 2000)
   look()
 }
@@ -549,7 +625,11 @@ function start(o: Opening) {
   hear(o.clock)
   sink = o.save ?? null
   keep = o.keep ?? null
-  const dressing = o.again && state.sheet?.k === 'closet'
+  const inHouse = state.way === 'room' || state.way === 'wardrobe'
+  const dressing = o.again && (state.sheet?.k === 'closet' || inHouse)
+  const going = o.again && !dressing && (wish || !!state.way)
+  endWay()
+  wish = false
   state = {
     ...START,
     place: current.st.place,
@@ -562,6 +642,7 @@ function start(o: Opening) {
   light.value = due() ? sweep().from % 24 : hour()
   camera.x.value = camStart(state.place)
   changed()
+  wish = !!going && hasCloset()
   look()
   saw()
   // bought here, and refused, or the other phone's farm came first

@@ -18,7 +18,7 @@ type Dressed = { file: RiveFile; instance: ViewModelInstance }
 // shortcut: never emptied; a circle has a dozen looks, so drop the oldest only if a screen ever shows hundreds
 const dressed = new Map<string, Dressed>()
 /** What of a look the sheep itself wears: the name and the ring are drawn around it. */
-const keyOf = (look: SheepLook) => JSON.stringify({ ...look, name: '', ring: '' })
+const keyOf = (look: SheepLook) => JSON.stringify({ ...look, name: '' })
 
 async function dress(look: SheepLook): Promise<Dressed> {
   const file = await loadSheepFile()
