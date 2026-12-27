@@ -4,16 +4,18 @@ import { supabase } from '../lib/supabase'
 import { isMissing } from './rewards'
 
 /**
- * The quests that are published for today and the next days, and for this week (docs/content.md). RLS leaves out drafts and
+ * The quests and goals that are published for today and the next days (yesterday's may count today too), and the quests of this
+ * week (docs/content.md). RLS leaves out drafts and
  * anything further ahead. A server without the tables has nothing scheduled.
  */
 export async function fetchContent(now = new Date()): Promise<ContentRows> {
-  const last = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD))
+  const day = (n: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n))
+  const last = day(DAYS_AHEAD)
   const [daily, weekly] = await Promise.all([
     supabase
       .from('content_daily')
-      .select('day, quests, passage, script')
-      .gte('day', dayKey(now))
+      .select('day, quests, passage, scripts, goals')
+      .gte('day', day(-1))
       .lte('day', last),
     supabase
       .from('content_weekly')

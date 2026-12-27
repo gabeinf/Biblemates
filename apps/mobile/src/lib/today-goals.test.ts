@@ -84,6 +84,12 @@ describe('goalsFor', () => {
       tag: 'Morning · 5 min',
     })
   })
+  it('takes the words of the schedule, and nothing else', () => {
+    const own = goalsFor(null)
+    const [pray, love] = goalsFor(null, { pray: { title: 'Pray for a neighbor', tag: 'Noon' } })
+    expect(pray).toEqual({ ...own[0], title: 'Pray for a neighbor', tag: 'Noon' })
+    expect(love).toEqual(own[1])
+  })
   it('leaves the read goal out without a study day or with an unknown book', () => {
     expect(goalsFor(null).map((g) => g.key)).toEqual(['pray', 'love'])
     expect(goalsFor({ book_id: 'XXX', chapter: 1, read_minutes: 3 }).map((g) => g.key)).toEqual([

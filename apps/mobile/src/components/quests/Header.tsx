@@ -8,8 +8,17 @@ import { Clock, NightSky } from './icons'
 import { Box, OutlinedTitle, Txt } from './parts'
 import { qc } from '../../theme/quests'
 
-/** Night sky, the two sheep, the countdown chip, the outlined title and the subtitle (reference y 0..190). */
-export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: string }) {
+/** Night sky, the two sheep, the countdown chip with its note, the outlined title and the subtitle (reference y 0..190). */
+export function QuestsHeader({
+  mood,
+  subtitle,
+  note,
+}: {
+  mood: SheepMood
+  subtitle: string
+  /** Under the chip: when the daily quests are other ones. */
+  note?: string
+}) {
   const u = useDesignScale()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -49,6 +58,13 @@ export function QuestsHeader({ mood, subtitle }: { mood: SheepMood; subtitle: st
           </Txt>
         </View>
       </Box>
+      {note && (
+        <Box x={26} y={40} rise={0}>
+          <Txt testID="chip-note" size={8.5} weight={500} color={qc.white} numberOfLines={1}>
+            {note}
+          </Txt>
+        </Box>
+      )}
       <Box testID="title" x={16} y={50} rise={1}>
         <OutlinedTitle size={27}>QUESTS</OutlinedTitle>
       </Box>

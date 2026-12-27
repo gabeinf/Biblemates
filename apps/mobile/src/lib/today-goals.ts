@@ -4,6 +4,7 @@
  */
 import { getBook } from '../constants/books'
 import { tc } from '../theme/today'
+import type { Daily } from './content'
 import { dayKey } from './quests'
 import type { SheepMood } from './rive-contract'
 
@@ -21,9 +22,13 @@ const EDGE: Record<GoalKey, string> = { read: tc.edgeRead, pray: tc.edgePray, lo
 
 /**
  * Today's goals (1 to 3), in card order. "Read" comes from the circle's study day; without one (no circle, or the
- * study is over) it is left out and the two self-reported goals remain. Pray and love are always offered.
+ * study is over) it is left out and the two self-reported goals remain. Pray and love are always offered, in the
+ * words of the schedule (`words`) when it has some.
  */
-export function goalsFor(reading: ReadingDay | null | undefined): Goal[] {
+export function goalsFor(
+  reading: ReadingDay | null | undefined,
+  words: Daily['goals'] = {},
+): Goal[] {
   const goals: Goal[] = []
   if (reading) {
     let name: string | null = null
@@ -48,6 +53,7 @@ export function goalsFor(reading: ReadingDay | null | undefined): Goal[] {
       tag: 'Midday · 1 min',
       icon: 'pray',
       edge: EDGE.pray,
+      ...words.pray,
     },
     {
       key: 'love',
@@ -55,6 +61,7 @@ export function goalsFor(reading: ReadingDay | null | undefined): Goal[] {
       tag: 'Evening · anything counts',
       icon: 'heart',
       edge: EDGE.love,
+      ...words.love,
     },
   )
   return goals

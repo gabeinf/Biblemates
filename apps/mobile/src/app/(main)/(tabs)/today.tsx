@@ -5,10 +5,12 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCircleStudy, useMyCircle } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
+import { useContent } from '../../../hooks/use-quest-state'
 import { useSheepMood } from '../../../hooks/use-sheep-mood'
 import { useReadingStatus, useReadingView } from '../../../hooks/use-reading-state'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { useTodayState } from '../../../hooks/use-today-state'
+import { dailyFor } from '../../../lib/content'
 import { todaysReading } from '../../../lib/reading-state'
 import { currentDay } from '../../../lib/study-day'
 import {
@@ -81,7 +83,8 @@ export default function Today() {
   const known =
     !!planBook ||
     (plans !== 'waiting' && (circle.data === null || (!!circle.data && cs.data !== undefined)))
-  const goals = useMemo(() => goalsFor(known ? reading : undefined), [known, reading])
+  const words = dailyFor(useContent(), state.day).goals
+  const goals = useMemo(() => goalsFor(known ? reading : undefined, words), [known, reading, words])
   // The Bible reader finishes the read goal when it shows today's reading.
   useEffect(() => {
     if (!known) return

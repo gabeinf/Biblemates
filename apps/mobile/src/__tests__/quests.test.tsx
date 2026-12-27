@@ -93,13 +93,22 @@ describe('Quests screen', () => {
     expect(screen.getByLabelText('Practice gratitude 5 days, 0 of 5')).toBeTruthy()
   })
 
-  it('shows the next day’s quests at midnight while it is open', async () => {
-    jest.setSystemTime(new Date(2026, 11, 27, 23, 59))
+  it('shows the new quests at midnight while it is open, and says when they come', async () => {
+    jest.setSystemTime(new Date(2026, 11, 27, 12))
+    refreshQuests()
+    const note = () => screen.queryByTestId('chip-note')?.props.children
     setContent({ daily: [], weekly: [] })
     refreshQuests()
     await render(<Quests />)
-    expect(screen.getByText('Read Luke 2')).toBeTruthy()
+    expect(note()).toBe('New quests tomorrow')
     jest.setSystemTime(new Date(2026, 11, 28, 0, 0, 1))
+    await act(async () => refreshQuests())
+    expect(screen.getByText('Read Luke 2')).toBeTruthy()
+    expect(note()).toBe('New quests tonight')
+    await fireEvent.press(screen.getByRole('tab', { name: 'Weekly' }))
+    expect(note()).toBeUndefined() // it is about the daily ones
+    await fireEvent.press(screen.getByRole('tab', { name: 'Daily' }))
+    jest.setSystemTime(new Date(2026, 11, 29, 0, 0, 1))
     await act(async () => refreshQuests())
     expect(screen.queryByText('Read Luke 2')).toBeNull()
     expect(screen.getByText('Read Psalm 23')).toBeTruthy()

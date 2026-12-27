@@ -9,6 +9,8 @@ import {
   getTodayState,
   pickWeather,
 } from '../lib/today-store'
+import { classicContent } from '../../jest.content'
+import { setContent } from '../lib/quest-store'
 import { bindSessionStore, leaveSession } from '../lib/session-store'
 import { clearWelcome, getWelcome, setWelcome } from '../lib/welcome-store'
 import { emptyBase } from '../lib/reading-state'
@@ -73,6 +75,7 @@ beforeEach(() => {
   bindSessionStore('u1')
   bindReadingStore(null)
   bindReadingStore('u1')
+  setContent({ daily: [], weekly: [] })
   applyServerReading(emptyBase()) // the server says: no plan
 })
 afterEach(() => {
@@ -101,6 +104,20 @@ describe('Today screen', () => {
     expect(screen.getByText('Show love to someone')).toBeTruthy()
     for (const w of ['Sunny', 'Partly cloudy', 'Cloudy', 'Rainy', 'Stormy'])
       expect(screen.getByRole('radio', { name: w })).toBeTruthy()
+  })
+
+  it('says what is scheduled for pray and love, and counts the same goals', async () => {
+    await render(<Today />)
+    const [day] = classicContent().daily as Record<string, unknown>[]
+    const goals = { love: { title: 'Call someone you miss', tag: 'Before dinner' } }
+    await act(async () => setContent({ daily: [{ ...day, goals }], weekly: [] }))
+    expect(screen.getByText('Call someone you miss')).toBeTruthy()
+    expect(screen.getByText('Before dinner')).toBeTruthy()
+    expect(screen.queryByText('Show love to someone')).toBeNull()
+    expect(screen.getByText('Pray for a friend')).toBeTruthy()
+    expect(screen.getByText('Read Psalm 23')).toBeTruthy()
+    await finish('love')
+    expect(screen.getByText('2 goals left for today!')).toBeTruthy()
   })
 
   it('moves the path with each finished goal: label, message, count and progress value', async () => {

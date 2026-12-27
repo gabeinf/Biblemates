@@ -1,6 +1,6 @@
 -- pgTAP, run by scripts/db-test.sh. Who reads and writes the schedule, what is refused, and that the week's quests are counted by it.
 begin;
-select plan(56);
+select plan(75);
 
 insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000a' || n)::uuid from generate_series(1, 5) n;
 update public.notification_prefs set timezone = 'UTC';
@@ -16,6 +16,14 @@ create function pg_temp.three(p text default 'circle-fire', n int default 2) ret
 -- ---------------------------------------------------------------- the example
 select is((select string_agg(status, ' ') from (select status from public.content_daily union all select status from public.content_weekly) s), 'draft draft', 'one day and one week come as drafts');
 
+select is((select jsonb_array_length(scripts) || ' ' || (select string_agg(k, ' ' order by k) from jsonb_object_keys(goals) k) from public.content_daily), '4 love pray', 'the day with a session for each quest and both goals');
+select hasnt_column('public', 'content_daily', 'script', 'the single session is gone');
+
+-- the two weeks to copy from docs/content.md are taken as they are
+\set two_weeks `sed -n '/^```sql/,/^```/p' docs/content.md | grep -v '^```'`
+:two_weeks
+select is((select string_agg(n, ' ') from (select count(*) || ' drafts' as n from public.content_daily where status = 'draft' union all select count(*) || ' weeks' from public.content_weekly) s), '8 drafts 3 weeks', 'seven days and two weeks more');
+
 -- ---------------------------------------------------------------- what players read
 delete from public.content_daily;
 delete from public.content_weekly;
@@ -26,7 +34,7 @@ insert into public.content_weekly (week, quests, status) select s + 7 * n, pg_te
 grant select on public.t_sun to authenticated;
 set local role authenticated;
 select pg_temp.as_user(1);
-select is((select min(day) from public.content_daily), current_date - 1, 'from yesterday, which is today in the west');
+select is((select min(day) from public.content_daily), current_date - 2, 'from two days ago, which is yesterday in the west and may count today');
 select is((select max(day) from public.content_daily), current_date + 7, 'to seven days ahead');
 select is((select count(*)::int from public.content_daily where day = current_date + 2), 0, 'a draft is not there');
 select ok((select bool_and(week between current_date - 8 and current_date + 7) from public.content_weekly), 'weeks likewise');
@@ -48,8 +56,8 @@ select is((select count(*)::int from pg_proc where pronamespace = 'public'::regn
 
 -- ---------------------------------------------------------------- what is refused
 create function pg_temp.day(p jsonb, p_passage text default null, p_script jsonb default null) returns void language sql as $$
-  insert into public.content_daily (day, quests, passage, script) values ('2030-01-01', p, p_passage, p_script) on conflict (day) do update
-    set quests = excluded.quests, passage = excluded.passage, script = excluded.script $$;
+  insert into public.content_daily (day, quests, passage, scripts) values ('2030-01-01', p, p_passage, case when p_script is not null then jsonb_build_array(p_script) end) on conflict (day) do update
+    set quests = excluded.quests, passage = excluded.passage, scripts = excluded.scripts $$;
 create function pg_temp.week(p_week date, p jsonb) returns void language sql as $$ insert into public.content_weekly (week, quests) values (p_week, p) $$;
 select lives_ok($$select pg_temp.day(pg_temp.four(), 'PSA.150')$$, 'a day with a passage');
 select throws_ok($$select pg_temp.day(pg_temp.four(), 'PSA.151')$$, 'passage: a chapter like PSA.23 is needed', 'no such chapter');
@@ -78,17 +86,39 @@ select lives_ok($$select pg_temp.play(pg_temp.script(s)) from unnest(array[
   '{"type": "pick", "key": "a", "opts": "friends"}', '{"type": "pick", "ok": 1, "yes": "Y", "no": "N", "opts": ["A", "B"]}',
   '{"type": "multi", "key": "a", "n": 2, "opts": ["A", "B", "C"]}', '{"type": "hold", "label": "Hold"}',
   '{"type": "fill", "ref": "PSA.23.1", "blanks": ["want"], "bank": ["want", "need"]}', '{"type": "confirm", "ref": "PSA.23.1"}']::jsonb[]) s$$, 'every step type');
-select throws_like($$select pg_temp.play('[]')$$, 'script: an object%', 'a script is an object');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"quest": "pray"}')$$, 'script: quest must be%', 'for one of the four');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') - 'color')$$, 'script: color%', 'with its colors');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"done": ["One"]}')$$, 'script: done%', 'two closing lines');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"steps": []}')$$, 'script: 1 to 6%', 'and steps');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "dance"}'))$$, 'script step 1: unknown type', 'of a known type');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "mood": "hapy"}'))$$, 'script step 1: unknown mood', 'and mood');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "title": 5}'))$$, 'script step 1: title and say%', 'words are text');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "cards", "cards": ["PSA.23"]}'))$$, 'script step 1: cards%', 'cards name verses');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "pick", "ok": 2, "yes": "Y", "no": "N", "opts": ["A", "B"]}'))$$, 'script step 1: ok%', 'the right answer is one of them');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "fill", "ref": "PSA.23.1", "blanks": ["want"], "bank": ["need"]}'))$$, 'script step 1: fill%', 'the bank holds every blank');
+select throws_like($$select pg_temp.play('[]')$$, 'scripts, session 1: an object%', 'a script is an object');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"quest": "pray"}')$$, 'scripts, session 1: quest must be%', 'for one of the four');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') - 'color')$$, 'scripts, session 1: color%', 'with its colors');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"done": ["One"]}')$$, 'scripts, session 1: done%', 'two closing lines');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"steps": []}')$$, 'scripts, session 1: 1 to 6%', 'and steps');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "dance"}'))$$, 'scripts, session 1: step 1: unknown type', 'of a known type');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "mood": "hapy"}'))$$, 'scripts, session 1: step 1: unknown mood', 'and mood');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "title": 5}'))$$, 'scripts, session 1: step 1: title and say%', 'words are text');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "cards", "cards": ["PSA.23"]}'))$$, 'scripts, session 1: step 1: cards%', 'cards name verses');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "pick", "ok": 2, "yes": "Y", "no": "N", "opts": ["A", "B"]}'))$$, 'scripts, session 1: step 1: ok%', 'the right answer is one of them');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "fill", "ref": "PSA.23.1", "blanks": ["want"], "bank": ["need"]}'))$$, 'scripts, session 1: step 1: fill%', 'the bank holds every blank');
+
+create function pg_temp.many(p jsonb) returns void language sql as $$ update public.content_daily set scripts = p where day = '2030-01-01' $$;
+create function pg_temp.of(p_quest text) returns jsonb language sql as $$ select pg_temp.script('{"type": "hold", "label": "H"}') || jsonb_build_object('quest', p_quest) $$;
+select lives_ok($$select pg_temp.many(jsonb_build_array(pg_temp.of('read'), pg_temp.of('question'), pg_temp.of('verse'), pg_temp.of('gratitude')))$$, 'a session for each quest');
+select lives_ok($$select pg_temp.many('[]')$$, 'or none');
+select throws_ok($$select pg_temp.many(pg_temp.of('read'))$$, 'scripts: a list of 0 to 4 sessions is needed', 'one that is not in a list');
+select throws_ok($$select pg_temp.many(jsonb_build_array(pg_temp.of('read'), pg_temp.of('question'), pg_temp.of('verse'), pg_temp.of('gratitude'), pg_temp.of('read')))$$, 'scripts: a list of 0 to 4 sessions is needed', 'five');
+select throws_ok($$select pg_temp.many(jsonb_build_array(pg_temp.of('read'), pg_temp.of('read')))$$, 'scripts: one session for each quest, read has more', 'two for one quest');
+select throws_ok($$select pg_temp.many(jsonb_build_array(pg_temp.of('read'), pg_temp.script('{"type": "dance"}')))$$, 'scripts, session 2: step 1: unknown type', 'the reason names the session');
+
+create function pg_temp.goals(p jsonb) returns void language sql as $$ update public.content_daily set goals = p where day = '2030-01-01' $$;
+create function pg_temp.goal(p jsonb default '{}') returns jsonb language sql as $$ select jsonb_build_object('pray', '{"title": "Pray", "tag": "Now"}'::jsonb || p) $$;
+select lives_ok($$select pg_temp.goals(pg_temp.goal())$$, 'one goal without a session');
+select lives_ok($$select pg_temp.goals(pg_temp.goal(jsonb_build_object('session', pg_temp.of('read') - 'quest')) || '{"love": {"title": "Love", "tag": "Later"}}')$$, 'both, and a session that names no quest');
+select throws_ok($$select pg_temp.goals('[]')$$, 'goals: an object with pray and love is needed', 'a list');
+select throws_ok($$select pg_temp.goals('{"read": {"title": "Read", "tag": "Now"}}')$$, 'goals: only pray and love can be set, not read', 'read follows the study');
+select throws_ok($$select pg_temp.goals('{"pray": "Pray"}')$$, 'goals: pray needs a title and a tag', 'only words');
+select throws_ok($$select pg_temp.goals(pg_temp.goal(jsonb_build_object('title', repeat('x', 37))))$$, 'goals: pray needs a title of 1 to 36 characters', 'a long title');
+select throws_ok($$select pg_temp.goals(pg_temp.goal(jsonb_build_object('tag', repeat('x', 29))))$$, 'goals: pray needs a tag of 1 to 28 characters', 'a long tag');
+select throws_ok($$select pg_temp.goals(pg_temp.goal('{"sesion": {}}'))$$, 'goals: pray has title, tag and session, not sesion', 'a typo in a name');
+select throws_ok($$select pg_temp.goals(pg_temp.goal('{"session": null}'))$$, 'goals, session of pray: an object is needed', 'no session in its place');
+select throws_ok($$select pg_temp.goals(pg_temp.goal(jsonb_build_object('session', pg_temp.script('{"type": "hold"}'))))$$, 'goals, session of pray: step 1: hold needs a label', 'a session is checked like the others');
 
 -- ---------------------------------------------------------------- the week is counted by its row
 -- last week, whose days are all over

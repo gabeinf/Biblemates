@@ -56,7 +56,7 @@ for (const size of SIZES) {
     expect(pageErrors.get(page)).toEqual([])
   })
 
-  test(`published titles, passage and session at ${at}`, async ({ page }) => {
+  test(`published titles, passage, session and goals at ${at}`, async ({ page }) => {
     await page.setViewportSize(size)
     const day = classicContent().daily[0] as { quests: { kind: string; title: string }[] }
     await signIn(page, {
@@ -68,7 +68,11 @@ for (const size of SIZES) {
               q.kind === 'read' ? { ...q, title: 'Read Psalm 121' } : q,
             ),
             passage: 'PSA.121',
-            script: null,
+            scripts: null,
+            goals: {
+              pray: { title: 'Pray for the people next door', tag: 'Midday · before lunch' },
+              love: { title: 'Call someone you have not seen', tag: 'Evening · ten minutes' },
+            },
           },
         ],
         weekly: [
@@ -85,6 +89,14 @@ for (const size of SIZES) {
     })
     await open(page)
     await expect(page.getByTestId('card-read-luke-2-title')).toHaveText('Read Psalm 121')
+    await expect(page.getByTestId('chip-note')).toHaveText('New quests tomorrow')
+    const [chip, note, title] = await Promise.all(
+      ['chip', 'chip-note', 'title'].map((id) => page.getByTestId(id).boundingBox()),
+    )
+    expect(note!.y, 'the note is under the time left').toBeGreaterThanOrEqual(
+      chip!.y + chip!.height,
+    )
+    expect(title!.y + title!.height, 'and over the title').toBeGreaterThan(note!.y + note!.height)
     await shot(page, 'published-day')
     await page.getByRole('tab', { name: 'Weekly' }).click()
     await expect(page.getByTestId('weekly-circle-fire-title')).toHaveText('Four nights at the fire')
@@ -92,6 +104,11 @@ for (const size of SIZES) {
     await page.getByRole('tab', { name: 'Daily' }).click()
     await page.getByTestId('card-read-luke-2-open').click()
     await expect(page.getByText('PSALM 121:1-4')).toBeVisible()
+    await page.getByTestId('close').click()
+    await page.getByRole('tab', { name: 'Today' }).click()
+    await expect(page.getByText('Pray for the people next door')).toBeVisible()
+    await expect(page.getByText('Call someone you have not seen')).toBeVisible()
+    await shot(page, 'published-goals')
     expect(pageErrors.get(page)).toEqual([])
   })
 

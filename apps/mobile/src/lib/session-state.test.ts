@@ -103,6 +103,9 @@ describe('Resume', () => {
     expect(resumeLabel({ step: 1, ctx: {} }, 3)).toBe('Resume · step 2 of 3')
     expect(questBar(false, undefined, 2)).toEqual({ text: '2 steps', fill: 0 })
     expect(questBar(false, { step: 1, ctx: {} }, 3)).toEqual({ text: 'Step 2 of 3', fill: 1 / 3 })
+    // the session has fewer steps than when it was left
+    expect(resumeLabel({ step: 3, ctx: {} }, 2)).toBe('Resume · step 2 of 2')
+    expect(questBar(false, { step: 3, ctx: {} }, 2)).toEqual({ text: 'Step 2 of 2', fill: 1 / 2 })
     expect(questBar(true, undefined, 3)).toEqual({ text: 'Done', fill: 1 })
   })
 })

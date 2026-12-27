@@ -13,11 +13,12 @@ import { roadStart, SeasonGoal, SeasonRoad } from '../../../components/quests/Se
 import { WeeklyBody } from '../../../components/quests/WeeklyBody'
 import { haptic } from '../../../components/ui/haptics'
 import { MOOD_PLAYS, useSheepMood } from '../../../hooks/use-sheep-mood'
-import { useQuestState } from '../../../hooks/use-quest-state'
+import { useContent, useQuestState } from '../../../hooks/use-quest-state'
 import { useCollect } from '../../../hooks/use-season'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
+import { lastDay } from '../../../lib/content'
 import { openCrate } from '../../../lib/quest-store'
 import { doneCount, inSeason, questTotal, type DailyQuestId } from '../../../lib/quests'
 import { getRewards, IN_BAG } from '../../../lib/rewards'
@@ -61,6 +62,7 @@ export default function Quests() {
     () => (shownDone === real.done ? real : { ...real, done: shownDone }),
     [real, shownDone],
   )
+  const tonight = lastDay(useContent(), real.day)
   const n = doneCount(state)
   const total = questTotal(state)
   const seen = useRef(n)
@@ -152,7 +154,13 @@ export default function Quests() {
         headerHeight={190}
         statusColor={qc.skyTop}
         panelColor={qc.mint}
-        header={<QuestsHeader mood={mood} subtitle={SUBTITLE[segment]} />}
+        header={
+          <QuestsHeader
+            mood={mood}
+            subtitle={SUBTITLE[segment]}
+            note={segment === 0 ? `New quests ${tonight ? 'tonight' : 'tomorrow'}` : undefined}
+          />
+        }
         page={segment}
         start={road ? roadStart(road.state.days) * u : undefined}
         pinned={

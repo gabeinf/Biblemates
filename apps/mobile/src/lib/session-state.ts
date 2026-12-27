@@ -192,10 +192,14 @@ export function parseSessions(raw: string | null, now: Date): SessionState {
 }
 
 /** "Resume · step 2 of 3" for a Today row. */
-export const resumeLabel = (p: Progress, total: number) => `Resume · step ${p.step + 1} of ${total}`
+export const resumeLabel = (p: Progress, total: number) =>
+  `Resume · step ${Math.min(p.step + 1, total)} of ${total}`
 /** The quest card's bar text and fill (0..1): "2 steps", "Step 2 of 3" (partly full) or "Done". */
 export function questBar(done: boolean, p: Progress | undefined, total: number) {
   if (done) return { text: 'Done', fill: 1 }
-  if (p) return { text: `Step ${p.step + 1} of ${total}`, fill: p.step / total }
+  if (p) {
+    const step = Math.min(p.step, total - 1) // the session may have become a shorter one since
+    return { text: `Step ${step + 1} of ${total}`, fill: step / total }
+  }
   return { text: `${total} steps`, fill: 0 }
 }

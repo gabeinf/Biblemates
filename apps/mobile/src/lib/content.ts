@@ -1,7 +1,9 @@
 /**
- * What the quests are today and this week: the rows the project owner scheduled (docs/content.md), else an evergreen set.
+ * What the quests and Today's goals are today, and the quests of this week: the rows the project owner scheduled
+ * (docs/content.md), else an evergreen set. A day's row counts for two days, or until the next one; what is done and paid
+ * starts over every midnight all the same (lib/quests.ts).
  * Pure rules, no storage: lib/quest-store.ts keeps the rows on the device. The server refuses a bad row when it is saved
- * (supabase/migrations/20261227130000_content_schedule.sql); a row this version cannot read is skipped here all the same.
+ * (supabase/migrations/20261228120000_content_two_days.sql); a row this version cannot read is skipped here all the same.
  */
 import { getBook } from '../constants/books'
 import { qc } from '../theme/quests'
@@ -13,6 +15,7 @@ import {
   passageLabel,
   refLabel,
   parseRef,
+  SESSION_FOR_GOAL,
   SESSION_FOR_QUEST,
   validateScript,
   type Passage,
@@ -30,6 +33,8 @@ export type Daily = {
   passage: Passage
   /** Sessions that differ from the bundled ones today. */
   scripts: Partial<Record<SessionId, Script>>
+  /** What Today's goals say instead of their own words. "Read" follows the circle's study. */
+  goals: Partial<Record<'pray' | 'love', { title: string; tag: string }>>
 }
 type Row = Record<string, unknown>
 /** By day, and by the Sunday a week begins on (YYYY-MM-DD). Only what is published. A day is read when it comes: that loads its chapter. */
@@ -109,6 +114,7 @@ const evergreen = (order: string, passage: Passage, q1?: Script, q2?: Script): D
   })),
   passage,
   scripts: { ...reading(passage, 3), ...(q1 && { q1 }), ...(q2 && { q2 }) },
+  goals: {},
 })
 const psalm = (chapter: number): Passage => ({ book: 'PSA', chapter })
 
@@ -128,7 +134,7 @@ function reading(p: Passage, cards: number): Daily['scripts'] {
   }
 }
 
-/** Seven days from what the app has: psalms of the Psalms plan, its two questions and its two verses. */
+/** Seven sets of two days each, from what the app has: psalms of the Psalms plan, its two questions and its two verses. */
 export const EVERGREEN_DAYS: readonly Daily[] = [
   evergreen('read question verse gratitude', LUKE_2),
   evergreen('question read gratitude verse', psalm(23), ANGEL, JOHN_3_16),
@@ -145,16 +151,29 @@ export const EVERGREEN_WEEKS: readonly WeeklyQuest[][] = [
   [weekly('read-word', 5), weekly('question', 4), weekly('pray', 5)],
   [weekly('verse', 4), weekly('pray', 3), weekly('circle-fire', 5)],
 ]
-/** The first set's day, and the Sunday of the first week's. Before it there was only that one. */
+/** The first set's first day, and the Sunday of the first week's. Before it there was only that one. */
 export const EVERGREEN_FROM = '2026-12-27'
 const daysSince = (day: string) =>
   Math.max(0, Math.round((Date.parse(day) - Date.parse(EVERGREEN_FROM)) / 86_400_000)) // both UTC midnight
 
+/** A calendar day `n` later. In UTC, where every day has 24 hours. */
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10)
+
 const read = new WeakMap<Row, Daily | null>()
+/** The row of the day, else of the day before, else the evergreen set. The same object for as long as nothing changes. */
 export function dailyFor(c: Content, day: string): Daily {
-  const row = c.daily[day]
+  const row = c.daily[day] ?? c.daily[addDays(day, -1)]
   if (row && !read.has(row)) read.set(row, parseDaily(row))
-  return (row && read.get(row)) || EVERGREEN_DAYS[daysSince(day) % EVERGREEN_DAYS.length]
+  return (
+    (row && read.get(row)) || EVERGREEN_DAYS[Math.floor(daysSince(day) / 2) % EVERGREEN_DAYS.length]
+  )
+}
+
+/** Whether the quests are other ones after midnight, rather than a day later. */
+export function lastDay(c: Content, day: string): boolean {
+  const next = addDays(day, 1)
+  return !!c.daily[next] || dailyFor(c, next) !== dailyFor(c, day)
 }
 
 /** `team`: in a circle of two or more. Without one the fire becomes a quest for one, as in SQL `claim_weekly_quests`. */
@@ -196,15 +215,25 @@ function parseDaily(r: Row): Daily | null {
   )
   if (quests.length !== 4 || new Set(quests.map((q) => q.id)).size !== 4) return null
   const scripts = reading(passage, passageCards(passage).length)
-  if (isObj(r.script)) {
-    const { quest } = r.script
-    if (has(DAILY, quest)) {
-      const id = SESSION_FOR_QUEST[DAILY[quest].id]
-      const script = { ...r.script, from: 'quests', quest: DAILY[quest].id }
-      if (!validateScript(id, script).length) scripts[id] = script as unknown as Script
-    }
+  // One that cannot be played is left out alone: the app's own takes its place.
+  const add = (id: SessionId, session: unknown, of: Pick<Script, 'from' | 'goal' | 'quest'>) => {
+    if (!isObj(session)) return
+    const script = { ...session, ...of }
+    if (!validateScript(id, script).length) scripts[id] = script as unknown as Script
   }
-  return { quests, passage, scripts }
+  for (const s of Array.isArray(r.scripts) ? r.scripts : [])
+    if (isObj(s) && has(DAILY, s.quest)) {
+      const quest = DAILY[s.quest].id
+      add(SESSION_FOR_QUEST[quest], s, { from: 'quests', quest, goal: undefined })
+    }
+  const goals: Daily['goals'] = {}
+  for (const goal of ['pray', 'love'] as const) {
+    const g = isObj(r.goals) ? r.goals[goal] : null
+    if (!isObj(g) || typeof g.title !== 'string' || typeof g.tag !== 'string') continue
+    goals[goal] = { title: g.title, tag: g.tag }
+    add(SESSION_FOR_GOAL[goal], g.session, { from: 'today', goal, quest: undefined })
+  }
+  return { quests, passage, scripts, goals }
 }
 
 function parseWeekly(r: Row): WeeklyQuest[] | null {
