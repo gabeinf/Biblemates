@@ -1,11 +1,15 @@
 /**
- * The King James Version (public domain), bundled with the app so reading never needs the network.
- * One JSON file per book (data/kjv/<ID>.json: chapters, each an array of verse strings), loaded on first use.
- * Regenerate with scripts/gen-kjv.mjs.
+ * The King James Version, the World English Bible and the American Standard Version (all public domain), bundled with the
+ * app so reading never needs the network. One JSON file per book (data/<translation>/<ID>.json: chapters, each an array of
+ * verse strings), loaded on first use. All three number verses as the KJV does; a verse a translation leaves out is ''.
+ * Regenerate with scripts/gen-kjv.mjs and scripts/gen-translations.mjs.
  */
 import { BOOKS } from '../constants/books'
+import { ASV } from '../data/asv'
+import { WEB } from '../data/web'
+import type { TranslationId } from '../types/bible'
 
-const FILES: Record<string, () => string[][]> = {
+const KJV: Record<string, () => string[][]> = {
   GEN: () => require('../data/kjv/GEN.json'),
   EXO: () => require('../data/kjv/EXO.json'),
   LEV: () => require('../data/kjv/LEV.json'),
@@ -74,24 +78,23 @@ const FILES: Record<string, () => string[][]> = {
   REV: () => require('../data/kjv/REV.json'),
 }
 
-const cache = new Map<string, string[][]>()
+const FILES = { kjv: KJV, web: WEB, asv: ASV }
 
-function book(bookId: string): string[][] {
-  let b = cache.get(bookId)
-  if (!b) {
-    const load = FILES[bookId]
-    if (!load) throw new Error(`Unknown book id: ${bookId}`)
-    b = load()
-    cache.set(bookId, b)
-  }
-  return b
+function book(translation: TranslationId, bookId: string): string[][] {
+  const load = FILES[translation][bookId]
+  if (!load) throw new Error(`Unknown book id: ${bookId}`)
+  return load() // require() keeps what it has read
 }
 
 export type Verse = { verse: number; text: string }
 
 /** The verses of one chapter (1-based), or [] when the chapter does not exist. */
-export function getChapterText(bookId: string, chapter: number): Verse[] {
-  const verses = book(bookId)[chapter - 1] ?? []
+export function getChapterText(
+  bookId: string,
+  chapter: number,
+  translation: TranslationId = 'kjv',
+): Verse[] {
+  const verses = book(translation, bookId)[chapter - 1] ?? []
   return verses.map((text, i) => ({ verse: i + 1, text }))
 }
 
@@ -100,13 +103,23 @@ export type SearchHit = { bookId: string; chapter: number; verse: number; text: 
 /**
  * Verse-text search: every word of the query must appear (whole word, any case). Results come in Bible order, capped at `limit`. Loads every book on first use, which is why it is one pass.
  */
-export function searchVerses(query: string, limit = 50): SearchHit[] {
-  const words = query.toLowerCase().match(/[a-z']+/g)
+export function searchVerses(
+  query: string,
+  limit = 50,
+  translation: TranslationId = 'kjv',
+): SearchHit[] {
+  const words = query
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .match(/[a-z]+(?:'[a-z]+)*/g)
   if (!words?.length) return []
-  const res = words.map((w) => new RegExp(`(^|[^a-z'])${w}(?![a-z'])`, 'i')) // words are only [a-z'], nothing to escape
+  // Words are only [a-z'], nothing to escape. The WEB writes ’ for both an apostrophe and a closing quote.
+  const res = words.map(
+    (w) => new RegExp(`(^|[^a-z'’]|(^|[^a-z])['’])${w.replace(/'/g, "['’]")}(?!['’]?[a-z])`, 'i'),
+  )
   const hits: SearchHit[] = []
   for (const { id } of BOOKS) {
-    const chapters = book(id)
+    const chapters = book(translation, id)
     for (let c = 0; c < chapters.length; c++) {
       for (let v = 0; v < chapters[c].length; v++) {
         const text = chapters[c][v]

@@ -3,6 +3,7 @@
  * reader is in front and in use, a tick every 30 seconds adds the time since the one before. It stays on the device, by local
  * day, until the server has it, so reading without a connection counts too.
  */
+import { useSyncExternalStore } from 'react'
 import { dayKey } from './quests'
 import { readSaved, writeSaved } from './quest-store'
 
@@ -43,6 +44,7 @@ function keep(day: string, spans: Span[]) {
 export function bindMinutes(userId: string | null) {
   if (userId === user) return
   user = userId
+  setGift(false)
   kept = parse(userId && readSaved(keyOf(userId)))
 }
 
@@ -50,6 +52,22 @@ export function bindMinutes(userId: string | null) {
 export const readerMoved = (now = Date.now()) => {
   moved = now
 }
+
+/** Is somebody reading? */
+export const inUse = (now = Date.now()) => now < moved + IDLE_MS
+
+// The server gave a gift for the minutes, and Woolly has not brought it yet (components/study/ReadingGift.tsx).
+let gift = false
+const listeners = new Set<() => void>()
+const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
+function setGift(next: boolean) {
+  if (gift === next) return
+  gift = next
+  listeners.forEach((l) => l())
+}
+const getGift = () => gift
+export const useReadingGift = () => useSyncExternalStore(subscribe, getGift, getGift)
+export const giftBrought = () => setGift(false)
 
 /** The reader was in front from `from` until now: what lies within two minutes of the last touch is kept. */
 export function addReading(from: number, now = Date.now()) {
@@ -102,6 +120,7 @@ export async function sendMinutes(
     }
   } finally {
     sending = false
+    if (gave && user === who) setGift(true)
   }
   return gave
 }

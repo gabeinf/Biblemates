@@ -218,12 +218,12 @@ export function readChapter(s: ReadingState, book: string, chapter: number, now:
   }
 }
 
-/** Did the user already finish this chapter today? (Done reading shows its done state.) */
+/** Did the user already finish this chapter today? (The reader shows a check.) */
 export const readToday = (v: Base, book: string, chapter: number, now: Date) =>
   v.log.some((e) => sameReading(e, dayKey(now), book, chapter))
 
 /**
- * Is "Done reading" already done for this chapter today? True once it was logged today, unless it can still finish
+ * Is this chapter done for today? True once it was logged today, unless it can still finish
  * today's plan day (read from the Bible first, then opened from the plan).
  */
 export function readingDone(v: Base, book: string, chapter: number, now: Date): boolean {

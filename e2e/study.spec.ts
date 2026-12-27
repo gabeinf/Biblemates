@@ -73,8 +73,11 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect(page.getByTestId('verse-actions')).toBeVisible()
   await page.getByTestId('color-FFE9A8').click()
   await expect(page.getByLabel(/^Verse 4, highlighted\./)).toBeVisible()
-  // The color shows while the verse is still selected.
-  await expect(page.getByTestId('verse-4')).toHaveCSS('background-color', 'rgb(255, 233, 168)')
+  // The color shows while the verse is still selected, as a shape behind the text.
+  await expect(page.getByTestId('mark-4').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 233, 168)',
+  )
   await settle(page)
   await shot(page, 'reader-verse-highlighted')
   await page.getByTestId('verse-note').click()
@@ -84,17 +87,13 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect.poll(() => [...study.highlights]).toEqual([['PSA:23:4', '#FFE9A8']])
   await expect.poll(() => [...study.notes]).toEqual([['PSA:23:4', 'Even in the valley.']])
 
-  // Done reading: a double tap counts once.
-  await page.getByTestId('reader-done').dblclick()
-  await expect(page.getByTestId('toast')).toHaveText(
-    /^Psalms day 6 is done\s+1 mixed seed\. In your bag at the pasture$/,
-  )
-  await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible()
+  // Its end is on screen and a third of its reading time passes: read, with a check beside the title and nothing else.
+  await expect(page.getByLabel('Read today')).toBeVisible({ timeout: 20_000 })
+  await page.getByLabel('Clear selection').click()
   await settle(page)
   await shot(page, 'reader-done')
   await expect.poll(() => study.log.size).toBe(1)
-  await page.getByLabel('Nice work. See you tomorrow').click({ force: true })
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(2500)
   expect(study.rpcs.filter((r) => r === 'complete_reading')).toHaveLength(1)
 
   // Back on Study: the card, the week, the streak and the seeds moved.
@@ -137,7 +136,7 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect(page.getByLabel(/^Verse 4, highlighted, has a note\./)).toBeVisible({
     timeout: 15_000,
   })
-  await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible()
+  await expect(page.getByLabel('Read today')).toBeVisible()
   expect(study.rpcs.filter((r) => r === 'complete_reading')).toHaveLength(1)
   expect([...backend.gifts!.keys()]).toEqual([expect.stringMatching(/^goal:.*:read$/)])
   expect(pageErrors.get(page)).toEqual([])
@@ -153,8 +152,7 @@ test('Study: a reading finished offline is kept and sent once when the server is
     down ? route.abort('connectionrefused') : route.fallback(),
   )
   await page.goto('/reader?book=PSA&chapter=23', { waitUntil: 'networkidle' })
-  await page.getByTestId('reader-done').click()
-  await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible() // optimistic: shown done while unsent
+  await expect(page.getByLabel('Read today')).toBeVisible({ timeout: 20_000 }) // optimistic: shown done while unsent
   await page.waitForTimeout(500)
   expect(study.log.size).toBe(0)
 
@@ -179,7 +177,7 @@ test('Study: a reading finished offline is kept and sent once when the server is
 
   // Replaying it (a second device, a reinstall) pays nothing more.
   await page.goto('/reader?book=PSA&chapter=23', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible()
+  await expect(page.getByLabel('Read today')).toBeVisible()
   await page.waitForTimeout(300)
   expect(study.rpcs.filter((r) => r === 'complete_reading')).toHaveLength(1)
   expect(pageErrors.get(page)).toEqual([])
@@ -230,3 +228,94 @@ test('Study: starting another plan asks first', async ({ page }) => {
     completed: [1, 2, 3, 4, 5],
   })
 })
+
+/** Where the shapes behind a verse are, and where its text is. */
+const boxes = (page: Page, n: number) =>
+  page.evaluate((n) => {
+    const of = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)]
+    const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })
+    return {
+      marks: of(`mark-${n}`).map((e) => box(e.getBoundingClientRect())),
+      text: [...of(`verse-${n}`)[0].getClientRects()].map(box),
+    }
+  }, n)
+/** Every line of the verse has its shape, which ends before the verses around it. */
+async function wellDrawn(page: Page, n: number) {
+  await expect
+    .poll(async () => {
+      const { marks, text } = await boxes(page, n)
+      const before = (await boxes(page, n - 1)).text.at(-1)!
+      const after = (await boxes(page, n + 1)).text[0]
+      if (!marks.length || marks.length !== text.length) return `${marks.length} of ${text.length}`
+      const first = marks[0],
+        last = marks.at(-1)!
+      if (Math.abs(first.left - (text[0].left - 2)) > 1) return 'starts elsewhere'
+      if (Math.abs(last.right - (text.at(-1)!.right + 2)) > 1) return 'ends elsewhere'
+      if (first.top < before.bottom - 12 && first.left < before.right) return 'over the last verse'
+      if (last.bottom > after.top + 12 && last.right > after.left) return 'over the next verse'
+      if (marks.some((m, i) => i && Math.abs(m.top - marks[i - 1].bottom) > 0.6)) return 'a seam'
+      return marks.every((m, i) => m.top < text[i].top + 3 && m.bottom > text[i].bottom - 3)
+        ? 'fine'
+        : 'beside a line'
+    })
+    .toBe('fine')
+}
+
+for (const size of [
+  { width: 375, height: 667 },
+  { width: 393, height: 852 },
+]) {
+  const name = `${size.width}x${size.height}`
+  test(`Reader: several verses, soft shapes and translations, at ${name}`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await signIn(page, { study: { psalmsDay: 6 } })
+    await page.goto('/reader?book=JHN&chapter=3', { waitUntil: 'networkidle' })
+    for (const n of [2, 3, 4]) await page.getByTestId(`verse-${n}`).click()
+    await expect(page.getByTestId('verse-selection')).toHaveText('John 3:2-4')
+    await page.getByTestId('color-CDE7FA').click()
+    await page.getByTestId('verse-3').click()
+    await page.getByTestId('color-FFE9A8').click()
+    await expect(page.getByTestId('verse-selection')).toHaveText('2 verses')
+    for (const n of [2, 3, 4]) await wellDrawn(page, n)
+    await page.getByTestId('verse-6').click()
+    await shot(page, `reader-several-${name}`)
+
+    // a swipe that starts on a verse picks nothing
+    await page.getByLabel('Clear selection').click()
+    const touch = await page.context().newCDPSession(page)
+    const at = (type: string, y?: number) =>
+      touch.send('Input.dispatchTouchEvent', {
+        type: type as 'touchStart',
+        touchPoints: y == null ? [] : [{ x: 150, y }],
+      })
+    await at('touchStart', 400)
+    for (const y of [385, 350, 300, 250]) await at('touchMove', y)
+    await at('touchEnd')
+    await page.waitForTimeout(300)
+    await expect(page.getByTestId('verse-actions')).toHaveCount(0)
+
+    // the shapes follow the text: another translation, another size, another width
+    await page.getByRole('button', { name: 'Translation, KJV' }).click()
+    await settle(page)
+    await shot(page, `reader-translations-${name}`)
+    await page.getByRole('radio', { name: /^WEB/ }).click()
+    await expect(page.getByLabel(/^Verse 16\. For God so loved/)).toBeVisible()
+    for (const n of [2, 3, 4]) await wellDrawn(page, n)
+    await page.getByLabel('Text size').click()
+    await page.getByTestId('size-2').click()
+    await page.getByLabel('Close', { exact: true }).click({ position: { x: 20, y: 20 } })
+    for (const n of [2, 3, 4]) await wellDrawn(page, n)
+    await page.setViewportSize({ width: size.height, height: size.width })
+    for (const n of [2, 3, 4]) await wellDrawn(page, n)
+    await page.setViewportSize(size)
+    for (const n of [2, 3, 4]) await wellDrawn(page, n)
+    await shot(page, `reader-web-large-${name}`)
+
+    // the choice holds for the next chapter and after a relaunch
+    await page.goto('/reader?book=PSA&chapter=119', { waitUntil: 'networkidle' })
+    await expect(page.getByRole('button', { name: 'Translation, WEB' })).toBeVisible()
+    await page.getByTestId('verse-176').click()
+    await expect(page.getByTestId('verse-selection')).toHaveText('Psalm 119:176')
+    expect(pageErrors.get(page)).toEqual([])
+  })
+}

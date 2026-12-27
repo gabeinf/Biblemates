@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { addReading, bindMinutes, readerMoved, sendMinutes } from './reading-minutes'
+import { act, renderHook } from '@testing-library/react-native'
+import {
+  addReading,
+  bindMinutes,
+  giftBrought,
+  readerMoved,
+  sendMinutes,
+  useReadingGift,
+} from './reading-minutes'
 
 const mockDisk = new Map<string, string>()
 jest.mock('expo-secure-store', () => ({
@@ -124,5 +132,25 @@ describe('without a connection', () => {
     mockDisk.set('minutes:v1:u1', '{"2026-12-24": [[1], "x"], "2026-12-23": 5')
     bindMinutes('u1')
     expect(await sendMinutes(ok)).toBe(0)
+  })
+})
+
+describe('the gift Woolly brings', () => {
+  it('waits from the moment the server gave one until he brought it, and is this player’s', async () => {
+    const { result } = await renderHook(() => useReadingGift())
+    const tick = async (gave: number) => {
+      read(Date.now(), 1)
+      await act(async () => void (await sendMinutes(async () => gave)))
+    }
+    await tick(0)
+    expect(result.current).toBe(false)
+    await tick(1)
+    await tick(0)
+    expect(result.current).toBe(true)
+    await act(async () => giftBrought())
+    expect(result.current).toBe(false)
+    await tick(1)
+    await act(async () => bindMinutes('u2'))
+    expect(result.current).toBe(false)
   })
 })
