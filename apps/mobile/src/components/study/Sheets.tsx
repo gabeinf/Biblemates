@@ -1,10 +1,16 @@
-import { Fragment, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Alert, Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useStartStudy, useStudies } from '../../hooks/queries'
 import { getBook } from '../../constants/books'
 import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
 import { Book, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
+import { daysIn, isOver } from '../../lib/study-day'
+import { errorText } from '../../lib/time-limit'
+import type { CircleStudy, Study } from '../../types/db'
+import { RowSkeleton } from '../Skeleton'
+import { Failed } from '../settings/parts'
 import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
 import { Chev, PlanGlyph, SearchIcon } from './icons'
@@ -403,6 +409,96 @@ export function SwitchSheet({
             Keep my plan
           </Txt>
         </Slab>
+      </Box>
+    </BottomSheet>
+  )
+}
+
+/** The circle's next study, for its owner. `ask`: with a question first (Settings). It closes once the pick is saved. */
+export function NextStudySheet({
+  visible,
+  onClose,
+  cs,
+  ask,
+}: {
+  visible: boolean
+  onClose: () => void
+  cs: CircleStudy
+  ask?: boolean
+}) {
+  const u = useDesignScale()
+  const studies = useStudies()
+  const start = useStartStudy(cs.circle_id)
+  const on = cs.next?.study_id ?? (isOver(cs) ? undefined : cs.study_id)
+  const busy = useRef(false) // known before the next render: a double tap is one question and one pick
+  const free = () => void (busy.current = false)
+  const save = (s: Study) =>
+    start.mutate(s.id, {
+      onSuccess: onClose,
+      onError: (e) => Alert.alert('Could not save', errorText(e)),
+      onSettled: free,
+    })
+  const pick = (s: Study) => {
+    if (busy.current) return
+    busy.current = true
+    if (ask)
+      Alert.alert(
+        `Change to ${s.title}?`,
+        `${daysIn(cs) <= cs.study.total_days ? 'Today’s reading stays, then it starts at day 1. ' : ''}Everyone keeps their finished days, and the streak goes on.`,
+        [
+          { text: 'Cancel', style: 'cancel', onPress: free },
+          { text: 'Change', onPress: () => save(s) },
+        ],
+        { onDismiss: free },
+      )
+    else save(s)
+  }
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      height={330}
+      label="The next study"
+      testID="next-study-sheet"
+    >
+      <Box x={16} y={24}>
+        <Txt size={13} weight={700} color={qc.text} accessibilityRole="header">
+          The next study
+        </Txt>
+      </Box>
+      <Box x={0} y={50} w={299} h={280}>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16 * u, paddingBottom: 24 * u, gap: 9 * u }}
+        >
+          {studies.data?.map((s) => (
+            <Slab
+              key={s.id}
+              testID={`study-${s.slug}`}
+              w={267}
+              h={64}
+              radius={14}
+              bg={qc.white}
+              edge={qc.cardEdge}
+              lift={2}
+              onPress={() => pick(s)}
+              disabled={start.isPending || s.id === on}
+              label={`${s.title}, ${s.total_days} days. ${s.description}`}
+            >
+              <View style={{ width: 243 * u, gap: 2 * u }}>
+                <Txt size={11} weight={700} color={qc.text} numberOfLines={1}>
+                  {s.title} · {s.total_days} days
+                </Txt>
+                <Txt size={9} weight={500} color={sc.muted} numberOfLines={2}>
+                  {s.description}
+                </Txt>
+              </View>
+            </Slab>
+          ))}
+          {studies.isPending && <RowSkeleton count={3} avatar={0} />}
+          {studies.isError && !studies.data && (
+            <Failed text="We couldn’t load the studies." onRetry={() => void studies.refetch()} />
+          )}
+        </ScrollView>
       </Box>
     </BottomSheet>
   )

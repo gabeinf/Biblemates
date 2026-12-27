@@ -62,6 +62,9 @@ jest.mock('../hooks/use-my-look', () => ({
     jest.requireActual<typeof import('../lib/sheepLook')>('../lib/sheepLook').DEFAULT_LOOK,
 }))
 jest.mock('../hooks/queries', () => ({
+  useAppConfig: () => undefined,
+  useCircleStudy: () => ({ data: undefined }),
+  useMembers: () => ({ data: undefined }),
   useMyCircle: () => ({ data: { id: 'c1' } }),
   useCircleFeed: () => ({ data: null, refetch: async () => undefined }), // a server without the news
   useSharedStreak: () => ({ data: mockShared }),

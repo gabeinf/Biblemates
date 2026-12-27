@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { allSent, inviteButtonLabel, inviteLink, inviteText, markSent } from './invites'
+import { allSent, inviteButtonLabel, inviteText, markSent } from './invites'
 
 const friends = [
   { id: '1', name: 'Ruth' },
@@ -7,11 +7,17 @@ const friends = [
 ]
 
 describe('invite message', () => {
-  it('names the circle and carries the code and the link', () => {
-    const text = inviteText('The Sunday Crew', '4F9K2A7C')
-    expect(text).toContain('The Sunday Crew')
-    expect(text).toContain('4F9K2A7C')
-    expect(text).toContain(inviteLink('4F9K2A7C'))
+  it('says where to get the app, then the code, and has no link phones cannot open', () => {
+    expect(inviteText('The Sunday Crew', '4F9K2A7C', 'https://testflight.apple.com/join/x')).toBe(
+      'Join my Biblemates circle “The Sunday Crew”. 1. Get the app: https://testflight.apple.com/join/x 2. Enter code 4F9K2A7C.',
+    )
+  })
+
+  it('without an address for the app: only the code', () => {
+    for (const none of [undefined, null, ''])
+      expect(inviteText('The Sunday Crew', '4F9K2A7C', none)).toBe(
+        'Join my Biblemates circle “The Sunday Crew”. Enter code 4F9K2A7C.',
+      )
   })
 })
 

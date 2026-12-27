@@ -223,6 +223,7 @@ does not fit.
   player owns it) or joins it, and gives the lesson’s mixed seed once (`pasture_gifts`, ref `onboarding-lesson`). Apple signs in
   on a scratch client and writes in one `complete_onboarding` call before the real client gets the session, so the auth guard does not
   move the player mid-write. The onboarding tail (`lib/onboarding-tail.ts`) goes up before the account exists.
+- **Forgot password?** (log in, and after "You already have an account.") → `/reset-password`: email, 6-digit code, new password.
 - **Log in:** an existing account skips the draft write → 14.
 - **Leads to:** create → 13; join and log in → 14. A failure stays here with the error and the draft intact.
 
@@ -239,7 +240,7 @@ does not fit.
   "Send" button (turns "Sent ✓"), the sheep celebrating.
 - **Buttons:** "Send invites" sends all, one text at a time (`expo-sms`, falling back to the share sheet); a cancelled text stops the
   run. With nobody picked it is "Share invite link" (the system share sheet). Once done it is "Continue". "Skip for now" → 14.
-  The message names the circle and carries the code and a link.
+  The message names the circle and carries the code, and where to get the app when `app_config.install_url` is set.
 
 **Acceptance**
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkReleaseEnv } from './check-release-env.mjs'
+import { checkReleaseEnv, releaseWarnings } from './check-release-env.mjs'
 
 const good = {
   EAS_BUILD_PROFILE: 'production',
@@ -50,6 +50,12 @@ test('requires an appl_ RevenueCat key (rejects test_ and goog_)', () => {
 })
 test('requires the publishable key to be non-blank', () =>
   assert.equal(bad({ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '  ' }).length, 1))
+test('only warns about a missing crash reporting key', () => {
+  assert.equal(releaseWarnings(good).length, 1)
+  assert.deepEqual(checkReleaseEnv(good), [])
+  assert.deepEqual(releaseWarnings({ ...good, EXPO_PUBLIC_SENTRY_DSN: 'https://k@x.io/1' }), [])
+  assert.deepEqual(releaseWarnings({ EAS_BUILD_PROFILE: 'preview' }), [])
+})
 test('never echoes values', () => {
   const out = bad({
     EXPO_PUBLIC_SERVER_URL: 'http://192.168.9.9:3000',

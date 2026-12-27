@@ -14,6 +14,7 @@ import { Txt } from '../../../components/quests/parts'
 import { DockButton, Plate, TextLink } from '../../../components/session/parts'
 import { useAuthContext } from '../../../hooks/use-auth-context'
 import { useDesignScale } from '../../../hooks/use-design-scale'
+import { useHelp } from '../../../hooks/use-help'
 import { track } from '../../../lib/analytics'
 import { clearDraft } from '../../../lib/onboarding-draft'
 import { setOnboardingTail } from '../../../lib/onboarding-tail'
@@ -84,6 +85,7 @@ export default function FreeTrial() {
   const v = useVScale()
   const router = useRouter()
   const { userId } = useAuthContext()
+  const help = useHelp()
   const [offer, setOffer] = useState<View_>({ state: 'loading' })
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -184,6 +186,7 @@ export default function FreeTrial() {
           {privacyUrl() ? (
             <TextLink label="Privacy" size={9.5} color={oc.label} onPress={() => Linking.openURL(privacyUrl()!)} />
           ) : null}
+          {help ? <TextLink testID="help" label="Get help" size={9.5} color={oc.label} onPress={() => void help()} /> : null}
         </View>
       </>
     )

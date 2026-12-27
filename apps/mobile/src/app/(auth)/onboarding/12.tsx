@@ -359,6 +359,17 @@ export default function SaveProgress() {
           />
         </View>
       ) : null}
+      {taken || login ? (
+        <View style={{ alignItems: 'center' }}>
+          <TextLink
+            testID="forgot"
+            label="Forgot password?"
+            size={11}
+            color={oc.sub}
+            onPress={() => router.navigate({ pathname: '/reset-password', params: { email: email.trim() } })}
+          />
+        </View>
+      ) : null}
     </Screen>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Paywall from '../../components/Paywall'
+import { useHelp } from '../../hooks/use-help'
 import { useLeave } from '../../hooks/use-leave'
 import { usePaywallOffer } from '../../hooks/use-paywall'
 import { canRemind, scheduleTrialReminder } from '../../lib/trial-reminder'
@@ -9,6 +10,7 @@ import { privacyUrl, purchase, restore, termsUrl } from '../../lib/purchases'
 /** Shown once after the first completed reading. Closing it never locks anything. */
 export default function PaywallScreen() {
   const leave = useLeave()
+  const help = useHelp()
   const offer = usePaywallOffer()
   const [selected, setSelected] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -59,6 +61,7 @@ export default function PaywallScreen() {
       onSubscribe={() => run(subscribe)}
       onRestore={() => run(restore, 'No earlier purchase was found.')}
       onClose={leave}
+      onHelp={help}
       remind={remind}
       busy={busy}
       error={error}

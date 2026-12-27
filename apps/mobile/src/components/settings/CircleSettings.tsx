@@ -5,10 +5,18 @@ import * as Clipboard from 'expo-clipboard'
 import { useUserId } from '../../hooks/use-auth-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useLooks, useMyLook } from '../../hooks/use-my-look'
-import { useChangeCircle, useLeaveCircle, useMembers, useMyCircle } from '../../hooks/queries'
+import {
+  useAppConfig,
+  useChangeCircle,
+  useCircleStudy,
+  useLeaveCircle,
+  useMembers,
+  useMyCircle,
+} from '../../hooks/queries'
 import { circleNow } from '../../lib/circle-people'
 import { CIRCLE_CLOSED, MAX_CIRCLE } from '../../lib/invite-code'
 import { inviteText, shareInvite } from '../../lib/invites'
+import { startsLine } from '../../lib/study-day'
 import { DEFAULT_LOOK } from '../../lib/sheepLook'
 import { errorText } from '../../lib/time-limit'
 import type { CircleChange } from '../../services/circles'
@@ -18,6 +26,7 @@ import { NameSheet } from '../circle/NameSheet'
 import { GREEN, PlateButton, QUIET } from '../circle/parts'
 import { Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
+import { NextStudySheet } from '../study/Sheets'
 import { RowSkeleton } from '../Skeleton'
 import { Failed, Note, Row, Section, ToggleRow } from './parts'
 
@@ -59,6 +68,9 @@ function Mine({ circle }: { circle: Circle }) {
   const leave = useLeaveCircle()
   const [copied, setCopied] = useState('')
   const [naming, setNaming] = useState(false)
+  const config = useAppConfig()
+  const study = useCircleStudy(circle.id).data
+  const [picking, setPicking] = useState(false)
 
   const all = members.data ?? []
   const now = circleNow(
@@ -140,7 +152,9 @@ function Mine({ circle }: { circle: Circle }) {
             <PlateButton
               {...GREEN}
               label="Invite someone"
-              onPress={() => void shareInvite(inviteText(circle.name, circle.invite_code))}
+              onPress={() =>
+                void shareInvite(inviteText(circle.name, circle.invite_code, config?.install_url))
+              }
             />
             <PlateButton
               {...QUIET}
@@ -173,6 +187,15 @@ function Mine({ circle }: { circle: Circle }) {
       {mayChange && (
         <Section title="For the owner">
           <Row label="Rename" disabled={busy} onPress={() => setNaming(true)} />
+          {study && config && (
+            <Row
+              label="Change study"
+              sub={study.next && startsLine(study.next)}
+              value={study.study.title}
+              disabled={busy}
+              onPress={() => setPicking(true)}
+            />
+          )}
           <Row
             label="New invite code"
             sub="The old one stops working at once."
@@ -190,6 +213,14 @@ function Mine({ circle }: { circle: Circle }) {
             onChange={(v) => send({ do: 'open', open: v })}
           />
         </Section>
+      )}
+      {study && (
+        <NextStudySheet
+          ask
+          visible={picking && mayChange}
+          onClose={() => setPicking(false)}
+          cs={study}
+        />
       )}
       {naming && (
         <NameSheet

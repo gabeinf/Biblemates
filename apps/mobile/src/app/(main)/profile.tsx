@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useHelp } from '../../hooks/use-help'
 import { refreshCircle, usePrefs, useUpdatePrefs } from '../../hooks/queries'
 import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
@@ -37,6 +38,7 @@ export default function Settings() {
   const userId = useUserId()
   const { profile, claims, refreshProfile } = useAuthContext()
   const [naming, setNaming] = useState(false)
+  const help = useHelp()
   const rename = async (name: string) => {
     await updateProfile(userId, { display_name: name })
     await refreshProfile()
@@ -243,6 +245,7 @@ export default function Settings() {
       </Section>
 
       <Section title="Help and legal">
+        {help && <Row label="Get help" role="link" onPress={() => void help()} />}
         <Row label="Restore purchases" onPress={restorePurchases} />
         {privacyUrl() && (
           <Row

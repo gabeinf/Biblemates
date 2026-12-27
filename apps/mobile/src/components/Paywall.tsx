@@ -12,6 +12,8 @@ type Props = {
   onSubscribe: () => void
   onRestore: () => void
   onClose: () => void
+  /** Null: there is nobody to write to. */
+  onHelp?: (() => void) | null
   /** A local reminder will be scheduled on purchase, so the timeline may promise one. */
   remind?: boolean
   busy?: boolean
@@ -43,6 +45,7 @@ export default function Paywall({
   onSubscribe,
   onRestore,
   onClose,
+  onHelp,
   remind,
   busy,
   error,
@@ -162,6 +165,11 @@ export default function Paywall({
           <Pressable accessibilityRole="button" disabled={busy} onPress={onRestore}>
             <Text style={styles.link}>Restore</Text>
           </Pressable>
+          {onHelp && (
+            <Pressable accessibilityRole="link" onPress={onHelp}>
+              <Text style={styles.link}>Get help</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </SafeAreaView>

@@ -136,7 +136,7 @@ describe('useCircleChanges', () => {
   it('asks again who is in the circle when its row changes, and for my news when there is some', async () => {
     const asked = await listen('c1', true)
     mockHandlers.circles()
-    expect(asked()).toEqual(['circle', 'members', 'circleTonight', 'circleWall', 'streak', 'activity'])
+    expect(asked()).toEqual(['circle', 'members', 'circleTonight', 'circleWall', 'streak', 'activity', 'circleStudy'])
     mockHandlers.circle_news()
     expect(asked()).toContain('circleNews')
   })
