@@ -75,7 +75,7 @@ export default function Peek() {
               label="I already have an account"
               size={11}
               color={ss.stepInk}
-              onPress={() => router.push('/sign-in')}
+              onPress={() => router.navigate('/sign-in')}
             />
           </View>
         </>

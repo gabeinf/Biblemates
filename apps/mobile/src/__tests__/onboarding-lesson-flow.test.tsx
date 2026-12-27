@@ -17,7 +17,7 @@ const mockPush = jest.fn()
 const mockDismissTo = jest.fn()
 let mockStep = 1
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, dismissTo: mockDismissTo, replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, navigate: mockPush, dismissTo: mockDismissTo, replace: jest.fn() }),
   // Focus is "mounted" in a test; the real hook also replays the script on every return to the screen.
   useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }))
