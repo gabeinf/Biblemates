@@ -23,11 +23,11 @@ const outside = (id: DailyQuestId, completed: boolean) => {
 }
 
 export const questEvents = {
-  /** Real. The Bible reader showed a chapter (finishes the read quest on today's). Called from app/(main)/bible.tsx, and from the Study reader once the passage counts as read. */
+  /** Real. The Bible reader showed a chapter (finishes the read quest on today's). Called from the reader once the passage counts as read. */
   chapterRead: (bookId: string, chapter: number) =>
     outside('read-luke-2', readChapter(bookId, chapter)),
 
-  /** Real. A day question was answered. Called from useCreateReflection (guided ReflectStep and /reflect?mode=day). */
+  /** Real. A day question was answered. Called when its session is finished (lib/session-events.ts). */
   questionAnswered: () => outside('answer-question', completeDaily('answer-question')),
 
   /** Real. The "Memorize a verse" guided session was finished (lib/session-events.ts). */

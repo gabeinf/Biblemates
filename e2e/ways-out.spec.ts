@@ -36,16 +36,13 @@ test.afterEach(({ page }) => expect(pageErrors.get(page) ?? []).toEqual([]))
 
 /** The link, what leaves the screen, and the tab it leads to. */
 const LINKED: [string, string, RegExp][] = [
-  ['/seeds', 'Back to Today', /\/today$/],
   ['/streak', 'Back to Today', /\/today$/],
   ['/profile', 'Back to Circle', /\/circle$/],
   ['/chat', 'Back to Today', /\/today$/],
   ['/chat-history', 'Back to Today', /\/today$/],
-  ['/prayer', 'Back to Today', /\/today$/],
-  ['/reflect?mode=day', 'Back to Today', /\/today$/],
-  ['/verse-reflections?book=JHN&chapter=3&verse=16', 'Back to Today', /\/today$/],
   ['/sheep-creator', 'Close', /\/today$/],
   ['/reader?book=JHN&chapter=3', 'Back', /\/study$/],
+  ['/notes', 'Back', /\/study$/],
   ['/session?id=q3', 'Leave', /\/quests$/],
   ['/session?id=pray', 'Leave', /\/today$/],
   ['/plan?id=psalms-30', 'Back to Study', /\/study$/],
@@ -68,13 +65,43 @@ test('links that lead nowhere, or show nothing, open a tab', async ({ page }) =>
   for (const [path, tab] of [
     ['/session?id=nope', /\/today$/],
     ['/together', /\/today$/],
+    ['/paywall', /\/today$/], // nothing to sell here
     ['/circle-setup', /\/today$/], // only without a circle
     ['/no-such-page', /\/today$/],
     ['/season-event', /\/quests$/],
+    ['/seeds', /\/pasture$/],
+    ['/prayer', /\/circle$/],
     ['/home', /\/today$/],
   ] as const) {
     await page.goto(path)
     await expect(page).toHaveURL(tab, { timeout: 20_000 })
+    await onTab(page, tab)
+  }
+})
+
+test('links to pages that moved open what took their place, and that can be left', async ({
+  page,
+}) => {
+  await start(page)
+  for (const [path, to, out, tab] of [
+    ['/guided', /\/session\?id=read/, 'Leave', /\/today$/],
+    ['/bible?book=JHN&chapter=3&verse=16', /\/reader\?.*verse=16/, 'Back', /\/study$/],
+    ['/bible', /\/reader$/, 'Back', /\/study$/],
+    ['/reflect?mode=day', /\/notes\?tab=reflections/, 'Back', /\/study$/],
+    [
+      '/verse-reflections?book=JHN&chapter=3&verse=16',
+      /\/notes\?tab=reflections/,
+      'Back',
+      /\/study$/,
+    ],
+  ] as const) {
+    await page.goto(path)
+    await expect(page).toHaveURL(to, { timeout: 20_000 })
+    await page.waitForTimeout(1300)
+    // the reminder is about the circle's study, also for who has a plan of their own
+    if (path === '/guided')
+      await expect(front(page).getByText(/There was a man of the Pharisees/)).toBeVisible()
+    await button(page, out).click()
     await onTab(page, tab)
   }
 })
@@ -131,6 +158,27 @@ test('a double tap opens one screen, and one step back closes it', async ({ page
     .click()
   await button(page, 'Menu').dblclick()
   await expect(page).toHaveURL(/\/profile$/)
+  await page.goBack()
+  await onTab(page, /\/circle$/)
+  // the day count and the flame both open the streak
+  for (const name of ['Day 12 together', 'Streak']) {
+    await button(page, name).dblclick()
+    await expect(page).toHaveURL(/\/streak$/)
+    await page.goBack()
+    await onTab(page, /\/circle$/)
+  }
+})
+
+test('a player without a circle opens the streak from the Circle tab, and comes back', async ({
+  page,
+}) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/circle', { waitUntil: 'networkidle' })
+  const flame = page.getByRole('button', { name: /streak$/i })
+  await expect(flame).toBeVisible({ timeout: 20_000 })
+  await page.waitForTimeout(1300)
+  await flame.dblclick()
+  await expect(page).toHaveURL(/\/streak$/)
   await page.goBack()
   await onTab(page, /\/circle$/)
 })

@@ -39,7 +39,7 @@ export default function Streak() {
 
   const q = s === null ? history : shared
   const header = (
-    <Stack.Screen options={{ headerShown: true, title: 'Streak', headerBackTitle: 'Today' }} />
+    <Stack.Screen options={{ headerShown: true, title: 'Streak', headerBackTitle: 'Back' }} />
   )
   if (q.data === undefined)
     return (

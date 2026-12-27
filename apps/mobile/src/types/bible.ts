@@ -8,21 +8,6 @@ export interface BibleBook {
   testament: 'OT' | 'NT';
 }
 
-export interface BibleVerse {
-  bookId: string;
-  chapter: number;
-  verse: number;
-  text: string;
-}
-
-export interface BibleChapter {
-  translation: TranslationId;
-  bookId: string;
-  chapter: number;
-  reference: string;
-  verses: BibleVerse[];
-}
-
 export interface PassageRef {
   bookId: string;
   chapter: number;

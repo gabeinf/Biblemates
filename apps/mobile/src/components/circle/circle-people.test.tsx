@@ -118,8 +118,16 @@ describe('MembersRow: nudges', () => {
 
 describe('FireCard', () => {
   const card = (n: number, lit: number[], rest: number[] = []) =>
-    render(<FireCard now={circle(n, lit, rest)} onInvite={mockInvite} />)
+    render(<FireCard now={circle(n, lit, rest)} onInvite={mockInvite} onStreak={mockStreak} />)
   const mockInvite = jest.fn()
+  const mockStreak = jest.fn()
+
+  it('opens the streak by its flame, also alone, where no day count shows', async () => {
+    await card(1, [])
+    await fireEvent.press(screen.getByRole('button', { name: 'Streak' }))
+    expect(mockStreak).toHaveBeenCalledTimes(1)
+    expect(mockInvite).not.toHaveBeenCalled()
+  })
 
   it('has a pip for everyone the day waits for, and none for who rests', async () => {
     await card(4, [0, 1], [3])

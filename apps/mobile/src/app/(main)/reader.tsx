@@ -22,6 +22,7 @@ import { ReadingGift } from '../../components/study/ReadingGift'
 import { TranslationSheet } from '../../components/study/TranslationSheet'
 import { VerseMarks } from '../../components/study/VerseMarks'
 import { haptic } from '../../components/ui/haptics'
+import { useBookmarks, useToggleBookmark } from '../../hooks/queries'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { usePassageRead } from '../../hooks/use-passage-read'
 import { useReadingState, useReadingView } from '../../hooks/use-reading-state'
@@ -159,7 +160,10 @@ export default function Reader() {
   const scroll = useRef<ScrollViewInstance>(null)
   const now = new Date() // read each render: a reader left open past midnight moves to the new day
 
-  const bookId = params.book && /^[0-9A-Z]{3}$/.test(params.book) ? params.book : 'PSA'
+  // without a passage: the chapter opened last
+  const [last] = useState(() => (getReadingState().recent[0] ?? 'PSA:1').split(':'))
+  const bookId =
+    params.book && /^[0-9A-Z]{3}$/.test(params.book) ? params.book : params.book ? 'PSA' : last[0]
   const book = useMemo(() => {
     try {
       return getBook(bookId)
@@ -167,7 +171,10 @@ export default function Reader() {
       return null
     }
   }, [bookId])
-  const chapter = Math.min(Math.max(int(params.chapter) || 1, 1), book?.chapters ?? 1)
+  const chapter = Math.min(
+    Math.max(int(params.chapter ?? (params.book ? '' : last[1])) || 1, 1),
+    book?.chapters ?? 1,
+  )
   const vs = int(params.vs)
   const ve = int(params.ve)
   const verses = useMemo(() => {
@@ -260,6 +267,20 @@ export default function Reader() {
   const onColor = (c: string) => {
     haptic.tap()
     highlightVerse(bookId, chapter, selected, color === c ? null : c)
+  }
+  const bookmarks = useBookmarks().data
+  const toggleBookmark = useToggleBookmark()
+  const isMarked = (n: number) =>
+    !!bookmarks?.some((b) => b.book_id === bookId && b.chapter === chapter && b.verse === n)
+  const allMarked = selected.every(isMarked)
+  const onBookmark = () => {
+    haptic.tap()
+    toggleBookmark.mutate({
+      bookId,
+      chapter,
+      verses: selected.filter((n) => isMarked(n) === allMarked),
+      on: !allMarked,
+    })
   }
   const onShare = async () => {
     try {
@@ -571,12 +592,26 @@ export default function Reader() {
               >
                 {selectionLabel(label, selected)}
               </Txt>
+              {bookmarks && (
+                <Pressable
+                  testID="verse-bookmark"
+                  onPress={onBookmark}
+                  accessibilityLabel="Bookmark"
+                  accessibilityState={{ selected: allMarked }}
+                  {...TOOL}
+                >
+                  <Txt size={10} weight={600} color={allMarked ? qc.gold : qc.white}>
+                    {allMarked ? 'Bookmarked' : 'Bookmark'}
+                  </Txt>
+                </Pressable>
+              )}
               <Pressable
                 testID="verse-clear"
                 onPress={() => setPicked([])}
                 accessibilityLabel="Clear selection"
                 {...TOOL}
-                hitSlop={12 * u}
+                hitSlop={{ top: 12 * u, bottom: 12 * u, right: 12 * u, left: 0 }}
+                style={{ paddingLeft: 12 * u }}
               >
                 <Txt size={15} weight={500} color={qc.white} lineHeight={16}>
                   ×

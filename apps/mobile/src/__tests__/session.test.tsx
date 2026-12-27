@@ -44,6 +44,12 @@ const mockMembers = {
 let mockShared: unknown = null
 jest.mock('../hooks/queries', () => ({
   useMyCircle: () => ({ data: { id: 'c1' } }),
+  useCircleStudy: (id?: string) => ({
+    data: id && {
+      started_on: '2026-01-01',
+      study: { total_days: 1, days: [{ day_number: 1, book_id: 'JHN', chapter: 3 }] },
+    },
+  }),
   useMembers: () => mockMembers,
   usePrayerRequests: () => ({
     data: [{ user_id: 'r', body: 'Exam this week', answered_at: null, created_at: '2026-12-18' }],
@@ -120,6 +126,11 @@ describe('step screen', () => {
 })
 
 describe('cards', () => {
+  it('reads the circle’s study when the reminder about it was tapped', async () => {
+    await render(<SessionScreen id="read" ofStudy />)
+    expect(screen.getByText(/^JOHN 3:/)).toBeTruthy()
+  })
+
   it('reads Psalm 23 one card at a time (Next, Next, Continue) from the bundled KJV', async () => {
     await render(open('read'))
     expect(screen.getByText('PSALM 23:1-2')).toBeTruthy()

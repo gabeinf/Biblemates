@@ -1,13 +1,9 @@
-/**
- * On-device reader state (last chapter + translation) so the Bible opens instantly on launch without waiting for the
- * network. The server copy in `reading_positions` is the cross-device fallback.
- */
+/** The chosen translation, on the device. */
 import { useSyncExternalStore } from 'react'
 import { TRANSLATIONS } from '../constants/books'
-import type { PassageRef, TranslationId } from '../types/bible'
+import type { TranslationId } from '../types/bible'
 import { readSaved, writeSaved } from './quest-store'
 
-const POSITION_KEY = 'bible:lastPosition'
 const TRANSLATION_KEY = 'bible:translation'
 
 let translation: TranslationId | undefined
@@ -37,18 +33,3 @@ const subscribe = (l: () => void) => {
 /** The chosen translation, the same on every screen that shows Bible text. */
 export const useTranslation = () =>
   useSyncExternalStore(subscribe, getLastTranslation, getLastTranslation)
-
-export function getLastPosition(): PassageRef | null {
-  const raw = readSaved(POSITION_KEY)
-  if (!raw) return null
-  try {
-    const { bookId, chapter } = JSON.parse(raw)
-    return typeof bookId === 'string' && typeof chapter === 'number' ? { bookId, chapter } : null
-  } catch {
-    return null
-  }
-}
-
-export function setLastPosition(bookId: string, chapter: number) {
-  writeSaved(POSITION_KEY, JSON.stringify({ bookId, chapter }))
-}

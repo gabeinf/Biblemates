@@ -9,17 +9,6 @@
       "count": 3
     }
   },
-  "src/components/bible/VerseActionSheet.tsx": {
-    "react-hooks/immutability": {
-      "count": 4
-    },
-    "react-hooks/refs": {
-      "count": 4
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
   "src/components/chat/ChatBubble.tsx": {
     "react-hooks/refs": {
       "count": 12

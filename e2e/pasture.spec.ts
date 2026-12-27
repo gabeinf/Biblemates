@@ -150,6 +150,29 @@ test('a night seen from the evening into the next one ends in the evening', asyn
   expect(await brightness(page)).toBeLessThan(150)
 })
 
+test('back after five days at 9 PM: one good evening, one sale, and the farm is up to date', async ({
+  page,
+}) => {
+  await signIn(page)
+  const now = at('2026-12-28T21:00:00Z')
+  const db = await fakePasture(page, {
+    rev: 1,
+    state: grownFarm(now, { fd: farmDay(now) - 5, saw: now / 3600_000 - 120, box: { wheat: 6 } }),
+    now,
+  })
+  await open(page)
+  await expect(page.getByRole('heading', { name: 'GOOD EVENING!' })).toBeVisible()
+  await shot(page, 'pasture-back-after-five-days')
+  await page.getByRole('button', { name: 'Collect coins' }).dblclick()
+  await barBack(page)
+  await expect(page.getByLabel(/^Spring 8,/)).toBeVisible()
+  await page.waitForTimeout(2000)
+  expect(db.events.filter((e) => e.t === 'sale')).toHaveLength(1)
+  expect(db.refused).toEqual([])
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await expect(page.getByText('Today’s Path')).toBeVisible({ timeout: 15_000 })
+})
+
 test('from Today to the pasture at night the bar only ever darkens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const now = new Date()

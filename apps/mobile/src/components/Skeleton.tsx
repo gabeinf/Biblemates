@@ -81,34 +81,6 @@ export function CardSkeleton({ lines = 3, button = true }: { lines?: number; but
   );
 }
 
-export function VersesSkeleton() {
-  const widths: DimensionValue[] = ['100%', '94%', '100%', '72%', '100%', '88%', '100%', '60%', '97%', '100%', '80%', '100%', '66%'];
-  return (
-    <Pulse>
-      <View style={styles.content}>
-        <Bone width="45%" height={32} style={{ marginBottom: spacing.sm }} />
-        {widths.map((w, i) => (
-          <Bone key={i} width={w} height={16} style={{ marginBottom: i % 3 === 2 ? spacing.sm : 0 }} />
-        ))}
-      </View>
-    </Pulse>
-  );
-}
-
-export function BibleSkeleton() {
-  return (
-    <Pulse>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <View style={styles.toolbar}>
-          <Bone width={110} height={18} />
-          <Bone width={48} height={22} radius={radii.full} />
-        </View>
-        <VersesSkeleton />
-      </SafeAreaView>
-    </Pulse>
-  );
-}
-
 export function StudySkeleton() {
   return (
     <Pulse>
@@ -162,14 +134,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.sm,
-  },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
 });

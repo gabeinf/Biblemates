@@ -30,6 +30,7 @@ export function ProfileSheet({
   chapters,
   onNotes,
   onHighlights,
+  onChat,
   onPlans,
 }: {
   visible: boolean
@@ -38,6 +39,7 @@ export function ProfileSheet({
   chapters?: number
   onNotes: () => void
   onHighlights: () => void
+  onChat: () => void
   onPlans: () => void
 }) {
   const u = useDesignScale()
@@ -64,6 +66,17 @@ export function ProfileSheet({
       onPress: go(onHighlights),
     },
     {
+      id: 'chat',
+      tile: qc.tileAnswer,
+      icon: (
+        <Txt size={12} weight={700} color={qc.bookInk}>
+          ?
+        </Txt>
+      ),
+      label: 'Scripture chat',
+      onPress: go(onChat),
+    },
+    {
       id: 'plans',
       tile: qc.tileAnswer,
       icon: <SearchIcon size={15 * u} />,
@@ -87,7 +100,7 @@ export function ProfileSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      height={274}
+      height={314}
       label="Your study"
       testID="profile-sheet"
     >

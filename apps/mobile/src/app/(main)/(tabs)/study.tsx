@@ -139,6 +139,7 @@ export default function Study() {
         onClose={() => setProfile(false)}
         chapters={status === 'known' ? view.chapters : undefined}
         onNotes={() => router.navigate('/notes')}
+        onChat={() => router.navigate('/chat')}
         onHighlights={() => router.navigate({ pathname: '/notes', params: { tab: 'highlights' } })}
         // after this sheet has gone: iOS will not open one Modal over another that is leaving
         onPlans={() => {

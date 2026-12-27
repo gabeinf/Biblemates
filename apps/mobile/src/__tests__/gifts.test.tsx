@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Quests from '../app/(main)/(tabs)/quests'
-import Seeds from '../app/(main)/seeds'
 import { DoneView } from '../components/session/DoneView'
 import { StudyHeader } from '../components/study/StudyHeader'
 import { GoalCard } from '../components/today/Goals'
@@ -18,17 +17,11 @@ import {
 } from '../lib/quest-store'
 import { weekKey } from '../lib/quests'
 import { SEED_MIN_HEIGHT } from '../components/ui/SeedIcon'
-import { bindRewards, getRewards, setBag, setGiftsOn, type GiftRow } from '../lib/rewards'
+import { bindRewards, getRewards, setBag, setGiftsOn } from '../lib/rewards'
 import { goalsFor } from '../lib/today-goals'
 
-const mockDismissTo = jest.fn()
 jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
-  Redirect: ({ href }: { href: string }) => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>{`to ${href}`}</Text>
-  },
-  useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), dismissTo: mockDismissTo }),
+  useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }),
   useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
   useNavigation: () => ({ getParent: () => undefined }),
@@ -40,11 +33,6 @@ jest.mock('../components/ui/haptics', () => ({
   haptic: { success: () => undefined, tap: () => undefined },
 }))
 jest.mock('../components/ui/LambView', () => ({ LambView: () => null }))
-let mockGifts: { data?: GiftRow[] | null; isPending?: boolean; isError?: boolean; error?: Error }
-const mockRefetch = jest.fn()
-jest.mock('../hooks/queries', () => ({
-  useGifts: () => ({ isPending: false, isError: false, refetch: mockRefetch, ...mockGifts }),
-}))
 
 const bag = (n = { 'read-word': 2, pray: 0, 'circle-fire': 0 }) => ({
   mixed: 6,
@@ -52,10 +40,10 @@ const bag = (n = { 'read-word': 2, pray: 0, 'circle-fire': 0 }) => ({
   week: { week: weekKey(new Date()), n },
 })
 
+jest.mock('../hooks/queries', () => ({}))
+
 beforeEach(() => {
   jest.useFakeTimers()
-  mockDismissTo.mockClear()
-  mockGifts = { data: [] }
   setContent(classicContent())
   bindQuestStore(null)
   bindQuestStore('u1')
@@ -198,40 +186,5 @@ describe('Today, sessions and Study', () => {
   it('the Study chip counts the mixed seeds in the bag', async () => {
     await render(<StudyHeader streak={3} seeds={6} onProfile={jest.fn()} />)
     expect(screen.getByLabelText('6 mixed seeds in the bag')).toBeTruthy()
-  })
-})
-
-describe('the page of gifts', () => {
-  const row = (ref: string, source: string, contents: GiftRow['contents'], claimed = false) => ({
-    ref,
-    source,
-    contents,
-    created_at: new Date().toISOString(),
-    claimed_at: claimed ? new Date().toISOString() : null,
-  })
-  it('lists them and leads to the pasture; the old balance and its shop are gone', async () => {
-    mockGifts = {
-      data: [row('goal:x', 'goal', { mixed: 1 }), row('old-seeds', 'old', { mixed: 12 }, true)],
-    }
-    await render(<Seeds />)
-    expect(screen.getByLabelText('6 mixed seeds. In your bag at the pasture')).toBeTruthy()
-    expect(screen.getByLabelText('From your goals, 1 mixed seed')).toBeTruthy()
-    expect(screen.getByLabelText('Barnaby, for your old seeds, 12 mixed seeds')).toBeTruthy()
-    expect(screen.queryByText('Streak freeze')).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: 'Go to the pasture' }))
-    expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
-  })
-  it('is not there on a server without gifts', async () => {
-    mockGifts = { data: null }
-    await render(<Seeds />)
-    expect(screen.getByText('to /today')).toBeTruthy()
-  })
-  it('says what to do when there are none, and can be retried when it fails', async () => {
-    const view = await render(<Seeds />)
-    expect(screen.getByText(/No gifts yet/)).toBeTruthy()
-    mockGifts = { isError: true, error: new Error('Network request failed') }
-    await view.rerender(<Seeds />)
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }))
-    expect(mockRefetch).toHaveBeenCalledTimes(1)
   })
 })

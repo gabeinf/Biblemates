@@ -1,12 +1,7 @@
 // Happy-path + loading/error tests for the loop routes. Lives outside app/ so expo-router doesn't treat it as a route.
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Alert } from 'react-native'
-import Guided from '../app/(main)/guided'
-import Reflect from '../app/(main)/reflect'
 import ChatHistory from '../app/(main)/chat-history'
-import VerseReflections from '../app/(main)/verse-reflections'
-import PrayerRequest from '../app/(main)/prayer'
 import SignIn from '../app/(auth)/sign-in'
 
 type Q = {
@@ -24,7 +19,6 @@ let mockCanGoBack = true
 const mockDismissTo = jest.fn()
 let mockParams: Record<string, string> = {}
 const mockQ: Record<string, Q> = {}
-const mockMutate = jest.fn()
 const mockDelete = jest.fn()
 const mockSignIn =
   jest.fn<
@@ -56,123 +50,17 @@ jest.mock('../hooks/use-auth-context', () => ({
     profile: { display_name: 'Ruth', avatar_url: null },
   }),
 }))
-jest.mock('../components/guided/GuidedShell', () => ({
-  GuidedShell: () => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>guided shell</Text>
-  },
-}))
-jest.mock('../components/ReflectionCard', () => ({
-  __esModule: true,
-  default: ({ reflection }: { reflection: { body: string } }) => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
-    return <Text>{reflection.body}</Text>
-  },
-}))
 jest.mock('../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1', name: 'Grace Circle' }),
-  useMyCircle: () => ({ data: { id: 'c1', name: 'Grace Circle' } }),
-  useCircleStudy: () => mockQ.study,
-  useMembers: () => mockQ.members,
-  useCreateReflection: () => ({ mutate: mockMutate, isPending: false, error: null }),
-  useCreatePrayerRequest: () => ({ mutate: mockMutate, isPending: false, error: null }),
   useConversations: () => mockQ.conversations,
   useDeleteConversation: () => ({ mutate: mockDelete }),
-  useChapterReflections: () => mockQ.reflections,
-  useChapter: () => mockQ.chapter,
   qk: { members: (id: string) => ['members', id] },
 }))
-
-const day = { day_number: 1, title: 'Abide', question: 'What does abiding mean?' }
-const study = {
-  id: 'cs1',
-  started_on: new Date().toISOString().slice(0, 10),
-  study: { total_days: 1, days: [day] },
-}
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockParams = {}
   mockCanGoBack = true
   for (const k of Object.keys(mockQ)) delete mockQ[k]
-  mockQ.study = { data: study, isPending: false, isError: false, refetch: jest.fn() }
-  mockQ.members = { data: [], isPending: false, isError: false, refetch: jest.fn() }
-})
-
-describe('Guided', () => {
-  it('shows the shell once the study loads', async () => {
-    await render(<Guided />)
-    expect(screen.getByText('guided shell')).toBeTruthy()
-  })
-  it('shows a spinner while loading', async () => {
-    mockQ.study = { isPending: true }
-    await render(<Guided />)
-    expect(screen.queryByText('guided shell')).toBeNull()
-    expect(screen.queryByText('Something went wrong')).toBeNull()
-  })
-  it('offers a retry on error', async () => {
-    const refetch = jest.fn()
-    mockQ.study = { isPending: false, isError: true, refetch }
-    await render(<Guided />)
-    await fireEvent.press(screen.getByText('Try again'))
-    expect(refetch).toHaveBeenCalled()
-  })
-  it.each([
-    ['loading', { isPending: true }],
-    ['failed', { isError: true, refetch: jest.fn() }],
-    ['no study', { data: null, refetch: jest.fn() }],
-  ])('can always be left: %s', async (_name, study) => {
-    mockQ.study = study
-    await render(<Guided />)
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
-    expect(mockBack).toHaveBeenCalledTimes(1)
-  })
-  it('goes to Today when it was opened by a link', async () => {
-    mockCanGoBack = false
-    mockQ.study = { isPending: true }
-    await render(<Guided />)
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
-    expect(mockBack).not.toHaveBeenCalled()
-    expect(mockReplace).toHaveBeenCalledWith('/today')
-  })
-})
-
-describe('Reflect', () => {
-  it('submits a day reflection and goes back', async () => {
-    mockParams = { mode: 'day', day: '1' }
-    mockMutate.mockImplementation((_v, o) => (o as { onSuccess: () => void }).onSuccess())
-    await render(<Reflect />)
-    expect(screen.getByText('What does abiding mean?')).toBeTruthy()
-    await fireEvent.changeText(screen.getByPlaceholderText('Write your answer…'), 'Stay close')
-    await fireEvent.press(screen.getByText('Share'))
-    expect(mockMutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        circleId: 'c1',
-        body: 'Stay close',
-        visibility: 'circle',
-        circleStudyId: 'cs1',
-        dayNumber: 1,
-      }),
-      expect.anything(),
-    )
-    expect(mockBack).toHaveBeenCalled()
-  })
-  it('keeps Share disabled while the study is loading', async () => {
-    mockParams = { mode: 'day' }
-    mockQ.study = { isPending: true }
-    await render(<Reflect />)
-    await fireEvent.changeText(screen.getByPlaceholderText('Write your answer…'), 'Hi')
-    await fireEvent.press(screen.getByText('Share'))
-    expect(mockMutate).not.toHaveBeenCalled()
-  })
-  it('offers a retry when the study fails', async () => {
-    mockParams = { mode: 'day' }
-    const refetch = jest.fn()
-    mockQ.study = { isError: true, refetch }
-    await render(<Reflect />)
-    await fireEvent.press(screen.getByText('Try again'))
-    expect(refetch).toHaveBeenCalled()
-  })
 })
 
 describe('Chat history', () => {
@@ -205,64 +93,6 @@ describe('Chat history', () => {
     await render(<ChatHistory />)
     await fireEvent.press(screen.getByText('Try again'))
     expect(refetch).toHaveBeenCalled()
-  })
-})
-
-describe('Verse reflections', () => {
-  beforeEach(() => {
-    mockParams = { book: 'JHN', chapter: '15', verse: '4' }
-    mockQ.chapter = { data: { verses: [{ verse: 4, text: 'Abide in me.' }] }, isPending: false }
-  })
-  it('shows the verse and its reflections, and opens the composer', async () => {
-    mockQ.reflections = {
-      data: [
-        { id: 'r1', verse: 4, body: 'Stay' },
-        { id: 'r2', verse: 5, body: 'Other' },
-      ],
-      isPending: false,
-      isSuccess: true,
-    }
-    await render(<VerseReflections />)
-    expect(screen.getByText('Abide in me.')).toBeTruthy()
-    expect(screen.getByText('Stay')).toBeTruthy()
-    expect(screen.queryByText('Other')).toBeNull()
-    await fireEvent.press(screen.getByText('Add your reflection'))
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/reflect',
-      params: { mode: 'verse', book: 'JHN', chapter: '15', verse: '4' },
-    })
-  })
-  it('shows the empty line when there are none', async () => {
-    mockQ.reflections = { data: [], isPending: false, isSuccess: true }
-    await render(<VerseReflections />)
-    expect(screen.getByText('No reflections on this verse yet.')).toBeTruthy()
-  })
-  it('shows neither list nor empty line while loading', async () => {
-    mockQ.reflections = { isPending: true, isSuccess: false }
-    mockQ.chapter = { isPending: true }
-    await render(<VerseReflections />)
-    expect(screen.queryByText('No reflections on this verse yet.')).toBeNull()
-  })
-  it('does not claim "none yet" when loading failed', async () => {
-    mockQ.reflections = { isPending: false, isError: true, isSuccess: false }
-    await render(<VerseReflections />)
-    expect(screen.queryByText('No reflections on this verse yet.')).toBeNull()
-  })
-})
-
-describe('Prayer request', () => {
-  it('shares a request and goes back', async () => {
-    mockMutate.mockImplementation((_b, o) => (o as { onSuccess: () => void }).onSuccess())
-    await render(<PrayerRequest />)
-    await fireEvent.changeText(screen.getByPlaceholderText('Please pray for…'), 'My family')
-    await fireEvent.press(screen.getByText('Share request'))
-    expect(mockMutate).toHaveBeenCalledWith('My family', expect.anything())
-    expect(mockBack).toHaveBeenCalled()
-  })
-  it('does not submit an empty request', async () => {
-    await render(<PrayerRequest />)
-    await fireEvent.press(screen.getByText('Share request'))
-    expect(mockMutate).not.toHaveBeenCalled()
   })
 })
 

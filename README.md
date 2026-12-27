@@ -33,15 +33,12 @@ apps/mobile/src
     (main)/_layout.tsx      guard: no circle -> circle-setup, else tabs; push registration; realtime
     (main)/circle-setup     create a circle or join with a 6-char invite code
     (main)/(tabs)/home      shared reading, circle activity, group question, encouragement, prayer
-    (main)/bible            reader: translations, chapter nav, reference search, highlights, bookmarks,
-                            private notes, circle reflections per verse, "mark today read"
     (main)/(tabs)/study     Study: Plans | Bible (search, book grid), profile sheet; plan data in lib/plans.ts
     (main)/(tabs)/plan      plan detail (a tab route so the bar stays up with Study lit; AppTabBar has no button for it)
-    (main)/reader           Study reader: KJV, WEB or ASV, tap verses to highlight/note/share/copy. Reading finishes it (lib/passage-progress.ts); the time spent gives mixed seeds (lib/reading-minutes.ts)
+    (main)/reader           Study reader: KJV, WEB or ASV, tap verses to highlight/bookmark/note/share/copy. Reading finishes it (lib/passage-progress.ts); the time spent gives mixed seeds (lib/reading-minutes.ts)
     (main)/session          guided session (`/session?id=pray`): every Today goal and Daily quest opens one; no tab bar
-    (main)/reflect          modal: answer the day's question or reflect on a verse (private/circle)
-    (main)/prayer           modal: new prayer request
-    (main)/verse-reflections modal: circle reflections on one verse
+    (main)/notes            what you kept: notes, highlights, bookmarks, reflections (`?tab=`)
+    (main)/chat             Scripture chat and its history, opened from "Your study" on Study
     (main)/profile          opened from the avatar on Home: invite code, notification prefs, sign out
     (main)/edit-profile     modal: display name + profile picture (Supabase Storage `avatars` bucket)
   services/                 all Supabase calls (one file per domain)
@@ -72,7 +69,7 @@ one table over Supabase Realtime, and the `push` function turns the same rows in
 **Bible text:** the King James Version, the World English Bible and the American Standard Version are public domain and bundled
 in the app (`data/`), so reading and search work offline. WEB and ASV come from eBible.org and carry the KJV's verse numbers; a
 verse they leave out is `''`. Pasture and session verses are always KJV. A licensed translation (ESV, NIV) would be fetched in
-`services/bibleAPI.ts`.
+`lib/bible-text.ts`.
 
 **Guided sessions** (spec: `docs/specs/guided-sessions.md`): a Today goal or a daily quest opens `/session?id=<id>` with ids
 `read pray love q0 q1 q2 q3 qc`. A script is a list of typed steps (`cards pick multi hold fill confirm`); the loader is a

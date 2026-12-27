@@ -16,6 +16,7 @@ import {
   useMyCircle,
   usePrayerRequests,
   useSharedStreak,
+  useCircleStudy,
   useStreak,
 } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
@@ -30,6 +31,7 @@ import { getSessionState, leaveSession } from '../../lib/session-store'
 import { getTodayState } from '../../lib/today-store'
 import { getDaily, getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
+import { currentDay } from '../../lib/study-day'
 import { planShortName } from '../../lib/plans'
 import { getRewards } from '../../lib/rewards'
 import { friendOptions } from '../../lib/session-friends'
@@ -69,7 +71,7 @@ import {
 const MOOD_BACK_MS = 2400
 
 /** The guided session: one task per screen, the sheep talks you through it, a gray button until the step is done. */
-export function SessionScreen({ id }: { id: SessionId }) {
+export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolean }) {
   const u = useDesignScale()
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -91,7 +93,8 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const toast = useToast()
 
   // What the session is about, resolved once: today's reading (or the read quest's), the friends of the circle, the Circle quest's friend.
-  const target = today.readTarget
+  const study = useCircleStudy(ofStudy ? circle?.id : undefined).data
+  const target = (study && currentDay(study)) || today.readTarget
   const passage = useMemo<Passage>(
     () =>
       script.quest

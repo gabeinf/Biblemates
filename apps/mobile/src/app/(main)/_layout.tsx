@@ -37,6 +37,7 @@ import { useReadingMinutes } from '../../hooks/use-reading-minutes'
 import { useRewardsSync } from '../../hooks/use-rewards'
 import { readerMoved } from '../../lib/reading-minutes'
 import { useSeasonSync } from '../../hooks/use-season'
+import { useStudyDay } from '../../hooks/use-study-day'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { cc } from '../../theme/circle'
 import { colors, typography } from '../../theme/tokens'
@@ -106,6 +107,7 @@ export default function MainLayout() {
   // the tabs stay open: whatever fails later is said inside them, over what they already show.
   const circleId = circle.data?.id
   const study = useCircleStudy(circleId)
+  useStudyDay(userId, study.data)
   const plans = useReadingStatus()
   const online = useIsOnline()
   const [sheep, setSheep] = useState(false)
@@ -170,7 +172,7 @@ export default function MainLayout() {
           contentStyle: { backgroundColor: colors.paper },
         })}
       >
-        {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
+        {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked the wrong one over circle-setup). */}
         <Stack.Protected guard={circle.data === null} redirectTo="/today">
           <Stack.Screen name="circle-setup" />
         </Stack.Protected>
@@ -180,11 +182,18 @@ export default function MainLayout() {
         <Stack.Screen name="session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="reader" />
         <Stack.Screen name="notes" />
-        <Stack.Screen name="seeds" />
         <Stack.Screen name="streak" />
         <Stack.Screen
           name="together"
           options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="chat"
+          options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Back' }}
+        />
+        <Stack.Screen
+          name="chat-history"
+          options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
         />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
 
@@ -193,34 +202,9 @@ export default function MainLayout() {
           // not known yet is not "none": Today, not the invitation to start one
           redirectTo={circle.data === null ? '/circle-setup' : '/today'}
         >
-          <Stack.Screen name="bible" />
-          <Stack.Screen
-            name="reflect"
-            options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }}
-          />
-          <Stack.Screen
-            name="prayer"
-            options={{ presentation: 'modal', headerShown: true, title: 'Prayer request' }}
-          />
-          <Stack.Screen
-            name="verse-reflections"
-            options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }}
-          />
-          <Stack.Screen
-            name="guided"
-            options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-          />
           <Stack.Screen
             name="celebrate"
             options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="chat"
-            options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }}
-          />
-          <Stack.Screen
-            name="chat-history"
-            options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
           />
         </Stack.Protected>
 

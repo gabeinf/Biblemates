@@ -1,14 +1,12 @@
 /**
  * Scripture chat: a traditional chat (newest at the bottom, input pinned below).
  * Answers stream in from apps/server and the view glides along with them; Scripture references are
- * tappable and open the passage in the Bible tab. Mood chips start a chat by
+ * tappable and open the passage in the reader. Mood chips start a chat by
  * sending a normal message. History lives behind the clock icon (top right).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
@@ -47,10 +45,16 @@ export default function Chat() {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ id?: string }>()
   // Keyboard progress 0 (closed) to 1 (open): the welcome lamb shrinks away so it never crowds the input.
-  const { progress } = useReanimatedKeyboardAnimation()
+  const { progress, height } = useReanimatedKeyboardAnimation()
   const lambSlot = useAnimatedStyle(() => ({
     height: interpolate(progress.value, [0, 1], [WELCOME_LAMB, 0]),
     opacity: interpolate(progress.value, [0, 0.6], [1, 0]),
+  }))
+
+  // Everything ends where the keyboard begins, frame by frame; over it the bar needs no room for the home indicator.
+  const spare = Math.max(insets.bottom - spacing.sm, 0)
+  const aboveKeyboard = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(-height.value - spare * progress.value, 0),
   }))
 
   const [conversationId, setConversationId] = useState<string | undefined>(params.id || undefined)
@@ -186,7 +190,7 @@ export default function Chat() {
 
   const openPassage = (p: { bookId: string; chapter: number; verseStart: number }) =>
     router.navigate({
-      pathname: '/bible',
+      pathname: '/reader',
       params: { book: p.bookId, chapter: String(p.chapter), verse: String(p.verseStart) },
     })
 
@@ -268,11 +272,7 @@ export default function Chat() {
         }}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
-      >
+      <Animated.View style={[{ flex: 1 }, aboveKeyboard]}>
         {loadingHistory ? (
           <View style={styles.historySkeleton}>
             <Lines count={3} />
@@ -374,7 +374,7 @@ export default function Chat() {
             <Ionicons name="arrow-up" size={20} color={colors.surface} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </View>
   )
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { View } from 'react-native'
-import { useIsFocused } from 'expo-router'
+import { Pressable, View } from 'react-native'
+import { useIsFocused, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OfflineNotice } from '../../../components/OfflineNotice'
 import { TabErrorBoundary } from '../../../components/TabError'
@@ -68,6 +68,8 @@ export default function CircleTab() {
 const STILL = 246 + 130
 
 function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
+  const router = useRouter()
+  const openStreak = () => router.navigate('/streak')
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
   // On a short phone the scene slides up behind the title and the pinned gaps close.
@@ -264,10 +266,13 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
             <Box x={0} y={20 - lift * 0.4} w={299} rise={0} style={{ alignItems: 'center' }}>
               {/* its place is its own, so nothing moves when it comes */}
               {data && !now.alone && (
-                <View
+                <Pressable
                   testID="chip"
-                  accessible
+                  onPress={openStreak}
+                  hitSlop={12 * u}
+                  accessibilityRole="button"
                   accessibilityLabel={dayChip(data.streak)}
+                  accessibilityHint="Opens the streak"
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -282,7 +287,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
                   <Txt testID="chip-text" size={10} weight={700} color={cc.white} numberOfLines={1}>
                     {dayChip(data.streak)}
                   </Txt>
-                </View>
+                </Pressable>
               )}
             </Box>
             <Box x={0} y={46 - lift * 0.6} w={299} rise={1} style={{ alignItems: 'center' }}>
@@ -300,7 +305,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
           <View style={{ paddingTop: (12 - tight * 0.15) * u }}>
             {data ? (
               <>
-                <FireCard now={now} onInvite={invite} />
+                <FireCard now={now} onInvite={invite} onStreak={openStreak} />
                 <MembersRow
                   now={now}
                   nudged={(id) => !!data.members.find((m) => m.userId === id)?.nudged}

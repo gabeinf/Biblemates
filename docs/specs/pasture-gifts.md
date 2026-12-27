@@ -2,7 +2,7 @@
 
 Every reward in the app is a packet for the farm. There is no separate seed balance. Until the server has said that it gives
 gifts (migrations `20261225130000_pasture_gifts.sql` and `20261227120000_reward_amounts.sql`) the app shows no reward at all: no
-number, no packet, no page of gifts.
+number, no packet. There is no page of gifts either: they land in the bag at the pasture, and `/seeds` leads there.
 
 ## What gives what
 

@@ -40,7 +40,10 @@ export function finishGuided(
     return { ...NONE, completed: true }
   }
   const r = completeSession(id, ctx, now)
-  if (!r.completed) return NONE
+  if (!r.completed) {
+    if (id === 'read') finishReading(passage.book, passage.chapter, now) // once a day, but it may have been another chapter
+    return NONE
+  }
   let info: FinishInfo = { ...NONE, completed: true, first: r.first }
   if (script.goal) completeTodayGoal(script.goal, now)
   if (script.goal === 'pray') questEvents.goalPrayed()

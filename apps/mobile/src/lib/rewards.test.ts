@@ -5,7 +5,6 @@ import {
   farmAt,
   getRewards,
   getRewardState,
-  groupGiftsByDay,
   noteFarm,
   rewardsOf,
   seedWords,
@@ -105,40 +104,6 @@ describe('weekly progress', () => {
     expect(weeklyCount({ on: true, bag: bag() }, quests, { id: 'verse', target: 3 }, NOW)).toBe(0)
     const old = bag({ week: { ...bag().week!, week: '2026-12-13' } })
     expect(weeklyCount({ on: true, bag: old }, quests, READ, NOW)).toBe(3)
-  })
-})
-
-describe('the list of gifts', () => {
-  const row = (ref: string, source: string, contents: object, at: Date, claimed = false) => ({
-    ref,
-    source,
-    contents,
-    created_at: at.toISOString(),
-    claimed_at: claimed ? at.toISOString() : null,
-  })
-  it('names what waits, and keeps to the kind for what was collected in another season', () => {
-    const days = groupGiftsByDay(
-      [
-        row('weekly:2026-12-20:pray', 'weekly', { rich: 5 }, NOW),
-        row('weekly:2026-12-13:pray', 'weekly', { rich: 5 }, NOW, true),
-        row('weekly:2026-12-13:read-word', 'weekly', { rich: 1 }, NOW, true),
-        row('crate:x:2', 'quest', { good: 1 }, NOW, true),
-        row('old-seeds', 'old', { mixed: 20 }, new Date(2026, 11, 23, 9), true),
-      ],
-      { day: 1, ch: 3 },
-    )
-    expect(days.map((d) => [d.day, d.gifts.map((g) => `${g.from}: ${g.words}`)])).toEqual([
-      [
-        '2026-12-24',
-        [
-          'From your week: 5 cabbage seeds',
-          'From your week: 5 rich packets',
-          'From your week: 1 rich packet',
-          'From your crates: 1 good packet',
-        ],
-      ],
-      ['2026-12-23', ['Barnaby, for your old seeds: 20 mixed seeds']],
-    ])
   })
 })
 

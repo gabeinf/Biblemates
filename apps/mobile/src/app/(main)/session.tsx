@@ -8,9 +8,9 @@ import { isSessionId } from '../../lib/session-scripts'
 
 export { TabErrorBoundary as ErrorBoundary }
 
-/** A guided session (`/session?id=pray`). Full-screen: no tab bar. Opened from a Today goal or a Daily quest. */
+/** A guided session (`/session?id=pray`; `&of=study`: the circle's study, which the daily reminder is about). Full-screen: no tab bar. Opened from a Today goal or a Daily quest. */
 export default function Session() {
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, of } = useLocalSearchParams<{ id?: string; of?: string }>()
   useEffect(() => {
     setTabBarHidden(true)
     return () => setTabBarHidden(false)
@@ -19,7 +19,7 @@ export default function Session() {
   return (
     <>
       <StatusBar style="dark" />
-      <SessionScreen id={id} />
+      <SessionScreen id={id} ofStudy={of === 'study'} />
     </>
   )
 }

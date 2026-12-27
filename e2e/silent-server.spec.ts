@@ -15,20 +15,16 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/study', RETRY],
   ['/pasture', RETRY],
   ['/plan?id=psalms-30', 'Your days'],
-  ['/seeds', RETRY],
   ['/streak', RETRY],
   ['/profile', RETRY],
   ['/sheep-creator', 'YOUR CLOSET'],
   ['/reader?book=JHN&chapter=3', 'Nicodemus'],
   ['/session?id=q3', '1 / '],
   ['/together', RETRY], // nothing to show: Today
-  ['/bible', RETRY, 'In the beginning was the Word'],
-  ['/guided', RETRY],
-  ['/chat', RETRY, 'How are you feeling?'],
+  ['/chat', 'How are you feeling?'], // needs no circle
   ['/chat-history', RETRY],
-  ['/reflect?mode=day', RETRY],
-  ['/prayer', RETRY, 'Share request'],
-  ['/verse-reflections?book=JHN&chapter=3&verse=16', RETRY],
+  ['/notes?tab=bookmarks', RETRY],
+  ['/notes?tab=reflections', RETRY],
   ['/celebrate', RETRY, 'Continue'],
 ]
 // The circle of the last visit, saved on the device. Without it the screens that need one lead to Today.
