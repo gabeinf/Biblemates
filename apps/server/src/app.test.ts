@@ -6,13 +6,12 @@ import type { Socket } from 'socket.io-client'
 // ---- fakes for the outside world (Supabase, Postgres, Claude, search); the gate and both transports are real.
 const mocks = {
   subscribed: new Set<string>(),
-  used: new Map<string, number>(),
   ask: jest.fn<(...a: any[]) => Promise<unknown>>(),
   search: jest.fn<(...a: any[]) => Promise<unknown>>(),
 }
 
 jest.mock('./env', () => ({
-  env: { SCRIPTURE_TRANSLATION: 'asv', FREE_MESSAGES: 2, CHAT_RATE_PER_MINUTE: 3 },
+  env: { SCRIPTURE_TRANSLATION: 'asv', CHAT_RATE_PER_MINUTE: 3 },
 }))
 jest.mock('./clients', () => ({
   supabaseAdmin: {
@@ -34,15 +33,7 @@ jest.mock('./clients', () => ({
     }),
   },
 }))
-jest.mock('./db', () => ({
-  pg: async (s: TemplateStringsArray, userId: string) => {
-    if (s.join('').includes('insert into chat_usage')) {
-      mocks.used.set(userId, (mocks.used.get(userId) ?? 0) + 1)
-      return []
-    }
-    return [{ n: mocks.used.get(userId) ?? 0 }]
-  },
-}))
+jest.mock('./db', () => ({}))
 jest.mock('./chat', () => ({
   ask: (...a: unknown[]) => mocks.ask(...a),
   AskInputError: class AskInputError extends Error {},
@@ -100,8 +91,7 @@ afterAll(async () => {
   await app.close()
 })
 beforeEach(() => {
-  mocks.subscribed.clear()
-  mocks.used.clear()
+  mocks.subscribed = new Set(['a', 'sock1', 'sock2', 'sock5'])
   mocks.ask.mockReset().mockResolvedValue(answer)
   mocks.search.mockReset().mockResolvedValue({ translation: 'asv', mode: 'hybrid', passages: [] })
 })
@@ -153,21 +143,13 @@ describe('POST /ask', () => {
     mocks.ask.mockRejectedValue(new AskInputError('Unknown conversation.'))
     expect(await post(askBody)).toMatchObject({ statusCode: 400 })
   })
-  it('402 paywall once the free allowance is used, but not for subscribers', async () => {
-    mocks.used.set('free', 2)
+  it('402 paywall without a subscription, from the first message', async () => {
     const res = await post(askBody, 'free')
     expect(res.statusCode).toBe(402)
     expect(res.json()).toMatchObject({ code: 'paywall' })
+    expect(mocks.ask).not.toHaveBeenCalled()
     mocks.subscribed.add('free')
     expect((await post(askBody, 'free')).statusCode).toBe(200)
-  })
-  it('keeps counting asks in the usage counter, so deleting conversations never refunds them', async () => {
-    // chat is mocked, so no message rows exist at all: the counter alone must block the third ask
-    for (let i = 0; i < 2; i++) expect((await post(askBody, 'resetter')).statusCode).toBe(200)
-    expect(mocks.used.get('resetter')).toBe(2)
-    const res = await post(askBody, 'resetter')
-    expect(res.statusCode).toBe(402)
-    expect(mocks.used.get('resetter')).toBe(2)
   })
   it('429 after too many messages in a minute', async () => {
     mocks.subscribed.add('fast')
@@ -225,7 +207,6 @@ describe('socket ask', () => {
   })
 
   it('sends gate and failure codes as ask:error', async () => {
-    mocks.used.set('sock3', 2)
     const s = connect('tok-sock3')
     const paywall = once(s, 'ask:error')
     s.emit('ask', askBody)

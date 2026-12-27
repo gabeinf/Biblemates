@@ -17,9 +17,16 @@ let mockPlans = 'known'
 let mockOnline = true
 const mockRefetch = jest.fn()
 const mockWarm = jest.fn()
-let mockGate: 'checking' | 'allow' | 'trial' = 'allow'
 const mockReplace = jest.fn()
-const mockTail = jest.fn()
+const mockRouter = { replace: (to: unknown) => mockReplace(to) }
+let mockAt = { pathname: '/today', params: {} }
+let mockPro = { open: true, store: 'answered', known: null }
+jest.mock('../lib/pro', () => ({ usePro: () => mockPro }))
+jest.mock('../components/ProGate', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  const { createElement } = jest.requireActual<typeof import('react')>('react')
+  return { ProGate: () => createElement(Text, null, 'the page before the app') }
+})
 let mockGroups: Group[] = []
 let mockLoose: string[] = []
 
@@ -55,10 +62,13 @@ jest.mock('expo-router', () => {
   }
   Stack.Screen = Screen
   Stack.Protected = Protected
-  return { Stack, useRouter: () => ({ replace: mockReplace }) }
+  return {
+    Stack,
+    useRouter: () => mockRouter,
+    usePathname: () => mockAt.pathname,
+    useGlobalSearchParams: () => mockAt.params,
+  }
 })
-jest.mock('../hooks/use-entitlement', () => ({ useEntitlementGate: () => mockGate }))
-jest.mock('../lib/onboarding-tail', () => ({ setOnboardingTail: (v: boolean) => mockTail(v) }))
 const mockReady = jest.fn()
 jest.mock('../lib/splash', () => ({ markAppReady: () => mockReady() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
@@ -133,7 +143,6 @@ const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
 
 describe('reading time', () => {
   it('goes on after a touch anywhere: the reader itself need not say so', async () => {
-    mockGate = 'allow'
     bindMinutes('u1')
     const sent: number[] = []
     const send = async (_: string, spans: unknown[]) => sent.push(spans.length)
@@ -153,11 +162,12 @@ describe('(main) layout guards', () => {
   beforeEach(() => {
     mockGroups = []
     mockLoose = []
-    mockGate = 'allow'
     mockCircle = null
     mockStudy = { data: null }
     mockPlans = 'known'
     mockOnline = true
+    mockPro = { open: true, store: 'answered', known: null }
+    mockAt = { pathname: '/today', params: {} }
     jest.clearAllMocks()
   })
 
@@ -196,7 +206,6 @@ describe('(main) layout guards', () => {
         'reader',
         'streak',
         'together',
-        'paywall',
         'chat',
         'chat-history',
       ])
@@ -223,7 +232,6 @@ describe('(main) layout guards', () => {
       'together',
       'chat',
       'chat-history',
-      'paywall',
       'profile',
       'sheep-creator',
     ])
@@ -314,30 +322,52 @@ describe('(main) layout guards', () => {
     })
   })
 
-  describe('the trial gate', () => {
-    it('an entitled player (a trial or a purchase) reaches the app', async () => {
-      mockGate = 'allow'
-      await render(<MainLayout />)
-      expect(mockGroups.length).toBeGreaterThan(0)
-      expect(mockReplace).not.toHaveBeenCalled()
-      expect(mockReady).toHaveBeenCalled()
-    })
+  describe('without a subscription', () => {
+    const out = (store = 'answered') => (mockPro = { open: false, store, known: null })
 
-    it('a signed-in player without an entitlement is sent to the trial (step 14), and the app does not render', async () => {
-      mockGate = 'trial'
+    // #326: the layout was replaced before it had let the splash go, and the app hung on it.
+    it.each(['asking', 'silent', 'answered'])(
+      'the splash leaves for the page before the app, at once (store: %s)',
+      async (store) => {
+        out(store)
+        await render(<MainLayout />)
+        expect(mockReady).toHaveBeenCalled()
+        expect(screen.getByText('the page before the app')).toBeTruthy()
+        expect(mockReplace).not.toHaveBeenCalled()
+      },
+    )
+
+    it('nothing of the app runs behind that page', async () => {
+      out()
       await render(<MainLayout />)
-      expect(mockTail).toHaveBeenCalledWith(true) // the onboarding screens must stay reachable while signed in
-      expect(mockReplace).toHaveBeenCalledWith('/onboarding/14')
-      expect(mockGroups).toEqual([])
       expect(mockLoose).toEqual([])
+      expect(mockRegister).not.toHaveBeenCalled()
+      expect(mockAutoLight).not.toHaveBeenCalled()
+      expect(mockMoments).not.toHaveBeenCalled()
     })
 
-    it('waits for the store before showing anything, and keeps the splash up', async () => {
-      mockGate = 'checking'
-      await render(<MainLayout />)
+    it('the app opens by itself once there is one', async () => {
+      out()
+      const view = await render(<MainLayout />)
+      mockPro = { ...mockPro, open: true }
+      await view.rerender(<MainLayout />)
+      expect(screen.queryByText('the page before the app')).toBeNull()
+      expect(mockLoose).toContain('(tabs)')
+      expect(mockReplace).not.toHaveBeenCalled() // it opens where it was going to
+    })
+
+    it('ended and bought again: back to where they were', async () => {
+      const view = await render(<MainLayout />)
+      mockAt = { pathname: '/reader', params: { book: 'JHN', chapter: '3' } }
+      await view.rerender(<MainLayout />)
+      out()
+      await view.rerender(<MainLayout />)
       expect(mockReplace).not.toHaveBeenCalled()
-      expect(mockGroups).toEqual([])
-      expect(mockReady).not.toHaveBeenCalled()
+      mockPro = { ...mockPro, open: true }
+      await view.rerender(<MainLayout />)
+      expect(mockReplace.mock.calls).toEqual([
+        [{ pathname: '/reader', params: { book: 'JHN', chapter: '3' } }],
+      ])
     })
   })
 })

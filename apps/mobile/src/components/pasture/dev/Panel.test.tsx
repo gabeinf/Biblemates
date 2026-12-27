@@ -27,6 +27,13 @@ beforeEach(() => {
 })
 
 describe('the test panel', () => {
+  it('turns through Pro real, on and off', async () => {
+    await render(<DevPanel focused />)
+    await press('Test panel')
+    for (const now of ['real', 'on', 'off']) await press(`Pro: ${now}`)
+    expect(screen.getByText('Pro: real')).toBeTruthy()
+  })
+
   it('changes nothing until a time is chosen', async () => {
     await render(<DevPanel focused />)
     await press('Test panel')

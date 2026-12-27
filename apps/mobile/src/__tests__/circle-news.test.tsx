@@ -17,7 +17,6 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('../components/pasture/store', () => ({ busy: () => false, useUi: () => false }))
 jest.mock('../services/notifications', () => ({}))
-jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ userId: 'u1' }),
   useUserId: () => 'u1',

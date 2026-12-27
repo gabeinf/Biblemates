@@ -42,10 +42,8 @@ jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationScope: { EMAIL: 1 },
   signInAsync: () => mockApple(),
 }))
-const mockPlacement = jest.fn<(a: any) => Promise<void>>()
-jest.mock('../lib/superwall', () => ({
-  usePlacement: () => ({ registerPlacement: (a: any) => mockPlacement(a) }),
-}))
+const mockFinish = jest.fn<() => Promise<void>>()
+jest.mock('../lib/finish-onboarding', () => ({ finishOnboarding: () => mockFinish() }))
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   usePathname: () => '/onboarding/12',
@@ -78,7 +76,7 @@ beforeEach(() => {
   })
   mockRpc.mockReset().mockResolvedValue({ error: null })
   mockApple.mockReset().mockResolvedValue({ identityToken: 'tok' })
-  mockPlacement.mockReset().mockResolvedValue()
+  mockFinish.mockReset().mockResolvedValue()
 })
 
 describe('12 · Save your progress', () => {
@@ -151,12 +149,12 @@ describe('12 · Save your progress', () => {
     })
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/13'))
     expect(mockTail).toBe(true) // the auth screens stay reachable once signed in
-    expect(mockPlacement).toHaveBeenCalledWith({ placement: 'onboarding_completed' })
+    expect(mockFinish).not.toHaveBeenCalled() // the paywall comes after the invites
     expect(getWelcome()).toEqual({ name: 'Ruth' })
     expect(getDraft().circleName).toBe('The Sunday Crew') // 13 still needs it
   })
 
-  it('join: goes straight to the trial (14), skipping the invites', async () => {
+  it('join: ends onboarding here, skipping the invites', async () => {
     updateDraft({ path: 'join', inviteCode: 'ABC123', circleName: 'Sunday Crew' })
     mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
     await render(<SaveProgress />)
@@ -164,7 +162,8 @@ describe('12 · Save your progress', () => {
     await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
     await fillEmail()
     await fireEvent.press(screen.getByTestId('submit'))
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+    await waitFor(() => expect(mockFinish).toHaveBeenCalledTimes(1))
+    expect(mockReplace).not.toHaveBeenCalled()
     expect(mockSignUp.mock.calls[0][0].options.data.onboarding).toEqual(
       expect.objectContaining({ path: 'join', inviteCode: 'ABC123' }),
     )
@@ -178,7 +177,7 @@ describe('12 · Save your progress', () => {
     ],
     ['the look at the circle failed', () => Promise.reject(new Error('x')), { name: 'Ruth' }],
     ['they are in', () => Promise.resolve({ id: 'c1' }), { name: 'Ruth' }],
-  ])('join, and %s: the account is made and the trial comes', async (_n, circle, welcome) => {
+  ])('join, and %s: the account is made and the app opens', async (_n, circle, welcome) => {
     updateDraft({ path: 'join', inviteCode: 'ABC123', circleName: 'Sunday Crew' })
     mockCircle.mockImplementation(circle)
     mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
@@ -187,7 +186,8 @@ describe('12 · Save your progress', () => {
     await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
     await fillEmail()
     await fireEvent.press(screen.getByTestId('submit'))
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+    await waitFor(() => expect(mockFinish).toHaveBeenCalledTimes(1))
+    expect(mockReplace).not.toHaveBeenCalled()
     expect(getWelcome()).toEqual(welcome)
   })
 
@@ -207,7 +207,8 @@ describe('12 · Save your progress', () => {
       await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
       await fillEmail()
       await fireEvent.press(screen.getByTestId('submit'))
-      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+      await waitFor(() => expect(mockFinish).toHaveBeenCalledTimes(1))
+    expect(mockReplace).not.toHaveBeenCalled()
       expect(getWelcome()).toEqual({ name: 'Ruth', lost })
     },
   )
@@ -293,6 +294,7 @@ describe('12 · Save your progress', () => {
     await fillEmail('a@b.co', 'secret1')
     await fireEvent.press(screen.getByTestId('submit'))
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome-back'))
+    expect(mockFinish).not.toHaveBeenCalled() // straight in, no paywall
     expect(mockSignIn).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret1' })
     expect(mockSignUp).not.toHaveBeenCalled()
     expect(mockRpc).not.toHaveBeenCalled()

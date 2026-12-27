@@ -26,7 +26,6 @@ jest.mock('../lib/invites', () => ({
 }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 jest.mock('../services/notifications', () => ({}))
-jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ userId: 'u0' }),
   useUserId: () => 'u0',

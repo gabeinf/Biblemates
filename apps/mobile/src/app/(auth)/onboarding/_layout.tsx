@@ -16,13 +16,13 @@ export default function OnboardingLayout() {
   useGiftsProbe(step === 5 || step === 6) // ready when 6 shows what the lesson gives
 
   // Android back: let the stack pop when it can; with no history (a deep link) go to the previous step like the
-  // chevron, instead of leaving the app. After sign-up (13, 14) there is nowhere to go back to.
+  // chevron, instead of leaving the app. After sign-up (13) there is nowhere to go back to.
   useEffect(() => {
     if (Platform.OS !== 'android') return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // The peek (1) is where the flow starts, so back leaves the app as usual.
       if (step === 1) return false
-      if (step === 13 || step === 14) return true
+      if (step === 13) return true
       if (router.canGoBack()) return false
       goBack()
       return true
@@ -40,7 +40,7 @@ export default function OnboardingLayout() {
         // iOS swipe-back also crossfades instead of falling back to the default slide.
         animationMatchesGesture: true,
         // After the account exists there is nothing to swipe back to.
-        gestureEnabled: step !== 13 && step !== 14,
+        gestureEnabled: step !== 13,
         contentStyle: { backgroundColor: colors.paper },
       }}
     />

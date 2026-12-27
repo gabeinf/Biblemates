@@ -26,9 +26,6 @@ jest.mock('../lib/supabase', () => ({
   },
 }))
 jest.mock('../services/notifications', () => ({}))
-jest.mock('../hooks/use-paywall', () => ({
-  useShowPaywallAfterFirstReading: () => async () => undefined,
-}))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ userId: 'u1' }),
   useUserId: () => 'u1',

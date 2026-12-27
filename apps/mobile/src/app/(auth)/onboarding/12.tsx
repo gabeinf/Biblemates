@@ -1,7 +1,7 @@
 /**
  * 12 · Save your progress. The clean sign-up: Apple, email (create or log in). Creating an account writes the draft in the
- * same call; logging in to an existing account skips it. Create goes on to send the invites (13), join and log in to the
- * trial (14). See docs/specs/onboarding.md → "12 · Save your progress".
+ * same call; logging in to an existing account skips it. Create goes on to send the invites (13); join ends
+ * here. See docs/specs/onboarding.md → "12 · Save your progress".
  */
 import { useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
@@ -19,6 +19,7 @@ import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { track } from '../../../lib/analytics'
 import { claimLook, getMyLook, useMyLook } from '../../../lib/look-store'
 import { getDraft, updateDraft } from '../../../lib/onboarding-draft'
+import { finishOnboarding } from '../../../lib/finish-onboarding'
 import { stepHref } from '../../../lib/onboarding-flow'
 import { setOnboardingTail } from '../../../lib/onboarding-tail'
 import {
@@ -29,7 +30,6 @@ import {
 } from '../../../lib/onboarding-signup'
 import { privacyUrl, termsUrl } from '../../../lib/purchases'
 import { createScratchClient, storedUserId, supabase } from '../../../lib/supabase'
-import { usePlacement } from '../../../lib/superwall'
 import { NO_ANSWER } from '../../../lib/time-limit'
 import { setWelcome } from '../../../lib/welcome-store'
 import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED } from '../../../lib/invite-code'
@@ -48,8 +48,6 @@ export default function SaveProgress() {
   const router = useRouter()
   const look = useMyLook()
   const { goBack } = useOnboardingNav()
-  // shortcut: temporary, kept from the old sign-up to test the paywall; step 14 now sells the trial, so this is redundant.
-  const { registerPlacement } = usePlacement()
   const draft = getDraft()
   const join = draft.path === 'join'
   const [mode, setMode] = useState<Mode>('main')
@@ -66,10 +64,10 @@ export default function SaveProgress() {
   const [taken, setTaken] = useState(false)
   /** The email whose sign-up got no answer, and when. */
   const lost = useRef({ email: '', at: 0 })
-  /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
+  /** Account made: forget nothing yet (13 still reads the draft), greet on Today, and move on. */
   const accountCreated = async (shown: string) => {
     // The last seat may have gone, the circle closed or its code been replaced while they signed up: the account is made without a
-    // circle, and step 14 leads to starting one.
+    // circle, and the app opens on the Circle tab, to start one.
     const me = join ? storedUserId() : null
     const mine = me ? await getMyCircle(me).catch(() => undefined) : undefined
     const lost =
@@ -80,9 +78,9 @@ export default function SaveProgress() {
           )
         : undefined
     setWelcome(shown, lost)
-    registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
     track('onboarding_completed')
-    router.replace(stepHref(join ? 14 : 13))
+    if (join) finishOnboarding(router)
+    else router.replace(stepHref(13))
   }
 
   /** The guard must let a signed-in user stay on these screens, so the flag goes up before the account exists. */
@@ -99,6 +97,7 @@ export default function SaveProgress() {
   }
 
   async function createAccount() {
+    if (loading) return // the keyboard's Go is there while the button is not
     if (!name.trim()) return setError('Tell us what your circle should call you.')
     if (!isEmail(email)) return setError('Enter a valid email address.')
     if (password.length < MIN_PASSWORD) return setError(`Use at least ${MIN_PASSWORD} characters.`)
@@ -121,7 +120,7 @@ export default function SaveProgress() {
     }
     // With email confirmation on, Supabase answers for a taken email with a user that has no identities.
     if (!data.session && data.user?.identities?.length === 0) return exists()
-    // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).
+    // With email confirmation on there is no session yet: the player confirms, then signs in.
     if (!data.session) {
       setOnboardingTail(false)
       setLoading(false)
@@ -148,6 +147,7 @@ export default function SaveProgress() {
   }
 
   async function logIn() {
+    if (loading) return
     if (!isEmail(email)) return setError('Enter a valid email address.')
     if (!password) return setError('Enter your password.')
     begin()
@@ -215,7 +215,7 @@ export default function SaveProgress() {
         testID="submit"
         label={login ? 'Log in' : 'Create account'}
         ready={!loading}
-        onPress={login ? logIn : createAccount}
+        onPress={() => void (login ? logIn() : createAccount())}
       />
       <View style={{ alignItems: 'center' }}>
         <TextLink testID="other-ways" label="Other ways to continue" size={11} color={oc.sub} onPress={toMain} />
@@ -229,7 +229,7 @@ export default function SaveProgress() {
           kind="apple"
           label="Continue with Apple"
           disabled={loading}
-          onPress={withApple}
+          onPress={() => void withApple()}
           icon={
             <Svg width={18 * u} height={18 * u} viewBox="0 0 24 24" fill={ss.white}>
               <Path d={APPLE} />

@@ -1,6 +1,6 @@
 /**
- * Steps 13 and 14 happen after the account exists, so the root layout must keep the onboarding screens reachable for a
- * signed-in user while this flag is on. Step 12 (and the (main) entitlement guard) turn it on; the trial turns it off.
+ * Step 13 comes after the account exists, so the root layout must keep the onboarding screens reachable for a
+ * signed-in user while this flag is on. Step 12 turns it on; finish-onboarding.ts turns it off.
  */
 import { useSyncExternalStore } from 'react'
 

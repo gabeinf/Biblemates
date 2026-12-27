@@ -52,7 +52,7 @@ AppState.addEventListener('change', (state) => {
 
 function RootNavigator() {
   const { isLoggedIn, isLoading, userId } = useAuthContext()
-  // Steps 13 and 14 of onboarding happen signed in, so the auth screens stay reachable while the tail is open.
+  // Step 13 of onboarding comes signed in, so the auth screens stay reachable while the tail is open.
   const onboardingTail = useOnboardingTail()
 
   const [fontsLoaded, fontError] = useFonts(FONTS)
@@ -80,8 +80,8 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {/* Once signed in, leave onboarding for /today (unless the account was made a moment ago: sending the invites and
-          the trial are still ahead). Without redirectTo, expo-router falls back to "/", which only (auth)/index serves,
+      {/* Once signed in, leave onboarding for /today (unless the account was made a moment ago: sending the invites is
+          still ahead). Without redirectTo, expo-router falls back to "/", which only (auth)/index serves,
           so it's unmatched. With no circle yet, (main)'s own guard sends /today on to /circle-setup. */}
       <Stack.Protected guard={!isLoggedIn || onboardingTail} redirectTo="/today">
         <Stack.Screen name="(auth)" />

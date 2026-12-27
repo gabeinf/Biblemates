@@ -41,15 +41,18 @@ not an ad. Mirrors `apps/mobile/src/theme/tokens.ts` (paper, Ink, Gold).
 
 - `Button` (`components/Button.tsx`, `.button` in `design/base.css`): `variant="primary"` is the
   accent fill, used once per page; the default is the bordered secondary.
-- `.link`: a quiet text action under the primary button (restore, terms).
-- `.close`: the iOS close at the top right.
+- `.link`: a quiet text action under the primary button (restore, terms, privacy).
+- `.close`: the iOS close at the top right. On every paywall, always visible, 44px.
+- Woolly: `assets/woolly.png`, the app's own still. Never redrawn, recoloured or replaced by a stand-in.
 - `.notice`: one line of outcome copy above the actions.
 
 ## Voice
 
 - Short, plain and specific. Say what the user gets, not how great it is.
 - Sentence case everywhere, no exclamation marks, no emoji.
-- Prices come from the product (`{price}`), never typed into copy.
+- Prices come from the product (`{price}`), never typed into copy. Price, period and renewal stand next to the button in body
+  size. No price from the store: "We could not reach the store.", never an empty button.
+- Trial words only when the store says a trial is open to this person.
 - Failure copy says what happened and what to do next, in one line.
 
 ## Rules

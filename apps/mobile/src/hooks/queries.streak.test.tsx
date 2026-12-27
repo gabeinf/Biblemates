@@ -6,7 +6,6 @@ import { currentStreak } from '../lib/streak'
 import { todayIso } from '../lib/study-day'
 
 const mockServer = jest.fn<() => Promise<number>>()
-jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => async () => {} }))
 jest.mock('./use-auth-context', () => ({
   useAuthContext: () => ({ userId: 'u1' }),
   useUserId: () => 'u1',

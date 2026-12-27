@@ -64,7 +64,9 @@ alter table public.circle_members enable trigger circle_seat;
 select is(pg_temp.heads(pg_temp.id(91)), 8, 'keeps everyone');
 select pg_temp.act(33);
 select throws_ok($$ select public.join_circle('AAAA000002') $$, 'P0001', null, 'but nobody new comes in');
-select pg_temp.act(32); -- all came the day before yesterday, so today waits for all of them
+select pg_temp.act(32); -- all came the day before yesterday, studied and have a subscription, so today waits for all of them
+insert into public.subscriptions (user_id, entitlement, active) select user_id, 'pro', true from public.circle_members where circle_id = pg_temp.id(91);
+insert into public.studied_days (user_id, day) select user_id, current_date - 2 from public.circle_members where circle_id = pg_temp.id(91) on conflict do nothing;
 select is((select jsonb_build_array(jsonb_array_length(s -> 'people'), s -> 'of') from public.streak_open() s), '[8, 8]', 'whoever the streak counts is named');
 select is((select jsonb_build_array(jsonb_array_length(t -> 'members'), t -> 'memberCount') from public.circle_tonight((now() at time zone public.home_tz(pg_temp.id(32)))::date) t),
   '[8, 8]', 'and has a place at the fire');

@@ -1,5 +1,4 @@
 import { supabaseAdmin } from "./clients";
-import { pg } from "./db";
 import { env } from "./env";
 import { createRateLimiter, decideGate, type GateDecision } from "./gate";
 
@@ -21,6 +20,9 @@ export function bearer(header: string | undefined): string | null {
 
 const limiter = createRateLimiter();
 
+/** A renewal is heard a little after the end it moves; one that did not come says so itself (active: false). */
+const RENEWAL_MS = 3_600_000;
+
 /** True when the user has an unexpired active entitlement (written by the RevenueCat webhook). */
 async function isSubscribed(userId: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin
@@ -29,33 +31,19 @@ async function isSubscribed(userId: string): Promise<boolean> {
     .eq("user_id", userId)
     .eq("active", true);
   if (error) throw error;
-  return data.some((r) => !r.expires_at || new Date(r.expires_at) > new Date());
+  return data.some((r) => !r.expires_at || new Date(r.expires_at).getTime() + RENEWAL_MS > Date.now());
 }
 
 /**
- * Call before spending Claude tokens. Allowed calls count toward the rate limit.
+ * Call before spending Claude tokens: only for subscribers, within the per-minute limit. Allowed calls count toward it.
  * Throws on a lookup failure (callers answer "failed"), so an outage never grants free access silently.
  */
 export async function gateChat(userId: string): Promise<GateDecision> {
-  const subscribed = await isSubscribed(userId);
-  const [{ n }] = subscribed
-    ? [{ n: 0 }]
-    : await pg<{ n: number }[]>`
-        select coalesce(sum(used), 0)::int as n from chat_usage where user_id = ${userId}`;
   const decision = decideGate({
-    subscribed,
-    freeUsed: n,
-    freeLimit: env.FREE_MESSAGES,
+    subscribed: await isSubscribed(userId),
     recentCount: limiter.count(userId),
     perMinute: env.CHAT_RATE_PER_MINUTE,
   });
-  if (decision.ok) {
-    limiter.hit(userId);
-    // Counted here, in a table clients can't touch, so deleting conversations never refunds a message.
-    // shortcut: read-then-increment, so parallel asks can overshoot the limit by a few; the rate limiter bounds it.
-    await pg`
-      insert into chat_usage (user_id, used) values (${userId}, 1)
-      on conflict (user_id) do update set used = chat_usage.used + 1`;
-  }
+  if (decision.ok) limiter.hit(userId);
   return decision;
 }

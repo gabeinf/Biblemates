@@ -1,28 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 import { createRateLimiter, decideGate } from "./gate";
 
-const base = { subscribed: false, freeUsed: 0, freeLimit: 5, recentCount: 0, perMinute: 10 };
+const base = { subscribed: true, recentCount: 0, perMinute: 10 };
 
 describe("decideGate", () => {
-  it("lets a free user under the allowance through", () => {
-    expect(decideGate({ ...base, freeUsed: 4 })).toEqual({ ok: true });
+  it("lets subscribers through, and nobody else", () => {
+    expect(decideGate(base)).toEqual({ ok: true });
+    expect(decideGate({ ...base, subscribed: false })).toMatchObject({ ok: false, code: "paywall" });
   });
-  it("returns a paywall error once the free allowance is used", () => {
-    expect(decideGate({ ...base, freeUsed: 5 })).toMatchObject({ ok: false, code: "paywall" });
-  });
-  it("lets subscribers past the allowance", () => {
-    expect(decideGate({ ...base, subscribed: true, freeUsed: 99 })).toEqual({ ok: true });
-  });
-  it("rate limits everyone, subscribers included", () => {
-    expect(decideGate({ ...base, subscribed: true, recentCount: 10 })).toMatchObject({
-      ok: false,
-      code: "rate_limited",
-    });
-  });
-  it("reports rate limit before paywall", () => {
-    expect(decideGate({ ...base, freeUsed: 5, recentCount: 10 })).toMatchObject({
-      code: "rate_limited",
-    });
+  it("rate limits subscribers", () => {
+    expect(decideGate({ ...base, recentCount: 10 })).toMatchObject({ ok: false, code: "rate_limited" });
   });
 });
 

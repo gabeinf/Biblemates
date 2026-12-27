@@ -1,8 +1,6 @@
-import { Stack, useRouter } from 'expo-router'
+import { Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
-import { useEffect, useState } from 'react'
-import { useEntitlementGate } from '../../hooks/use-entitlement'
-import { setOnboardingTail } from '../../lib/onboarding-tail'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Pressable, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAuthContext } from '../../hooks/use-auth-context'
@@ -18,6 +16,8 @@ import { useMoments } from '../../hooks/use-moments'
 import { useHold } from '../../lib/moments'
 import { useWarmTabs } from '../../hooks/use-warm-tabs'
 import { useReadingStatus } from '../../hooks/use-reading-state'
+import { ProGate } from '../../components/ProGate'
+import { usePro } from '../../lib/pro'
 import { warmSheep } from '../../components/SheepPfp'
 import { TabError } from '../../components/TabError'
 import { registerForPush, syncTimezone } from '../../services/notifications'
@@ -40,6 +40,7 @@ import { useSeasonSync } from '../../hooks/use-season'
 import { useStudyDay } from '../../hooks/use-study-day'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { cc } from '../../theme/circle'
+import { oc } from '../../theme/onboarding'
 import { colors, typography } from '../../theme/tokens'
 
 /** The longest the splash waits for the first tab's data; after that its placeholders do. */
@@ -68,19 +69,39 @@ function CircleQuest({ userId }: { userId: string | null }) {
   return null
 }
 
+/** By itself for the same reason. Where the player is, for when the page before the app takes its place and leaves again. */
+function Here({ atRef }: { atRef: RefObject<Href | null> }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useGlobalSearchParams()
+  const looked = useRef(false)
+  useEffect(() => {
+    const before = looked.current ? null : atRef.current
+    looked.current = true
+    if (before) router.replace(before)
+    else atRef.current = { pathname, params } as Href
+  })
+  return null
+}
+
+/** Only who has a subscription is in the app; the others see the page before it, and nothing of the app runs behind it. */
 export default function MainLayout() {
+  const { userId } = useAuthContext()
+  const pro = usePro(userId)
+  const atRef = useRef<Href | null>(null)
+  // The splash never waits for the store, and never for something that this page has replaced.
+  useEffect(() => {
+    if (!pro.open) markAppReady()
+  }, [pro.open])
+  return pro.open ? <SignedIn atRef={atRef} /> : <ProGate pro={pro} />
+}
+
+function SignedIn({ atRef }: { atRef: RefObject<Href | null> }) {
   const { userId } = useAuthContext()
   const circle = useMyCircle()
   const hasCircle = !!circle.data
 
   const router = useRouter()
-  // The app opens only once a trial has started or a purchase went through (fail-open cases excepted, see lib/purchases).
-  const gate = useEntitlementGate(userId)
-  useEffect(() => {
-    if (gate !== 'trial') return
-    setOnboardingTail(true) // keeps the onboarding screens reachable while signed in
-    router.replace('/onboarding/14')
-  }, [gate, router])
   useNotificationRouting()
   useOnlineProbe()
   useTonightEarly(userId, circle.data === null)
@@ -124,19 +145,19 @@ export default function MainLayout() {
     circle.data !== undefined &&
     (!circleId || study.data !== undefined || study.isError)
   const nothing = circle.data === undefined && (circle.isError || !online) // no connection, and nothing saved
-  if (!opened && gate === 'allow' && (ready || (capped && !nothing))) setOpened(true)
-  const lost = !opened && gate === 'allow' && capped && nothing
+  if (!opened && (ready || (capped && !nothing))) setOpened(true)
+  const lost = !opened && capped && nothing
   useWarmTabs(opened, userId, circleId)
   // One full-screen thing at a time; everyone finishing the study is one of them.
-  const moments = useMoments(userId, opened && gate === 'allow')
+  const moments = useMoments(userId, opened)
   useCircleRealtime(circleId, moments.onMilestone)
   useCircleChanges(circleId, circle.data?.open !== undefined)
   const priming = usePushPriming(userId, moments.clear)
   useHold(priming.asking)
 
   useEffect(() => {
-    if (opened || lost || gate === 'trial') markAppReady()
-  }, [opened, lost, gate])
+    if (opened || lost) markAppReady()
+  }, [opened, lost])
 
   const retry = () => {
     void checkOnline() // queries wait while we think we are offline: look again
@@ -149,7 +170,8 @@ export default function MainLayout() {
         <TabError onRetry={retry} />
       </View>
     )
-  if (!opened || gate !== 'allow') return null // the splash is still covering the screen, or the trial screen is opening
+  // Behind the splash, or for a moment in the colour of the page before the app.
+  if (!opened) return <View style={{ flex: 1, backgroundColor: oc.paper }} />
 
   return (
     // a scroll begins with a touch too
@@ -195,7 +217,6 @@ export default function MainLayout() {
           name="chat-history"
           options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
         />
-        <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
 
         <Stack.Protected
           guard={hasCircle}
@@ -233,6 +254,7 @@ export default function MainLayout() {
           options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
         />
       </Stack>
+      <Here atRef={atRef} />
     </View>
   )
 }

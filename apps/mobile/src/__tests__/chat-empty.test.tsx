@@ -32,8 +32,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }))
-const mockShowPaywall = jest.fn()
-jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
+jest.mock('../lib/pro', () => ({}))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 let mockOnline = true

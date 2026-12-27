@@ -65,7 +65,9 @@ test('links that lead nowhere, or show nothing, open a tab', async ({ page }) =>
   for (const [path, tab] of [
     ['/session?id=nope', /\/today$/],
     ['/together', /\/today$/],
-    ['/paywall', /\/today$/], // nothing to sell here
+    ['/paywall', /\/today$/], // our own paywalls are gone: Superwall's opens over a screen
+    ['/onboarding/14', /\/today$/],
+    ['/onboarding/13', /\/today$/], // the app closed before the end of onboarding and opened again
     ['/circle-setup', /\/today$/], // only without a circle
     ['/no-such-page', /\/today$/],
     ['/season-event', /\/quests$/],
