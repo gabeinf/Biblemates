@@ -488,7 +488,7 @@ for (const size of [
     test(`${path} keeps its header still and shows its last item at ${size.width}x${size.height}`, async ({
       page,
     }) => {
-      await signIn(page, { circle: { lit: [1, 2, 3] } })
+      await signIn(page, { circle: { lit: [1, 2, 3] }, request: 'An exam on Friday' })
       await page.setViewportSize(size)
       await page.goto(path, { waitUntil: 'networkidle' })
       const box = async (id: string) => (await onScreen(page, id).boundingBox())!

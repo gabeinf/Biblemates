@@ -137,7 +137,7 @@ export const sproutCaption = (done: number) => `${done} ${done === 1 ? 'sprout' 
 /** The line under the headline telling what is left: goals for a Today session, crates for a quest. */
 export function whatsLeft(
   from: 'today' | 'quests',
-  o: { goalsDone: number; goalsTotal: number; questsDone: number },
+  o: { goalsDone: number; goalsTotal: number; questsDone: number; questsTotal: number },
 ): string {
   if (from === 'today') {
     const left = o.goalsTotal - o.goalsDone
@@ -145,7 +145,7 @@ export function whatsLeft(
       ? 'The evening star is waiting on your path.'
       : `${left} ${left === 1 ? 'goal' : 'goals'} left on today’s path.`
   }
-  if (o.questsDone >= 5) return 'Every crate is yours today!'
+  if (o.questsDone >= o.questsTotal) return 'Every crate is yours today!'
   if (o.questsDone >= 2) return 'A harvest crate is ready to open.'
   const left = 2 - o.questsDone
   return `${left} more ${left === 1 ? 'quest' : 'quests'} to open a crate.`

@@ -135,7 +135,7 @@ describe('done screen', () => {
   })
 
   it('says what is left: goals on Today, crates on Quests', () => {
-    const o = { goalsDone: 1, goalsTotal: 3, questsDone: 0 }
+    const o = { questsTotal: 5, goalsDone: 1, goalsTotal: 3, questsDone: 0 }
     expect(whatsLeft('today', o)).toBe('2 goals left on today’s path.')
     expect(whatsLeft('today', { ...o, goalsDone: 2 })).toBe('1 goal left on today’s path.')
     expect(whatsLeft('today', { ...o, goalsDone: 3 })).toBe(
@@ -145,6 +145,9 @@ describe('done screen', () => {
     expect(whatsLeft('quests', { ...o, questsDone: 0 })).toBe('2 more quests to open a crate.')
     expect(whatsLeft('quests', { ...o, questsDone: 2 })).toBe('A harvest crate is ready to open.')
     expect(whatsLeft('quests', { ...o, questsDone: 5 })).toBe('Every crate is yours today!')
+    expect(whatsLeft('quests', { ...o, questsDone: 4, questsTotal: 4 })).toBe(
+      'Every crate is yours today!',
+    )
   })
 
   it('moves the streak on the first session of the day, keeps it safe after', () => {

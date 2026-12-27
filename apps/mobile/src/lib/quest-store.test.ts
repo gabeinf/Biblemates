@@ -10,8 +10,8 @@ jest.mock('expo-secure-store', () => ({
 import {
   bindQuestStore,
   completeDaily,
+  countWeekly,
   getQuestState,
-  lightFireNight,
   openCrate,
   readChapter,
   refreshQuests,
@@ -79,7 +79,7 @@ describe('quest store', () => {
   })
 
   it('records fire nights', () => {
-    lightFireNight(FRI)
+    countWeekly('circle-fire', FRI)
     expect(getQuestState().fireNights).toEqual(['2026-12-18'])
   })
 

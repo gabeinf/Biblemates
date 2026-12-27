@@ -196,7 +196,7 @@ test('Sessions: quests show Step n of N, finish two, claim a crate', async ({ pa
 
   // two quests: the first crate is ready; one tap opens it, a second pays nothing
   await expect(page.getByLabel('Crate 1, 1 mixed seed, ready to open')).toBeVisible()
-  await expect(page.getByText('2 more quests to open the next crate')).toBeVisible()
+  await expect(page.getByText('1 more quest to open the next crate')).toBeVisible() // no Circle quest: at three
   await page.getByLabel('Crate 1, 1 mixed seed, ready to open').dblclick()
   await expect(page.getByLabel('Crate 1, 1 mixed seed, opened')).toBeVisible()
   await expect.poll(() => backend.gifts!.size).toBe(3) // one for each finished quest, one for the crate
@@ -213,6 +213,7 @@ test('Sessions: quests show Step n of N, finish two, claim a crate', async ({ pa
   await expect(page.getByTestId('sprout-count')).toHaveText('4 sprouts today')
   await page.getByRole('button', { name: 'Back to Quests' }).click()
   await expect(page.getByLabel('Crate 2, 1 mixed seed, ready to open')).toBeVisible()
+  await expect(page.getByLabel('Crate 3, 1 mixed seed, ready to open')).toBeVisible()
   expect(pageErrors.get(page)).toEqual([])
 })
 
@@ -242,7 +243,7 @@ test('Sessions: finishing twice, leaving untouched and a done card never double 
 })
 
 test('Sessions: a prayer session offline is replayed once the server is back', async ({ page }) => {
-  const backend = await signIn(page)
+  const backend = await signIn(page, { request: 'An exam on Friday' })
   let down = true
   await page.route('**/rest/v1/rpc/complete_guided_session', (route) =>
     down ? route.abort('connectionrefused') : route.fallback(),

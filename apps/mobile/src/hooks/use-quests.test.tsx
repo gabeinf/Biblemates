@@ -16,9 +16,18 @@ jest.mock('../services/quests', () => ({
   isPermanentClaimError: (e: unknown) =>
     e instanceof Error && /bad day|crate not ready/.test(e.message),
 }))
+const mockContent = jest.fn<() => Promise<unknown>>()
+jest.mock('../services/content', () => ({ fetchContent: () => mockContent() }))
 jest.mock('./queries', () => ({ qk: { seeds: ['seeds'] } }))
 
-import { bindQuestStore, completeDaily, getQuestState, openCrate } from '../lib/quest-store'
+import { classicContent } from '../../jest.content'
+import {
+  bindQuestStore,
+  completeDaily,
+  getContent,
+  getQuestState,
+  openCrate,
+} from '../lib/quest-store'
 import { useQuestSync } from './use-quests'
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -35,6 +44,7 @@ function openFirstCrate() {
 beforeEach(() => {
   jest.clearAllMocks()
   mockOpened.mockResolvedValue([])
+  mockContent.mockResolvedValue({ daily: [], weekly: [] })
   jest.useFakeTimers()
   bindQuestStore(null)
   bindQuestStore('u1')
@@ -44,6 +54,18 @@ afterEach(() => {
 })
 
 describe('useQuestSync', () => {
+  it('puts what is scheduled in place, and keeps what it has when the server cannot be asked', async () => {
+    mockContent.mockResolvedValue(classicContent())
+    const h = await renderHook(() => useQuestSync('u1'), { wrapper })
+    await act(async () => jest.advanceTimersByTimeAsync(10))
+    expect(Object.keys(getContent().daily)).toHaveLength(1)
+    await h.unmount()
+    mockContent.mockRejectedValue(new Error('Network request failed'))
+    await renderHook(() => useQuestSync('u1'), { wrapper })
+    await act(async () => jest.advanceTimersByTimeAsync(10))
+    expect(Object.keys(getContent().daily)).toHaveLength(1)
+  })
+
   it('does not offer a crate that another phone opened', async () => {
     mockOpened.mockResolvedValue([0])
     completeDaily('read-luke-2')

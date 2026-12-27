@@ -10,14 +10,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useContent } from '../../hooks/use-quest-state'
+import { dailyFor, type DailyQuest } from '../../lib/content'
 import {
-  CIRCLE_QUEST,
-  CRATES,
-  DAILY_QUESTS,
-  DAILY_TOTAL,
   crateStatus,
+  cratesOf,
   doneCount,
   harvestMessage,
+  questTotal,
+  type CircleQuest,
   type CrateStatus,
   type DailyQuestId,
   type QuestState,
@@ -40,7 +41,7 @@ export type DailyHandlers = {
 /** Resume points by session id: a quest card shows "Step 2 of 3" and a partly filled bar for one. */
 export type Resume = Partial<Record<SessionId, Progress>>
 
-/** Daily tab: the four quest cards and the wide Circle card, 6 apart. */
+/** Daily tab: the day's four quest cards, and the wide Circle card while someone there asks for prayer, 6 apart. */
 export function DailyBody({
   state,
   resume,
@@ -48,10 +49,11 @@ export function DailyBody({
   onOpenCircle,
 }: { state: QuestState; resume: Resume } & DailyHandlers) {
   const u = useDesignScale()
+  const { quests } = dailyFor(useContent(), state.day)
   return (
     <View style={{ marginHorizontal: 12 * u, gap: 6 * u }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3 * u, rowGap: 6 * u }}>
-        {DAILY_QUESTS.map((q, i) => (
+        {quests.map((q, i) => (
           <QuestCard
             key={q.id}
             index={i}
@@ -62,12 +64,15 @@ export function DailyBody({
           />
         ))}
       </View>
-      <CircleCard
-        done={state.done.includes('circle-prayed')}
-        part={resume[SESSION_FOR_QUEST['circle-prayed']]}
-        onOpenQuest={() => onOpenQuest('circle-prayed')}
-        onOpen={onOpenCircle}
-      />
+      {state.circle && (
+        <CircleCard
+          quest={state.circle}
+          done={state.done.includes('circle-prayed')}
+          part={resume[SESSION_FOR_QUEST['circle-prayed']]}
+          onOpenQuest={() => onOpenQuest('circle-prayed')}
+          onOpen={onOpenCircle}
+        />
+      )}
     </View>
   )
 }
@@ -88,12 +93,13 @@ export function Harvest({
 }) {
   const u = useDesignScale()
   const n = doneCount(state)
+  const total = questTotal(state)
   const reduce = useReducedMotion()
-  const fill = useSharedValue(n / DAILY_TOTAL)
+  const fill = useSharedValue(n / total)
   useEffect(() => {
-    const to = n / DAILY_TOTAL
+    const to = n / total
     fill.value = reduce ? to : withTiming(to, { duration: 600, easing: EASE_OUT })
-  }, [n, reduce, fill])
+  }, [n, total, reduce, fill])
   const fillStyle = useAnimatedStyle(() => barFill(fill.value, 8 * u))
 
   return (
@@ -128,7 +134,7 @@ export function Harvest({
           testID="hero-message"
           accessibilityLiveRegion="polite"
         >
-          {note ?? harvestMessage(n)}
+          {note ?? harvestMessage(state)}
         </Txt>
       </Box>
       <Box
@@ -143,7 +149,7 @@ export function Harvest({
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel="Today’s harvest"
-          accessibilityValue={{ min: 0, max: DAILY_TOTAL, now: n }}
+          accessibilityValue={{ min: 0, max: total, now: n }}
           style={{ flex: 1 }}
         >
           <Animated.View testID="hero-fill" style={[{ overflow: 'hidden' }, fillStyle]}>
@@ -156,7 +162,7 @@ export function Harvest({
           </Animated.View>
         </View>
       </Box>
-      {CRATES.map((c) => (
+      {cratesOf(state).map((c) => (
         <CrateButton
           key={c.tier}
           tier={c.tier}
@@ -289,7 +295,7 @@ function QuestCard({
   onOpen,
 }: {
   index: number
-  quest: (typeof DAILY_QUESTS)[number]
+  quest: DailyQuest
   done: boolean
   part?: Progress
   onOpen: () => void
@@ -419,11 +425,13 @@ function QuestCard({
 }
 
 function CircleCard({
+  quest,
   done,
   part,
   onOpenQuest,
   onOpen,
 }: {
+  quest: CircleQuest
   done: boolean
   part?: Progress
   /** The card opens the prayer session; the "Circle" button goes to the Circle tab. */
@@ -432,7 +440,8 @@ function CircleCard({
 }) {
   const u = useDesignScale()
   const reward = useRewards()?.quest
-  const sub = `${part && !done ? resumeLabel(part, stepCount('qc')) : CIRCLE_QUEST.subtitle}${reward ? ` · ${reward.words}` : ''}`
+  const title = `Pray for ${quest.who}`
+  const sub = part && !done ? resumeLabel(part, stepCount('qc')) : quest.line
   return (
     <Rise testID="card-circle" index={8}>
       <Slab
@@ -447,7 +456,7 @@ function CircleCard({
           testID="card-circle-open"
           onPress={onOpenQuest}
           accessibilityRole="button"
-          accessibilityLabel={`${CIRCLE_QUEST.title}, ${sub}, ${done ? 'done' : 'not done'}`}
+          accessibilityLabel={`${title}, ${sub}, ${reward ? `${reward.words}, ` : ''}${done ? 'done' : 'not done'}`}
           accessibilityHint={done ? undefined : 'Opens the prayer session'}
           style={StyleSheet.absoluteFill}
         />
@@ -478,16 +487,15 @@ function CircleCard({
               fit
               style={{ textDecorationLine: done ? 'line-through' : 'none' }}
             >
-              {CIRCLE_QUEST.title}
+              {title}
             </Txt>
           </Box>
-          <Box x={52} style={{ bottom: 9 * u }}>
+          <Box x={52} style={{ right: 64 * u, bottom: 9 * u }}>
             <Txt
               size={8.5}
               weight={500}
               color={qc.muted}
               numberOfLines={1}
-              fit
               testID="card-circle-subtitle"
             >
               {sub}

@@ -20,7 +20,9 @@ import { Story } from '../components/pasture/shops/Stalls'
 import { CHAPTERS } from '../components/pasture/shops/lines'
 import { openFarm } from '../components/pasture/store'
 import { barFill } from '../lib/bar-fill'
-import { CRATES, DAILY_QUESTS, DAILY_TOTAL, SEASON, emptyState } from '../lib/quests'
+import { cratesOf, SEASON, emptyState, type DailyQuestId } from '../lib/quests'
+import { classicContent } from '../../jest.content'
+import { setContent } from '../lib/quest-store'
 import { ARC_LENGTH, PATH, arcPoint } from '../lib/today-goals'
 
 // the stub drops animated styles: run them, and keep shared values, so a rerender draws the settled width
@@ -120,20 +122,39 @@ describe('every bar draws value / total', () => {
     expectFill('study-fill', part)
   })
 
-  it.each([0, 1, 2, DAILY_TOTAL])('Harvest with %p quests done', async (n) => {
-    const state = { ...emptyState(new Date()), done: DAILY_QUESTS.slice(0, n).map((q) => q.id) }
-    if (n === DAILY_TOTAL) state.done.push('circle-prayed')
+  const CIRCLE = { who: 'Rachel', whoId: 'r', line: 'Exam' }
+  const IDS: DailyQuestId[] = [
+    'read-luke-2',
+    'answer-question',
+    'memorize-verse',
+    'practice-gratitude',
+    'circle-prayed',
+  ]
+  it.each([
+    [0, 5],
+    [1, 5],
+    [5, 5],
+    [0, 4],
+    [3, 4],
+    [4, 4],
+  ])('Harvest with %p of %p quests done', async (n, total) => {
+    const circle = total === 5 ? CIRCLE : null
+    const state = { ...emptyState(new Date()), circle, done: IDS.slice(0, n) }
     await settled(() => <Harvest state={state} onClaim={jest.fn()} />)
-    expectFill('hero-fill', n / DAILY_TOTAL)
+    expectFill('hero-fill', n / total)
   })
 
-  it('ends the Harvest fill at the center of the crate it opens', async () => {
-    await render(<Harvest state={emptyState(new Date())} onClaim={jest.fn()} />)
+  it.each([
+    [5, CIRCLE],
+    [4, null],
+  ])('ends the Harvest fill of %p at the center of the crate it opens', async (total, circle) => {
+    const state = { ...emptyState(new Date()), circle }
+    await render(<Harvest state={state} onClaim={jest.fn()} />)
     const bar = style('hero-bar')
-    for (const c of CRATES) {
+    for (const c of cratesOf(state)) {
       const crate = style(`crate-${c.tier}`)
       expect(Number(crate.left) + Number(crate.width) / 2).toBeCloseTo(
-        Number(bar.left) + Number(bar.width) * (c.need / DAILY_TOTAL),
+        Number(bar.left) + Number(bar.width) * (c.need / total),
       )
     }
   })
@@ -156,6 +177,7 @@ describe('every bar draws value / total', () => {
   })
 
   it.each([0, 1, 3, 7])('Weekly with %p read days', async (n) => {
+    setContent(classicContent())
     const state = { ...emptyState(new Date()), readDays: Array.from({ length: n }, String) }
     await settled(() => <WeeklyBody now={new Date()} state={state} />)
     const { max, now } = screen.getByLabelText(/^Read.*, \d+ of \d+/, hidden).props

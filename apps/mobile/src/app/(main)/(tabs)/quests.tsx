@@ -19,7 +19,7 @@ import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { openCrate } from '../../../lib/quest-store'
-import { DAILY_TOTAL, doneCount, inSeason, type DailyQuestId } from '../../../lib/quests'
+import { doneCount, inSeason, questTotal, type DailyQuestId } from '../../../lib/quests'
 import { getRewards, IN_BAG } from '../../../lib/rewards'
 import { collectable, running, seasonWords, useSeason } from '../../../lib/season'
 import { qc } from '../../../theme/quests'
@@ -49,7 +49,7 @@ export default function Quests() {
   useEffect(() => play(MOOD_PLAYS.season), [play])
 
   // A quest finished in a session (or the Bible, or a day question) is shown a moment after the user is back on this tab,
-  // so the card ticks over and the sheep reacts in front of them. The fifth celebrates.
+  // so the card ticks over and the sheep reacts in front of them. The last celebrates.
   const [shownDone, setShownDone] = useState(real.done)
   useEffect(() => {
     if (!focused || shownDone === real.done) return
@@ -62,12 +62,13 @@ export default function Quests() {
     [real, shownDone],
   )
   const n = doneCount(state)
+  const total = questTotal(state)
   const seen = useRef(n)
   useEffect(() => {
     if (!focused) return
-    if (n > seen.current) play(n >= DAILY_TOTAL ? MOOD_PLAYS.celebrate : MOOD_PLAYS.quest)
+    if (n > seen.current) play(n >= total ? MOOD_PLAYS.celebrate : MOOD_PLAYS.quest)
     seen.current = n
-  }, [focused, n, play])
+  }, [focused, n, total, play])
 
   const onSegment = useCallback(
     (s: Segment) => {

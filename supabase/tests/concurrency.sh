@@ -18,6 +18,9 @@ insert into public.pasture_farms (user_id, tz, farm_day) select id, 'UTC', publi
 insert into public.guided_session_completions (user_id, session_id, day, created_at)
   select '00000000-0000-0000-0000-0000000000b3', s, public.quest_week((now() at time zone 'UTC')::date, now(), 'UTC') - n, now()
   from generate_series(1, 5) n, unnest(array['q0', 'qc']) s;
+insert into public.content_weekly (week, status, quests) select public.quest_week((now() at time zone 'UTC')::date, now(), 'UTC') + n, 'published',
+  '[{"kind": "read-word", "target": 5, "title": "Read"}, {"kind": "pray", "target": 3, "title": "Pray"}, {"kind": "circle-fire", "target": 5, "title": "Fire"}]'
+  from unnest(array[-7, 0]) n;
 delete from public.seasons;
 insert into public.seasons (id, title, starts, ends, stops, rewards, levels) values ('race', 'Race', now() - interval '1 hour', now() + interval '1 day', 1,
   '[{"coins": 20}]', '[{"need": 2, "gift": {"coins": 50}}]');

@@ -21,7 +21,7 @@ const TABS = {
   quests: {
     never: [/Something went wrong/],
     still: ['tab-header', 'panel', 'sheep-main', 'seg', 'hero', 'card-read-luke-2'],
-    whole: 'card-circle',
+    whole: 'card-practice-gratitude',
   },
   circle: {
     never: [/Walk with a circle/, /Day 1 together/, /Day\s*together/, /0 of 0/, /isn’t loading/],
@@ -136,7 +136,7 @@ test('going from tab to tab for the first time shows each one whole at once', as
   for (const [name, whole] of [
     ['Circle', 'members-row'],
     ['Study', 'continue-card'],
-    ['Quests', 'card-circle'],
+    ['Quests', 'card-practice-gratitude'],
   ]) {
     await bar.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
     await expect(page.getByTestId(whole).first()).toBeVisible({ timeout: 1000 })

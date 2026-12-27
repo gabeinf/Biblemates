@@ -25,6 +25,10 @@ select public.grant_onboarding_seeds(pg_temp.uid(1)); -- the lesson, as sign-up 
 select public.grant_onboarding_seeds(pg_temp.uid(1));
 create table public.t_week as select public.quest_week((now() at time zone 'UTC')::date, now(), 'UTC') - 7 as w; -- last week: all its days are over
 grant select on public.t_week to authenticated;
+-- the quests of these two weeks, whatever the rotation says when this runs
+insert into public.content_weekly (week, status, quests) select w + n, 'published', '[{"kind": "read-word", "target": 5, "title": "Read"},
+  {"kind": "pray", "target": 3, "title": "Pray"}, {"kind": "circle-fire", "target": 5, "title": "Fire"}]' from public.t_week, unnest(array[0, 7]) n
+  on conflict (week) do update set quests = excluded.quests, status = excluded.status;
 insert into public.reading_log (user_id, day, book_id, chapter, created_at)
   select pg_temp.uid(1), w + n, 'JHN', 1, (w + n) + time '09:00' from public.t_week, generate_series(1, 5) n;
 insert into public.guided_session_completions (user_id, session_id, day, created_at)

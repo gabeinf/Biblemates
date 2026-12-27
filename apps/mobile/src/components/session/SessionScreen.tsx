@@ -19,19 +19,20 @@ import {
   useStreak,
 } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
+import { useQuestState } from '../../hooks/use-quest-state'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
 import { goalsFor } from '../../lib/today-goals'
-import { doneCount } from '../../lib/quests'
+import { dayKey, doneCount, questTotal } from '../../lib/quests'
 import { track } from '../../lib/analytics'
 import { feedback } from '../../lib/session-feedback'
 import { getSessionState, leaveSession } from '../../lib/session-store'
 import { getTodayState } from '../../lib/today-store'
-import { getQuestState } from '../../lib/quest-store'
+import { getDaily, getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
 import { getRewards } from '../../lib/rewards'
-import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
+import { friendOptions } from '../../lib/session-friends'
 import { peopleNow, streakWords } from '../../lib/shared-streak'
 import { needsLeaveSheet, runReducer, startRun, stepSay, whatsLeft } from '../../lib/session-engine'
 import {
@@ -73,7 +74,10 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const reduce = useReducedMotion()
-  const script = getScript(id)
+  // Today's session, as it was when the screen opened: midnight changes neither the steps nor the day it counts for.
+  const [script] = useState(() => getScript(id))
+  const [startedOn] = useState(() => dayKey(new Date()))
+  const [questPassage] = useState(() => getDaily().passage)
   const goBack = useLeave(script.from === 'today' ? '/today' : '/quests')
   const total = script.steps.length
   const circle = useMyCircle().data // none yet for a player who has not made or joined a circle
@@ -86,32 +90,36 @@ export function SessionScreen({ id }: { id: SessionId }) {
   const shared = useSharedStreak().data
   const toast = useToast()
 
-  // What the session is about, resolved once: today's reading, the friends of the circle, the Circle quest's friend.
+  // What the session is about, resolved once: today's reading (or the read quest's), the friends of the circle, the Circle quest's friend.
   const target = today.readTarget
   const passage = useMemo<Passage>(
-    () => (target ? { book: target.book_id, chapter: target.chapter } : DEFAULT_PASSAGE),
-    [target],
+    () =>
+      script.quest
+        ? questPassage
+        : target
+          ? { book: target.book_id, chapter: target.chapter }
+          : DEFAULT_PASSAGE,
+    [script, questPassage, target],
   )
   const friends = useMemo(
     () =>
       friendOptions({ members: members.data ?? [], prayers: prayers.data ?? [], me: userId ?? '' }),
     [members.data, prayers.data, userId],
   )
-  const preset = useMemo((): Ctx => {
-    if (id !== 'qc') return {}
-    const t = circleQuestTarget({
-      members: members.data ?? [],
-      prayers: prayers.data ?? [],
-      me: userId ?? '',
-    })
-    return t ?? { who: 'your friend' }
-  }, [id, members.data, prayers.data, userId])
+  // The friend of the card, once known, for as long as the screen is open. Before what was saved: that may be someone else.
+  const asking = useQuestState().circle
+  const [friend, setFriend] = useState(asking)
+  if (!friend && asking) setFriend(asking)
+  const preset = useMemo(
+    (): Ctx => (id === 'qc' && friend ? { who: friend.who, whoId: friend.whoId } : {}),
+    [id, friend],
+  )
 
   // The Resume point is read once, when the screen opens; the run is local from then on.
   const [run, dispatch] = useReducer(runReducer, undefined, () =>
     startRun(sessions.progress[id], total),
   )
-  const ctx = useMemo<Ctx>(() => ({ ...preset, ...run.ctx }), [preset, run.ctx])
+  const ctx = useMemo<Ctx>(() => ({ ...run.ctx, ...preset }), [preset, run.ctx])
   const step: Step = script.steps[run.i]
 
   // ---- the sheep: a line and a mood, each change pops
@@ -164,10 +172,12 @@ export function SessionScreen({ id }: { id: SessionId }) {
 
   const leave = useCallback(() => {
     const r = runRef.current
-    if (needsLeaveSheet(r)) leaveSession(id, r.i, ctxRef.current)
+    // A quest of yesterday cannot be picked up again: today's may have other steps.
+    if (needsLeaveSheet(r) && !(script.quest && startedOn !== dayKey(new Date())))
+      leaveSession(id, r.i, ctxRef.current)
     track('session_left', { session: id, step: r.i })
     goBack()
-  }, [id, goBack])
+  }, [id, script, startedOn, goBack])
 
   const onClose = useCallback(() => {
     if (needsLeaveSheet(runRef.current)) setSheet(true)
@@ -185,7 +195,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
   }, [done, onClose])
 
   const finish = useCallback(() => {
-    const info = finishGuided(id, ctxRef.current, passage)
+    const info = finishGuided(id, ctxRef.current, passage, new Date(), startedOn)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
     const goals = goalsFor(
@@ -220,6 +230,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
         goalsDone,
         goalsTotal: goals.length,
         questsDone: sd.questsDone,
+        questsTotal: questTotal(getQuestState()),
       }),
     }
     setDone({ ...info, d })
@@ -229,7 +240,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
     setLine(
       allGoals && script.from === 'today' ? 'Day complete! You walked it all.' : 'You did it, baa!',
     )
-  }, [id, passage, target, script, streak, shared, setMood])
+  }, [id, passage, target, script, startedOn, streak, shared, setMood])
 
   const next = useCallback(() => {
     const r = runRef.current

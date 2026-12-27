@@ -3,10 +3,11 @@ import { dayKey } from '../lib/quests'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
+import { classicContent } from '../../jest.content'
 import { SessionScreen } from '../components/session/SessionScreen'
-import { bindQuestStore, getQuestState } from '../lib/quest-store'
+import { bindQuestStore, getQuestState, setCircleNow, setContent } from '../lib/quest-store'
 import { bindReadingStore } from '../lib/reading-store'
-import { bindSessionStore, getSessionState } from '../lib/session-store'
+import { bindSessionStore, getSessionState, leaveSession } from '../lib/session-store'
 import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from '../lib/today-store'
 
 const mockBack = jest.fn()
@@ -75,6 +76,7 @@ const say = () => screen.getByTestId('sheep-say').props.children as string
 
 beforeEach(() => {
   jest.clearAllMocks()
+  setContent(classicContent())
   mockReduce = false
   mockHoldCompletes = false
   for (const bind of [bindQuestStore, bindTodayStore, bindReadingStore, bindSessionStore])
@@ -461,7 +463,15 @@ describe('Done', () => {
     })
   })
 
+  it('a Circle prayer picked up again is for whoever the card names now', async () => {
+    leaveSession('qc', 1, { who: 'Gideon', whoId: 'g', ask: 'Joy' })
+    setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam this week' } })
+    await render(open('qc'))
+    expect(screen.getByTestId('step-title').props.children).toBe('Hold and pray for Rachel')
+  })
+
   it('the Circle quest prays for the friend with an open request without asking who', async () => {
+    setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam this week' } })
     await render(open('qc'))
     expect(screen.getByTestId('step-title').props.children).toBe('What will you ask for?')
     expect(screen.getByTestId('step-sub').props.children).toBe('For Rachel.')

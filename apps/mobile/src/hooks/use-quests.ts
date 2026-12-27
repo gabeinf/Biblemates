@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   bindQuestStore,
   cratesOpened,
@@ -8,10 +8,12 @@ import {
   getQuestState,
   notifyQuests,
   refreshQuests,
+  setContent,
   settlePendingClaim,
 } from '../lib/quest-store'
 import { dayKey, msUntilNextReset } from '../lib/quests'
 import { claimQuestCrate, fetchOpenedCrates, isPermanentClaimError } from '../services/quests'
+import { fetchContent } from '../services/content'
 import { qk } from './queries'
 import { useQuestState } from './use-quest-state'
 
@@ -29,7 +31,20 @@ export function useQuestSync(userId: string | null) {
     notifyQuests()
   }, [userId])
 
-  const pending = useQuestState().pending.length
+  const { day, week, pending: claims } = useQuestState()
+  // The next days are kept on the phone, so a day without a connection has its quests. Asked again each day and week, and on
+  // coming back to the app.
+  const { data: rows } = useQuery({
+    queryKey: ['content', day, week],
+    queryFn: () => fetchContent(),
+    enabled: !!userId,
+    staleTime: 0,
+  })
+  useEffect(() => {
+    if (rows) setContent(rows)
+  }, [rows])
+
+  const pending = claims.length
   const flushing = useRef(false)
   const flush = useCallback(async () => {
     if (!userId || flushing.current) return

@@ -2,7 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Quests from '../app/(main)/(tabs)/quests'
-import { bindQuestStore, completeDaily as complete, getQuestState } from '../lib/quest-store'
+import { classicContent } from '../../jest.content'
+import {
+  bindQuestStore,
+  completeDaily as complete,
+  getQuestState,
+  refreshQuests,
+  setCircleNow,
+  setContent,
+} from '../lib/quest-store'
 import { bindSessionStore, leaveSession } from '../lib/session-store'
 import type { DailyQuestId } from '../lib/quests'
 
@@ -25,8 +33,10 @@ jest.mock('../components/ui/haptics', () => ({
 beforeEach(() => {
   jest.useFakeTimers()
   jest.clearAllMocks()
+  setContent(classicContent())
   bindQuestStore(null)
   bindQuestStore('u1')
+  setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam this week' } })
   bindSessionStore(null)
   bindSessionStore('u1')
 })
@@ -50,11 +60,50 @@ describe('Quests screen', () => {
       'Answer one question',
       'Memorize a verse',
       'Practice gratitude',
-      'Pray for Rachel’s exam',
+      'Pray for Rachel',
+      'Exam this week',
     ]) {
       expect(screen.getByText(t)).toBeTruthy()
     }
     expect(screen.getByText('Your flock grows with every quest.')).toBeTruthy()
+  })
+
+  it('without a request the Circle card leaves quietly, and a ready crate stays ready', async () => {
+    await render(<Quests />)
+    await act(async () => {
+      completeDaily('read-luke-2')
+      completeDaily('circle-prayed')
+    })
+    expect(screen.getByLabelText('Crate 1, ready to open')).toBeTruthy()
+    await act(async () => setCircleNow({ team: true, circle: null }))
+    expect(screen.queryByTestId('card-circle')).toBeNull()
+    expect(screen.queryByText(/Rachel/)).toBeNull()
+    expect(screen.getByLabelText('Crate 1, ready to open')).toBeTruthy()
+    expect(
+      screen.getByRole('progressbar', { name: 'Today’s harvest' }).props.accessibilityValue,
+    ).toEqual({ min: 0, max: 4, now: 1 })
+  })
+
+  it('the weekly fire is for a circle of two or more; others get a quest for one', async () => {
+    await render(<Quests />)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Weekly' }))
+    expect(screen.getByText('Light the Circle fire 5 nights')).toBeTruthy()
+    await act(async () => setCircleNow({ team: false, circle: null }))
+    expect(screen.queryByText(/fire/)).toBeNull()
+    expect(screen.getByLabelText('Practice gratitude 5 days, 0 of 5')).toBeTruthy()
+  })
+
+  it('shows the next day’s quests at midnight while it is open', async () => {
+    jest.setSystemTime(new Date(2026, 11, 27, 23, 59))
+    setContent({ daily: [], weekly: [] })
+    refreshQuests()
+    await render(<Quests />)
+    expect(screen.getByText('Read Luke 2')).toBeTruthy()
+    jest.setSystemTime(new Date(2026, 11, 28, 0, 0, 1))
+    await act(async () => refreshQuests())
+    expect(screen.queryByText('Read Luke 2')).toBeNull()
+    expect(screen.getByText('Read Psalm 23')).toBeTruthy()
+    expect(screen.getByTestId('card-read-luke-2-bar').props.children).toBe('3 steps')
   })
 
   it('updates the message, the card and the crates when a quest finishes', async () => {
@@ -138,7 +187,7 @@ describe('Quests screen', () => {
       width: '33.33333333333333%',
     })
     expect(screen.getByLabelText('Resume quest: Memorize a verse')).toBeTruthy()
-    expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest, not done')).toBeTruthy()
+    expect(screen.getByLabelText('Pray for Rachel, Exam this week, not done')).toBeTruthy()
     await act(async () => void completeDaily('memorize-verse'))
     expect(screen.getByTestId('card-memorize-verse-bar').props.children).toBe('Done')
   })
@@ -170,7 +219,7 @@ describe('Quests screen', () => {
         completeDaily(id)
     })
     expect(screen.getByText('Every crate is yours today!')).toBeTruthy()
-    expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest, done')).toBeTruthy()
+    expect(screen.getByLabelText('Pray for Rachel, Exam this week, done')).toBeTruthy()
   })
 
   it('buzzes once when a crate opens and not for a locked one', async () => {
