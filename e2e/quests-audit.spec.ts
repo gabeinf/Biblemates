@@ -208,7 +208,7 @@ function wants(spec: Spec): Want[] {
           id: `crate-${i}-label`,
           fs: 7.5,
           color: hex('#8A8A8A'),
-          text: ['+10', '+20', '+40'][i],
+          text: '+1',
           ff: F[700],
         },
       )
@@ -247,7 +247,7 @@ function wants(spec: Spec): Want[] {
           bg: d ? 'rgba(0, 0, 0, 0)' : hex(tile),
           svg: d ? [42, 42] : glyph(icon),
         },
-        { id: `card-${id}-reward`, fs: 10, color: hex('#777'), text: '5', ff: F[600] },
+        { id: `card-${id}-reward`, fs: 10, color: hex('#777'), text: '1', ff: F[600] },
         {
           id: `card-${id}-title`,
           x: x + 10,
@@ -333,7 +333,7 @@ function wants(spec: Spec): Want[] {
         x: 64,
         fs: 8.5,
         color: hex('#8A8A8A'),
-        text: 'Circle quest · 5 seeds',
+        text: 'Circle quest · 1 mixed seed',
         ff: F[500],
       },
     )
@@ -355,9 +355,9 @@ function wants(spec: Spec): Want[] {
   }
   if (spec.segment === 1) {
     const rows = [
-      ['read-word', 'Read the Word 5 days', 80, '#FFE4B0', '25', 'book'],
-      ['pray', 'Pray 3 times', 66, '#A9D4F5', '15', 'pray'],
-      ['circle-fire', 'Light the Circle fire 5 nights', 60, '#F6C443', '30', 'flame'],
+      ['read-word', 'Read the Word 5 days', 80, '#FFE4B0', '1', 'book'],
+      ['pray', 'Pray 3 times', 66, '#A9D4F5', '5', 'pray'],
+      ['circle-fire', 'Light the Circle fire 5 nights', 60, '#F6C443', '5', 'flame'],
     ] as const
     rows.forEach(([id, title, pct, tile, seeds, icon], i) => {
       const y = 212 + i * 76
@@ -403,7 +403,7 @@ function wants(spec: Spec): Want[] {
         {
           id: `weekly-${id}-reward`,
           x: 226,
-          y: y + 20,
+          y: y + (id === 'read-word' ? 12 : 20), // its crop is named below
           w: 52,
           h: 28,
           bg: hex('#F1F1F1'),
@@ -682,8 +682,13 @@ if (PHASE)
         test.use({ viewport: { width, height: 860 }, deviceScaleFactor: 1032 / width })
         for (const spec of SPECS) {
           test(`${spec.name}`, async ({ page }) => {
-            await signIn(page)
+            const backend = await signIn(page)
             const state: QuestState = { ...emptyState(NOW), ...spec.state }
+            backend.weekly = {
+              'read-word': state.readDays.length,
+              pray: state.prayers,
+              'circle-fire': state.fireNights.length,
+            }
             await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [
               `quests:v1:${USER}`,
               JSON.stringify(state),

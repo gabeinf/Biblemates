@@ -4,13 +4,10 @@
  * `base` is what the server last told us. `outbox` is what the user did since, not yet confirmed. What the screens show
  * is `viewOf(state)` = the outbox replayed over the base, so a tap shows at once, survives a relaunch and works offline.
  * A confirmed op moves into the base; a pull replaces the base and the unconfirmed ops are replayed on top again.
- * Every op is idempotent on the server (same day + chapter pays once), so a replay never pays twice.
+ * Every op is idempotent on the server (same day + chapter is one row), so a replay changes nothing.
  */
 import { dayKey } from './quests'
 import { getPlan, nextPlanDay, planDay, type Plan, type PlanPassage } from './plans'
-
-/** Seeds for finishing a reading. Mirrors SQL `complete_reading` (a Jest test keeps them in sync). */
-export const SEEDS_PER_READING = 15
 
 export type LogEntry = {
   day: string
@@ -189,10 +186,8 @@ export const startPlan = (s: ReadingState, planId: string, now: Date): ReadingSt
 
 export type ReadResult = {
   state: ReadingState
-  /** First read of this chapter today: 15 seeds are on their way. */
-  paid: boolean
-  /** The first chapter of the day: the one that gives a mixed seed, once rewards go to the pasture (lib/rewards.ts). */
-  first: boolean
+  /** First read of this chapter today. */
+  logged: boolean
   /** The plan day this reading finished, if any. */
   finished: { plan: Plan; day: number } | null
 }
@@ -208,8 +203,8 @@ export function readChapter(s: ReadingState, book: string, chapter: number, now:
   const t = todaysReading(v, now)
   const finishes =
     !!t && !t.doneToday && !!t.day && t.passage?.bookId === book && t.passage.chapter === chapter
-  const paid = !v.log.some((e) => sameReading(e, day, book, chapter))
-  if (!paid && !finishes) return { state: s, paid: false, first: false, finished: null }
+  const logged = !v.log.some((e) => sameReading(e, day, book, chapter))
+  if (!logged && !finishes) return { state: s, logged: false, finished: null }
   const state = withOp(
     s,
     finishes && t?.day
@@ -218,14 +213,10 @@ export function readChapter(s: ReadingState, book: string, chapter: number, now:
   )
   return {
     state,
-    paid,
-    first: !readOn(v, day),
+    logged,
     finished: finishes && t?.day ? { plan: t.plan, day: t.day } : null,
   }
 }
-
-/** Was any chapter finished on that day? */
-export const readOn = (v: Base, day: string) => v.log.some((e) => e.day === day)
 
 /** Did the user already finish this chapter today? (Done reading shows its done state.) */
 export const readToday = (v: Base, book: string, chapter: number, now: Date) =>
@@ -240,26 +231,6 @@ export function readingDone(v: Base, book: string, chapter: number, now: Date): 
   const t = todaysReading(v, now)
   return !(t && !t.doneToday && t.passage?.bookId === book && t.passage.chapter === chapter)
 }
-
-/** Seeds the unconfirmed readings will pay. The balance shows this on top of the ledger until the server confirms. */
-export function pendingSeeds(s: ReadingState): number {
-  let n = 0
-  let v = s.base
-  for (const op of s.outbox) {
-    if (op.t === 'read' && !v.log.some((e) => sameReading(e, op.day, op.book, op.chapter)))
-      n += SEEDS_PER_READING
-    v = applyOp(v, op)
-  }
-  return n
-}
-
-/** Days whose first chapter is still on its way to the server: a mixed seed each, but for the day already `given`. */
-export const pendingFirsts = (s: ReadingState, given?: string | null): number =>
-  new Set(
-    s.outbox.flatMap((o) =>
-      o.t === 'read' && o.day !== given && !readOn(s.base, o.day) ? [o.day] : [],
-    ),
-  ).size
 
 // ---- week strip
 

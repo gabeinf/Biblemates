@@ -12,7 +12,12 @@ import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from 
 const mockBack = jest.fn()
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: mockReplace, push: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    canGoBack: () => true,
+    replace: mockReplace,
+    push: jest.fn(),
+  }),
 }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 const mockHaptic = jest.fn()
@@ -331,7 +336,7 @@ describe('Done', () => {
     await fireEvent.press(dock())
   }
 
-  it('celebrates: headline, line, +5 seeds, streak +1 on the first session, what is left, and one sprout', async () => {
+  it('celebrates: headline, line, streak +1 on the first session, what is left, and one sprout', async () => {
     setReadTarget({ book_id: 'PSA', chapter: 23 })
     await render(open('love'))
     await finishLove()
@@ -344,7 +349,7 @@ describe('Done', () => {
     expect(screen.getByLabelText('Your pasture grew, 1 sprout today')).toBeTruthy()
     expect(screen.getByTestId('sprout-count').props.children).toBe('1 sprout today')
     expect(screen.getAllByTestId('sprout-new')).toHaveLength(1)
-    expect(screen.getByText('+5 seeds')).toBeTruthy()
+    expect(screen.queryByTestId('tile-seeds')).toBeNull() // the server has not said that it gives any
     expect(screen.getByTestId('streak-title').props.children).toBe('Streak +1')
     expect(screen.getByLabelText('Streak +1, 6 days')).toBeTruthy()
     expect(screen.getByTestId('done-left').props.children).toBe('2 goals left on today’s path.')
@@ -375,7 +380,24 @@ describe('Done', () => {
     const me = { id: 'u1', name: 'Ruth', in: false, counts: true, rest: false }
     const ben = { id: 'u2', name: 'Ben', in: false, counts: false, rest: true }
     const day = dayKey(new Date())
-    mockShared = { circle: true, day, n: 4, best: 4, in: 0, of: 1, people: [me, ben], full: false, days: {}, last: null, repair: null, fixed: null, lost: null, repairs: 0, coins: 0, seen: {} }
+    mockShared = {
+      circle: true,
+      day,
+      n: 4,
+      best: 4,
+      in: 0,
+      of: 1,
+      people: [me, ben],
+      full: false,
+      days: {},
+      last: null,
+      repair: null,
+      fixed: null,
+      lost: null,
+      repairs: 0,
+      coins: 0,
+      seen: {},
+    }
     setReadTarget({ book_id: 'PSA', chapter: 23 })
     completeTodayGoal('read')
     completeTodayGoal('pray')

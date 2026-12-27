@@ -54,13 +54,13 @@ describe('quest store', () => {
   it('opens a crate once and keeps the claim pending until the server pays it', () => {
     completeDaily('read-luke-2', FRI)
     completeDaily('answer-question', FRI)
-    expect(openCrate(0, FRI)).toBe(10)
-    expect(openCrate(0, FRI)).toBeNull()
+    expect(openCrate(0, FRI)).toBe(true)
+    expect(openCrate(0, FRI)).toBe(false)
     expect(getQuestState().pending).toEqual([{ day: '2026-12-18', tier: 0, done: 2 }])
     bindQuestStore(null)
     bindQuestStore('u1', FRI) // killed offline before it synced: the claim survives
     expect(getQuestState().pending).toHaveLength(1)
-    expect(openCrate(0, FRI)).toBeNull()
+    expect(openCrate(0, FRI)).toBe(false)
     settlePendingClaim({ day: '2026-12-18', tier: 0 })
     expect(getQuestState().pending).toEqual([])
     expect(getQuestState().claimed).toEqual([0])

@@ -3,7 +3,7 @@
 // test finishes a reading offline and checks it is paid exactly once when the server is back. Reduced motion is on
 // (playwright.config.ts), so animations are at rest when we read them.
 import { expect, test, type Page } from '@playwright/test'
-import { pageErrors, signIn } from './support/signed-in'
+import { pageErrors, signIn, USER } from './support/signed-in'
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
@@ -35,7 +35,7 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect(page.getByTestId('continue-sub')).toHaveText('Day 6 · Psalm 23 · 3 min')
   await expect(page.getByTestId('continue-count')).toHaveText('5 / 30')
   await expect(page.getByLabel('0 day streak')).toBeVisible()
-  await expect(page.getByLabel('10 seeds')).toBeVisible()
+  await expect(page.getByLabel('0 mixed seeds in the bag')).toBeVisible()
   await expect(page.getByTestId('tab-bar')).toBeVisible()
   await studyLit(page)
   await settle(page)
@@ -84,13 +84,15 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect.poll(() => [...study.highlights]).toEqual([['PSA:23:4', '#FFE9A8']])
   await expect.poll(() => [...study.notes]).toEqual([['PSA:23:4', 'Even in the valley.']])
 
-  // Done reading: a double tap pays once.
+  // Done reading: a double tap counts once.
   await page.getByTestId('reader-done').dblclick()
-  await expect(page.getByTestId('toast')).toHaveText('+15 seeds. Psalms day 6 is done')
+  await expect(page.getByTestId('toast')).toHaveText(
+    /^Psalms day 6 is done\s+1 mixed seed\. In your bag at the pasture$/,
+  )
   await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible()
   await settle(page)
   await shot(page, 'reader-done')
-  await expect.poll(() => study.seeds).toEqual([15])
+  await expect.poll(() => study.log.size).toBe(1)
   await page.getByLabel('Nice work. See you tomorrow').click({ force: true })
   await page.waitForTimeout(300)
   expect(study.rpcs.filter((r) => r === 'complete_reading')).toHaveLength(1)
@@ -101,11 +103,9 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await expect(page.getByTestId('continue-sub')).toHaveText('Day 6 complete. See you tomorrow.')
   await expect(page.getByTestId('continue-count')).toHaveText('6 / 30')
   await expect(page.getByLabel('1 day streak')).toBeVisible()
-  // 10 in the ledger + 15 for the reading + 5 for Today's read goal, which this reading also finished.
+  // one for Today's read goal, which this reading also finished; the chapter itself gives nothing
   await expect.poll(() => backend.goals.size).toBe(1)
-  await expect(page.getByLabel('30 seeds')).toBeVisible()
-  await page.waitForTimeout(600) // once the server confirms, the balance comes from the ledger and must still read 30
-  await expect(page.getByLabel('30 seeds')).toBeVisible()
+  await expect(page.getByLabel('1 mixed seed in the bag')).toBeVisible()
   await settle(page)
   await shot(page, 'study-plans-after-read')
 
@@ -128,7 +128,7 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await settle(page)
   await shot(page, 'today-after-read')
 
-  // Relaunch: everything is still there, and reopening the chapter pays nothing.
+  // Relaunch: everything is still there, and reopening the chapter sends nothing.
   await page.goto('/study', { waitUntil: 'networkidle' })
   await ready(page)
   await expect(page.getByTestId('continue-label')).toHaveText('DONE TODAY')
@@ -139,11 +139,11 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   })
   await expect(page.getByLabel('Nice work. See you tomorrow')).toBeVisible()
   expect(study.rpcs.filter((r) => r === 'complete_reading')).toHaveLength(1)
-  expect(study.seeds).toEqual([15])
+  expect([...backend.gifts!.keys()]).toEqual([expect.stringMatching(/^goal:.*:read$/)])
   expect(pageErrors.get(page)).toEqual([])
 })
 
-test('Study: a reading finished offline is kept and paid once when the server is back', async ({
+test('Study: a reading finished offline is kept and sent once when the server is back', async ({
   page,
 }) => {
   const backend = await signIn(page, { study: { psalmsDay: 6 } })
@@ -162,14 +162,19 @@ test('Study: a reading finished offline is kept and paid once when the server is
   await page.goto('/study', { waitUntil: 'networkidle' })
   await ready(page)
   await expect(page.getByTestId('continue-label')).toHaveText('DONE TODAY')
-  await expect(page.getByLabel('30 seeds')).toBeVisible() // 10 + 5 for Today's goal + the 15 on their way
-  expect(study.seeds).toEqual([])
 
   // The server is back: the app returns to the foreground and sends it, once.
   down = false
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-  await expect.poll(() => study.seeds, { timeout: 15_000 }).toEqual([15])
-  await expect(page.getByLabel('30 seeds')).toBeVisible()
+  await expect.poll(() => study.log.size, { timeout: 15_000 }).toBe(1)
+  await expect // the phone has heard that it arrived
+    .poll(() =>
+      page.evaluate(
+        (k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { outbox?: object[] }).outbox,
+        `reading:v1:${USER}`,
+      ),
+    )
+    .toEqual([])
   expect([...study.plans.get('psalms-30')!.completed]).toEqual([1, 2, 3, 4, 5, 6])
 
   // Replaying it (a second device, a reinstall) pays nothing more.

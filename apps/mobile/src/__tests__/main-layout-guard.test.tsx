@@ -2,6 +2,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { addReading, bindMinutes, sendMinutes } from '../lib/reading-minutes'
 import MainLayout, { LAUNCH_CAP_MS } from '../app/(main)/_layout'
 
 type Group = { guard: boolean; redirectTo?: string; names: string[] }
@@ -61,7 +62,11 @@ jest.mock('../lib/onboarding-tail', () => ({ setOnboardingTail: (v: boolean) => 
 const mockReady = jest.fn()
 jest.mock('../lib/splash', () => ({ markAppReady: () => mockReady() }))
 jest.mock('../lib/celebrations', () => ({ showCelebration: jest.fn() }))
-jest.mock('../lib/online', () => ({ checkOnline: async () => mockOnline, useOnlineProbe: jest.fn(), useIsOnline: () => mockOnline }))
+jest.mock('../lib/online', () => ({
+  checkOnline: async () => mockOnline,
+  useOnlineProbe: jest.fn(),
+  useIsOnline: () => mockOnline,
+}))
 jest.mock('../hooks/use-reading-state', () => ({ useReadingStatus: () => mockPlans }))
 jest.mock('../hooks/use-warm-tabs', () => ({
   useWarmTabs: (...a: unknown[]) => mockWarm(...a),
@@ -80,6 +85,7 @@ jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))
 jest.mock('../hooks/use-reading-sync', () => ({ useReadingSync: jest.fn() }))
 jest.mock('../hooks/use-session-sync', () => ({ useSessionSync: jest.fn() }))
 jest.mock('../hooks/use-rewards', () => ({ useRewardsSync: jest.fn() }))
+jest.mock('../hooks/use-reading-minutes', () => ({ useReadingMinutes: jest.fn() }))
 jest.mock('../hooks/use-season', () => ({ useSeasonSync: jest.fn() }))
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
 jest.mock('../hooks/use-notification-routing', () => ({ useNotificationRouting: jest.fn() }))
@@ -95,7 +101,10 @@ jest.mock('../hooks/use-circle-fire', () => ({
   useAutoLightFire: (u: string | null, enabled: boolean) => mockAutoLight(u, enabled),
   useTonightEarly: (u: string | null, off: boolean) => mockEarly(u, off),
 }))
-const mockMoments = jest.fn((_u: string | null, _on: boolean) => ({ onMilestone: jest.fn(), clear: true }))
+const mockMoments = jest.fn((_u: string | null, _on: boolean) => ({
+  onMilestone: jest.fn(),
+  clear: true,
+}))
 jest.mock('../hooks/use-moments', () => ({
   useMoments: (u: string | null, on: boolean) => mockMoments(u, on),
 }))
@@ -117,6 +126,24 @@ jest.mock('../hooks/queries', () => ({
 
 const withCircle = (g: Group[]) => g.find((x) => x.names.includes('bible'))!
 const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
+
+describe('reading time', () => {
+  it('goes on after a touch anywhere: the reader itself need not say so', async () => {
+    mockGate = 'allow'
+    bindMinutes('u1')
+    const sent: number[] = []
+    const send = async (_: string, spans: unknown[]) => sent.push(spans.length)
+    await render(<MainLayout />)
+    addReading(Date.now() - 30_000)
+    await sendMinutes(send)
+    expect(sent).toEqual([])
+    await fireEvent(screen.root!, 'touchStart')
+    addReading(Date.now() - 30_000)
+    await sendMinutes(send)
+    expect(sent).toEqual([1])
+    bindMinutes(null)
+  })
+})
 
 describe('(main) layout guards', () => {
   beforeEach(() => {
@@ -175,7 +202,18 @@ describe('(main) layout guards', () => {
   it('lets a circle-less user reach the tabs, the guided sessions and account settings', async () => {
     mockHasCircle = false
     await render(<MainLayout />)
-    expect(mockLoose).toEqual(['(tabs)', 'session', 'reader', 'seeds', 'streak', 'together', 'paywall', 'profile', 'sheep-creator', 'edit-profile'])
+    expect(mockLoose).toEqual([
+      '(tabs)',
+      'session',
+      'reader',
+      'seeds',
+      'streak',
+      'together',
+      'paywall',
+      'profile',
+      'sheep-creator',
+      'edit-profile',
+    ])
   })
 
   describe('the launch', () => {
@@ -232,22 +270,25 @@ describe('(main) layout guards', () => {
     it.each([
       ['offline', () => (mockOnline = false)],
       ['refused', () => (mockCircle = { data: undefined, isError: true })],
-    ])('with nothing saved and %s, says so after the cap, and opens once it is back', async (_n, cut) => {
-      mockCircle = { data: undefined }
-      cut()
-      const view = await render(<MainLayout />)
-      expect(screen.queryByText('Try again')).toBeNull()
-      await cap()
-      expect(mockReady).toHaveBeenCalled() // the splash leaves for the message, never for a blank screen
-      expect(open()).toBe(false)
-      await fireEvent.press(screen.getByText('Try again'))
-      expect(mockRefetch).toHaveBeenCalled()
-      mockOnline = true
-      mockCircle = null
-      await view.rerender(<MainLayout />)
-      expect(open()).toBe(true)
-      expect(screen.queryByText('Try again')).toBeNull()
-    })
+    ])(
+      'with nothing saved and %s, says so after the cap, and opens once it is back',
+      async (_n, cut) => {
+        mockCircle = { data: undefined }
+        cut()
+        const view = await render(<MainLayout />)
+        expect(screen.queryByText('Try again')).toBeNull()
+        await cap()
+        expect(mockReady).toHaveBeenCalled() // the splash leaves for the message, never for a blank screen
+        expect(open()).toBe(false)
+        await fireEvent.press(screen.getByText('Try again'))
+        expect(mockRefetch).toHaveBeenCalled()
+        mockOnline = true
+        mockCircle = null
+        await view.rerender(<MainLayout />)
+        expect(open()).toBe(true)
+        expect(screen.queryByText('Try again')).toBeNull()
+      },
+    )
 
     it('never closes again: a refresh that fails, or going offline, leaves the tabs up', async () => {
       const view = await render(<MainLayout />)

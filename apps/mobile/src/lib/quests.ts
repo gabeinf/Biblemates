@@ -1,11 +1,10 @@
 /**
  * Quests: definitions and the pure rules (no storage, no React). Every function takes the clock as an argument
  * so reset boundaries are testable. State lives in lib/quest-store.ts.
- * Crate tiers and amounts mirror the SQL in supabase/migrations/20261218120000_quest_crates.sql.
+ * Crate tiers mirror SQL `claim_quest_crate`; what everything gives is in lib/rewards.ts.
  */
 
 import { qc } from '../theme/quests'
-export const SEEDS_PER_QUEST = 5
 export const DAILY_TOTAL = 5
 
 export type DailyQuestId =
@@ -33,9 +32,9 @@ export const CIRCLE_QUEST = {
 
 /** Crates open at 2 / 4 / 5 finished quests. `fraction` is where the crate sits on the harvest bar. */
 export const CRATES = [
-  { tier: 0, need: 2, seeds: 10, fraction: 0.4 },
-  { tier: 1, need: 4, seeds: 20, fraction: 0.8 },
-  { tier: 2, need: 5, seeds: 40, fraction: 1 },
+  { tier: 0, need: 2, fraction: 0.4 },
+  { tier: 1, need: 4, fraction: 0.8 },
+  { tier: 2, need: 5, fraction: 1 },
 ] as const
 
 export type WeeklyId = 'read-word' | 'pray' | 'circle-fire'
@@ -43,7 +42,6 @@ export const WEEKLY_QUESTS: readonly {
   id: WeeklyId
   title: string
   target: number
-  seeds: number
   tile: string
   icon: QuestIcon
 }[] = [
@@ -51,16 +49,14 @@ export const WEEKLY_QUESTS: readonly {
     id: 'read-word',
     title: 'Read the Word 5 days',
     target: 5,
-    seeds: 25,
     tile: qc.tileBook,
     icon: 'book',
   },
-  { id: 'pray', title: 'Pray 3 times', target: 3, seeds: 15, tile: qc.tilePray, icon: 'pray' },
+  { id: 'pray', title: 'Pray 3 times', target: 3, tile: qc.tilePray, icon: 'pray' },
   {
     id: 'circle-fire',
     title: 'Light the Circle fire 5 nights',
     target: 5,
-    seeds: 30,
     tile: qc.gold,
     icon: 'flame',
   },
@@ -173,11 +169,10 @@ export function crateStatus(s: QuestState, tier: number): CrateStatus {
 export const claimableCrates = (s: QuestState) =>
   CRATES.filter((c) => crateStatus(s, c.tier) === 'ready').length
 
-/** "2 more quests to open the next crate", or the all-claimed line at five. `last`: what the last one holds, if it has a name. */
-export function harvestMessage(n: number, last?: string): string {
+/** "2 more quests to open the next crate", or the all-claimed line at five. */
+export function harvestMessage(n: number): string {
   if (n >= DAILY_TOTAL) return 'Every crate is yours today!'
   const left = (CRATES.find((c) => c.need > n)?.need ?? DAILY_TOTAL) - n
-  if (last && n === DAILY_TOTAL - 1) return `1 more quest for the last crate: ${last}`
   return `${left} more ${left === 1 ? 'quest' : 'quests'} to open the next crate`
 }
 
@@ -199,18 +194,11 @@ export function completeQuest(s0: QuestState, id: DailyQuestId, now: Date): Comp
 }
 
 /** Opens a crate. Null when it is locked or already open, so a double tap can never pay twice. */
-export function claimCrate(
-  s0: QuestState,
-  tier: number,
-  now: Date,
-): { state: QuestState; seeds: number } | null {
+export function claimCrate(s0: QuestState, tier: number, now: Date): QuestState | null {
   const s = rollover(s0, now)
   if (!CRATES[tier] || crateStatus(s, tier) !== 'ready') return null
   const claim: PendingClaim = { day: s.day, tier, done: doneCount(s) }
-  return {
-    state: { ...s, claimed: [...s.claimed, tier], pending: [...s.pending, claim] },
-    seeds: CRATES[tier].seeds,
-  }
+  return { ...s, claimed: [...s.claimed, tier], pending: [...s.pending, claim] }
 }
 
 /** Crates another phone opened today: opened here too, so none is offered twice. */

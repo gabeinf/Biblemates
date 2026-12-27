@@ -95,12 +95,26 @@ describe('the line for gifts that land', () => {
       ),
     ).toBe('From your week: 5 melon seeds, 5 corn seeds and 1 fig tree sapling.')
     expect(giftLine('quest', [{ k: 'mixed', n: 1 }], 50, 1)).toBe(
-      'From your quests: 1 mixed seed and 50 coins.',
+      'From your crates: 1 mixed seed and 50 coins.',
     )
+  })
+  it('names every place a reward comes from', () => {
+    const from = (source: string) => giftLine(source, [{ k: 'mixed', n: 1 }], 0, 1)
+    expect(
+      ['goal', 'session', 'quest', 'weekly', 'reading', 'lesson', 'reflection'].map(from),
+    ).toEqual([
+      'From your goals: 1 mixed seed.',
+      'From your quests: 1 mixed seed.',
+      'From your crates: 1 mixed seed.',
+      'From your week: 1 mixed seed.',
+      'From your reading: 1 mixed seed.',
+      'From your first lesson: 1 mixed seed.',
+      'From your reflections: 1 mixed seed.',
+    ])
   })
   it('says so when a packet is for the next season', () => {
     expect(giftLine('quest', [{ k: 'barley', n: 1, later: true }], 0, 42)).toBe(
-      'From your quests: 1 barley seed. The barley ones grow in winter. They will keep.',
+      'From your crates: 1 barley seed. The barley ones grow in winter. They will keep.',
     )
   })
   it('lets Barnaby trade in the old seeds', () => {

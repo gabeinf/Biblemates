@@ -35,7 +35,10 @@ jest.mock('../hooks/use-onboarding', () => ({
 jest.mock('../components/ui/haptics', () => ({ haptic: { success: jest.fn(), tap: jest.fn() } }))
 jest.mock('../components/ui/LambView', () => ({
   LambView: ({ mood }: { mood: string }) =>
-    require('react').createElement('View', { testID: 'sheep-art', accessibilityLabel: `sheep ${mood}` }),
+    require('react').createElement('View', {
+      testID: 'sheep-art',
+      accessibilityLabel: `sheep ${mood}`,
+    }),
 }))
 const mockFeedback = jest.fn()
 jest.mock('../lib/session-feedback', () => ({ feedback: (e: string) => mockFeedback(e) }))
@@ -218,38 +221,32 @@ describe('5 · Lesson: say it back', () => {
 })
 
 describe('6 · Lesson done', () => {
-  it('pays +5 seeds into the draft, plants the sprout and offers the sheep maker', async () => {
+  afterEach(() => setGiftsOn(false))
+  it('gives a mixed seed, plants the sprout and offers the sheep maker', async () => {
     mockStep = 6
+    setGiftsOn(true)
     await render(<LessonDone />)
-    expect(screen.getByLabelText('Plus 5 seeds')).toBeTruthy()
+    expect(screen.getByLabelText('Plus 1 mixed seed')).toBeTruthy()
     expect(screen.getByText('LESSON DONE!')).toBeTruthy()
     expect(screen.getByTestId('confetti')).toBeTruthy()
-    expect(getDraft().seeds).toBe(5)
     await advance(2700)
     expect(mood()).toBe('sheep proud')
     await fireEvent.press(screen.getByText('Make my sheep'))
     expect(mockPush).toHaveBeenCalledWith('/onboarding/7', undefined)
   })
 
-  it('does not pay twice: coming back to the screen keeps 5', async () => {
+  it('shows no seed while it is not known that the server gives any', async () => {
     mockStep = 6
-    updateDraft({ seeds: 5 })
     await render(<LessonDone />)
-    expect(getDraft().seeds).toBe(5)
+    expect(screen.getByText('LESSON DONE!')).toBeTruthy()
+    expect(screen.queryByTestId('seeds-pill')).toBeNull()
   })
 })
 
 describe('the lesson runs signed out', () => {
-  it('gives a mixed seed instead once rewards go to the pasture', async () => {
-    setGiftsOn(true)
-    await render(<LessonDone />)
-    expect(screen.getByLabelText('Plus 1 mixed seed')).toBeTruthy()
-    setGiftsOn(false)
-  })
-
   it('needs no account, circle or network: it only reads and writes the in-memory draft', async () => {
     mockStep = 6
     await render(<LessonDone />)
-    expect(getDraft()).toEqual({ seeds: 5 })
+    expect(getDraft()).toEqual({})
   })
 })

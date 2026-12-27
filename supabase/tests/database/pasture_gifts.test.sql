@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db` (or scripts/db-test.sh). Rewards as gifts for the farm: every source gives once, a gift is
 -- collected once, weekly quests are counted from server records, and the old balance is turned over once.
 begin;
-select plan(53);
+select plan(50);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'), -- plays
@@ -43,12 +43,11 @@ delete from public.prayer_requests;
 select is((public.weekly_progress(pg_temp.uid(1), public.quest_week(current_date, now(), 'UTC')) ->> 'pray')::int, 1, 'also after its author deleted the post');
 set local role authenticated;
 select is(public.complete_guided_session(current_date, 'qc') ->> 'seeds', '0', 'and the prayer session of that day gives none');
-select is(public.claim_quest_crate(current_date, 1, 4), 2, 'the second crate gives two');
-select is(public.claim_quest_crate(current_date, 2, 5), 1, 'the third one packet');
+select is(public.claim_quest_crate(current_date, 1, 4), 1, 'the second crate gives one');
+select is(public.claim_quest_crate(current_date, 2, 5), 1, 'so does the third');
 select is(public.claim_quest_crate(current_date, 2, 5), 0, 'once');
-select is((select contents from public.pasture_gifts where ref = 'crate:' || current_date || ':2'), '{"good": 1}', 'a good one');
-select is(public.complete_reading(current_date, 'JHN', 3), 1, 'the first chapter of the day gives a mixed seed');
-select is(public.complete_reading(current_date, 'JHN', 4), 0, 'the second does not');
+select is((select contents from public.pasture_gifts where ref = 'crate:' || current_date || ':2'), '{"mixed": 1}', 'a mixed seed');
+select is(public.complete_reading(current_date, 'JHN', 3), 0, 'a chapter gives nothing: the time spent reading does');
 select is((select count(*)::int from public.seed_ledger), 0, 'nothing is written to the old ledger any more');
 
 -- what the ledger paid before is not given again
@@ -74,7 +73,7 @@ select throws_ok($$select public.give_old_seeds()$$, '42501', null, 'or turns ov
 select is((select count(*)::int from public.pasture_gifts where user_id <> pg_temp.uid(1)), 0, 'nobody sees the gifts of another');
 
 -- ---------------------------------------------------------------- the farm collects
-select is(jsonb_array_length(public.pasture_open('UTC') -> 'gifts'), 6, 'opening the farm lists what waits');
+select is(jsonb_array_length(public.pasture_open('UTC') -> 'gifts'), 5, 'opening the farm lists what waits');
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{}'), jsonb_build_array(pg_temp.gift('nope')))$$, 'bad event', 'a wrong id is refused');
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{}'), '[{"t": "gift", "d": 1, "c": 0}]')$$, 'bad event', 'so is no id');
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{"coins": 520}'), jsonb_build_array(pg_temp.gift('theirs', 500)))$$, 'bad event', 'and the gift of another');
@@ -84,7 +83,7 @@ select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{"coins": 120}'
 select throws_ok($$select public.pasture_commit(0, pg_temp.farm('{"coins": 70, "earned": 50}'), jsonb_build_array(pg_temp.gift('purse', 50)))$$, 'bad coins', 'its coins do not count toward a chapter');
 select is((select count(*)::int from public.pasture_gifts where claimed_at is not null), 0, 'a refused save claims nothing');
 select is(jsonb_array_length(public.pasture_commit(0, pg_temp.farm('{"coins": 70, "seeds": {"mixed": 2}}'), jsonb_build_array(pg_temp.gift('purse', 50), pg_temp.gift('goal:' || current_date || ':love'))) -> 'gifts'),
-  4, 'a good save collects both, and they wait no more');
+  3, 'a good save collects both, and they wait no more');
 select is((select array[coins, earned] from public.pasture_farms), array[70, 0], 'the coins are in, the chapter is not nearer');
 -- the answer was lost, or another phone had the same list: the old rev is turned away before any event is read
 select is(public.pasture_commit(0, pg_temp.farm('{"coins": 70, "seeds": {"mixed": 2}}'), jsonb_build_array(pg_temp.gift('purse', 50))) ->> 'ok', 'false', 'the same save again changes nothing');
@@ -115,14 +114,7 @@ insert into public.reading_log (user_id, day, book_id, chapter, created_at) sele
 set local role authenticated;
 select public.claim_weekly_quests();
 select public.claim_weekly_quests();
-select is((select string_agg(contents::text, ' ' order by ref) from public.pasture_gifts), '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}', 'the fifth day pays the third, and all three a sapling, once each');
-reset role;
-insert into public.pasture_gifts (user_id, source, ref, contents, claimed_at)
-  select pg_temp.uid(3), 'weekly', 'weekly:earlier-' || n || ':all', '{"tree": 1}', now() from generate_series(1, 6) n;
-delete from public.pasture_gifts where user_id = pg_temp.uid(3) and ref = (select 'weekly:' || w || ':all' from public.t_week);
-set local role authenticated;
-select is(public.claim_weekly_quests() ->> 'tree', 'false', 'and says there is no sapling to win');
-select is((select contents from public.pasture_gifts where ref = (select 'weekly:' || w || ':all' from public.t_week)), '{"rich": 5}', 'after six saplings it is a rich packet');
+select is((select string_agg(contents::text, ' ' order by ref) from public.pasture_gifts), '{"mixed": 5} {"mixed": 5} {"rich": 1}', 'the fifth day pays the third, once each, and all three nothing more');
 reset role;
 select set_config('request.jwt.claim.sub', '', true);
 select throws_ok($$select public.claim_weekly_quests()$$, 'not allowed', 'signed out there is nothing to claim');

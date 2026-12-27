@@ -44,7 +44,7 @@ does not fit.
 - **Feedback:** sound and haptics are no-op hook points (`lib/session-feedback.ts`, `haptic`), as in the guided sessions.
 - **Colors:** from `theme/onboarding.ts` and the session/study palettes, never hard-coded in a screen.
 - **State:** the lesson, the circle's name and the picked friends are held in the in-memory draft (`lib/onboarding-draft.ts`; schema in
-  `packages/shared`): `path`, `inviteCode`, `displayName`, `circleName`, `daysPerWeek`, `friends`, `seeds`. Friends (names and phone
+  `packages/shared`): `path`, `inviteCode`, `displayName`, `circleName`, `daysPerWeek`, `friends`. Friends (names and phone
   numbers) are never persisted and never sent to a server. The sheep look is saved on the device by `look-store` and written to the
   profile at sign-up.
 - **After the account exists** (13, 14) the screens are still under `(auth)`: `lib/onboarding-tail.ts` keeps them reachable for a
@@ -125,14 +125,14 @@ does not fit.
 
 ## 6 · Lesson done
 
-- **Layout:** meadow, falling leaves (none with reduce-motion), "LESSON DONE!", a "+5 seeds" pill ("+1", a mixed seed, once the server gives gifts: `docs/specs/pasture-gifts.md`), the sheep celebrating, a pot
+- **Layout:** meadow, falling leaves (none with reduce-motion), "LESSON DONE!", a "+1" pill (a mixed seed; none while the server is not known to give gifts: `docs/specs/pasture-gifts.md`), the sheep celebrating, a pot
   with the first sprout growing.
-- **Data:** writes `seeds: 5` to the in-memory draft. The seeds are paid at sign-up (see 12).
+- **Data:** writes nothing. The mixed seed is given at sign-up (see 12).
 - **Buttons:** "Make my sheep" → 7.
 
 **Acceptance**
 
-- [ ] The draft holds 5 seeds; coming back to the screen never makes it 10.
+- [ ] Coming back to the screen gives nothing more: the seed is given once, at sign-up.
 
 ## 7 · Make your sheep
 

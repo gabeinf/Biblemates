@@ -29,7 +29,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 function openFirstCrate() {
   completeDaily('read-luke-2')
   completeDaily('answer-question')
-  expect(openCrate(0)).toBe(10)
+  expect(openCrate(0)).toBe(true)
 }
 
 beforeEach(() => {
@@ -50,7 +50,7 @@ describe('useQuestSync', () => {
     completeDaily('answer-question')
     await renderHook(() => useQuestSync('u1'), { wrapper })
     await act(async () => undefined)
-    expect(openCrate(0)).toBeNull()
+    expect(openCrate(0)).toBe(false)
     expect(mockClaim).not.toHaveBeenCalled()
   })
 

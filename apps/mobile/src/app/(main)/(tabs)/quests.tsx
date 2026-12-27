@@ -20,7 +20,7 @@ import { useSessionState } from '../../../hooks/use-session-state'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { openCrate } from '../../../lib/quest-store'
 import { DAILY_TOTAL, doneCount, inSeason, type DailyQuestId } from '../../../lib/quests'
-import { getRewards, getRewardState, IN_BAG } from '../../../lib/rewards'
+import { getRewards, IN_BAG } from '../../../lib/rewards'
 import { collectable, running, seasonWords, useSeason } from '../../../lib/season'
 import { qc } from '../../../theme/quests'
 
@@ -97,10 +97,10 @@ export default function Quests() {
   }, [note])
   const onClaim = useCallback(
     (tier: number) => {
-      if (openCrate(tier) == null) return // locked or already opened: a double tap never pays twice
+      if (!openCrate(tier)) return // locked or already opened: a double tap never pays twice
       haptic.success()
-      if (getRewardState().on)
-        setNote({ on: 0, text: `${getRewards().crates[tier].words}. ${IN_BAG}` })
+      const rewards = getRewards()
+      if (rewards) setNote({ on: 0, text: `${rewards.crate.words}. ${IN_BAG}` })
       play(MOOD_PLAYS.celebrate)
     },
     [play],

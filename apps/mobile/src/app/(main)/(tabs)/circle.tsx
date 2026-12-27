@@ -164,7 +164,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const onPray = useCallback(
     (card: PrayerCard) => {
       haptic.success()
-      const seeds = quests.done.includes('circle-prayed') ? 0 : getRewards().quest.n
+      const seeds = quests.done.includes('circle-prayed') ? 0 : (getRewards()?.quest.n ?? 0)
       setPinned({
         card: {
           ...card,
@@ -210,7 +210,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const wallActions: WallActions = {
     onPray: (post) => {
       haptic.success()
-      const seeds = quests.done.includes('circle-prayed') ? 0 : getRewards().quest.n
+      const seeds = quests.done.includes('circle-prayed') ? 0 : (getRewards()?.quest.n ?? 0)
       setWallSeeds((s) => ({ ...s, [post.id]: seeds }))
       fire.pray(post.id)
       say(TOAST.prayed(firstName(post.authorName)))

@@ -39,7 +39,7 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
   // Pray: the button turns to its done state with the seeds, and the count goes up.
   await expect(page.getByText('Rachel · 3 prayed')).toBeVisible()
   await page.getByRole('button', { name: 'I prayed for Rachel' }).click()
-  await expect(page.getByRole('button', { name: 'Prayed for Rachel' })).toContainText('Prayed  +5')
+  await expect(page.getByRole('button', { name: 'Prayed for Rachel' })).toContainText('Prayed  +1')
   await expect(page.getByText('Rachel · 4 prayed')).toBeVisible()
   await expect(page.getByTestId('toast')).toContainText('Rachel will see you prayed')
   await page.screenshot({ path: 'artifacts/circle/e2e-circle-after-pray.png' })
@@ -53,9 +53,9 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByLabel(/Pray for Rachel’s exam, .*, done/)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('hero-message')).toContainText('2 more quests')
-  await expect(page.getByLabel('Crate, 10 seeds, ready to open')).toBeVisible()
-  await page.getByLabel('Crate, 10 seeds, ready to open').click()
-  await expect(page.getByLabel('Crate, 10 seeds, opened')).toBeVisible()
+  await expect(page.getByLabel('Crate 1, 1 mixed seed, ready to open')).toBeVisible()
+  await page.getByLabel('Crate 1, 1 mixed seed, ready to open').click()
+  await expect(page.getByLabel('Crate 1, 1 mixed seed, opened')).toBeVisible()
   await page.screenshot({ path: 'artifacts/circle/e2e-quests-after-circle.png' })
 
   // Back to Circle after a full reload: your fire is still lit, the prayed request stays on the wall as prayed, and the
@@ -68,7 +68,7 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
   await expect(page.getByRole('button', { name: 'Cheered Gideon' })).toBeVisible()
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByLabel(/Pray for Rachel’s exam, .*, done/)).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByLabel('Crate, 10 seeds, opened')).toBeVisible()
+  await expect(page.getByLabel('Crate 1, 1 mixed seed, opened')).toBeVisible()
 
   expect(pageErrors.get(page) ?? []).toEqual([])
 })

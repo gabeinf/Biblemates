@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import {
   ARC_LENGTH,
-  GOAL_SEEDS,
   PATH,
   WEATHER,
   arcPoint,
@@ -66,9 +65,18 @@ describe('goals-left copy', () => {
 describe('goalsFor', () => {
   it('builds the read goal from the study day, calling Psalms "Psalm"', () => {
     const [read, pray, love] = goalsFor({ book_id: 'PSA', chapter: 23, read_minutes: 3 })
-    expect(read).toMatchObject({ key: 'read', title: 'Read Psalm 23', tag: 'Morning · 3 min', icon: 'book' })
+    expect(read).toMatchObject({
+      key: 'read',
+      title: 'Read Psalm 23',
+      tag: 'Morning · 3 min',
+      icon: 'book',
+    })
     expect(pray).toMatchObject({ key: 'pray', title: 'Pray for a friend', tag: 'Midday · 1 min' })
-    expect(love).toMatchObject({ key: 'love', title: 'Show love to someone', tag: 'Evening · anything counts' })
+    expect(love).toMatchObject({
+      key: 'love',
+      title: 'Show love to someone',
+      tag: 'Evening · anything counts',
+    })
   })
   it('uses the study reading minutes and book name', () => {
     expect(goalsFor({ book_id: 'JHN', chapter: 3, read_minutes: 5 })[0]).toMatchObject({
@@ -78,7 +86,10 @@ describe('goalsFor', () => {
   })
   it('leaves the read goal out without a study day or with an unknown book', () => {
     expect(goalsFor(null).map((g) => g.key)).toEqual(['pray', 'love'])
-    expect(goalsFor({ book_id: 'XXX', chapter: 1, read_minutes: 3 }).map((g) => g.key)).toEqual(['pray', 'love'])
+    expect(goalsFor({ book_id: 'XXX', chapter: 1, read_minutes: 3 }).map((g) => g.key)).toEqual([
+      'pray',
+      'love',
+    ])
   })
 })
 
@@ -150,7 +161,13 @@ describe('heart weather', () => {
     expect(settleWeather(s, { day: '2026-12-14', weather: 3 }).pendingWeather).toBeNull()
   })
   it('maps every weather to a sheep reaction that ends on idle', () => {
-    expect(WEATHER.map((w) => w.mood)).toEqual(['happy', 'idle', 'thinking', 'encouraging', 'encouraging'])
+    expect(WEATHER.map((w) => w.mood)).toEqual([
+      'happy',
+      'idle',
+      'thinking',
+      'encouraging',
+      'encouraging',
+    ])
     expect(weatherMoodPlay(2)).toEqual([{ mood: 'thinking', ms: 2600 }])
   })
 })
@@ -214,14 +231,6 @@ describe('arc geometry', () => {
     expect(y).toBeCloseTo(39)
     expect(ARC_LENGTH).toBeGreaterThan(231)
     expect(ARC_LENGTH).toBeLessThan(250)
-  })
-})
-
-describe('server constants', () => {
-  it('pays the amount the SQL pays', () => {
-    const sql: string = require('fs').readFileSync('../../supabase/migrations/20261219130000_daily_goals.sql', 'utf8')
-    expect(sql).toContain(`values (uid, ${GOAL_SEEDS}, 'goal'`)
-    expect(sql).toContain(`return ${GOAL_SEEDS};`)
   })
 })
 

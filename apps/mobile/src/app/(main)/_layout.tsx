@@ -7,7 +7,12 @@ import { Pressable, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
-import { useCircleRealtime, useCircleStudy, useMyCircle, useSharedStreak } from '../../hooks/queries'
+import {
+  useCircleRealtime,
+  useCircleStudy,
+  useMyCircle,
+  useSharedStreak,
+} from '../../hooks/queries'
 import { useMoments } from '../../hooks/use-moments'
 import { useHold } from '../../lib/moments'
 import { useWarmTabs } from '../../hooks/use-warm-tabs'
@@ -24,7 +29,9 @@ import { useQuestSync } from '../../hooks/use-quests'
 import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
 import { useReadingSync } from '../../hooks/use-reading-sync'
+import { useReadingMinutes } from '../../hooks/use-reading-minutes'
 import { useRewardsSync } from '../../hooks/use-rewards'
+import { readerMoved } from '../../lib/reading-minutes'
 import { useSeasonSync } from '../../hooks/use-season'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { colors, typography } from '../../theme/tokens'
@@ -42,6 +49,12 @@ const LinkedBack = ({ onPress }: { onPress: () => void }) => (
     <Ionicons name="chevron-back" size={24} color={colors.Gold} />
   </Pressable>
 )
+
+/** By itself, so a turned page does not render the whole layout again. */
+function ReadingClock({ userId }: { userId: string | null }) {
+  useReadingMinutes(userId)
+  return null
+}
 
 export default function MainLayout() {
   const { userId } = useAuthContext()
@@ -125,7 +138,9 @@ export default function MainLayout() {
   if (!opened || gate !== 'allow') return null // the splash is still covering the screen, or the trial screen is opening
 
   return (
-    <View style={{ flex: 1 }}>
+    // a scroll begins with a touch too
+    <View style={{ flex: 1 }} onTouchStart={() => readerMoved()}>
+      <ReadingClock userId={userId} />
       <OfflineNotice topInset />
       <PushPrimingSheet visible={priming.asking} onAnswer={priming.answer} />
       <Stack

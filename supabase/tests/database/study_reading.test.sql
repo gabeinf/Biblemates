@@ -1,7 +1,7 @@
--- pgTAP, run by scripts/db-test.sh. Study tab: one gift per user and day, for the first chapter; plan days validated and
+-- pgTAP, run by scripts/db-test.sh. Study tab: plan days validated and
 -- marked once; reading days count toward the streak; clients cannot write the tables or the ledger directly.
 begin;
-select plan(30);
+select plan(25);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000f1'),
@@ -15,11 +15,11 @@ $$;
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 
--- the first chapter of a day pays; a repeat (double tap, reopen, offline replay) and every later chapter pay nothing
-select is(public.complete_reading(current_date, 'JHN', 3), 1, 'the first chapter of the day gives a mixed seed');
-select is(public.complete_reading(current_date, 'JHN', 3), 0, 'the same chapter the same day pays nothing');
-select is(public.complete_reading(current_date, 'JHN', 4), 0, 'the second chapter of the day pays nothing');
-select is(public.complete_reading(current_date - 1, 'JHN', 3), 1, 'the same chapter on another day pays again');
+-- a repeat (double tap, reopen, offline replay) changes nothing
+select is(public.complete_reading(current_date, 'JHN', 3), 0, 'a chapter gives nothing: the time spent reading does');
+select public.complete_reading(current_date, 'JHN', 3);
+select public.complete_reading(current_date, 'JHN', 4);
+select public.complete_reading(current_date - 1, 'JHN', 3);
 select is(public.complete_reading(current_date - 1, 'JHN', 3), 0, 'its offline retry pays nothing');
 
 -- validation
@@ -55,18 +55,17 @@ select throws_ok(
   $$insert into public.reading_log (user_id, day, book_id, chapter) values ('00000000-0000-0000-0000-0000000000f1', current_date, 'GEN', 1)$$,
   '42501', null, 'direct insert into the reading log is denied');
 
--- one gift a day, however many chapters
-select is((select sum(public.complete_reading(current_date - 2, 'PSA', n)) from generate_series(1, 25) n)::int, 1, 'only the first chapter of a day pays');
+select count(public.complete_reading(current_date - 2, 'PSA', n)) from generate_series(1, 25) n;
 
 -- another user sees and affects only their own rows
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select is((select count(*)::int from public.reading_log), 0, 'another user does not see my reading');
-select is(public.complete_reading(current_date, 'JHN', 3), 1, 'another user reads the same chapter independently');
+select public.complete_reading(current_date, 'JHN', 3);
 
 reset role;
 select is(
-  (select sum((contents->>'mixed')::int)::int from public.pasture_gifts where source = 'reading' and user_id = '00000000-0000-0000-0000-0000000000f1'),
-  3, 'three days read, three mixed seeds');
+  (select count(*)::int from public.pasture_gifts where source = 'reading'),
+  0, 'three days read, and no chapter gave anything');
 
 -- streak: reading days count like finished study days (current_streak only answers for the caller)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');

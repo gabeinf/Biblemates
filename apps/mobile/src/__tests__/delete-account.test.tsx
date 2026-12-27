@@ -22,7 +22,7 @@ jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => 'u1',
 }))
 jest.mock('../hooks/queries', () => ({
-  useMyCircle: () => ({ data: ({ id: 'c1', name: 'Circle', invite_code: 'ABC123' }) }),
+  useMyCircle: () => ({ data: { id: 'c1', name: 'Circle', invite_code: 'ABC123' } }),
   useMembers: () => ({ isPending: false, data: [] }),
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
@@ -30,7 +30,6 @@ jest.mock('../hooks/queries', () => ({
   useStreakHistory: () => ({ data: undefined }),
   useStreak: () => 0,
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
-  useSeedBalance: () => ({ data: 0 }),
 }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 

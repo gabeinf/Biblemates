@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { IN_BAG } from '../../lib/rewards'
 import { sproutCaption, sproutStrip } from '../../lib/session-engine'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
@@ -21,9 +22,8 @@ export type DoneInfo = {
   line: string
   /** Sessions finished today, this one included. */
   sprouts: number
-  /** "5 seeds" or "1 mixed seed", and where they went. */
-  reward: string
-  pouch: string
+  /** "1 mixed seed". Null while it is not known that the server gives any. */
+  reward: string | null
   streak: string
   streakDays: string
   left: string
@@ -129,18 +129,20 @@ export function DoneView({ d }: { d: DoneInfo }) {
             ))}
         </Box>
       </Box>
-      <Tile x={12} testID="tile-seeds" label={`${d.reward} earned. ${d.pouch}`}>
-        <SeedIcon size={22 * u} />
-        <View style={{ flex: 1 }}>
-          <Txt size={11} weight={700} color={ss.ink} numberOfLines={1} fit>
-            {`+${d.reward}`}
-          </Txt>
-          <Txt size={8.5} weight={500} lineHeight={10} color={ss.muted} numberOfLines={2} fit>
-            {d.pouch}
-          </Txt>
-        </View>
-      </Tile>
-      <Tile x={152} testID="tile-streak" label={`${d.streak}, ${d.streakDays}`}>
+      {d.reward && (
+        <Tile x={12} testID="tile-seeds" label={`${d.reward} earned. ${IN_BAG}`}>
+          <SeedIcon size={22 * u} />
+          <View style={{ flex: 1 }}>
+            <Txt size={11} weight={700} color={ss.ink} numberOfLines={1} fit>
+              {`+${d.reward}`}
+            </Txt>
+            <Txt size={8.5} weight={500} lineHeight={10} color={ss.muted} numberOfLines={2} fit>
+              {IN_BAG}
+            </Txt>
+          </View>
+        </Tile>
+      )}
+      <Tile x={d.reward ? 152 : 82} testID="tile-streak" label={`${d.streak}, ${d.streakDays}`}>
         <Flame size={22 * u} />
         <View>
           <Txt testID="streak-title" size={11} weight={700} color={ss.ink}>

@@ -326,12 +326,12 @@ describe('gifts', () => {
   const G: Gift[] = [
     { id: 'session:x:q1', from: 'session', c: { mixed: 1 } },
     { id: 'goal:x:love', from: 'goal', c: { mixed: 1 } },
-    { id: 'crate:x:1', from: 'quest', c: { mixed: 2 } },
+    { id: 'session:x:q2', from: 'session', c: { mixed: 2 } },
   ]
   const openWith = (state: Partial<State>) =>
     openFarm({ state, clock: { ...at(NOON), gifts: G }, save: (s) => void saves.push(s) })
 
-  it('land one kind at a time, grouped, each saved once', () => {
+  it('land from one place at a time, grouped, each saved once', () => {
     openWith(played({ seeds: { mixed: 4 } }))
     expect(farmNow()).toMatchObject({ mixed: 8, farm: { ch: 1 } })
     expect(landGifts()).toEqual([{ k: 'mixed', n: 3 }])
@@ -345,9 +345,42 @@ describe('gifts', () => {
     expect(farmNow().mixed).toBe(8)
     expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual([
       'session:x:q1',
-      'crate:x:1',
+      'session:x:q2',
       'goal:x:love',
     ])
+  })
+
+  it('every source lands on the farm once and says its name; a later visit has none of them', () => {
+    const one = { mixed: 1 }
+    const each: [Gift, string][] = [
+      [
+        { id: 'onboarding-lesson', from: 'lesson', c: one },
+        'From your first lesson: 1 mixed seed.',
+      ],
+      [{ id: 'goal:d:love', from: 'goal', c: one }, 'From your goals: 1 mixed seed.'],
+      [{ id: 'session:d:q1', from: 'session', c: one }, 'From your quests: 1 mixed seed.'],
+      [{ id: 'crate:d:0', from: 'quest', c: one }, 'From your crates: 1 mixed seed.'],
+      [{ id: 'minutes:d:1', from: 'reading', c: one }, 'From your reading: 1 mixed seed.'],
+      [
+        { id: 'reflection:s:1', from: 'reflection', c: one },
+        'From your reflections: 1 mixed seed.',
+      ],
+      [{ id: 'weekly:w:pray', from: 'weekly', c: { mixed: 5 } }, 'From your week: 5 mixed seeds.'],
+    ]
+    const gifts = each.map(([g]) => g)
+    openFarm({
+      state: played({ seeds: {} }),
+      clock: { ...at(NOON), gifts },
+      save: (s) => void saves.push(s),
+    })
+    for (const [, line] of each) {
+      expect(landGifts()).toHaveLength(1)
+      expect(ui().line?.text).toBe(line)
+      jest.advanceTimersByTime(5000)
+    }
+    expect(landGifts()).toBeNull()
+    expect(farm().st.seeds).toEqual({ mixed: 11 })
+    expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual(gifts.map((g) => g.id))
   })
 
   it.each([

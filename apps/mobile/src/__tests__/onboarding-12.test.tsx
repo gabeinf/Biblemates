@@ -116,7 +116,7 @@ describe('12 · Save your progress', () => {
   })
 
   it('create: signs up in one call with the circle and the sheep, then goes to send the invites (13)', async () => {
-    updateDraft({ path: 'create', circleName: 'The Sunday Crew', daysPerWeek: 7, seeds: 5 })
+    updateDraft({ path: 'create', circleName: 'The Sunday Crew', daysPerWeek: 7 })
     mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
     await render(<SaveProgress />)
     await openEmail()

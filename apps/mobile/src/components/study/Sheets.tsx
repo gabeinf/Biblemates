@@ -61,13 +61,17 @@ export function ProfileSheet({
       value: streak == null ? undefined : days(streak),
       onPress: go('/streak'),
     },
-    {
-      id: 'shop',
-      tile: sc.tileSeed,
-      icon: <SeedIcon size={15 * u} />,
-      label: gifts ? 'Gifts' : 'Shop',
-      onPress: go('/seeds'),
-    },
+    ...(gifts
+      ? [
+          {
+            id: 'shop',
+            tile: sc.tileSeed,
+            icon: <SeedIcon size={15 * u} />,
+            label: 'Gifts',
+            onPress: go('/seeds'),
+          },
+        ]
+      : []),
     {
       id: 'season',
       tile: qc.tileAnswer,
@@ -104,7 +108,7 @@ export function ProfileSheet({
   ]
   const stats = [
     { id: 'streak', icon: <Flame size={16 * u} />, n: streak, label: 'STREAK' },
-    { id: 'seeds', icon: <SeedIcon size={16 * u} />, n: seeds, label: 'SEEDS' },
+    ...(gifts ? [{ id: 'seeds', icon: <SeedIcon size={16 * u} />, n: seeds, label: 'SEEDS' }] : []),
     { id: 'flock', icon: <SheepPfp look={look} size={16 * u} />, n: flock, label: 'FLOCK' },
     { id: 'chapters', icon: <Book size={16 * u} />, n: chapters, label: 'CHAPTERS' },
   ]
@@ -158,7 +162,14 @@ export function ProfileSheet({
             accessibilityLabel={`${s.n ?? ''} ${s.label.toLowerCase()}`.trim()}
             style={{ flex: 1 }}
           >
-            <Slab w={(267 - 21) / 4} h={52} radius={12} bg={qc.white} edge={qc.cardEdge} lift={2}>
+            <Slab
+              w={(267 - 7 * (stats.length - 1)) / stats.length}
+              h={52}
+              radius={12}
+              bg={qc.white}
+              edge={qc.cardEdge}
+              lift={2}
+            >
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 * u }}>
                 {s.icon}
                 <Txt size={12} weight={700} color={qc.text} lineHeight={14}>

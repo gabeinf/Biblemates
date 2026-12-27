@@ -56,7 +56,7 @@ test('Sessions: finish read, leave and resume pray, finish love, Day complete', 
   )
   await expect(page.getByTestId('sprout-count')).toHaveText('1 sprout today')
   await expect(page.getByTestId('streak-title')).toHaveText('Streak +1')
-  await expect(page.getByText('+20 seeds')).toBeVisible() // 5 for the goal + 15 for the chapter, like Done reading
+  await expect(page.getByText('+1 mixed seed')).toBeVisible() // for the goal; the chapter gives nothing by itself
   await expect(page.getByTestId('done-left')).toHaveText('2 goals left on today’s path.')
   await shot(page, 'read-done')
   await page.getByRole('button', { name: 'Back to Today' }).click()
@@ -138,7 +138,7 @@ test('Sessions: finish read, leave and resume pray, finish love, Day complete', 
   await expect(page.getByText('All done for today!')).toBeVisible()
   await shot(page, 'today-complete')
   await expect.poll(() => [...backend.goals].length).toBe(3)
-  expect(backend.sessions.seeds).toEqual([]) // goal sessions pay through the goal row, never twice
+  expect(backend.gifts!.size).toBe(3) // one each, never twice
   expect(pageErrors.get(page)).toEqual([])
 })
 
@@ -195,11 +195,11 @@ test('Sessions: quests show Step n of N, finish two, claim a crate', async ({ pa
   await page.getByRole('button', { name: 'Back to Quests' }).click()
 
   // two quests: the first crate is ready; one tap opens it, a second pays nothing
-  await expect(page.getByLabel('Crate, 10 seeds, ready to open')).toBeVisible()
+  await expect(page.getByLabel('Crate 1, 1 mixed seed, ready to open')).toBeVisible()
   await expect(page.getByText('2 more quests to open the next crate')).toBeVisible()
-  await page.getByLabel('Crate, 10 seeds, ready to open').dblclick()
-  await expect(page.getByLabel('Crate, 10 seeds, opened')).toBeVisible()
-  await expect.poll(() => backend.sessions.seeds).toEqual([5, 5]) // 5 per finished quest session
+  await page.getByLabel('Crate 1, 1 mixed seed, ready to open').dblclick()
+  await expect(page.getByLabel('Crate 1, 1 mixed seed, opened')).toBeVisible()
+  await expect.poll(() => backend.gifts!.size).toBe(3) // one for each finished quest, one for the crate
   expect(backend.sessions.done.size).toBe(2)
 
   // gratitude and Luke 2 finish the other two cards
@@ -212,7 +212,7 @@ test('Sessions: quests show Step n of N, finish two, claim a crate', async ({ pa
   await playSession(page)
   await expect(page.getByTestId('sprout-count')).toHaveText('4 sprouts today')
   await page.getByRole('button', { name: 'Back to Quests' }).click()
-  await expect(page.getByLabel('Crate, 20 seeds, ready to open')).toBeVisible()
+  await expect(page.getByLabel('Crate 2, 1 mixed seed, ready to open')).toBeVisible()
   expect(pageErrors.get(page)).toEqual([])
 })
 
@@ -238,7 +238,7 @@ test('Sessions: finishing twice, leaving untouched and a done card never double 
   await expect(page.getByTestId('card-answer-question-bar')).toHaveText('Done')
   await page.waitForTimeout(500)
   expect(backend.sessions.rpcs.filter((r) => r === 'complete_guided_session')).toHaveLength(1)
-  expect(backend.sessions.seeds).toEqual([5])
+  expect(backend.gifts!.size).toBe(1)
 })
 
 test('Sessions: a prayer session offline is replayed once the server is back', async ({ page }) => {
@@ -257,7 +257,7 @@ test('Sessions: a prayer session offline is replayed once the server is back', a
   await page.reload({ waitUntil: 'networkidle' })
   await expect.poll(() => [...backend.sessions.done], { timeout: 15_000 }).toHaveLength(1)
   await page.waitForTimeout(500)
-  expect(backend.sessions.seeds).toEqual([5])
+  expect(backend.gifts!.size).toBe(1)
   expect(backend.sessions.prayers).toHaveLength(1)
 })
 

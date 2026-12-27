@@ -14,6 +14,10 @@ import { goalsFor } from '../lib/today-goals'
 const mockDismissTo = jest.fn()
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+    return <Text>{`to ${href}`}</Text>
+  },
   useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), dismissTo: mockDismissTo }),
   useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
@@ -26,16 +30,16 @@ jest.mock('../components/ui/haptics', () => ({
   haptic: { success: () => undefined, tap: () => undefined },
 }))
 jest.mock('../components/ui/LambView', () => ({ LambView: () => null }))
-let mockGifts: { data?: GiftRow[]; isPending?: boolean; isError?: boolean; error?: Error }
+let mockGifts: { data?: GiftRow[] | null; isPending?: boolean; isError?: boolean; error?: Error }
 const mockRefetch = jest.fn()
 jest.mock('../hooks/queries', () => ({
   useGifts: () => ({ isPending: false, isError: false, refetch: mockRefetch, ...mockGifts }),
 }))
 
-const bag = (n = { 'read-word': 2, pray: 0, 'circle-fire': 0 }, tree = true) => ({
+const bag = (n = { 'read-word': 2, pray: 0, 'circle-fire': 0 }) => ({
   mixed: 6,
   farm: null,
-  week: { week: weekKey(new Date()), n, tree },
+  week: { week: weekKey(new Date()), n },
 })
 
 beforeEach(() => {
@@ -60,17 +64,16 @@ describe('Quests', () => {
     expect(screen.getByLabelText('Read Luke 2, 1 mixed seed, not done')).toBeTruthy()
     expect(screen.getByTestId('card-read-luke-2-reward')).toHaveTextContent('1')
     expect(screen.getByText('Circle quest · 1 mixed seed')).toBeTruthy()
-    const last = getRewards().crates[2]
-    expect(last.name).not.toBe('')
-    expect(screen.getByLabelText(`Crate, ${last.words}, locked`)).toBeTruthy()
-    expect(screen.getByTestId('crate-1-label')).toHaveTextContent('+2')
+    expect(screen.getAllByLabelText(/^Crate \d, 1 mixed seed, locked$/)).toHaveLength(3)
+    for (const i of [0, 1, 2])
+      expect(screen.getByTestId(`crate-${i}-label`)).toHaveTextContent('+1')
   })
 
   it('says once where the opened crate went, also after a double tap', async () => {
     completeDaily('answer-question')
     completeDaily('memorize-verse')
     await render(<Quests />)
-    const crate = screen.getByLabelText('Crate, 1 mixed seed, ready to open')
+    const crate = screen.getByLabelText('Crate 1, 1 mixed seed, ready to open')
     await fireEvent.press(crate)
     await fireEvent.press(crate)
     expect(screen.getByTestId('hero-message')).toHaveTextContent(
@@ -82,27 +85,44 @@ describe('Quests', () => {
     )
   })
 
-  it('counts the week as the server does, and names the three packets and the sapling', async () => {
+  it('counts the week as the server does, and names what each quest gives, with no prize for all three', async () => {
     for (let i = 0; i < 5; i++) {
       readChapter('JHN', 3) // the phone thinks it has read more, or less: the server pays
       lightFireNight()
     }
     await render(<Quests />)
     await fireEvent.press(screen.getByText('Weekly'))
-    const { weekly, allWeekly } = getRewards()
+    const { weekly } = getRewards()!
     expect(
       screen.getByLabelText(`Read the Word 5 days, 2 of 5, reward ${weekly['read-word'].words}`),
     ).toBeTruthy()
-    for (const r of Object.values(weekly)) expect(screen.getByText(r.name)).toBeTruthy()
-    expect(screen.getByText(`All three: ${allWeekly!.words}`)).toBeTruthy()
-    expect(screen.getByText('0 of 3 done')).toBeTruthy()
+    expect(screen.getByText(weekly['read-word'].name)).toBeTruthy()
+    expect(screen.getByLabelText('Pray 3 times, 0 of 3, reward 5 mixed seeds')).toBeTruthy()
+    expect(screen.queryByText(/All three/)).toBeNull()
     await act(async () => setBag('u1', bag({ 'read-word': 7, pray: 3, 'circle-fire': 5 })))
     expect(
       screen.getByLabelText(
         `Read the Word 5 days, 5 of 5, reward ${weekly['read-word'].words}. In your bag at the pasture`,
       ),
     ).toBeTruthy()
-    expect(screen.getAllByText('In your bag at the pasture')).toHaveLength(4)
+    expect(screen.getAllByText('In your bag at the pasture')).toHaveLength(3)
+  })
+})
+
+describe('a server that is not known to give gifts', () => {
+  it('shows no number and no packet on Quests, Today and a finished session', async () => {
+    setGiftsOn(false)
+    const quests = await render(<Quests />)
+    expect(screen.getByLabelText('Read Luke 2, not done')).toBeTruthy()
+    expect(screen.queryByTestId('card-read-luke-2-reward')).toBeNull()
+    expect(screen.getAllByLabelText(/^Crate \d, locked$/)).toHaveLength(3)
+    expect(screen.queryByTestId('crate-0-label')).toBeNull()
+    await fireEvent.press(screen.getByText('Weekly'))
+    expect(screen.getByLabelText('Pray 3 times, 0 of 3')).toBeTruthy()
+    expect(screen.queryByTestId('weekly-pray-reward')).toBeNull()
+    await quests.unmount()
+    await render(<GoalCard goal={goalsFor(null)[0]} done={false} steps={3} onPress={jest.fn()} />)
+    expect(screen.getByLabelText('Pray for a friend, Midday · 1 min, not done')).toBeTruthy()
   })
 })
 
@@ -122,7 +142,6 @@ describe('Today, sessions and Study', () => {
           line: '',
           sprouts: 1,
           reward: '2 mixed seeds',
-          pouch: 'In your bag at the pasture',
           streak: '',
           streakDays: '',
           left: '',
@@ -158,6 +177,11 @@ describe('the page of gifts', () => {
     expect(screen.queryByText('Streak freeze')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Go to the pasture' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
+  })
+  it('is not there on a server without gifts', async () => {
+    mockGifts = { data: null }
+    await render(<Seeds />)
+    expect(screen.getByText('to /today')).toBeTruthy()
   })
   it('says what to do when there are none, and can be retried when it fails', async () => {
     const view = await render(<Seeds />)

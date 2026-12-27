@@ -16,10 +16,6 @@ import type { Plan } from './plans'
 export type FinishInfo = {
   completed: boolean
   first: boolean
-  /** Seeds the Study reading paid on top (15), when this was the chapter's first read today. */
-  readPaid: boolean
-  /** It was the first chapter of the day (what pays once rewards go to the pasture). */
-  readFirst: boolean
   /** The Study plan day this finished, if any: "Psalms day 6 is checked off too". */
   plan: { plan: Plan; day: number } | null
 }
@@ -27,8 +23,6 @@ export type FinishInfo = {
 const NONE: FinishInfo = {
   completed: false,
   first: false,
-  readPaid: false,
-  readFirst: false,
   plan: null,
 }
 
@@ -61,10 +55,10 @@ export function finishGuided(
       break
   }
   if (id === 'read') {
-    // Same as "Done reading" in the Study reader: finishes the plan day if this is it, pays the chapter once, counts toward "Read the Word".
+    // Same as "Done reading" in the Study reader: finishes the plan day if this is it, counts toward "Read the Word".
     const read = finishReading(passage.book, passage.chapter, now)
     questEvents.chapterRead(passage.book, passage.chapter)
-    info = { ...info, readPaid: read.paid, readFirst: read.first, plan: read.finished }
+    info = { ...info, plan: read.finished }
   }
   track('session_completed', { session: id })
   return info
@@ -74,10 +68,7 @@ export function finishGuided(
  * What the server has for today. A session finished on another phone (or before a reinstall) finished its quest too: without this
  * the card stayed open, and playing it again could not close it, since a session counts once a day.
  */
-export function heardSessions(
-  server: Parameters<typeof applyServerSessions>[0],
-  now = new Date(),
-) {
+export function heardSessions(server: Parameters<typeof applyServerSessions>[0], now = new Date()) {
   applyServerSessions(server)
   if (server.day !== dayKey(now)) return
   for (const id of server.done) {

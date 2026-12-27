@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { setGiftsOn } from '../../../lib/rewards'
 import { ReflectStep } from './ReflectStep'
 import type { CircleStudy, StudyDay } from '../../../types/db'
 
@@ -20,6 +21,7 @@ const setup = () =>
 describe('ReflectStep', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setGiftsOn(true)
   })
 
   it('saves with the /reflect mode=day payload and unlocks Continue', async () => {
@@ -45,11 +47,18 @@ describe('ReflectStep', () => {
     expect(onReady).toHaveBeenCalledWith(true)
   })
 
+  it('promises nothing on a server without gifts', async () => {
+    setGiftsOn(false)
+    await setup()
+    expect(screen.queryByText(/seed/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeTruthy()
+  })
+
   it('shows the seeds hint only when sharing to the circle', async () => {
     await setup()
-    expect(screen.getByText('+5 seeds for sharing')).toBeTruthy()
+    expect(screen.getByText('+1 mixed seed for sharing')).toBeTruthy()
     await fireEvent.press(screen.getByRole('radio', { name: 'Keep private' }))
-    expect(screen.queryByText('+5 seeds for sharing')).toBeNull()
+    expect(screen.queryByText('+1 mixed seed for sharing')).toBeNull()
     await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Mine.')
     await fireEvent.press(screen.getByRole('button', { name: 'Save note' }))
     expect(mockMutate.mock.calls[0][0]).toMatchObject({ visibility: 'private' })

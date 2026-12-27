@@ -1,5 +1,5 @@
 // Rewards as gifts for the pasture, end to end on the web export: every screen that names one at two phone sizes, and a
-// chapter's seed from the reader into the bag. Servers without the migration: every other spec. Reduced motion is on.
+// seed for time in the reader, into the bag. A server without the migration: at the end. Reduced motion is on.
 import { expect, test, type Page } from '@playwright/test'
 import { at, fakePasture, grownFarm } from './support/pasture-backend'
 import { give, pageErrors, signIn } from './support/signed-in'
@@ -19,7 +19,7 @@ for (const size of [
   const name = `${size.width}x${size.height}`
   test(`every reward says what it is, at ${name}`, async ({ page }) => {
     await page.setViewportSize(size)
-    const backend = await signIn(page, { gifts: true, study: { psalmsDay: 6 } })
+    const backend = await signIn(page, { study: { psalmsDay: 6 } })
     backend.farm = { day: 30, farm_day: Math.floor(Date.now() / 86_400_000), chapter: 3, mixed: 4 }
     backend.weekly = { 'read-word': 5, pray: 1, 'circle-fire': 4 }
     give(backend.gifts!, 'old', 'old-seeds', { mixed: 12 })
@@ -34,14 +34,15 @@ for (const size of [
     await expect(page.getByLabel('Read Luke 2, 1 mixed seed, not done')).toBeVisible({
       timeout: 20_000,
     })
-    await expect(page.getByLabel(/^Crate, 1 (?!mixed).* seed, locked$/)).toBeVisible()
+    await expect(page.getByLabel(/^Crate \d, 1 mixed seed, locked$/)).toHaveCount(3)
     await shot(page, `gifts-daily-${name}`)
     await page.getByText('Weekly', { exact: true }).click()
-    const read = page.getByLabel(/^Read the Word 5 days, 5 of 5, reward 5 .* seeds\. In your bag/)
+    const read = page.getByLabel(
+      /^Read the Word 5 days, 5 of 5, reward 1 (?!mixed).* seed\. In your bag/,
+    )
     await expect(read).toBeVisible()
-    await expect(
-      page.getByLabel(/^All three, 1 of 3 done, reward 1 .* tree sapling$/),
-    ).toBeVisible()
+    await expect(page.getByLabel('Pray 3 times, 1 of 3, reward 5 mixed seeds')).toBeVisible()
+    await expect(page.getByText(/All three/)).toHaveCount(0)
     await page.waitForTimeout(400)
     await shot(page, `gifts-weekly-${name}`)
     // the crop's name stays on its card
@@ -54,7 +55,6 @@ for (const size of [
 
     await page.goto('/study', { waitUntil: 'networkidle' })
     await expect(page.getByLabel('16 mixed seeds in the bag')).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText('+1 mixed seed')).toBeVisible()
     await shot(page, `gifts-study-${name}`)
 
     await page.goto('/seeds', { waitUntil: 'networkidle' })
@@ -66,20 +66,34 @@ for (const size of [
     await expect(page).toHaveURL(/\/pasture$/)
   })
 
-  test(`a chapter's seed goes from the reader into the bag, once, at ${name}`, async ({ page }) => {
+  test(`three minutes in the reader put a seed in the bag, once, at ${name}`, async ({ page }) => {
     await page.setViewportSize(size)
-    const backend = await signIn(page, { gifts: true, study: { psalmsDay: 6 } })
+    const backend = await signIn(page, { study: { psalmsDay: 6 } })
     const db = await fakePasture(page, {
       rev: 1,
       state: grownFarm(NOON),
       now: NOON,
       gifts: backend.gifts,
     })
-    await page.goto('/reader?book=JHN&chapter=3', { waitUntil: 'networkidle' })
+    await page.clock.install()
+    await page.goto('/reader?book=JHN&chapter=3')
+    await expect(page.getByTestId('reader-title')).toHaveText('John 3', { timeout: 20_000 })
+    /** A tick at a time, each heard by the server before the next. */
+    const readUntil = async (secs: number) => {
+      while (backend.study.secs < secs - 5) {
+        const before = backend.study.secs
+        await page.clock.runFor(30_000)
+        await expect.poll(() => backend.study.secs).toBeGreaterThan(before)
+      }
+    }
+    await readUntil(60)
     await page.getByRole('button', { name: 'Done reading' }).dblclick()
-    await expect(page.getByTestId('toast')).toContainText(
-      '1 mixed seed. In your bag at the pasture',
-    )
+    await expect(page.getByTestId('toast')).toHaveText('John 3 read') // the chapter gives nothing by itself
+    expect(backend.gifts!.size).toBe(0)
+    await readUntil(110)
+    expect(backend.gifts!.size).toBe(0)
+    await page.getByLabel('Next: John 4').click()
+    await readUntil(185)
     await shot(page, `gifts-reader-${name}`)
     await expect.poll(() => backend.gifts!.size).toBe(1)
 
@@ -101,7 +115,7 @@ for (const size of [
 }
 
 test('a gift lands in a pasture that was open already', async ({ page }) => {
-  const backend = await signIn(page, { gifts: true })
+  const backend = await signIn(page)
   const db = await fakePasture(page, {
     rev: 1,
     state: grownFarm(NOON),
@@ -120,7 +134,7 @@ test('a gift lands in a pasture that was open already', async ({ page }) => {
 })
 
 test('gifts wait for the guided first days, and keep offline', async ({ page }) => {
-  const backend = await signIn(page, { gifts: true })
+  const backend = await signIn(page)
   give(backend.gifts!, 'goal', 'goal:x:love', { mixed: 1 })
   const db = await fakePasture(page, {
     rev: 1,
@@ -147,4 +161,22 @@ test('gifts wait for the guided first days, and keep offline', async ({ page }) 
   await page.waitForTimeout(1500)
   expect((db.state as { seeds: object }).seeds).toMatchObject({ mixed: 5 })
   expect(db.refused).toEqual([])
+})
+
+test('a server without gifts: no number and no packet anywhere, and the page of gifts leads to Today', async ({
+  page,
+}) => {
+  await signIn(page, { gifts: false, study: { psalmsDay: 6 } })
+  for (const [path, ready] of [
+    ['/today', 'Today’s Path'],
+    ['/quests', 'Today’s Harvest'],
+    ['/study', 'Your plans'],
+  ]) {
+    await page.goto(path, { waitUntil: 'networkidle' })
+    await expect(front(page).getByText(ready)).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('[aria-label*=" seed"]')).toHaveCount(0)
+    await expect(page.getByText(/\bseeds?\b/)).toHaveCount(0)
+  }
+  await page.goto('/seeds', { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
 })

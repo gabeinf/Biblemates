@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { at, fakePasture, grownFarm } from './support/pasture-backend'
-import { pageErrors, signIn, SUPABASE } from './support/signed-in'
+import { give, pageErrors, signIn, SUPABASE } from './support/signed-in'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'mobile', 'src', 'app')
 
@@ -141,7 +141,7 @@ for (const route of routes) {
 }
 
 // The lesson, signed out: read John 3:16, fill both blanks (a wrong word first), say it back, land on the finish.
-test('the first lesson runs from the sneak peek to the +5 seeds, signed out', async ({ page }) => {
+test('the first lesson runs from the sneak peek to its end, signed out', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/onboarding/2', { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: 'Try one with me' }).click()
@@ -160,7 +160,6 @@ test('the first lesson runs from the sneak peek to the +5 seeds, signed out', as
   await page.getByRole('button', { name: 'Tap to say it back' }).click()
   await expect(page.getByText('Amen')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'LESSON DONE!' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByLabel('Plus 5 seeds')).toBeVisible()
   await page.getByRole('button', { name: 'Make my sheep' }).click()
   await expect(page.getByText('MAKE YOUR SHEEP').first()).toBeVisible({ timeout: 10_000 })
 })
@@ -371,13 +370,14 @@ test('/today renders', async ({ page }) => {
 })
 
 test('/celebrate shows the seeds earned after the congrats', async ({ page }) => {
-  await signIn(page, { done: true })
+  const { gifts } = await signIn(page, { done: true })
+  give(gifts!, 'goal', 'goal:x:love', { mixed: 1 })
   await page.goto('/celebrate?kind=checkin', { waitUntil: 'networkidle' })
   await shoot(page, 'celebrate-congrats', () =>
     expect(page.getByText('Faithful today!')).toBeVisible({ timeout: 15_000 }),
   )
   await page.getByRole('button', { name: 'Continue' }).click()
-  await shoot(page, 'celebrate-seeds', () => expect(page.getByText('+10')).toBeVisible())
+  await shoot(page, 'celebrate-seeds', () => expect(page.getByText('+1')).toBeVisible())
 })
 
 // The remaining signed-in screens: the other tabs, Scripture chat and the profile.

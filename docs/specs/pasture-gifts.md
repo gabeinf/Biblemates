@@ -1,23 +1,35 @@
 # Rewards are gifts for the pasture
 
-Every reward in the app is a packet for the farm. There is no separate seed balance. Until migration
-`20261225130000_pasture_gifts.sql` is on the server, the app shows and pays the old seeds, exactly as before.
+Every reward in the app is a packet for the farm. There is no separate seed balance. Until the server has said that it gives
+gifts (migrations `20261225130000_pasture_gifts.sql` and `20261227120000_reward_amounts.sql`) the app shows no reward at all: no
+number, no packet, no page of gifts.
 
-## What gives what (simulated on the real rules: do not raise it)
+## What gives what
 
-| What                                                        | Gift                                                      |
-| ----------------------------------------------------------- | --------------------------------------------------------- |
-| Each Today goal, each daily quest                           | 1 mixed seed                                              |
-| First chapter finished that day (a study day counts as one) | 1 mixed seed                                              |
-| First reflection shared on a study day                      | 1 mixed seed                                              |
-| The first lesson, at sign-up                                | 1 mixed seed                                              |
-| Harvest crate at 2 / 4 / 5 quests                           | 1 mixed / 2 mixed / 1 good packet                         |
-| Each weekly quest                                           | 5 of a rich packet; the three differ                      |
-| All three weekly quests                                     | 1 tree sapling; after 6 saplings, 5 more of a rich packet |
-| The old balance, once                                       | 1 mixed seed for every 10 old seeds, at most 20           |
+| What                                                      | Gift                                            |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| Each Today goal, each daily quest                         | 1 mixed seed                                    |
+| Each harvest crate                                        | 1 mixed seed                                    |
+| "Read the Word 5 days"                                    | 1 rich packet: one of the chapter's best crops  |
+| Each other weekly quest                                   | 5 mixed seeds                                   |
+| Time in the reader, per local day                         | 1 mixed seed at 3, 15, 45, 75, 105, 135 minutes |
+| First reflection shared on a study day, the first lesson  | 1 mixed seed                                    |
+| The old balance, once                                     | 1 mixed seed for every 10 old seeds, at most 20 |
 
-"Good" is from the middle of the season's unlocked crops by price, "rich" from the top. Both still ripen this season; when
-nothing can, they are from the next one, and the message says so.
+A chapter, a study day and all three weekly quests give nothing by themselves. Good packets, rich packets of five and saplings
+given before stay. "Good" is from the middle of the season's unlocked crops by price, "rich" from the top. Both still ripen this
+season; when nothing can, they are from the next one, and the message says so.
+
+**Money.** Three players through the real `Farm` for 270 days, day on which each owns all 13 clothes (before → with these
+amounts): every day with everything 58 → 65 to 67; six days of seven 97 to 99 → 107; three days of seven has 12 at day 199 and is
+still saving for the crown at day 270, as before.
+
+## Reading minutes
+
+`lib/reading-minutes.ts` and `hooks/use-reading-minutes.ts` tick every 30 seconds while `/reader` is in front, until 2 minutes
+after the last touch or turned page (`readerMoved`). Ticks are kept on the device by local day until `reading_tick` has them.
+The server stores the moments (`reading_days.spans`), not a sum, so no moment counts twice: not from two phones, not from a
+repeat, not for two days. What is older than 40 seconds came from a phone without a connection: at most 60 minutes a day.
 
 ## How it stays paid once
 
@@ -40,10 +52,10 @@ As for all of the pasture: which seeds are in the bag is the phone's word, the c
 - `apps/mobile/src/components/pasture/hud/Gifts.tsx`: gifts land one kind at a time when nothing else has the screen and the
   guided first days are over.
 - The streak freeze is gone: `docs/specs/shared-streak.md`. A gift may carry a streak `repair`, which is held without collecting.
-- `seed_ledger`, `redeem` and `/seeds`' old page stay for servers and apps from before this change.
+- `seed_ledger` and `redeem` stay for apps from before this change. The app itself no longer reads them.
 
 ## Tests
 
-`supabase/tests/database/pasture_gifts.test.sql` and `supabase/tests/concurrency.sh` (run `scripts/db-test.sh`),
-`lib/pasture-gifts.test.ts`, `lib/pasture-sync.test.ts`, `lib/rewards.test.ts`, `__tests__/gifts.test.tsx`, `e2e/gifts.spec.ts`.
+`supabase/tests/database/reward_amounts.test.sql` (each source from earning to the farm, and reading time), `pasture_gifts.test.sql` and `supabase/tests/concurrency.sh` (run `scripts/db-test.sh`),
+`lib/pasture-gifts.test.ts`, `lib/pasture-sync.test.ts`, `lib/rewards.test.ts`, `lib/reading-minutes.test.ts`, `hooks/use-reading-minutes.test.tsx`, `__tests__/gifts.test.tsx`, `e2e/gifts.spec.ts`.
 On a simulator: `biblemates://pasture?scene=gifts` and `?scene=shop-market`.
