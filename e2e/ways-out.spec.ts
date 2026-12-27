@@ -47,7 +47,6 @@ const LINKED: [string, string, RegExp][] = [
   ['/reader?book=JHN&chapter=3', 'Back', /\/study$/],
   ['/bible', 'Back', /\/study$/],
   ['/notes', 'Back', /\/study$/],
-  ['/guided', 'Close', /\/today$/],
   ['/session?id=q3', 'Leave', /\/quests$/],
   ['/session?id=pray', 'Leave', /\/today$/],
   ['/plan?id=psalms-30', 'Back to Study', /\/study$/],
@@ -138,8 +137,8 @@ test('a double tap opens one screen, and one step back closes it', async ({ page
   await page.goBack()
   await onTab(page, /\/circle$/)
   // the day count and the flame both open the streak
-  for (const id of ['chip', 'fire-streak']) {
-    await page.getByTestId(id).dblclick()
+  for (const name of ['Day 12 together', 'Streak']) {
+    await button(page, name).dblclick()
     await expect(page).toHaveURL(/\/streak$/)
     await page.goBack()
     await onTab(page, /\/circle$/)

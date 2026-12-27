@@ -95,20 +95,6 @@ export function VersesSkeleton() {
   );
 }
 
-export function BibleSkeleton() {
-  return (
-    <Pulse>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <View style={styles.toolbar}>
-          <Bone width={110} height={18} />
-          <Bone width={48} height={22} radius={radii.full} />
-        </View>
-        <VersesSkeleton />
-      </SafeAreaView>
-    </Pulse>
-  );
-}
-
 export function StudySkeleton() {
   return (
     <Pulse>
@@ -162,14 +148,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.sm,
-  },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
 });

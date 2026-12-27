@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { addClothes } from '../lib/closet'
-import { bindSeason, seasonUser, setSeason, useSeason, type Season } from '../lib/season'
+import { bindSeason, seasonUser, setSeason, type Season } from '../lib/season'
 import { collectStop, fetchSeason } from '../services/season'
 import { qk } from './queries'
 
@@ -11,7 +11,6 @@ import { qk } from './queries'
  */
 export function useSeasonSync(userId: string | null) {
   bindSeason(userId) // silent and idempotent, so the first screen shows the last copy
-  const qc = useQueryClient()
   const { data } = useQuery({
     queryKey: [...qk.seeds, 'season', userId],
     queryFn: fetchSeason,
@@ -21,10 +20,6 @@ export function useSeasonSync(userId: string | null) {
   useEffect(() => {
     if (data !== undefined) setSeason(userId, data)
   }, [userId, data])
-  const got = useSeason()?.got.length
-  useEffect(() => {
-    if (got) void qc.invalidateQueries({ queryKey: [...qk.seeds, 'gifts', userId] })
-  }, [got, qc, userId])
 }
 
 /** After this a tap counts as lost and may be repeated: the server gives once, however often it is asked. */

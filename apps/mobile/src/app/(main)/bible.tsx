@@ -36,7 +36,7 @@ import BookPicker from '../../components/bible/BookPicker'
 import VerseActionSheet from '../../components/bible/VerseActionSheet'
 import { TabError } from '../../components/TabError'
 import { haptic } from '../../components/ui/haptics'
-import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
+import { VersesSkeleton } from '../../components/Skeleton'
 import { useLeave } from '../../hooks/use-leave'
 import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
@@ -213,19 +213,24 @@ export default function Bible() {
     })
   }
 
-  if (!pos) return <BibleSkeleton />
+  const back = (
+    <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel="Back" hitSlop={12}>
+      <Ionicons name="chevron-back" size={24} color={colors.Gold} />
+    </Pressable>
+  )
+
+  if (!pos)
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <View style={styles.toolbar}>{back}</View>
+        <VersesSkeleton />
+      </SafeAreaView>
+    )
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.toolbar}>
-        <Pressable
-          onPress={leave}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={12}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.Gold} />
-        </Pressable>
+        {back}
         <Pressable
           accessibilityRole="button"
           onPress={() => setPickerOpen(true)}
