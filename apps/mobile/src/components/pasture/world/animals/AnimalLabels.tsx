@@ -14,10 +14,11 @@ import { animalColors as ac } from '../../../../theme/pasture/animals'
 import { rubik } from '../../../../theme/pasture/stage'
 import type { Stage } from '../../stage'
 import { camera, useUi } from '../../store'
-import { greet, useHerd, whereIs, type Walker } from './herd'
+import { greet, useBarnabyOut, useHerd, whereIs, type Walker } from './herd'
 
 export function AnimalLabels({ stage: { u } }: { stage: Stage }) {
   const { herd, hello } = useHerd()
+  const barnaby = useBarnabyOut()
   const place = useUi((s) => s.place),
     free = useUi((s) => !s.sheet && !s.room && !s.scene && !s.ride && !s.build && !s.locked)
   const follow = useAnimatedStyle(() => ({
@@ -28,7 +29,7 @@ export function AnimalLabels({ stage: { u } }: { stage: Stage }) {
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, follow]}>
       {herd
-        .filter((w) => w.c < TOWN === (place === 'town'))
+        .filter((w) => w.c < TOWN === (place === 'town') && (barnaby || w.kind !== 'barnaby'))
         .sort((a, b) => a.c - b.c)
         .map((w) => (
           <Target key={w.name} w={w} u={u} />

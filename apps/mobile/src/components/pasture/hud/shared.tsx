@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Text, type StyleProp, type TextStyle } from 'react-native'
+import { Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -50,10 +50,12 @@ export function Label({
 export function Bob({
   on = true,
   ms = 1000,
+  style: box,
   children,
 }: {
   on?: boolean
   ms?: number
+  style?: StyleProp<ViewStyle>
   children: ReactNode
 }) {
   const { u } = useStage()
@@ -73,7 +75,7 @@ export function Bob({
   }, [on, still, ms, u, y])
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
   return (
-    <Animated.View pointerEvents="box-none" style={style}>
+    <Animated.View pointerEvents="box-none" style={[box, style]}>
       {children}
     </Animated.View>
   )

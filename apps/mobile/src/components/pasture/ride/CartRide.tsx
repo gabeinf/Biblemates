@@ -31,7 +31,7 @@ import { ArtImage } from '../parts/ArtImage'
 import { ArtView } from '../parts/ArtView'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { useStage } from '../stage'
-import { arrive, clock, hour, isNight, shut, useFarm, type Place } from '../store'
+import { arrive, clock, hour, isNight, setUi, shut, useFarm, type Place } from '../store'
 import { skyAt } from '../world/ground/sky'
 
 export const RIDE_MS = 3000
@@ -103,8 +103,14 @@ export function CartRide({
     const t = setTimeout(finish, reduce ? STILL_MS : RIDE_MS)
     return () => clearTimeout(t)
   }, [finish, open, reduce])
+  // Barnaby is on this cart until its circle has closed
+  useEffect(() => {
+    setUi({ cart: true })
+    return () => setUi({ cart: false })
+  }, [])
   useEffect(() => {
     if (!there) return
+    done.current = true // it may have ended without this cart: another farm was opened
     if (reduce) return onGone?.()
     open.set(withTiming(0, { duration: WIPE_MS, easing: WIPE }))
     const t = setTimeout(() => onGone?.(), WIPE_MS)
@@ -150,6 +156,14 @@ export function CartRide({
   )
 }
 
+/** The cart alone, without Barnaby: he is pulling it already. Its lamp is in front, on the left. */
+const MARKER = PA.ride
+  .front()
+  .replace(
+    /viewBox="[^"]*" width="[^"]*" height="[^"]*"/,
+    'viewBox="132 36 108 92" width="27" height="23"',
+  )
+
 const WIPE = Easing.bezier(0.5, 0, 0.3, 1)
 
 /** The night's `brightness(.84)`. */
@@ -191,14 +205,15 @@ function Trip({
   const card = Math.min(476, height - 118)
 
   const bounce = useSharedValue(0)
-  const along = useSharedValue(town ? 0 : 1)
+  // the bakery is on the left, home on the right
+  const along = useSharedValue(town ? 1 : 0)
   useEffect(() => {
     if (reduce) return
     bounce.value = withRepeat(
       withSequence(withTiming(-2, { duration: 250 }), withTiming(0, { duration: 250 })),
       -1,
     )
-    along.value = withTiming(town ? 1 : 0, {
+    along.value = withTiming(town ? 0 : 1, {
       duration: RIDE_MS,
       easing: Easing.bezier(0.45, 0, 0.4, 1),
     })
@@ -283,8 +298,11 @@ function Trip({
             />
           ))}
         </View>
-        <Animated.View style={[{ position: 'absolute', left: 0, top: 14 * u }, marker]}>
-          <ArtImage svg={PA.keeper.barn({ night })} size={26} />
+        <Animated.View
+          testID="ride-marker"
+          style={[{ position: 'absolute', left: 0, top: 15 * u }, marker]}
+        >
+          <ArtImage svg={MARKER} size={27} style={{ transform: [{ scaleX: flip }] }} />
         </Animated.View>
         <Text
           maxFontSizeMultiplier={1.2}
@@ -430,7 +448,13 @@ const STARS = Array.from({ length: 26 }, (_, i) => ({
   a: 0.4 + (i % 3) * 0.25,
 }))
 
-/** Drawn twice end to end. It comes from the right going to town, from the left going home. */
+/** Where a strip is at `ms` on the clock. The cart goes left to town, so what it passes moves right; and the other way home. */
+export const stripAt = (now: number, ms: number, town: boolean) => {
+  'worklet'
+  const k = (now % ms) / ms
+  return -STRIP * (town ? 1 - k : k)
+}
+/** Drawn twice end to end. */
 function Strip({
   picture,
   y,
@@ -442,10 +466,10 @@ function Strip({
   ms: number
   town: boolean
 }) {
-  const at = useDerivedValue(() => {
-    const k = (clock.value % ms) / ms
-    return [{ translateX: -STRIP * (town ? k : 1 - k) }, { translateY: y }]
-  })
+  const at = useDerivedValue(() => [
+    { translateX: stripAt(clock.value, ms, town) },
+    { translateY: y },
+  ])
   return (
     <Group transform={at}>
       <Picture picture={picture} />

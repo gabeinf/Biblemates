@@ -26,6 +26,10 @@ import { AnimalLabels } from './world/animals/AnimalLabels'
 import { World } from './world/World'
 
 const TICK_MS = 15_000
+/** A require under __DEV__ stays out of release bundles. */
+const DevPanel = __DEV__
+  ? (require('./dev/Panel') as typeof import('./dev/Panel')).DevPanel
+  : undefined
 const ArtCheck = __DEV__ ? lazy(() => import('./ArtCheck')) : null
 
 /** The whole tab: the world's canvas, what floats over it, and whichever one thing covers it. */
@@ -67,12 +71,14 @@ export function PastureGame({ focused, artCheck }: { focused: boolean; artCheck?
       <Sheets />
       {scene && <Scene scene={scene} />}
       <Ride />
+      {DevPanel && <DevPanel focused={focused} />}
     </View>
   )
 }
 
 function Scene({ scene }: { scene: SceneState }) {
-  if (scene.k === 'night') return <Night />
+  const test = useUi((s) => s.test)
+  if (scene.k === 'night') return <Night key={test} />
   if (scene.k === 'morning') return <GoodMorning />
   if (scene.k === 'talk') return <TalkCard talk={scene} />
   return <StoryScene scene={scene} />

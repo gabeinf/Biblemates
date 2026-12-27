@@ -6,8 +6,7 @@ import { PastureWait } from '../../../components/pasture/Wait'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { useUserId } from '../../../hooks/use-auth-context'
 import { usePasture } from '../../../hooks/use-pasture'
-import { setTabBarHidden, setTabBarTint } from '../../../lib/tab-bar'
-import { PASTURE_NIGHT } from '../../../theme/tab-bar'
+import { setTabBarHidden } from '../../../lib/tab-bar'
 
 export { TabErrorBoundary as ErrorBoundary }
 
@@ -72,17 +71,12 @@ function Checked({ scene }: { scene: string }) {
   return ready ? <Game focused={focused} artCheck={scene === 'art'} /> : <PastureWait />
 }
 
-/** The tab bar slides away and darkens as the store says, and is itself again on every other tab. */
+/** The tab bar slides away as the store says, and is there again on every other tab. */
 function usePastureBar(on: boolean) {
   const shows = useUi((s) => s.bar)
-  const phase = useUi((s) => s.phase)
   useEffect(() => {
     if (!on) return
     setTabBarHidden(!shows)
-    setTabBarTint(PASTURE_NIGHT[phase] ?? null)
-    return () => {
-      setTabBarHidden(false)
-      setTabBarTint(null)
-    }
-  }, [on, shows, phase])
+    return () => setTabBarHidden(false)
+  }, [on, shows])
 }
