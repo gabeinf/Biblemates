@@ -7,11 +7,11 @@ import { useAuthContext, useUserId } from '../../hooks/use-auth-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useHelp } from '../../hooks/use-help'
 import { refreshCircle, usePrefs, useUpdatePrefs } from '../../hooks/queries'
-import { privacyUrl, restore, termsUrl } from '../../lib/purchases'
+import { confirmDelete, restorePurchases, signOut } from '../../lib/account-actions'
+import { manageSubscription, privacyUrl, termsUrl } from '../../lib/purchases'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
-import { supabase } from '../../lib/supabase'
-import { getPushPermission, registerForPush, unregisterPush } from '../../services/notifications'
-import { deleteAccount, updateProfile } from '../../services/profile'
+import { getPushPermission, registerForPush } from '../../services/notifications'
+import { updateProfile } from '../../services/profile'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
 import { NameSheet } from '../../components/circle/NameSheet'
@@ -80,66 +80,6 @@ export default function Settings() {
 
   const p = prefs.data
   const quietOn = p?.quiet_start != null && p?.quiet_end != null
-
-  const restorePurchases = async () => {
-    try {
-      const found = await restore()
-      Alert.alert(
-        found ? 'Purchases restored' : 'Nothing to restore',
-        found ? undefined : 'No earlier purchase was found.',
-      )
-    } catch (e) {
-      Alert.alert('Could not restore', e instanceof Error ? e.message : 'Try again.')
-    }
-  }
-
-  const signOut = async () => {
-    try {
-      await unregisterPush()
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
-    } catch (e) {
-      Alert.alert('Error signing out', e instanceof Error ? e.message : 'Try again.')
-    }
-  }
-
-  // Two steps: explain, then a final "Delete forever". Signing out last sends the signed-out guard to onboarding.
-  const confirmDelete = () =>
-    Alert.alert(
-      'Delete account?',
-      'This removes your profile, reflections and progress. It cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          style: 'destructive',
-          onPress: () =>
-            Alert.alert(
-              'Delete forever?',
-              'Your account and everything in it will be gone for good.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Delete forever',
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      await unregisterPush() // needs the still-valid session, so before the delete
-                      await deleteAccount()
-                      await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
-                    } catch (e) {
-                      Alert.alert(
-                        'Could not delete account',
-                        e instanceof Error ? e.message : 'Try again.',
-                      )
-                    }
-                  },
-                },
-              ],
-            ),
-        },
-      ],
-    )
 
   return (
     <ScrollView
@@ -244,9 +184,15 @@ export default function Settings() {
         <Note>{TRANSLATIONS.find((t) => t.id === translation)?.name}</Note>
       </Section>
 
+      {/* Whoever is inside has one, so there is nothing to sell here. */}
+      <Section title="Subscription">
+        <Row label="Biblemates Pro: active" />
+        <Row label="Manage" onPress={() => void manageSubscription()} />
+        <Row label="Restore purchases" onPress={restorePurchases} />
+      </Section>
+
       <Section title="Help and legal">
         {help && <Row label="Get help" role="link" onPress={() => void help()} />}
-        <Row label="Restore purchases" onPress={restorePurchases} />
         {privacyUrl() && (
           <Row
             label="Privacy policy"

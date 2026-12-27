@@ -14,7 +14,6 @@ jest.mock('../services/rewards', () => ({
 }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 jest.mock('../services/notifications', () => ({}))
-jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => jest.fn() }))
 jest.mock('./use-auth-context', () => ({}))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 

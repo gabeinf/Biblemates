@@ -16,7 +16,8 @@ jest.mock('expo-router', () => {
 })
 
 describe('+not-found', () => {
-  it('redirects an unknown URL such as /onboarding/zzz to the root', async () => {
+  it.each(['/onboarding/zzz', '/onboarding/14', '/paywall'])('redirects %s to the root, which is Today once signed in', async (path) => {
+    mockPath = path
     const { getByText } = await render(<NotFound />)
     expect(getByText('redirect:/')).toBeTruthy()
   })

@@ -119,7 +119,10 @@ export function TextLink({
   testID,
   opacity = 1,
   underline = true,
+  slop = { x: 24, y: 12 },
 }: {
+  /** How far around the words a finger still hits, in reference px: at most half the way to a neighbour. */
+  slop?: { x: number; y: number }
   label: string
   onPress: () => void
   size: number
@@ -135,7 +138,7 @@ export function TextLink({
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={label}
-      hitSlop={{ top: 12 * u, bottom: 12 * u, left: 24 * u, right: 24 * u }}
+      hitSlop={{ top: slop.y * u, bottom: slop.y * u, left: slop.x * u, right: slop.x * u }}
       style={{
         minHeight: 24 * u,
         alignItems: 'center',

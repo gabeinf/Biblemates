@@ -1,8 +1,8 @@
 # Onboarding spec
 
-What "done" means for each onboarding screen. Fourteen screens (twelve on the join path), **value before sign-up**: a sheep
+What "done" means for each onboarding screen. Thirteen screens (ten on the join path), **value before sign-up**: a sheep
 talks you through one real verse, you make a sheep of your own, you start or join a circle, and only then does anything ask
-for an account. The trial (14) is the last screen: the app opens only after a trial has started or a purchase completed.
+for an account. Then the app asks for a subscription: everyone needs one (see "Subscription").
 Visual reference: the design lab's second phone (https://claude.ai/artifact/1QhDtMkgmgBhZ2pY34ReR9). The screens use the
 live Rive sheep (`LambView`) and the real creator (`SheepCreator`). Copy in quotes is final unless it
 does not fit.
@@ -18,20 +18,20 @@ does not fit.
                                  9 name your circle                                                       11 join with a code
                                  10 invite friends (contacts)                                                      │
                                           └──────────────→ 12 save your progress (sign up / log in) ←──────────────┘
-                                                 create │                                  join / log in │
-                                       13 send your invites ──────────────→ 14 free trial ←──────────────┘ → /today
+                                                 create │                                           join │
+                                       13 send your invites ─────────→ the page before the app ←─────────┘ → /today
 ```
 
-- Create path: 1 to 8, 9, 10, 12, 13, 14. Join path: 1 to 8, 11, 12, 14.
-- Logging in to an existing account (12) skips the draft write and goes to 14, which lets a subscriber straight in.
+- Create path: 1 to 8, 9, 10, 12, 13. Join path: 1 to 8, 11, 12.
+- Logging in to an existing account (12) skips the draft write; with a subscription they are in at once.
 - `nextStep` / `prevStep` in `lib/onboarding-flow.ts` are the single source of the order; the fork (8) sets `path`.
 
 ## Shared rules (apply to every screen)
 
 - **Route:** step `N` lives at `apps/mobile/src/app/(auth)/onboarding/<N>.tsx` → `/onboarding/<N>`.
 - **Full-screen, no global chrome:** the onboarding layout draws no header and no progress bar. A step draws only its own
-  chrome: lessons 3 to 5 a small ✕ and a 3-segment bar; steps 8 to 12 a small round back chevron top-left; steps 1, 2, 6, 7, 13
-  and 14 nothing.
+  chrome: lessons 3 to 5 a small ✕ and a 3-segment bar; steps 8 to 12 a small round back chevron top-left; steps 1, 2, 6, 7
+  and 13 nothing.
 - **Layout contract** (`components/onboarding/Screen.tsx`): every step is a safe-area screen with a body that flexes (and scrolls
   when it must) over a footer pinned above the bottom inset: `paddingBottom = max(inset, 16)`, 12 pt above it. The primary
   button is in the footer, never in the scroll content, so it is never clipped. Steps are laid out with flex, not with the lab's
@@ -47,8 +47,8 @@ does not fit.
   `packages/shared`): `path`, `inviteCode`, `displayName`, `circleName`, `daysPerWeek`, `friends`. Friends (names and phone
   numbers) are never persisted and never sent to a server. The sheep look is saved on the device by `look-store` and written to the
   profile at sign-up.
-- **After the account exists** (13, 14) the screens are still under `(auth)`: `lib/onboarding-tail.ts` keeps them reachable for a
-  signed-in user until the trial hands over to the app.
+- **After the account exists** (13) the screen is still under `(auth)`: `lib/onboarding-tail.ts` keeps it reachable for a
+  signed-in user until `finishOnboarding` opens the app. The flag is in memory: closed halfway and opened again, the app opens.
 - **A11y:** every tappable has an accessible label and a hit area of at least 44pt. Speech is a live region.
 - **Screenshots and layout:** `e2e/screens.spec.ts` captures every step as `artifacts/screenshots/onboarding-NN.png` and checks, at
   375x667, 393x852 and 360x640, that each step's primary button is on screen with at least 16 pt under it and nothing over it.
@@ -202,7 +202,7 @@ does not fit.
 - **Behaviour:** when the code has a valid shape the circle is looked up (`preview_circle`, read-only, works signed out) and shown as a
   green chip "Found: <circle name> · N sheep". A wrong code shows a friendly inline message; a failed lookup says so. Never a blank screen.
   A circle of six is full: it says so, and the button becomes "Start your own" → 9. If the last seat goes during the sign-up, the account is
-  made without a circle and 14 leads to the Circle tab, which says the same (migration `20261225170000_circle_limit`).
+  made without a circle and the app opens on the Circle tab, which says the same (migration `20261225170000_circle_limit`).
 - **Buttons:** "Join circle", enabled only for a found circle → saves `inviteCode`, `circleName` → 12. A link
   `…/onboarding/11?code=XXXXXX` prefills the field.
 
@@ -224,8 +224,8 @@ does not fit.
   on a scratch client and writes in one `complete_onboarding` call before the real client gets the session, so the auth guard does not
   move the player mid-write. The onboarding tail (`lib/onboarding-tail.ts`) goes up before the account exists.
 - **Forgot password?** (log in, and after "You already have an account.") → `/reset-password`: email, 6-digit code, new password.
-- **Log in:** an existing account skips the draft write → 14.
-- **Leads to:** create → 13; join and log in → 14. A failure stays here with the error and the draft intact.
+- **Log in:** an existing account skips the draft write → `/welcome-back` → the app, or the page before it.
+- **Leads to:** create → 13; join → the app, or the page before it. A failure stays here with the error and the draft intact.
 
 **Acceptance**
 
@@ -239,7 +239,7 @@ does not fit.
 - **Layout:** "CIRCLE READY!", the circle’s real invite code (read from the new circle; tap to copy), the picked friends each with a
   "Send" button (turns "Sent ✓"), the sheep celebrating.
 - **Buttons:** "Send invites" sends all, one text at a time (`expo-sms`, falling back to the share sheet); a cancelled text stops the
-  run. With nobody picked it is "Share invite link" (the system share sheet). Once done it is "Continue". "Skip for now" → 14.
+  run. With nobody picked it is "Share invite link" (the system share sheet). Once done it is "Continue". "Skip for now". Both lead to the app, or the page before it.
   The message names the circle and carries the code, and where to get the app when `app_config.install_url` is set.
 
 **Acceptance**
@@ -247,29 +247,12 @@ does not fit.
 - [ ] The code is the circle’s own and copies on tap.
 - [ ] Each friend and the whole list show Sent ✓; a cancelled composer leaves that friend unsent.
 
-## 14 · Free trial (paywall)
-
-- **Layout:** the sheep, "Start your free week", three benefit rows, a 3-step timeline (Today / Day 5 reminder / Day 7 billed),
-  "No payment due now", "Start 7-day free trial", and small Restore purchases / Terms / Privacy. **No close button.**
-- **Store:** RevenueCat; one yearly package with the 7-day intro offer. Price, trial length and dates come from the package. The
-  timeline and "No payment due now" show only when the player is intro-eligible; otherwise the button reads "Subscribe · <price>".
-- **Success** (entitlement active, trial or paid) → `/today`. A signed-in player who already has the entitlement skips this screen.
-- **Gate:** the `(main)` layout sends a signed-in player without an active entitlement to `/onboarding/14`, so deep links cannot skip it.
-- **Fail-open (only when it cannot work):** no `EXPO_PUBLIC_REVENUECAT_API_KEY`; or the entitlement check errors or takes over 6 s;
-  or the offering fails to load after one retry (then "Try again" and "Continue", with a `trial_fail_open` event).
-
-**Acceptance**
-
-- [ ] No way into the app without a trial or a purchase, except the fail-open cases above.
-- [ ] Restore purchases works and leads into the app.
-- [ ] Price and dates are the store’s; an ineligible player sees no trial wording.
-
 ---
 
 ## Flow wiring + persistence
 
 - **Purpose:** make the steps one flow. Answers last for the app session only.
-- **Scope:** `OnboardingStepIdSchema` (1 to 14), a typed onboarding draft (Zod schema in `packages/shared`) held in memory, the
+- **Scope:** `OnboardingStepIdSchema` (1 to 13), a typed onboarding draft (Zod schema in `packages/shared`) held in memory, the
   create / join paths, and the sign-up write in 12. The draft is not saved to disk: closing the app mid-flow starts onboarding over at 1.
 - **Moved out of onboarding:** notifications (`PushPrimingSheet`, offered after the first finished session or reading), the rating
   ask and the referral source (to be re-added in the app).
@@ -277,41 +260,53 @@ does not fit.
 **Acceptance**
 
 - [ ] Draft type comes from the schema in `packages/shared`; killing the app mid-flow starts over at 1.
-- [ ] Back works from 8 to 12 (the chevron) and Android hardware back matches; 13 and 14 have no way back.
-- [ ] Unit tests cover next-step for both paths, the invite-code shape, the create and join payloads, the entitlement gate, the contacts
+- [ ] Back works from 8 to 12 (the chevron) and Android hardware back matches; 13 has no way back.
+- [ ] Unit tests cover next-step for both paths, the invite-code shape, the create and join payloads, the contacts
       denied path and the invites-sent state.
 - [ ] `e2e/screens.spec.ts` captures every numbered step and checks the layout on three phone sizes.
 
 ---
 
-## Paywall placement
+## Subscription
 
-- **Decision:** the app opens only after a trial has started or a purchase completed: step 14 (above) shows the paywall between
-  sign-up and the app, and the `(main)` layout enforces it. This replaces the earlier rule of showing it once after the first reading.
-- **Form:** a full-screen step with no close button; the only ways on are a trial, a purchase, a restore, or a fail-open case.
-- **Plans:** one yearly package; the price, trial length and dates come from the store package and are never hard-coded; the trial,
-  timeline and "No payment due now" show only for an intro-eligible player.
-- **IAP provider:** RevenueCat (`react-native-purchases`); the yearly product has a 7-day free trial for new subscribers only.
-- **Old first-reading paywall:** still in the code (Superwall placement `first_reading_completed`, then our sheet), but an entitled player
-  never sees it, so it is redundant. Remove it in a follow-up.
-- **Temporary:** step 12 still registers the Superwall placement `onboarding_completed` right after sign-up. Remove it (and the
-  dashboard placement) before release.
+- **Decision:** no free version. Everyone needs an active subscription (`pro`), testers too: theirs is Apple's free test purchase. Whoever
+  has none sees the page before the app (`components/ProGate.tsx`), shown by the `(main)` layout in place of everything else.
+- **The page:** Woolly's still, "Your pasture is ready.", "See plans", and small: Restore purchases, Get help, Log out, Delete account,
+  Privacy, Terms. Superwall's paywall (the one placement, `pro_gate`) opens over it by itself once the store has said that there is no
+  subscription; its close button leads back to this page, never into the app.
+- **In at once** when `pro` becomes active, however: purchase, restore, a gift from the RevenueCat dashboard (asked for every 20 s and
+  when the app comes back), or one that was already there. A sandbox subscription counts.
+- **Never on the splash, never a wrong lock** (`lib/pro.ts`): the store's last answer is kept per account with its end date. Known to have
+  Pro: in from the first frame, and until that date plus 3 days while the store cannot be asked. Nothing known: the page, with "We could
+  not reach the store. Try again." after 6 s.
+- **When it ends:** the page says "Your test subscription has ended. Start it again, it is free while testing." (sandbox) or "Your
+  subscription has ended." It is looked at when the app opens or comes back, not in the middle of something. Bought again, the player is
+  back where they were. Farm, streak and circle are untouched.
+- **The circle** waits for a member only from their first study, and not on days they have no subscription (SQL `streak_day`).
+- **The paywall** (`superwall/paywalls/pro`): the still Woolly, "Start your free week" only when the store says a trial is open to this
+  person, three benefits, the plans, a timeline with the real date and price, "No payment due now", Restore, Terms, Privacy, and a close
+  button that is always there. Without prices: "We could not reach the store." and no buy button.
+- **Who sells:** Superwall shows, RevenueCat (`react-native-purchases`) buys; its webhook fills `subscriptions`, which the chat server and
+  the streak read. The chat has no free messages: subscribers only, within a limit per minute.
+- **Settings:** "Biblemates Pro: active", Manage, Restore purchases. Nothing is sold inside the app.
+- **Development:** a build without a RevenueCat key is open (CI, web); `check-release-env` refuses a release without one. The pasture's test
+  panel, and the page itself, turn Pro real / on / off.
 
 **Acceptance**
 
-- [ ] Prices come from the store and are never hard-coded.
-- [ ] Terms, Privacy and Restore work.
-- [ ] A signed-in player without an entitlement cannot reach `/today` (fail-open cases excepted).
+- [ ] No way into the app without an active subscription, old links (`/paywall`, `/onboarding/14`) included.
+- [ ] Nobody is stuck on the splash or on the page, and nobody who has paid is locked out by a bad connection.
+- [ ] Prices and dates are the store’s; who had a trial sees no trial words.
 
 ---
 
 ## Reference images not numbered
 
-| File           | What it is                              | Why it isn't numbered                |
-| -------------- | --------------------------------------- | ------------------------------------ |
-| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar   | Post-onboarding app, not a step      |
-| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read | Post-onboarding app, not a step      |
-| `IMG_2212.PNG` | Paywall                                 | Structure only; step 14 is the trial |
+| File           | What it is                              | Why it isn't numbered            |
+| -------------- | --------------------------------------- | -------------------------------- |
+| `IMG_2210.PNG` | Home: verse card, topic grid, ask bar   | Post-onboarding app, not a step  |
+| `IMG_2211.PNG` | Today tab: greeting, verse, Listen/Read | Post-onboarding app, not a step  |
+| `IMG_2212.PNG` | Paywall                                 | Structure only; see Subscription |
 
 ## Open questions
 

@@ -24,7 +24,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { MOODS, type Mood, type MoodId } from '@biblemates/shared'
 import ChatBubble, { type UiMessage } from '../../components/chat/ChatBubble'
 import { qk, useConversationMessages } from '../../hooks/queries'
-import { useShowPaywallOnChatLimit } from '../../hooks/use-paywall'
+import { refreshPro } from '../../lib/pro'
 import { ServerError } from '../../lib/server'
 import { sendAsk } from '../../services/chat'
 import { Lines } from '../../components/Skeleton'
@@ -41,7 +41,6 @@ const WELCOME_LAMB = 120
 export default function Chat() {
   const router = useRouter()
   const qc = useQueryClient()
-  const showPaywall = useShowPaywallOnChatLimit()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ id?: string }>()
   // Keyboard progress 0 (closed) to 1 (open): the welcome lamb shrinks away so it never crowds the input.
@@ -164,8 +163,8 @@ export default function Chat() {
         qc.invalidateQueries({ queryKey: qk.messages(res.conversationId) })
       } catch (err) {
         if (timer) clearTimeout(timer)
-        // Free allowance used up: show the paywall; the retry button stays for after they subscribe.
-        if (err instanceof ServerError && err.code === 'paywall') void showPaywall()
+        // The server knows of no subscription: ended, or bought a moment ago. The store says which; the retry button stays.
+        if (err instanceof ServerError && err.code === 'paywall') void refreshPro()
         patch(assistantId, (m) => ({
           ...m,
           streaming: false,
@@ -177,7 +176,7 @@ export default function Chat() {
         setBusy(false)
       }
     },
-    [busy, online, conversationId, qc, showPaywall],
+    [busy, online, conversationId, qc],
   )
 
   const submit = () => {

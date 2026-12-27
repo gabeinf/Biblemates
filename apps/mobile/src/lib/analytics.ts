@@ -15,8 +15,6 @@ export type FunnelEvent =
   | 'step_completed'
   | 'session_left'
   | 'session_completed'
-  | 'trial_started'
-  | 'trial_fail_open'
   | 'invites_sent'
   | 'pasture_guide_step'
   | 'pasture_chapter'

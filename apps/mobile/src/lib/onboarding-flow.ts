@@ -8,10 +8,10 @@ type Path = OnboardingDraft['path']
 
 // 1 to 8 are shared (the lesson, the sheep, the circle fork); the fork's choice picks the rest.
 const SHARED: readonly OnboardingStepId[] = [1, 2, 3, 4, 5, 6, 7, 8]
-const CREATE: readonly OnboardingStepId[] = [...SHARED, 9, 10, 12, 13, 14]
-const JOIN: readonly OnboardingStepId[] = [...SHARED, 11, 12, 14]
+const CREATE: readonly OnboardingStepId[] = [...SHARED, 9, 10, 12, 13]
+const JOIN: readonly OnboardingStepId[] = [...SHARED, 11, 12]
 
-/** These steps have the small round back chevron (steps 1 to 7 and 13 to 14 draw their own chrome or none). */
+/** These steps have the small round back chevron (steps 1 to 7 and 13 draw their own chrome or none). */
 const BACKABLE: readonly OnboardingStepId[] = [8, 9, 10, 11, 12]
 
 export function stepsFor(path: Path): readonly OnboardingStepId[] {
@@ -35,7 +35,7 @@ function pathContaining(step: OnboardingStepId, path: Path): readonly Onboarding
   return steps.includes(step) ? steps : step === 11 ? JOIN : CREATE
 }
 
-/** The step after `step`, or null at the end of the flow (the trial hands over to the app). */
+/** The step after `step`, or null at the end of the flow (finish-onboarding.ts opens the app). */
 export function nextStep(step: OnboardingStepId, path: Path): OnboardingStepId | null {
   const steps = pathContaining(step, path)
   return steps[steps.indexOf(step) + 1] ?? null

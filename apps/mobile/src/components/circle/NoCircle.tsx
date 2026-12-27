@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -21,6 +21,13 @@ export function NoCircle() {
   const navigation = useNavigation()
   const router = useRouter()
   const { streak } = useStudyStats()
+  /** The router queues what is asked for, so a double tap would open the streak twice. */
+  const went = useRef(0)
+  const openStreak = () => {
+    if (Date.now() - went.current < 1000) return
+    went.current = Date.now()
+    router.navigate('/streak')
+  }
   const asked = start === 'create' || start === 'join' ? start : null
   const [took, setTook] = useState<CircleMode | null>(null)
   if (asked !== took) {
@@ -35,7 +42,7 @@ export function NoCircle() {
       <View style={styles.top}>
         <MenuButton color={colors.Ink} />
         <Pressable
-          onPress={() => router.navigate('/streak')}
+          onPress={openStreak}
           disabled={streak === undefined} // unseen until it is known
           accessible={streak !== undefined}
           hitSlop={12}

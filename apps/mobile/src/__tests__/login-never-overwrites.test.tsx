@@ -41,7 +41,6 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, navigate: mockNavigate, back: jest.fn(), canGoBack: () => true }),
   usePathname: () => '/onboarding/12',
 }))
-jest.mock('../lib/superwall', () => ({ usePlacement: () => ({ registerPlacement: async () => undefined }) }))
 
 type Account = { name: string; look: object | null; circle: string | null; played: boolean }
 let account: Account

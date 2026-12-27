@@ -27,6 +27,7 @@ jest.mock('../hooks/queries', () => ({
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
 }))
+jest.mock('../lib/pro', () => ({}))
 jest.mock('../components/settings/CircleSettings', () => ({ CircleSettings: () => null }))
 
 beforeEach(() => {

@@ -24,7 +24,10 @@ jest.mock('expo-constants', () => ({
 jest.mock('expo-device', () => ({ modelName: 'iPhone 15', osName: 'iOS', osVersion: '19.1' }))
 const mockCopy = jest.fn<(s: string) => Promise<boolean>>(async () => true)
 jest.mock('expo-clipboard', () => ({ setStringAsync: (s: string) => mockCopy(s) }))
+const mockManage = jest.fn(async () => {})
+jest.mock('../lib/pro', () => ({ refreshPro: async () => {} }))
 jest.mock('../lib/purchases', () => ({
+  manageSubscription: () => mockManage(),
   privacyUrl: () => null,
   restore: jest.fn(),
   termsUrl: () => '',
@@ -299,5 +302,17 @@ describe('Get help', () => {
       ),
     )
     expect(mockCopy).toHaveBeenCalledWith('help@example.com')
+  })
+})
+
+describe('Settings: the subscription', () => {
+  it('says it is active, with Manage and Restore, and sells nothing', async () => {
+    await render(<Settings />)
+    expect(screen.getByText('Biblemates Pro: active')).toBeTruthy()
+    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)
+    expect(names.indexOf('Restore purchases') - names.indexOf('Manage')).toBe(1)
+    await fireEvent.press(screen.getByLabelText('Manage'))
+    expect(mockManage).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/plans|upgrade|trial/i)).toBeNull()
   })
 })

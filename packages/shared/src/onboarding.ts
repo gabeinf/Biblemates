@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
-/** A step in the onboarding flow: screens 1–14 (route `/onboarding/<n>`). */
-export const OnboardingStepIdSchema = z.number().int().min(1).max(14)
+/** A step in the onboarding flow: screens 1–13 (route `/onboarding/<n>`). */
+export const OnboardingStepIdSchema = z.number().int().min(1).max(13)
 export type OnboardingStepId = z.infer<typeof OnboardingStepIdSchema>
 
 /** A friend picked from the contacts. Lives in memory only: it is never persisted and never sent to a server. */

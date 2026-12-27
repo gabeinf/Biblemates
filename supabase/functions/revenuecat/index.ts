@@ -1,9 +1,7 @@
 // RevenueCat webhook: keeps public.subscriptions in step with the store.
 // Set the same value in RevenueCat's "Authorization header" and in REVENUECAT_WEBHOOK_AUTH.
 import { adminClient } from "../_shared/push.ts";
-
-const HANDLED = new Set(["INITIAL_PURCHASE", "RENEWAL", "CANCELLATION", "EXPIRATION"]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { callFor } from "./event.ts";
 
 function authorized(req: Request): boolean {
   const expected = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
@@ -20,20 +18,11 @@ Deno.serve(async (req) => {
 
   const e = (await req.json().catch(() => null))?.event;
   if (!e?.id || !e.type) return new Response("bad request", { status: 400 });
-  // Other event types and anonymous (never logged-in) users carry nothing for us: ack so RC stops retrying.
-  if (!HANDLED.has(e.type) || !UUID.test(e.app_user_id ?? "")) return new Response("ignored");
-
-  // CANCELLATION only turns off auto-renew: access lasts until expiration_at_ms, so active = expiry still ahead.
-  // A refund cancellation (or EXPIRATION) has an expiry that has already passed → inactive.
-  const { data, error } = await adminClient().rpc("apply_revenuecat_event", {
-    p_event_id: e.id,
-    p_user_id: e.app_user_id,
-    p_entitlements: e.entitlement_ids?.length ? e.entitlement_ids : ["pro"],
-    p_expires_at: e.expiration_at_ms ? new Date(e.expiration_at_ms).toISOString() : null,
-    p_event_at: new Date(e.event_timestamp_ms ?? Date.now()).toISOString(),
-  });
+  const call = callFor(e);
+  if (!call) return new Response("ignored"); // acknowledged, so RevenueCat stops retrying
+  const { data, error } = await adminClient().rpc(call.fn, call.args);
   if (error) {
-    console.error("apply_revenuecat_event", error.message);
+    console.error(call.fn, error.message);
     return new Response("error", { status: 500 }); // RevenueCat retries
   }
   return new Response(data ? "ok" : "duplicate");

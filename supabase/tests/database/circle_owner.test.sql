@@ -106,6 +106,7 @@ select public.set_circle_open(true);
 
 -- ---------------------------------------------------------------- removing. A streak of 5, and today waits for number 4 alone.
 update public.notification_prefs set timezone = 'UTC';
+insert into public.subscriptions (user_id, entitlement, active) select pg_temp.id(n), 'pro', true from generate_series(1, 4) n;
 insert into public.studied_days (user_id, day)
   select pg_temp.id(n), (now() at time zone 'UTC')::date - d from unnest(array[1, 2, 3, 4]) n, generate_series(0, 1) d where not (n = 4 and d = 0) on conflict do nothing;
 delete from public.streak_days where gid = pg_temp.id(90);

@@ -18,13 +18,13 @@ function walk(path: 'create' | 'join' | undefined) {
 }
 
 describe('onboarding flow', () => {
-  it('the create path is 1 to 8, then name, invite, save, send, trial', () => {
-    expect(walk('create')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14])
+  it('the create path is 1 to 8, then name, invite, save, send', () => {
+    expect(walk('create')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13])
     expect(walk(undefined)).toEqual(walk('create'))
   })
 
   it('the join path swaps the circle steps for the code, and skips the invites', () => {
-    expect(walk('join')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14])
+    expect(walk('join')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 11, 12])
   })
 
   it('the fork (8) picks the next step from the path it just chose', () => {
@@ -32,9 +32,9 @@ describe('onboarding flow', () => {
     expect(nextStep(8, 'join')).toBe(11)
   })
 
-  it('the trial (14) is the last step on both paths', () => {
-    expect(nextStep(14, 'create')).toBeNull()
-    expect(nextStep(14, 'join')).toBeNull()
+  it('the invites end the create path, the account ends the join path', () => {
+    expect(nextStep(13, 'create')).toBeNull()
+    expect(nextStep(12, 'join')).toBeNull()
   })
 
   it('a step off the path (a stale draft, a typed URL) falls back to the path that has it', () => {
@@ -51,8 +51,8 @@ describe('onboarding flow', () => {
 
   it('reads a route param back into a step', () => {
     expect(parseStep('3')).toBe(3)
-    expect(parseStep('14')).toBe(14)
-    expect(parseStep('15')).toBeNull()
+    expect(parseStep('13')).toBe(13)
+    expect(parseStep('14')).toBeNull() // the old trial screen
     expect(parseStep('join')).toBeNull()
     expect(parseStep(undefined)).toBeNull()
   })
@@ -68,7 +68,7 @@ describe('onboarding flow', () => {
   })
 
   it('only steps 8 to 12 have the back chevron', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter((s) => hasBack(s))).toEqual([
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((s) => hasBack(s))).toEqual([
       8, 9, 10, 11, 12,
     ])
   })

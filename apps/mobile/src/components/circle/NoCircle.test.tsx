@@ -50,11 +50,13 @@ describe('the Circle tab without a circle', () => {
   it.each([
     [12, '12 day streak'],
     [null, 'Streak'], // asking failed: the page has its own "Try again"
-  ])('a tap on the streak opens it (%s)', async (n, name) => {
+  ])('a double tap on the streak opens it once (%s)', async (n, name) => {
     mockStreak = n
     await render(<NoCircle />)
+    mockNavigate.mockClear()
     await fireEvent.press(screen.getByRole('button', { name }))
-    expect(mockNavigate).toHaveBeenLastCalledWith('/streak')
+    await fireEvent.press(screen.getByRole('button', { name }))
+    expect(mockNavigate.mock.calls).toEqual([['/streak']])
     mockStreak = undefined
   })
   it('has no streak button before the streak is known', async () => {

@@ -102,7 +102,7 @@ describe('every screen', () => {
     expect(code(join(SRC, 'components/circle/NoCircle.tsx'))).toContain("navigate('/streak')")
   })
 
-  // /together, /paywall and /circle-setup lead on by themselves when a link opens them; their own buttons: streak.spec, paywall.test, screens.spec
+  // /together and /circle-setup lead on by themselves when a link opens them; their own buttons: streak.spec, screens.spec
   it('has its way out in e2e/ways-out.spec.ts', () => {
     const spec = fs.readFileSync(resolve(SRC, '../../../e2e/ways-out.spec.ts'), 'utf8')
     const signedIn = files
