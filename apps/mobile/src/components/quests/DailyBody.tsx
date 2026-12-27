@@ -87,7 +87,6 @@ export function Harvest({
   note?: string | null
 }) {
   const u = useDesignScale()
-  const reward = useRewards()?.crate
   const n = doneCount(state)
   const reduce = useReducedMotion()
   const fill = useSharedValue(n / DAILY_TOTAL)
@@ -105,8 +104,8 @@ export function Harvest({
         marginTop: 4 * u,
         marginBottom: 6 * u, // a strip of panel under the white card, so rows never run into it
         marginHorizontal: 12 * u,
-        // The packet under each crate does not shrink with `u`, so the card makes room for it.
-        height: reward ? 66 * u + SEED_MIN_HEIGHT : 74 * u,
+        // Room for the packet under each crate, which does not shrink with `u`. Also before rewards are known: nothing moves.
+        height: 66 * u + SEED_MIN_HEIGHT,
         borderRadius: 13 * u,
         backgroundColor: qc.white,
       }}
