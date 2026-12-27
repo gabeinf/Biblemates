@@ -21,7 +21,6 @@ import {
   validateScripts,
   type StepType,
 } from './session-scripts'
-import { DAILY_QUESTS, CIRCLE_QUEST } from './quests'
 
 const sql = () =>
   require('fs').readFileSync(
@@ -47,8 +46,7 @@ describe('bundled scripts (the build-time check)', () => {
 
   it('reach every Today goal and every daily quest', () => {
     expect(Object.keys(SESSION_FOR_GOAL)).toEqual(['read', 'pray', 'love'])
-    for (const q of [...DAILY_QUESTS.map((d) => d.id), CIRCLE_QUEST.id]) {
-      const id = SESSION_FOR_QUEST[q]
+    for (const [q, id] of Object.entries(SESSION_FOR_QUEST)) {
       expect(getScript(id).quest).toBe(q)
       expect(getScript(id).from).toBe('quests')
     }

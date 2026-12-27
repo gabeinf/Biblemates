@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals'
 import {
-  CRATES,
   SEASON,
   claimCrate,
-  claimableCrates,
   completeQuest,
+  countDay,
   crateStatus,
+  cratesOf,
   dayKey,
   doneCount,
   emptyState,
@@ -14,9 +14,9 @@ import {
   msUntilNextReset,
   parseState,
   recordChapterRead,
-  recordFireNight,
   rollover,
   seasonProgress,
+  setCircle,
   settleClaim,
   timeLeftLabel,
   weekKey,
@@ -34,10 +34,15 @@ const IDS: DailyQuestId[] = [
   'circle-prayed',
 ]
 
-/** A state with the first `n` daily quests finished on FRI. */
-function withDone(n: number, now = FRI): QuestState {
-  return IDS.slice(0, n).reduce((s, id) => completeQuest(s, id, now).state, emptyState(now))
+const RACHEL = { who: 'Rachel', whoId: 'r', line: 'Exam' }
+/** A state with the first `n` daily quests finished on FRI, with a Circle quest or without. */
+function withDone(n: number, circle: QuestState['circle'] = RACHEL): QuestState {
+  return IDS.slice(0, n).reduce((s, id) => completeQuest(s, id, FRI).state, {
+    ...emptyState(FRI),
+    circle,
+  })
 }
+const crates = (s: QuestState) => cratesOf(s).map((c) => crateStatus(s, c.tier))
 
 describe('daily reset (local midnight)', () => {
   it('keeps today at 23:59:59 and resets at 00:00:00', () => {
@@ -86,22 +91,22 @@ describe('weekly reset (Sunday evening)', () => {
   it('clears weekly progress at Sunday 18:00 but keeps the daily day', () => {
     const sun = new Date(2026, 11, 20, 17, 59)
     let s = recordChapterRead(emptyState(sun), 'JHN', 1, sun).state
-    s = recordFireNight(s, sun)
+    s = countDay(s, 'circle-fire', sun)
     expect(s.readDays).toHaveLength(1)
     expect(rollover(s, new Date(2026, 11, 20, 17, 59, 59)).readDays).toHaveLength(1)
     const after = rollover(s, new Date(2026, 11, 20, 18, 0))
     expect(after.readDays).toEqual([])
     expect(after.fireNights).toEqual([])
-    expect(after.prayers).toBe(0)
+    expect(after.prayDays).toEqual([])
   })
 
   it('counts each reading day once and caps progress at the target', () => {
     let s = emptyState(FRI)
     s = recordChapterRead(s, 'JHN', 1, FRI).state
     s = recordChapterRead(s, 'JHN', 2, FRI).state
-    expect(weeklyProgress(s, 'read-word')).toBe(1)
+    expect(weeklyProgress(s, { id: 'read-word', target: 5 })).toBe(1)
     s = { ...s, readDays: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }
-    expect(weeklyProgress(s, 'read-word')).toBe(5)
+    expect(weeklyProgress(s, { id: 'read-word', target: 5 })).toBe(5)
   })
 })
 
@@ -115,45 +120,67 @@ describe('next reset', () => {
 })
 
 describe('crate thresholds', () => {
-  it('opens at 2, 4 and 5 quests', () => {
-    expect(CRATES.map((c) => c.need)).toEqual([2, 4, 5])
-  })
-
   it.each([
-    [0, ['locked', 'locked', 'locked']],
-    [1, ['locked', 'locked', 'locked']],
-    [2, ['ready', 'locked', 'locked']],
-    [3, ['ready', 'locked', 'locked']],
-    [4, ['ready', 'ready', 'locked']],
-    [5, ['ready', 'ready', 'ready']],
-  ])('with %i quests done the crates are %j', (n, expected) => {
-    const s = withDone(n)
-    expect(doneCount(s)).toBe(n)
-    expect(CRATES.map((c) => crateStatus(s, c.tier))).toEqual(expected)
-  })
-
-  it('counts the Circle quest as the fifth and counts ready crates for the badge', () => {
-    expect(claimableCrates(withDone(4))).toBe(2)
-    const five = completeQuest(withDone(4), 'circle-prayed', FRI).state
-    expect(claimableCrates(five)).toBe(3)
-    expect(five.prayers).toBe(1)
+    [0, ['locked', 'locked', 'locked'], ['locked', 'locked', 'locked']],
+    [1, ['locked', 'locked', 'locked'], ['locked', 'locked', 'locked']],
+    [2, ['ready', 'locked', 'locked'], ['ready', 'locked', 'locked']],
+    [3, ['ready', 'locked', 'locked'], ['ready', 'ready', 'locked']],
+    [4, ['ready', 'ready', 'locked'], ['ready', 'ready', 'ready']],
+    [5, ['ready', 'ready', 'ready'], ['ready', 'ready', 'ready']],
+  ])('with %i done: 2, 4 and 5 with a Circle quest, else 2, 3 and 4', (n, five, four) => {
+    expect(crates(withDone(n))).toEqual(five)
+    expect(crates(withDone(n, null))).toEqual(four)
+    expect(doneCount(withDone(n))).toBe(n)
+    expect(doneCount(withDone(n, null))).toBe(Math.min(n, 4)) // no card, no count
   })
 
   it('writes the harvest message for every count', () => {
-    expect(harvestMessage(0)).toBe('2 more quests to open the next crate')
-    expect(harvestMessage(1)).toBe('1 more quest to open the next crate')
-    expect(harvestMessage(2)).toBe('2 more quests to open the next crate')
-    expect(harvestMessage(3)).toBe('1 more quest to open the next crate')
-    expect(harvestMessage(4)).toBe('1 more quest to open the next crate')
-    expect(harvestMessage(5)).toBe('Every crate is yours today!')
+    const said = (circle: QuestState['circle']) =>
+      [0, 1, 2, 3, 4].map((n) => harvestMessage(withDone(n, circle)).split(' ')[0])
+    expect(said(RACHEL)).toEqual(['2', '1', '2', '1', '1'])
+    expect(said(null)).toEqual(['2', '1', '1', '1', 'Every'])
+    expect(harvestMessage(withDone(3))).toBe('1 more quest to open the next crate')
+    expect(harvestMessage(withDone(0))).toBe('2 more quests to open the next crate')
+    expect(harvestMessage(withDone(5))).toBe('Every crate is yours today!')
   })
 
-  it('matches the thresholds in the claim_quest_crate SQL', () => {
+  it('matches the thresholds in the claim_quest_crate SQL: the lowest a phone may ask for', () => {
     const sql: string = require('fs').readFileSync(
-      '../../supabase/migrations/20261227120000_reward_amounts.sql',
+      '../../supabase/migrations/20261227130000_content_schedule.sql',
       'utf8',
     )
-    for (const c of CRATES) expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need};`)
+    for (const c of cratesOf(emptyState(FRI)))
+      expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need};`)
+  })
+})
+
+describe('the Circle quest comes and goes', () => {
+  const none = { team: true, circle: null }
+  it('never locks a crate that was ready, and the server accepts what it then asks for', () => {
+    const prayed = completeQuest({ ...withDone(1), circle: RACHEL }, 'circle-prayed', FRI).state
+    expect(crates(prayed)).toEqual(['ready', 'locked', 'locked'])
+    const gone = setCircle(prayed, none, FRI) // answered: one card quest is done
+    expect(doneCount(gone)).toBe(1)
+    expect(crates(gone)).toEqual(['ready', 'locked', 'locked'])
+    expect(claimCrate(gone, 0, FRI)!.pending).toEqual([{ day: '2026-12-18', tier: 0, done: 2 }])
+
+    const three = setCircle(withDone(3, null), { team: true, circle: RACHEL }, FRI)
+    expect(crates(three)).toEqual(['ready', 'ready', 'locked']) // three were enough before it came
+    expect(harvestMessage(three)).toBe('2 more quests to open the next crate')
+  })
+
+  it('asks in the numbers of an older server too, which opens crates at 2, 4 and 5', () => {
+    const four = withDone(4, null)
+    expect([0, 1, 2].map((t) => claimCrate(four, t, FRI)!.pending[0].done)).toEqual([4, 4, 5])
+    expect(claimCrate(withDone(3, null), 1, FRI)!.pending[0].done).toBe(4)
+  })
+
+  it('is the same object when nothing changed, and starts the next day clean', () => {
+    const s = setCircle(withDone(3, null), { team: true, circle: RACHEL }, FRI)
+    expect(setCircle(s, { team: true, circle: { ...RACHEL } }, FRI)).toBe(s)
+    const next = rollover(s, new Date(2026, 11, 19))
+    expect(crates(next)).toEqual(['locked', 'locked', 'locked'])
+    expect(next.circle).toEqual(RACHEL)
   })
 })
 
@@ -199,8 +226,8 @@ describe('double claim', () => {
 
   it('opens each tier on its own, and every tier again the next day', () => {
     let s = withDone(5)
-    for (const c of CRATES) s = claimCrate(s, c.tier, FRI)!
-    expect(CRATES.map((c) => crateStatus(s, c.tier))).toEqual(['claimed', 'claimed', 'claimed'])
+    for (const c of cratesOf(s)) s = claimCrate(s, c.tier, FRI)!
+    expect(crates(s)).toEqual(['claimed', 'claimed', 'claimed'])
     expect(s.pending).toHaveLength(3)
     const tomorrow = new Date(2026, 11, 19, 7, 0)
     const fresh = completeQuest(

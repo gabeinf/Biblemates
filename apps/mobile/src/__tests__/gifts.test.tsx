@@ -7,7 +7,15 @@ import Seeds from '../app/(main)/seeds'
 import { DoneView } from '../components/session/DoneView'
 import { StudyHeader } from '../components/study/StudyHeader'
 import { GoalCard } from '../components/today/Goals'
-import { bindQuestStore, completeDaily, lightFireNight, readChapter } from '../lib/quest-store'
+import { classicContent } from '../../jest.content'
+import {
+  bindQuestStore,
+  completeDaily,
+  countWeekly,
+  readChapter,
+  setCircleNow,
+  setContent,
+} from '../lib/quest-store'
 import { weekKey } from '../lib/quests'
 import { SEED_MIN_HEIGHT } from '../components/ui/SeedIcon'
 import { bindRewards, getRewards, setBag, setGiftsOn, type GiftRow } from '../lib/rewards'
@@ -48,8 +56,10 @@ beforeEach(() => {
   jest.useFakeTimers()
   mockDismissTo.mockClear()
   mockGifts = { data: [] }
+  setContent(classicContent())
   bindQuestStore(null)
   bindQuestStore('u1')
+  setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam this week' } })
   bindRewards('u1')
   setGiftsOn(true)
   setBag('u1', bag())
@@ -65,7 +75,9 @@ describe('Quests', () => {
     await render(<Quests />)
     expect(screen.getByLabelText('Read Luke 2, 1 mixed seed, not done')).toBeTruthy()
     expect(screen.getByTestId('card-read-luke-2-reward')).toHaveTextContent('1')
-    expect(screen.getByText('Circle quest · 1 mixed seed')).toBeTruthy()
+    expect(
+      screen.getByLabelText('Pray for Rachel, Exam this week, 1 mixed seed, not done'),
+    ).toBeTruthy()
     expect(screen.getAllByLabelText(/^Crate \d, 1 mixed seed, locked$/)).toHaveLength(3)
     for (const i of [0, 1, 2])
       expect(screen.getByTestId(`crate-${i}-label`)).toHaveTextContent('+1')
@@ -90,10 +102,36 @@ describe('Quests', () => {
     )
   })
 
+  it('a server that cannot count the new kinds keeps the week it pays for', async () => {
+    setContent({
+      daily: [],
+      weekly: [
+        {
+          week: weekKey(new Date()),
+          quests: ['gratitude', 'verse', 'circle-fire'].map((kind) => ({
+            kind,
+            target: 2,
+            title: `New ${kind}`,
+          })),
+        },
+      ],
+    })
+    await render(<Quests />)
+    await fireEvent.press(screen.getByText('Weekly'))
+    expect(screen.queryByText(/^New/)).toBeNull()
+    expect(screen.getByText('Light the Circle fire 5 nights')).toBeTruthy()
+    await act(async () => setCircleNow({ team: false, circle: null }))
+    expect(screen.queryByText(/fire/)).toBeNull()
+    const n = { 'read-word': 0, pray: 0, 'circle-fire': 0, gratitude: 1, verse: 2, question: 0 }
+    await act(async () => setBag('u1', bag(n)))
+    expect(screen.getByText('New verse')).toBeTruthy()
+    expect(screen.getAllByText('In your bag at the pasture')).toHaveLength(1)
+  })
+
   it('counts the week as the server does, and names what each quest gives, with no prize for all three', async () => {
     for (let i = 0; i < 5; i++) {
       readChapter('JHN', 3) // the phone thinks it has read more, or less: the server pays
-      lightFireNight()
+      countWeekly('circle-fire')
     }
     await render(<Quests />)
     await fireEvent.press(screen.getByText('Weekly'))

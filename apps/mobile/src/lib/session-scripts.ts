@@ -2,7 +2,7 @@
  * Guided session scripts: the types, the build-time validator and the loader (pure; no React, no storage).
  * Scripts are bundled JSON (data/sessions/scripts.json) keyed by session id. Scripture is never copied into a script:
  * cards, fill and confirm point at the bundled KJV with a ref such as "PSA.23.1-2" and the text is read when the script
- * is resolved. `ScriptSource` is the seam for a remote content table later: swap `bundledSource` for one.
+ * is resolved. Scheduled ones (docs/content.md) come in through `setScriptSource`.
  */
 import bundled from '../data/sessions/scripts.json'
 import { getBook } from '../constants/books'
@@ -212,7 +212,7 @@ export function validateScripts(raw: unknown): string[] {
 
 // ---------------------------------------------------------------- source
 
-/** Where scripts come from. Bundled today; a remote content table later returns the same shape. */
+/** Where scripts come from. The bundled ones, until lib/quest-store.ts puts today's in front of them. */
 export type ScriptSource = { get: (id: SessionId) => Script | undefined }
 
 export const bundledSource: ScriptSource = { get: (id) => (bundled as unknown as Scripts)[id] }

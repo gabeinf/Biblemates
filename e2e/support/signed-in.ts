@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 import { referenceCircle, FakeError, type FakePerson, type FakeRequest } from './circle-backend'
+import { classicContent } from '../../apps/mobile/jest.content'
+import type { ContentRows } from '../../apps/mobile/src/lib/content'
 import { study as studied, type StreakBackend } from './streak-backend'
 
 // Fakes the signed-in backend for the exported web build: session, REST rows and passage text, all at the
@@ -98,6 +100,10 @@ export type TodayBackend = {
   season: SeasonBackend | null
   /** What streak_open answers; null: a server without that migration. */
   streak: StreakBackend | null
+  /** What is published; null: a server without the content tables. */
+  content: ContentRows | null
+  /** My partner's open prayer request. */
+  request: string | null
   /** profiles.sheep_look as last written, checked like the SQL trigger does. */
   look: Record<string, unknown> | null
 }
@@ -218,6 +224,8 @@ export async function signIn(
     season = null,
     streak = null,
     owned,
+    content = classicContent(),
+    request = null,
   }: {
     done?: boolean
     step?: number
@@ -232,6 +240,10 @@ export async function signIn(
     streak?: StreakBackend | null
     /** The owner's functions and the news. Without it a server without them. */
     owned?: OwnerBackend
+    /** The quests that are published (migration 20261227130000): the first set, unless said. */
+    content?: ContentRows | null
+    /** The first line of Caleb's open prayer request, which makes the Circle quest. */
+    request?: string | null
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -270,6 +282,8 @@ export async function signIn(
       }) ?? null,
     season,
     streak,
+    content,
+    request,
     look: null,
   }
   if (study?.psalmsDay)
@@ -384,6 +398,22 @@ export async function signIn(
       [...backend.goals].map((k) => ({ day: k.split(':')[0], goal_key: k.split(':')[1] })),
     pasture_gifts: () => [...(backend.gifts ?? [])].reverse().map(([ref, g]) => ({ ref, ...g })),
     sheep_clothes: () => backend.clothes ?? [],
+    content_daily: () => backend.content?.daily ?? [],
+    content_weekly: () => backend.content?.weekly ?? [],
+    prayer_requests: () =>
+      backend.request
+        ? [
+            {
+              id: 'req-caleb',
+              circle_id: CIRCLE,
+              user_id: PARTNER,
+              body: backend.request,
+              answered_at: null,
+              created_at: new Date().toISOString(),
+              encouragements: [],
+            },
+          ]
+        : [],
     pasture_farms: () => (backend.farm ? [backend.farm] : []),
     daily_heart_weather: (_select) =>
       [...backend.weather].map(([day, weather]) => ({ day, weather })),
@@ -500,6 +530,7 @@ export async function signIn(
     }
     if (!backend.gifts && rpcName === 'claim_weekly_quests') return missing('PGRST202')
     if (!backend.gifts && url.pathname === '/rest/v1/pasture_gifts') return missing('PGRST205')
+    if (!backend.content && /^\/rest\/v1\/content_/.test(url.pathname)) return missing('PGRST205')
     if (!backend.clothes && url.pathname === '/rest/v1/sheep_clothes') return missing('PGRST205')
     if (url.pathname === '/rest/v1/profiles' && route.request().method() === 'PATCH') {
       const { sheep_look: look } = route.request().postDataJSON() as {
@@ -519,7 +550,8 @@ export async function signIn(
       const now = new Date(),
         back = now.getDay() === 0 && now.getHours() < 18 ? 7 : now.getDay()
       const week = localIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back))
-      return json({ week, n: backend.weekly })
+      const more = backend.content && { gratitude: 0, verse: 0, question: 0 }
+      return json({ week, n: { ...more, ...backend.weekly } })
     }
     if (backend.gifts && rpcName === 'claim_quest_crate') {
       const a = route.request().postDataJSON() as { p_day: string; p_tier: number }

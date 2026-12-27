@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { circleQuestTarget, friendOptions } from './session-friends'
+import { circleQuestOf, friendOptions } from './session-friends'
 
 const m = (user_id: string, display_name: string | null) => ({ user_id, profile: { display_name } })
 const req = (
@@ -63,16 +63,25 @@ describe('friend options', () => {
   it('falls back to "Someone I care about" when you are alone in the circle', () => {
     const src = { members: [m('me', 'Ruth')], me: 'me', prayers: [] }
     expect(friendOptions(src)).toEqual([{ label: 'Someone I care about' }])
-    expect(circleQuestTarget(src)).toBeNull()
+    expect(circleQuestOf(src)).toBeNull()
   })
 
-  it('picks the Circle quest’s friend: the one with an open request, else the first other member', () => {
-    expect(
-      circleQuestTarget({ members, me: 'me', prayers: [req('b', 'Exam', '2026-12-18')] }),
-    ).toEqual({ who: 'Gideon', whoId: 'b' })
-    expect(circleQuestTarget({ members, me: 'me', prayers: [] })).toEqual({
-      who: 'Rachel',
-      whoId: 'a',
+  it('the Circle quest is for another member with an open request, and gone without one', () => {
+    const src = (...prayers: ReturnType<typeof req>[]) => ({ members, me: 'me', prayers })
+    expect(circleQuestOf(src())).toBeNull()
+    expect(circleQuestOf(src(req('me', 'Mine', '2026-12-18')))).toBeNull()
+    expect(circleQuestOf(src(req('left', 'Someone who left', '2026-12-18')))).toBeNull()
+    expect(circleQuestOf(src(req('b', 'Exam', '2026-12-18', '2026-12-19')))).toBeNull()
+    const gideon = req('b', '  Exam on Friday\nand a long week', '2026-12-18')
+    expect(circleQuestOf(src(gideon))).toEqual({
+      who: 'Gideon',
+      whoId: 'b',
+      line: 'Exam on Friday',
     })
+    // it stays with the same friend while their request is open
+    const both = src(req('a', 'New job', '2026-12-19'), gideon)
+    expect(circleQuestOf(both)?.who).toBe('Rachel')
+    expect(circleQuestOf(both, 'b')?.who).toBe('Gideon')
+    expect(circleQuestOf(both, 'c')?.who).toBe('Rachel')
   })
 })
