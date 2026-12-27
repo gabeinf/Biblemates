@@ -20,7 +20,7 @@ select is((select jsonb_array_length(scripts) || ' ' || (select string_agg(k, ' 
 select hasnt_column('public', 'content_daily', 'script', 'the single session is gone');
 
 -- the two weeks to copy from docs/content.md are taken as they are
-\set two_weeks `sed -n '/^```sql/,/^```/p' docs/content.md | grep -v '^```'`
+\set two_weeks `sed -n '/^insert into content_daily/,/^...$/p' docs/content.md | sed '/^...$/d'`
 :two_weeks
 select is((select string_agg(n, ' ') from (select count(*) || ' drafts' as n from public.content_daily where status = 'draft' union all select count(*) || ' weeks' from public.content_weekly) s), '8 drafts 3 weeks', 'seven days and two weeks more');
 
