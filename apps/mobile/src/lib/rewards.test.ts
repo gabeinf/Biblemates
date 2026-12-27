@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { emptyState, WEEKLY_QUESTS } from './quests'
+import { emptyState } from './quests'
 import {
   bindRewards,
   farmAt,
@@ -61,13 +61,16 @@ describe('what is given', () => {
   it('mirrors the migrations', () => {
     const read = (f: string) => readFileSync(`../../supabase/migrations/${f}.sql`, 'utf8')
     const sql = read('20261227120000_reward_amounts'),
+      week = read('20261227130000_content_schedule'),
       before = read('20261225130000_pasture_gifts')
-    for (const q of WEEKLY_QUESTS) {
-      const gift = JSON.stringify(WEEKLY_GIFTS[q.id]).replace(':', ': ')
-      expect(sql).toContain(`('${q.id}', ${q.target}, '${gift}'`)
-    }
+    expect(week).toContain(
+      `case goal.kind when 'read-word' then '{"rich": 1}'::jsonb else '{"mixed": 5}' end`,
+    )
+    const { 'read-word': best, ...others } = WEEKLY_GIFTS
+    expect(best).toEqual({ rich: 1 })
+    for (const g of Object.values(others)) expect(g).toEqual({ mixed: 5 })
     for (const [text, ref] of [
-      [sql, `'crate:' || p_day`],
+      [week, `'crate:' || p_day`],
       [sql, `'minutes:' || p_day`],
       [sql, `'onboarding-lesson'`],
       [before, `'goal:' || p_day`],
@@ -88,17 +91,20 @@ describe('the farm’s day', () => {
 })
 
 describe('weekly progress', () => {
+  const READ = { id: 'read-word', target: 5 } as const
   const quests = { ...emptyState(NOW), readDays: ['a', 'b', 'c'] }
   it('is the server’s count, which is what pays', () => {
     const s = { on: true, bag: bag() }
-    expect(weeklyCount(s, quests, 'read-word', NOW)).toBe(2)
-    expect(weeklyCount(s, quests, 'circle-fire', NOW)).toBe(5) // never past the target
+    expect(weeklyCount(s, quests, READ, NOW)).toBe(2)
+    expect(weeklyCount(s, quests, { id: 'circle-fire', target: 5 }, NOW)).toBe(5) // never past the target
   })
   it('is the phone’s own before gifts, and in a week the server has not answered for', () => {
-    expect(weeklyCount({ on: false, bag: bag() }, quests, 'read-word', NOW)).toBe(3)
-    expect(weeklyCount({ on: true, bag: null }, quests, 'read-word', NOW)).toBe(3)
+    expect(weeklyCount({ on: false, bag: bag() }, quests, READ, NOW)).toBe(3)
+    expect(weeklyCount({ on: true, bag: null }, quests, READ, NOW)).toBe(3)
+    // a server that does not count this kind yet
+    expect(weeklyCount({ on: true, bag: bag() }, quests, { id: 'verse', target: 3 }, NOW)).toBe(0)
     const old = bag({ week: { ...bag().week!, week: '2026-12-13' } })
-    expect(weeklyCount({ on: true, bag: old }, quests, 'read-word', NOW)).toBe(3)
+    expect(weeklyCount({ on: true, bag: old }, quests, READ, NOW)).toBe(3)
   })
 })
 

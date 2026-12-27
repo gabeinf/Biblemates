@@ -8,10 +8,12 @@ jest.mock('../components/ui/haptics', () => ({
 }))
 
 import { questEvents } from './quest-events'
-import { bindQuestStore, getQuestState } from './quest-store'
+import { classicContent } from '../../jest.content'
+import { bindQuestStore, getQuestState, setContent } from './quest-store'
 
 beforeEach(() => {
   jest.clearAllMocks()
+  setContent(classicContent())
   bindQuestStore(null)
   bindQuestStore('u1')
 })
@@ -23,7 +25,7 @@ describe('quest events', () => {
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('buzzes for Read Luke 2 but not for another chapter', () => {
+  it('buzzes for the chapter of the day but not for another chapter', () => {
     expect(questEvents.chapterRead('JHN', 1)).toBe(false)
     expect(mockSuccess).not.toHaveBeenCalled()
     expect(questEvents.chapterRead('LUK', 2)).toBe(true)
@@ -40,10 +42,10 @@ describe('quest events', () => {
   it('"I prayed" finishes the Circle daily quest (the 5th) once, and counts a weekly prayer', () => {
     expect(questEvents.circlePrayed()).toBe(true)
     expect(getQuestState().done).toEqual(['circle-prayed'])
-    expect(getQuestState().prayers).toBe(1)
+    expect(getQuestState().prayDays).toHaveLength(1)
     expect(mockSuccess).toHaveBeenCalledTimes(1)
     expect(questEvents.circlePrayed()).toBe(false) // a repeat the same day changes nothing
-    expect(getQuestState().prayers).toBe(1)
+    expect(getQuestState().prayDays).toHaveLength(1)
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 

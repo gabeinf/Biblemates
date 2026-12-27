@@ -492,8 +492,13 @@ export function useEncourage() {
   })
 }
 
-export function usePrayerRequests(circleId: string | undefined) {
+/** `refetchInterval`: how often to look again, in ms. */
+export function usePrayerRequests(
+  circleId: string | undefined,
+  refetchInterval: number | false = false,
+) {
   return useQuery({
+    refetchInterval,
     queryKey: qk.prayers(circleId ?? ''),
     queryFn: () => refl.getPrayerRequests(circleId!),
     enabled: !!circleId,

@@ -3,9 +3,9 @@
  * finishes a session except the Study reader finishing today's reading (`readFinishedInStudy`), so the two stay in step.
  * Every effect is idempotent underneath, so a session finished twice (or from two places) changes nothing the second time.
  */
-import { applyServerSessions, completeSession } from './session-store'
+import { applyServerSessions, completeSession, finishLate } from './session-store'
 import { questEvents } from './quest-events'
-import { completeDaily } from './quest-store'
+import { completeDaily, getDaily } from './quest-store'
 import { dayKey } from './quests'
 import { finishReading } from './reading-store'
 import { completeTodayGoal } from './today-store'
@@ -31,16 +31,25 @@ export function finishGuided(
   ctx: Ctx,
   passage: Passage,
   now = new Date(),
+  startedOn = dayKey(now),
 ): FinishInfo {
+  const script = getScript(id)
+  if (script.quest && startedOn !== dayKey(now)) {
+    // Begun before midnight: it was that day's quest, and today's is still to do.
+    finishLate(id, ctx, startedOn)
+    return { ...NONE, completed: true }
+  }
   const r = completeSession(id, ctx, now)
   if (!r.completed) return NONE
-  const script = getScript(id)
   let info: FinishInfo = { ...NONE, completed: true, first: r.first }
   if (script.goal) completeTodayGoal(script.goal, now)
+  if (script.goal === 'pray') questEvents.goalPrayed()
   switch (script.quest) {
-    case 'read-luke-2':
-      questEvents.chapterRead('LUK', 2)
+    case 'read-luke-2': {
+      const { book, chapter } = getDaily(now).passage
+      questEvents.chapterRead(book, chapter)
       break
+    }
     case 'answer-question':
       questEvents.questionAnswered()
       break

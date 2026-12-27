@@ -7,7 +7,7 @@ import { signIn, pageErrors } from './support/signed-in'
 test('opening the app lights your fire, then pray, finish the Circle quest, claim the crate, and it all survives a reload', async ({
   page,
 }) => {
-  await signIn(page, { circle: { lit: [1, 2, 3] } }) // Rachel, Gideon and Naomi have lit; you have not
+  await signIn(page, { circle: { lit: [1, 2, 3] }, request: 'Wisdom for a hard conversation' }) // Rachel, Gideon and Naomi have lit; you have not
   // The user already finished "Read Luke 2" today, so the Circle quest makes two and opens the first crate.
   await page.addInitScript(() => {
     const d = new Date()
@@ -24,7 +24,7 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
           claimed: [],
           pending: [],
           readDays: [],
-          prayers: 0,
+          prayDays: [],
           fireNights: [],
         }),
       )
@@ -51,7 +51,7 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
 
   // Quests: the Circle quest is done (the fifth quest), two of five finished, and crate 1 is ready.
   await page.goto('/quests', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel(/Pray for Rachel’s exam, .*, done/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByLabel(/Pray for Caleb, .*, done/)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('hero-message')).toContainText('2 more quests')
   await expect(page.getByLabel('Crate 1, 1 mixed seed, ready to open')).toBeVisible()
   await page.getByLabel('Crate 1, 1 mixed seed, ready to open').click()
@@ -67,7 +67,7 @@ test('opening the app lights your fire, then pray, finish the Circle quest, clai
   await expect(page.getByRole('button', { name: 'Prayed for Rachel' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cheered Gideon' })).toBeVisible()
   await page.goto('/quests', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel(/Pray for Rachel’s exam, .*, done/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByLabel(/Pray for Caleb, .*, done/)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByLabel('Crate 1, 1 mixed seed, opened')).toBeVisible()
 
   expect(pageErrors.get(page) ?? []).toEqual([])

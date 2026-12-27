@@ -25,6 +25,8 @@ const ALL: DailyQuestId[] = [
 const days = (n: number) =>
   Array.from({ length: n }, (_, i) => `2026-12-${String(10 + i).padStart(2, '0')}`)
 
+const REQUEST = 'An exam on Friday'
+
 type Spec = {
   name: string
   ref: string
@@ -70,7 +72,7 @@ const SPECS: Spec[] = [
     state: {
       done: ['read-luke-2', 'answer-question'],
       readDays: days(4),
-      prayers: 2,
+      prayDays: days(2),
       fireNights: days(3),
     },
   },
@@ -324,7 +326,7 @@ function wants(spec: Spec): Want[] {
         y: 511,
         fs: 11,
         color: hex(cd ? '#5DAE48' : '#3D3D3D'),
-        text: 'Pray for Rachel’s exam',
+        text: 'Pray for Caleb',
         strike: cd,
         ff: F[600],
       },
@@ -333,7 +335,7 @@ function wants(spec: Spec): Want[] {
         x: 64,
         fs: 8.5,
         color: hex('#8A8A8A'),
-        text: 'Circle quest · 1 mixed seed',
+        text: REQUEST,
         ff: F[500],
       },
     )
@@ -682,11 +684,11 @@ if (PHASE)
         test.use({ viewport: { width, height: 860 }, deviceScaleFactor: 1032 / width })
         for (const spec of SPECS) {
           test(`${spec.name}`, async ({ page }) => {
-            const backend = await signIn(page)
+            const backend = await signIn(page, { request: REQUEST })
             const state: QuestState = { ...emptyState(NOW), ...spec.state }
             backend.weekly = {
               'read-word': state.readDays.length,
-              pray: state.prayers,
+              pray: state.prayDays.length,
               'circle-fire': state.fireNights.length,
             }
             await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [

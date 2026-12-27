@@ -217,7 +217,7 @@ describe('pray and cheer', () => {
     expect(getQuestState().done).not.toContain('circle-prayed')
     await act(async () => call.resolve({ inserted: true }))
     await waitFor(() => expect(getQuestState().done).toContain('circle-prayed'))
-    expect(getQuestState().prayers).toBe(1)
+    expect(getQuestState().prayDays).toHaveLength(1)
   })
 
   it('a failed prayer rolls back and finishes nothing', async () => {

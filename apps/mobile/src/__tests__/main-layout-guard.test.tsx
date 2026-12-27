@@ -79,6 +79,7 @@ jest.mock('../components/TabError', () => {
       createElement(Text, { onPress: onRetry }, 'Try again'),
   }
 })
+jest.mock('../hooks/use-circle-quest', () => ({ useCircleQuest: jest.fn() }))
 jest.mock('../hooks/use-quests', () => ({ useQuestSync: jest.fn() }))
 jest.mock('../hooks/use-my-look', () => ({ useLookSync: jest.fn() }))
 jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))

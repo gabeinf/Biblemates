@@ -70,6 +70,10 @@ export function completeSession(id: SessionId, ctx: Ctx, now = new Date()): Fini
   return r
 }
 
+/** Finished after midnight: queued for the day it was begun on. The server counts a session once a day, so a repeat is harmless. */
+export const finishLate = (id: SessionId, ctx: Ctx, day: string) =>
+  commit({ ...state, pending: [...state.pending, { day, id, ctx }] })
+
 export const settlePendingSession = (p: PendingSession) => commit(settleSession(state, p))
 export const rollbackPendingSession = (p: PendingSession) => commit(rollbackSession(state, p))
 export const settlePendingSave = (p: PendingSave) => commit(settleSave(state, p))

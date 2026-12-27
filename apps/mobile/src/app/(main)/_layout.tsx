@@ -28,6 +28,7 @@ import { useAutoLightFire, useTonightEarly } from '../../hooks/use-circle-fire'
 import { rubik } from '../../components/quests/parts'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
+import { useCircleQuest } from '../../hooks/use-circle-quest'
 import { useQuestSync } from '../../hooks/use-quests'
 import { useLookSync } from '../../hooks/use-my-look'
 import { useTodaySync } from '../../hooks/use-today-sync'
@@ -57,6 +58,12 @@ const LinkedBack = ({ to = 'Today', onPress }: { to?: string; onPress: () => voi
 /** By itself, so a turned page does not render the whole layout again. */
 function ReadingClock({ userId }: { userId: string | null }) {
   useReadingMinutes(userId)
+  return null
+}
+
+/** By itself for the same reason: it follows the route. */
+function CircleQuest({ userId }: { userId: string | null }) {
+  useCircleQuest(userId)
   return null
 }
 
@@ -146,6 +153,7 @@ export default function MainLayout() {
     // a scroll begins with a touch too
     <View style={{ flex: 1 }} onTouchStart={() => readerMoved()}>
       <ReadingClock userId={userId} />
+      <CircleQuest userId={userId} />
       <OfflineNotice topInset />
       {userId && <CircleNews blocked={priming.asking} />}
       <PushPrimingSheet visible={priming.asking} onAnswer={priming.answer} />

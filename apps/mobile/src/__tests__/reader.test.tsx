@@ -19,7 +19,8 @@ import {
 import { sc } from '../theme/study'
 import { qc } from '../theme/quests'
 import { bindTodayStore, getTodayState } from '../lib/today-store'
-import { bindQuestStore, getQuestState } from '../lib/quest-store'
+import { classicContent } from '../../jest.content'
+import { bindQuestStore, getQuestState, setContent } from '../lib/quest-store'
 
 let mockParams: Record<string, string | undefined> = {}
 let mockFocused = true
@@ -475,6 +476,7 @@ describe('Reader: what finishes a reading', () => {
   })
 
   it('three minutes always count; leaving and coming back continues, another screen in front does not', async () => {
+    setContent(classicContent())
     mockParams = { book: 'LUK', chapter: '2' }
     const first = await render(<Reader />)
     await wait(100)

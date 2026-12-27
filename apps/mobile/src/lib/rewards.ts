@@ -1,7 +1,7 @@
 /**
  * What the app gives for goals and quests, the same on every screen: packets for the farm. Null until the server has said that
- * it gives them, and then a screen shows no reward. Amounts mirror supabase/migrations/20261227120000_reward_amounts.sql (a
- * Jest test keeps them in sync). Screens read `useRewards()`; hooks/use-rewards.ts keeps the store in step with the server.
+ * it gives them, and then a screen shows no reward. Amounts mirror supabase/migrations/20261227120000_reward_amounts.sql, and for
+ * the week 20261227130000_content_schedule.sql (a Jest test keeps them in sync). Screens read `useRewards()`; hooks/use-rewards.ts keeps the store in step with the server.
  * Reading gives by the time spent, not by the chapter: lib/reading-minutes.ts.
  */
 import { useSyncExternalStore } from 'react'
@@ -15,14 +15,7 @@ import {
   type Gift,
 } from '@biblemates/pasture'
 import { readSaved, writeSaved } from './quest-store'
-import {
-  dayKey,
-  WEEKLY_QUESTS,
-  weekKey,
-  weeklyProgress,
-  type QuestState,
-  type WeeklyId,
-} from './quests'
+import { dayKey, weekKey, weeklyProgress, type QuestState, type WeeklyId } from './quests'
 
 export const IN_BAG = 'In your bag at the pasture'
 
@@ -30,7 +23,7 @@ export const IN_BAG = 'In your bag at the pasture'
 export type Bag = {
   mixed: number
   farm: { day: number; fd: number; ch: number } | null
-  week: { week: string; n: Record<WeeklyId, number> } | null
+  week: { week: string; n: Partial<Record<WeeklyId, number>> } | null
 }
 /** `on`: the server gives gifts. Off until it has said so once. */
 export type RewardState = {
@@ -55,6 +48,9 @@ export const WEEKLY_GIFTS: Record<WeeklyId, Gift['c']> = {
   'read-word': { rich: 1 },
   pray: { mixed: 5 },
   'circle-fire': { mixed: 5 },
+  gratitude: { mixed: 5 },
+  verse: { mixed: 5 },
+  question: { mixed: 5 },
 }
 
 export const seedWords = (n: number) => packWords({ k: 'mixed', n })
@@ -88,7 +84,7 @@ export function rewardsOf(s: RewardState, now: Date): Rewards | null {
     quest: mixed,
     crate: mixed,
     weekly: Object.fromEntries(
-      WEEKLY_QUESTS.map((w) => [w.id, gift(`${week}:${w.id}`, WEEKLY_GIFTS[w.id])]),
+      Object.entries(WEEKLY_GIFTS).map(([id, c]) => [id, gift(`${week}:${id}`, c)]),
     ) as Record<WeeklyId, Reward>,
     reflection: mixed,
     lesson: mixed,
@@ -96,10 +92,15 @@ export function rewardsOf(s: RewardState, now: Date): Rewards | null {
 }
 
 /** Weekly progress as the server counts it (it pays by that); the phone's own count until it has answered for this week. */
-export function weeklyCount(s: RewardState, quests: QuestState, id: WeeklyId, now: Date): number {
+export function weeklyCount(
+  s: RewardState,
+  quests: QuestState,
+  q: { id: WeeklyId; target: number },
+  now: Date,
+): number {
   const w = s.bag?.week
-  if (!s.on || w?.week !== weekKey(now)) return weeklyProgress(quests, id)
-  return Math.min(w.n[id] ?? 0, WEEKLY_QUESTS.find((q) => q.id === id)!.target)
+  const n = s.on && w?.week === weekKey(now) ? w.n[q.id] : undefined
+  return n === undefined ? weeklyProgress(quests, q) : Math.min(n, q.target)
 }
 
 /** One gift as the server has it. `claimed_at`: when the farm collected it. */
