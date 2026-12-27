@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { PA } from '@biblemates/pasture'
+import { qc } from '../theme/quests'
+import { ACCESSORY_SVG } from './sheep-accessory-art'
 import { HATS, NECKS } from './sheepLook'
 
 const mockStore = new Map<string, string>()
@@ -14,9 +16,11 @@ import {
   collectable,
   getSeason,
   goalFraction,
+  roadLook,
   running,
   seasonWords,
   setSeason,
+  startsIn,
   stopState,
   timeLeft,
   type Season,
@@ -100,6 +104,69 @@ describe('the season', () => {
     expect(seasonWords({ starlantern: 1 })).toBe('Star lantern')
     expect(seasonWords({ wear: 'neck:wreath' })).toBe('Evergreen wreath')
     expect(seasonWords({ snowman: 1 } as never)).toBe('A surprise')
+  })
+})
+
+describe('the next season', () => {
+  const NEXT: Season = {
+    ...SEASON,
+    id: 'new',
+    title: 'New Beginnings',
+    starts: SEASON.ends,
+    ends: '2027-02-01T05:00:00+00:00',
+    look: 'meadow',
+  }
+  const until = (iso: string, s = walk({ next: NEXT })) => startsIn(s, new Date(iso))
+
+  it('is announced by the days on this phone’s calendar, until it starts', () => {
+    const start = new Date(NEXT.starts)
+    const before = (days: number) =>
+      until(
+        new Date(start.getFullYear(), start.getMonth(), start.getDate() - days, 0, 1).toISOString(),
+      )
+    expect(before(3)).toBe('New Beginnings starts in 3 days')
+    expect(before(1)).toBe('New Beginnings starts tomorrow')
+    expect(until(new Date(start.getTime() - 1000).toISOString())).toBe(
+      'New Beginnings starts today',
+    )
+    expect(until(NEXT.starts)).toBeNull()
+    expect(until('2027-01-01T12:00:00Z', walk())).toBeNull() // also a server that never says
+  })
+
+  it('takes over at its first moment without a connection, with nobody on it yet', () => {
+    const s = walk({ next: NEXT })
+    expect(running(s, new Date('2027-01-04T04:59:59Z'))?.season.id).toBe('road')
+    expect(running(s, new Date(NEXT.starts))).toEqual({ season: NEXT, days: 0, got: [], total: 0 })
+    expect(collectable(s, new Date(NEXT.starts))).toBe(0) // the three stops were on the old road
+    expect(running(s, new Date(NEXT.ends))).toBeNull()
+  })
+
+  it('has its own look, and the night for one this app does not have', () => {
+    const at = (look?: string) => roadLook({ ...SEASON, look }).bg
+    expect(at('meadow')).not.toBe(at('night'))
+    expect([at(), at('beach'), at('toString')]).toEqual([at('night'), at('night'), at('night')])
+  })
+})
+
+describe('what a season may give, in SQL', () => {
+  const { readFileSync } = jest.requireActual('node:fs') as {
+    readFileSync: (path: string, encoding: string) => string
+  }
+  const sql = readFileSync('../../supabase/migrations/20261228150000_content_all.sql', 'utf8')
+  it('is only what this app has a name and a picture for, and so are the looks', () => {
+    const art = [.../select array\[([\s\S]*?)\]/.exec(sql)![1].matchAll(/'([^']+)'/g)].map(
+      (m) => m[1],
+    )
+    expect(art).toHaveLength(29)
+    for (const k of art) {
+      const [kind, id] = k.split(':') as [keyof typeof ACCESSORY_SVG, string?]
+      if (id) expect(ACCESSORY_SVG[kind][id]).toMatch(/^</)
+      else if (!['coins', 'mixed', 'good', 'rich', 'tree'].includes(k))
+        expect(PA.decor(k, 28)).toMatch(/<svg[\s\S]*<(path|circle|ellipse|rect)/)
+      expect(seasonWords(id ? { wear: k } : { [k]: 1 })).not.toBe('A surprise')
+    }
+    const looks = /look in \(([^)]*)\)/.exec(sql)![1].match(/\w+/g)
+    expect(looks).toEqual(Object.keys(qc.roads))
   })
 })
 

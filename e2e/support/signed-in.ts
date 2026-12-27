@@ -116,10 +116,13 @@ export type SeasonBackend = {
     stops: number
     rewards: (Record<string, number> | { wear: string })[]
     levels: { need: number; gift: Record<string, number> }[]
+    look?: string
   } | null
   days: number
   got: number[]
   total: number
+  /** The one that begins within a week (migration 20261228150000). */
+  next?: SeasonBackend['season']
 }
 /** The first season as it ships, `left` ms before its end. */
 export const roadToBethlehem = (
@@ -225,6 +228,7 @@ export async function signIn(
     owned,
     content = classicContent(),
     request = null,
+    plans = [],
   }: {
     done?: boolean
     noCircle?: boolean
@@ -240,6 +244,8 @@ export async function signIn(
     owned?: OwnerBackend
     /** The quests that are published (migration 20261227130000): the first set, unless said. */
     content?: ContentRows | null
+    /** The rows of reading_plans with their days (migration 20261228150000). None: the app's own four. */
+    plans?: object[]
     /** The first line of Caleb's open prayer request, which makes the Circle quest. */
     request?: string | null
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
@@ -356,6 +362,7 @@ export async function signIn(
       },
     ],
     day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
+    reading_plans: () => plans,
     reading_plan_progress: () =>
       [...backend.study.plans].map(([plan_id, p]) => ({
         plan_id,

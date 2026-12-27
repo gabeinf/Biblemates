@@ -5,8 +5,21 @@ import { loadSkia } from '../../../../jest.skia'
 import { farm, farmDay, hour, openFarm, sweep, ui } from '../store'
 import { DevPanel } from './Panel'
 
+let mockMoved: number | null = null
+const mockReload = jest.fn()
+jest.mock('expo', () => ({
+  ...(jest.requireActual('expo') as object),
+  reloadAppAsync: async () => mockReload(),
+}))
+jest.mock('../../../lib/clock', () => ({
+  now: () => new Date(Date.now() + (mockMoved ?? 0)),
+  isPreview: () => mockMoved !== null,
+  preview: (ms: number) => void (mockMoved = ms),
+}))
+
 const NOW = Date.UTC(2026, 11, 23, 11)
 const DAY = Math.floor((NOW / 1000 - 6 * 3600) / 86400)
+const DAY_MS = 86_400_000
 const saves: PastureSave[] = []
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 /** Slides to `h`. */
@@ -18,6 +31,12 @@ const slide = async (h: number) => {
 
 beforeAll(loadSkia)
 beforeEach(() => {
+  jest.useFakeTimers({
+    now: NOW,
+    doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick'],
+  })
+  mockMoved = null
+  mockReload.mockClear()
   saves.length = 0
   openFarm({
     state: { ...fresh(DAY), intro: 1, barn: 1, wellok: 1, g: 99, coins: 55 },
@@ -79,5 +98,31 @@ describe('the test panel', () => {
     await press('Next day')
     await rerender(<DevPanel focused={false} />)
     expect([ui().test, farmDay()]).toEqual([0, DAY])
+  })
+
+  it('takes quests, Today and the season to another date, and only there', async () => {
+    const { rerender } = await render(<DevPanel focused />)
+    await press('Test panel')
+    await slide(12)
+    await press('Set 12:00 PM')
+    await press('Back to real time')
+    expect([mockMoved, mockReload.mock.calls.length]).toEqual([null, 0]) // the farm's hour alone
+
+    await press('3 days away')
+    const there = Math.round(mockMoved! / DAY_MS)
+    expect(there).toBeGreaterThanOrEqual(3)
+    expect(
+      screen.getByText('Quests, Today and the season too. Nothing is saved or sent.'),
+    ).toBeTruthy()
+    // to the other tabs and back: the date stays, on a copy of the farm again
+    await rerender(<DevPanel focused={false} />)
+    expect(ui().test).toBe(0)
+    expect(mockMoved).not.toBeNull()
+    await rerender(<DevPanel focused />)
+    expect(ui().test).toBeGreaterThan(0)
+    expect(farmDay()).toBeGreaterThan(DAY)
+    await press('Back to real time')
+    expect(mockReload).toHaveBeenCalledTimes(1)
+    expect(saves).toHaveLength(0)
   })
 })
