@@ -106,7 +106,7 @@ export default function SaveProgress() {
     if (lostBefore && e && /already registered/i.test(e.message))
       ({ data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password }))
     if (e) {
-      if (e.message.includes(NO_ANSWER)) lost.current = { email: email.trim(), at: Date.now() }
+      if (e.message.includes(NO_ANSWER)) lost.current = { email: email.trim(), at: new Date().getTime() }
       if (/already (been )?registered/i.test(e.message)) return exists()
       return fail(signUpErrorMessage(e.message, join))
     }
