@@ -37,6 +37,7 @@ import { useReadingMinutes } from '../../hooks/use-reading-minutes'
 import { useRewardsSync } from '../../hooks/use-rewards'
 import { readerMoved } from '../../lib/reading-minutes'
 import { useSeasonSync } from '../../hooks/use-season'
+import { useStudyDay } from '../../hooks/use-study-day'
 import { useSessionSync } from '../../hooks/use-session-sync'
 import { cc } from '../../theme/circle'
 import { colors, typography } from '../../theme/tokens'
@@ -106,6 +107,7 @@ export default function MainLayout() {
   // the tabs stay open: whatever fails later is said inside them, over what they already show.
   const circleId = circle.data?.id
   const study = useCircleStudy(circleId)
+  useStudyDay(userId, study.data)
   const plans = useReadingStatus()
   const online = useIsOnline()
   const [sheep, setSheep] = useState(false)

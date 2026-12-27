@@ -690,6 +690,11 @@ export async function signIn(
       })
     if (!table || method !== 'GET') return json([])
     let rows = (tables[table]?.(url.searchParams.get('select') ?? '') ?? []) as unknown[]
+    const who = url.searchParams.get('user_id')
+    if (table === 'reflections' && who)
+      rows = (rows as { user_id: string }[]).filter(
+        (r) => (r.user_id === who.replace(/^n?eq\./, '')) === who.startsWith('eq.'),
+      )
     // The streak history asks for my own completions only (`user_id=eq.<me>`); everything else ignores the filter.
     const owner = url.searchParams.get('user_id')?.replace(/^eq\./, '')
     if (table === 'day_completions' && owner)

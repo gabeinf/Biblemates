@@ -41,7 +41,8 @@ export default function ReflectionCard({ reflection: r, members }: Props) {
         {!isMine && r.visibility === 'circle' ? (
           <View style={styles.actions}>
             <Pressable
-              hitSlop={8}
+              hitSlop={12}
+              accessibilityRole="button"
               disabled={iHearted}
               onPress={() =>
                 encourage.mutate({ circleId: r.circle_id, toUser: r.user_id, kind: 'heart', reflectionId: r.id })

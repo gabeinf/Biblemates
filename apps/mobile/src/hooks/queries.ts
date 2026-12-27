@@ -16,6 +16,7 @@ import { seated } from '../lib/welcome-store'
 import { supabase } from '../lib/supabase'
 import { errorText } from '../lib/time-limit'
 import { useAuthContext, useUserId } from './use-auth-context'
+import { track } from '../lib/analytics'
 import type { Feed } from '../lib/circle-feed'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
@@ -353,6 +354,23 @@ export function useCompletions(csId: string | undefined) {
   })
 }
 
+/** A day of the circle's study is read (hooks/use-study-day.ts). */
+export function useMarkDayComplete(csId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (day: number) => study.markDayComplete(csId, day),
+    onSuccess: (_data, day) => {
+      if (day === 1) track('first_lesson_completed')
+      if (day === 7) track('day_7_completed')
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: qk.completions(csId) }),
+        qc.invalidateQueries({ queryKey: qk.seeds }),
+        qc.invalidateQueries({ queryKey: ['streak'] }),
+      ])
+    },
+  })
+}
+
 // ---------------------------------------------------------------- streak and gifts
 
 /** The circle's streak, the only one there is. Null: a server without it. Under ['streak', …] so whatever counts refreshes it. */
@@ -412,7 +430,8 @@ export function useMixedToday(on: boolean) {
 
 /** What I wrote and what my circle shared with me: the server decides who may read which. */
 export function useReflections() {
-  return useQuery({ queryKey: ['reflections'], queryFn: refl.getReflections })
+  const userId = useUserId()
+  return useQuery({ queryKey: ['reflections'], queryFn: () => refl.getReflections(userId) })
 }
 
 /** The same words sent again (the answer was lost) keep their id, so they are saved once. Edited or new words get a new one. */
@@ -489,15 +508,14 @@ export function useToggleBookmark() {
   return useMutation({
     mutationKey: qk.bookmarks,
     scope: { id: 'bookmarks' },
-    mutationFn: (p: { bookId: string; chapter: number; verses: number[]; on: boolean }) =>
-      notes.toggleBookmark(p.bookId, p.chapter, p.verses, p.on),
-    onMutate: async ({ bookId: book_id, chapter, verses, on }) => {
+    mutationFn: notes.toggleBookmark,
+    onMutate: async ({ bookId: book_id, chapter, verses, on, at }) => {
       await qc.cancelQueries({ queryKey: qk.bookmarks })
       const before = qc.getQueryData<Bookmark[]>(qk.bookmarks)
       const rest = before?.filter(
         (b) => b.book_id !== book_id || b.chapter !== chapter || !verses.includes(b.verse),
       )
-      const created_at = new Date().toISOString()
+      const created_at = at ?? new Date().toISOString()
       const added = verses.map((verse) => ({
         user_id: userId,
         book_id,
@@ -506,10 +524,17 @@ export function useToggleBookmark() {
         created_at,
       }))
       qc.setQueryData(qk.bookmarks, rest && (on ? [...added, ...rest] : rest))
-      return { before }
+      return { gone: before?.filter((b) => !rest?.includes(b)) ?? [] }
     },
-    onError: (e, _p, ctx) => {
-      qc.setQueryData(qk.bookmarks, ctx?.before)
+    onError: (e, { bookId, chapter, verses }, ctx) => {
+      // only what this one changed: another may have failed, or worked, since
+      qc.setQueryData(qk.bookmarks, (now: Bookmark[] | undefined) =>
+        now
+          ?.filter(
+            (b) => b.book_id !== bookId || b.chapter !== chapter || !verses.includes(b.verse),
+          )
+          .concat(ctx?.gone ?? []),
+      )
       tell(e)
     },
     // the last one asks: an answer in between would take back what the next one shows

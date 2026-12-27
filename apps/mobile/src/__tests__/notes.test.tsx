@@ -144,7 +144,7 @@ describe('Notes and highlights', () => {
     expect(mockToggle).toHaveBeenLastCalledWith({ ...at, on: false }, expect.anything())
     expect(screen.getByText('Bookmark removed')).toBeTruthy()
     await fireEvent.press(screen.getByLabelText('Undo'))
-    expect(mockToggle).toHaveBeenLastCalledWith({ ...at, on: true })
+    expect(mockToggle).toHaveBeenLastCalledWith({ ...at, on: true, at: '2026-12-03T00:00:00.000Z' })
   })
 
   it.each(['bookmarks', 'reflections'])(
@@ -154,11 +154,19 @@ describe('Notes and highlights', () => {
       const refetch = jest.fn()
       mockBookmarks = mockReflections = { isError: true, refetch }
       await render(<Notes />)
-      expect(screen.queryByText(/Tap a verse|No reflections/)).toBeNull()
+      expect(screen.queryByText(/Tap a verse/)).toBeNull()
       await fireEvent.press(screen.getByText('Try again'))
       expect(refetch).toHaveBeenCalledTimes(1)
     },
   )
+
+  it('has no Reflections tab for who has none, and an old link then opens Notes', async () => {
+    mockParams = { tab: 'reflections' }
+    three()
+    await render(<Notes />)
+    expect(screen.queryByRole('tab', { name: 'Reflections' })).toBeNull()
+    expect(rows()).toHaveLength(3)
+  })
 
   it('shows my reflections and those shared with me; mine can be deleted, and a verse opens', async () => {
     mockParams = { tab: 'reflections' }

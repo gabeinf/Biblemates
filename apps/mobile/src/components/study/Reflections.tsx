@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import ReflectionCard from '../ReflectionCard'
 import { Txt } from '../quests/parts'
@@ -22,7 +22,7 @@ export function Reflections({ list, q }: { list: Reflection[]; q: string }) {
   if (!found.length)
     return (
       <Txt size={11} weight={600} color={qc.muted} style={{ textAlign: 'center' }}>
-        {list.length ? 'Nothing found.' : 'No reflections yet.'}
+        Nothing found.
       </Txt>
     )
   return found.map((r) => (
@@ -31,27 +31,26 @@ export function Reflections({ list, q }: { list: Reflection[]; q: string }) {
       testID={`reflection-${r.id}`}
       style={{ borderRadius: 14 * u, backgroundColor: qc.white, padding: 12 * u }}
     >
-      <Txt
-        size={10.5}
-        weight={700}
-        color={qc.text}
-        accessibilityRole={r.book_id ? 'link' : undefined}
-        onPress={
-          r.book_id
-            ? () =>
-                router.navigate({
-                  pathname: '/reader',
-                  params: {
-                    book: r.book_id!,
-                    chapter: String(r.chapter),
-                    ...(r.verse && { verse: String(r.verse) }),
-                  },
-                })
-            : undefined
+      <Pressable
+        disabled={!r.book_id}
+        onPress={() =>
+          router.navigate({
+            pathname: '/reader',
+            params: {
+              book: r.book_id!,
+              chapter: String(r.chapter),
+              ...(r.verse && { verse: String(r.verse) }),
+            },
+          })
         }
+        accessibilityRole={r.book_id ? 'button' : 'text'}
+        accessibilityLabel={refOf(r)}
+        style={{ minHeight: 44, justifyContent: 'center' }}
       >
-        {refOf(r)}
-      </Txt>
+        <Txt size={10.5} weight={700} color={qc.text}>
+          {refOf(r)}
+        </Txt>
+      </Pressable>
       <ReflectionCard reflection={r} members={members} />
     </View>
   ))

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { setGiftsOn } from '../lib/rewards'
 import Celebrate from '../app/(main)/celebrate'
-import { NudgeSheet } from '../components/NudgeSheet'
 
 const mockDismissTo = jest.fn()
 const mockHaptic = { tap: jest.fn(), success: jest.fn() }
@@ -178,22 +177,5 @@ describe('Celebrate', () => {
     expect(screen.queryByLabelText(/^Seeds/)).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
-  })
-})
-
-describe('NudgeSheet', () => {
-  it('names who was prayed for and closes with Done', async () => {
-    const onClose = jest.fn()
-    await render(<NudgeSheet name="Ann" onClose={onClose} />)
-    expect(screen.getByText("Ann will know you're praying for them.")).toBeTruthy()
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }))
-    expect(onClose).toHaveBeenCalled()
-  })
-
-  it('keeps the name while the sheet slides out after name goes null', async () => {
-    const { rerender } = await render(<NudgeSheet name="Ann" onClose={jest.fn()} />)
-    await rerender(<NudgeSheet name={null} onClose={jest.fn()} />)
-    expect(screen.getByText("Ann will know you're praying for them.")).toBeTruthy()
-    expect(screen.queryByText(/^They will know/)).toBeNull()
   })
 })

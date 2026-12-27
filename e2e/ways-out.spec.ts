@@ -98,6 +98,9 @@ test('links to pages that moved open what took their place, and that can be left
     await page.goto(path)
     await expect(page).toHaveURL(to, { timeout: 20_000 })
     await page.waitForTimeout(1300)
+    // the reminder is about the circle's study, also for who has a plan of their own
+    if (path === '/guided')
+      await expect(front(page).getByText(/There was a man of the Pharisees/)).toBeVisible()
     await button(page, out).click()
     await onTab(page, tab)
   }

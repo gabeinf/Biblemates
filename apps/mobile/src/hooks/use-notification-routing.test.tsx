@@ -34,7 +34,7 @@ describe('notificationRoute', () => {
 
   it('sends a push for an old page to where that is now', () => {
     expect(notificationRoute('/seeds')).toBe('/pasture')
-    expect(notificationRoute('/guided')).toBe('/session?id=read')
+    expect(notificationRoute('/guided')).toBe('/session?id=read&of=study')
     expect(notificationRoute('toString')).toBe('/today')
   })
 

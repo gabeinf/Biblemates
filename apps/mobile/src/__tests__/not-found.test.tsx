@@ -24,7 +24,7 @@ describe('+not-found', () => {
   it.each([
     ['the old season page', '/season-event', '/quests?tab=season'],
     ['the old page of gifts', '/seeds', '/pasture'],
-    ['the old guided study', '/guided', '/session?id=read'],
+    ['the old guided study', '/guided', '/session?id=read&of=study'],
     ['the old prayer form', '/prayer', '/circle'],
     ['the old Bible', '/bible', '/reader'],
     ['the old reflection form', '/reflect', '/notes?tab=reflections'],

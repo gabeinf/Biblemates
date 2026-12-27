@@ -96,6 +96,18 @@ describe('a bookmark', () => {
     expect(alert).toHaveBeenCalledWith('Not saved', expect.any(String))
   })
 
+  it('two that fail both come back', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockUpsert.mockResolvedValue(lost)
+    qc.setQueryData(qk.bookmarks, [row, { ...row, verse: 2 }])
+    const { result } = await renderHook(() => useToggleBookmark(), { wrapper })
+    await act(async () => {
+      result.current.mutate({ ...at, on: false })
+      result.current.mutate({ ...at, verses: [2], on: false })
+    })
+    await waitFor(() => expect(kept().sort()).toEqual([1, 2]))
+  })
+
   it('is there at once, with those of other verses', async () => {
     mockUpsert.mockResolvedValue({ error: null })
     qc.setQueryData(qk.bookmarks, [row])

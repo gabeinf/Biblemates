@@ -3,14 +3,18 @@ import type { EncouragementKind, PrayerRequest, Reflection } from '../types/db';
 
 const WITH_ENCOURAGEMENTS = '*, encouragements(*)';
 
-/** Mine, and what my circle shared: the access rules of the table decide. */
-export async function getReflections(): Promise<Reflection[]> {
-  const { data, error } = await supabase
-    .from('reflections')
-    .select(WITH_ENCOURAGEMENTS)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message);
-  return data;
+/** All of mine, and what my circle shared, newest first. Apart, so that the others' never push mine over the server's row limit. */
+export async function getReflections(userId: string): Promise<Reflection[]> {
+  const all = () => supabase.from('reflections').select(WITH_ENCOURAGEMENTS);
+  const newest = { ascending: false };
+  const parts = await Promise.all([
+    all().eq('user_id', userId).order('created_at', newest),
+    all().neq('user_id', userId).order('created_at', newest),
+  ]);
+  for (const { error } of parts) if (error) throw new Error(error.message);
+  return parts
+    .flatMap(({ data }) => (data ?? []) as Reflection[])
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 export async function deleteReflection(id: string) {

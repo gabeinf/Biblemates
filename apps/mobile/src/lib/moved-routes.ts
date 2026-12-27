@@ -2,7 +2,7 @@
 export const MOVED = {
   '/season-event': '/quests?tab=season',
   '/seeds': '/pasture',
-  '/guided': '/session?id=read',
+  '/guided': '/session?id=read&of=study',
   '/prayer': '/circle',
   '/bible': '/reader',
   '/reflect': '/notes?tab=reflections',

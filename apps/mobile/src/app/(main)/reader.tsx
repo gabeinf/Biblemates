@@ -160,7 +160,10 @@ export default function Reader() {
   const scroll = useRef<ScrollViewInstance>(null)
   const now = new Date() // read each render: a reader left open past midnight moves to the new day
 
-  const bookId = params.book && /^[0-9A-Z]{3}$/.test(params.book) ? params.book : 'PSA'
+  // without a passage: the chapter opened last
+  const [last] = useState(() => (getReadingState().recent[0] ?? 'PSA:1').split(':'))
+  const bookId =
+    params.book && /^[0-9A-Z]{3}$/.test(params.book) ? params.book : params.book ? 'PSA' : last[0]
   const book = useMemo(() => {
     try {
       return getBook(bookId)
@@ -168,7 +171,10 @@ export default function Reader() {
       return null
     }
   }, [bookId])
-  const chapter = Math.min(Math.max(int(params.chapter) || 1, 1), book?.chapters ?? 1)
+  const chapter = Math.min(
+    Math.max(int(params.chapter ?? (params.book ? '' : last[1])) || 1, 1),
+    book?.chapters ?? 1,
+  )
   const vs = int(params.vs)
   const ve = int(params.ve)
   const verses = useMemo(() => {

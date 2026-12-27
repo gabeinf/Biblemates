@@ -49,7 +49,7 @@ export default function Notes() {
   const insets = useSafeAreaInsets()
   const leave = useLeave('/study')
   const params = useLocalSearchParams<{ tab?: string }>()
-  const [tab, setTab] = useState(Math.max(0, TABS.indexOf(params.tab ?? '')))
+  const [picked, setTab] = useState(Math.max(0, TABS.indexOf(params.tab ?? '')))
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [undo, setUndo] = useState<(Kept & { from: number }) | null>(null)
@@ -59,13 +59,16 @@ export default function Notes() {
     return () => clearTimeout(t)
   }, [undo])
 
+  const reflections = useReflections()
+  // They are no longer written here, so the tab is only for who has some, or while that cannot be said.
+  const none = reflections.data ? !reflections.data.length : !reflections.isError && picked !== 3
+  const tab = none && picked === 3 ? 0 : picked
   const view = useReadingView()
   const state = useReadingState()
   const status = useReadingStatus()
   const translation = useTranslation()
   const bookmarks = useBookmarks()
   const toggleBookmark = useToggleBookmark()
-  const reflections = useReflections()
   /** What this tab waits for; notes and highlights are on the device. */
   const asked = [undefined, undefined, bookmarks, reflections][tab]
   const notes = tab === 0
@@ -138,6 +141,7 @@ export default function Notes() {
         chapter: undo.chapter,
         verses: [undo.verse],
         on: true,
+        ...(undo.at && { at: new Date(undo.at).toISOString() }),
       })
     else highlightVerse(undo.book, undo.chapter, undo.verse, undo.color ?? null, at)
     setUndo(null)
@@ -178,7 +182,7 @@ export default function Notes() {
             setTab(t)
             setEditing(null)
           }}
-          names={['Notes', 'Highlights', 'Bookmarks', 'Reflections']}
+          names={['Notes', 'Highlights', 'Bookmarks', ...(none ? [] : ['Reflections'])]}
           size={8.5}
           colors={{ off: sc.segOff, on: sc.segOn }}
         />

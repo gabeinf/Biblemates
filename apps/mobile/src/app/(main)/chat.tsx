@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FlatList,
-  Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
@@ -17,7 +16,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -46,10 +45,16 @@ export default function Chat() {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ id?: string }>()
   // Keyboard progress 0 (closed) to 1 (open): the welcome lamb shrinks away so it never crowds the input.
-  const { progress } = useReanimatedKeyboardAnimation()
+  const { progress, height } = useReanimatedKeyboardAnimation()
   const lambSlot = useAnimatedStyle(() => ({
     height: interpolate(progress.value, [0, 1], [WELCOME_LAMB, 0]),
     opacity: interpolate(progress.value, [0, 0.6], [1, 0]),
+  }))
+
+  // Everything ends where the keyboard begins, frame by frame; over it the bar needs no room for the home indicator.
+  const spare = Math.max(insets.bottom - spacing.sm, 0)
+  const aboveKeyboard = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(-height.value - spare * progress.value, 0),
   }))
 
   const [conversationId, setConversationId] = useState<string | undefined>(params.id || undefined)
@@ -267,12 +272,7 @@ export default function Chat() {
         }}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        // the header above; the input bar's own room for the home indicator is not needed over a keyboard
-        keyboardVerticalOffset={insets.top + (Platform.OS === 'ios' ? 44 : 56) - insets.bottom}
-      >
+      <Animated.View style={[{ flex: 1 }, aboveKeyboard]}>
         {loadingHistory ? (
           <View style={styles.historySkeleton}>
             <Lines count={3} />
@@ -374,7 +374,7 @@ export default function Chat() {
             <Ionicons name="arrow-up" size={20} color={colors.surface} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </View>
   )
 }
