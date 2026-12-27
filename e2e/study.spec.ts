@@ -53,13 +53,13 @@ test('Study: read, highlight, note, finish; everything updates and survives a re
   await shot(page, 'study-bible-nt')
   await page.getByTestId('seg-0').click()
 
-  // The profile sheet.
-  await page.getByLabel('Open your profile').click()
-  await expect(page.getByText('Your shepherd page')).toBeVisible()
+  // The "Your study" sheet.
+  await page.getByLabel('Open your study').click()
+  await expect(page.getByTestId('profile-chapters-line')).toBeVisible()
   await settle(page)
   await shot(page, 'study-profile')
   await page.getByTestId('profile-sheet').getByLabel('Close', { exact: true }).click()
-  await expect(page.getByText('Your shepherd page')).toBeHidden()
+  await expect(page.getByTestId('profile-sheet')).toBeHidden()
 
   // The Reader: no tab bar, today's plan chip, tap a verse, highlight it, take a note.
   await page.getByTestId('continue-read').click()

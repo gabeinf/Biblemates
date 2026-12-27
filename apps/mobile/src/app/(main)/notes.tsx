@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -47,8 +47,11 @@ export default function Notes() {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [undo, setUndo] = useState<(Kept & { wasNote: boolean }) | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), UNDO_MS)
+    return () => clearTimeout(t)
+  }, [undo])
 
   const view = useReadingView()
   const state = useReadingState()
@@ -94,16 +97,13 @@ export default function Notes() {
     router.navigate({ pathname: '/reader', params: { book, chapter } })
   }
   const remove = (i: Kept) => {
-    clearTimeout(timer.current)
     setEditing(null)
     if (notes) noteVerse(i.book, i.chapter, i.verse, '')
     else highlightVerse(i.book, i.chapter, i.verse, null)
     setUndo({ ...i, wasNote: notes })
-    timer.current = setTimeout(() => setUndo(null), UNDO_MS)
   }
   const putBack = () => {
     if (!undo) return
-    clearTimeout(timer.current)
     // with its old time, so it goes back to where it was
     const at = undo.at || undefined
     if (undo.wasNote) noteVerse(undo.book, undo.chapter, undo.verse, undo.note ?? '', at)
