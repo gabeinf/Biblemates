@@ -42,7 +42,8 @@ export function CircleToday({ youId, focused }: { youId: string; focused: boolea
   if (!feed || feed.alone || !feed.items.length) return null
   const lines = feedLines(feed.items, youId)
   const today = dayKey(new Date())
-  const todays = lines.filter((l) => l.day === today)
+  const todays = lines.filter((l) => l.day >= today) // a friend ahead in time is on tomorrow
+  const heading = (day?: string) => day && (day >= today ? 'Today' : dayTitle(day))
   const shown = all ? lines : todays.slice(0, SHOWN)
   const more = lines.length > Math.min(todays.length, SHOWN)
   return (
@@ -85,9 +86,9 @@ export function CircleToday({ youId, focused }: { youId: string; focused: boolea
           <View style={{ padding: 12 * u, gap: 10 * u }}>
             {shown.map((line, i) => (
               <View key={line.key} style={{ gap: 6 * u }}>
-                {all && line.day !== shown[i - 1]?.day && (
+                {all && heading(line.day) !== heading(shown[i - 1]?.day) && (
                   <Txt size={9} weight={700} color={cc.muted} accessibilityRole="header">
-                    {line.day === today ? 'Today' : dayTitle(line.day)}
+                    {heading(line.day)}
                   </Txt>
                 )}
                 <Line

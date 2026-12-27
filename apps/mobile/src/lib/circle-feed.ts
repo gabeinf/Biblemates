@@ -17,7 +17,7 @@ export type FeedItem = {
   kind: FeedKind
   userId: string
   name: string | null
-  /** When. Studying (`studied`, `lit`) has only its `day`: the server does not say what time somebody studied. */
+  /** When. Studying (`studied`, `lit`, `plan`) has only its `day`: the server does not say what time somebody studied. */
   at?: string
   day?: string
   /** Of `lit`: the streak's number. */
@@ -69,7 +69,7 @@ export function feedLines(items: readonly FeedItem[], youId: string, now = new D
     if (!line) {
       const who = i.userId === youId ? 'You' : firstName(i.name)
       let words = WORDS[i.kind]
-      if (i.kind === 'studied' && day !== today) words = 'finished the day’s study'
+      if (i.kind === 'studied' && day < today) words = 'finished the day’s study'
       if (i.kind === 'lit' && i.n) words += `. Day ${i.n}, together`
       line = { key, userId: i.userId, day, text: `${who} ${words}`, notes: [] }
       lines.set(key, line)

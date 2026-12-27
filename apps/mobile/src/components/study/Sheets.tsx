@@ -7,7 +7,7 @@ import { Book, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
 import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
-import { Chev, PlanGlyph } from './icons'
+import { Chev, PlanGlyph, SearchIcon } from './icons'
 import { BottomSheet, GreenButton } from './parts'
 import { TranslationSheet } from './TranslationSheet'
 import { useTranslation } from '../../lib/reader-prefs'
@@ -66,7 +66,7 @@ export function ProfileSheet({
     {
       id: 'plans',
       tile: qc.tileAnswer,
-      icon: <PlanGlyph kind={PLANS[0].icon} size={17 * u} />,
+      icon: <SearchIcon size={15 * u} />,
       label: 'Find plans',
       onPress: go(onPlans),
     },

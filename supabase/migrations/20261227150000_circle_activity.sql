@@ -128,7 +128,7 @@ end $$;
 
 -- ---------------------------------------------------------------- the news
 -- The last 14 days of my circle, newest first. Only people in it now, and only what they did since they came. Studying
--- ('studied', 'lit') is told by its day alone: when somebody studied is theirs.
+-- ('studied', 'lit', and 'plan', which is finished by reading) is told by its day alone: when somebody studied is theirs.
 create or replace function public.circle_feed() returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -149,11 +149,12 @@ begin
         union all
         select case a.kind when 'prayer_request' then case when a.meta ->> 'post' = 'praise' then 'praise' else 'prayer' end
                            when 'lit_day' then 'lit' when 'plan_completed' then 'plan' else a.kind end,
-               w.user_id, w.name, case when a.kind <> 'lit_day' then a.created_at end,
-               case when a.kind = 'lit_day' then (a.meta ->> 'day')::date else (a.created_at at time zone 'UTC')::date end,
+               w.user_id, w.name, case when a.kind not in ('lit_day', 'plan_completed') then a.created_at end,
+               case a.kind when 'lit_day' then (a.meta ->> 'day')::date when 'plan_completed' then season_day(w.user_id, a.created_at)
+                           else (a.created_at at time zone 'UTC')::date end,
                case when a.kind = 'lit_day' then jsonb_build_object('n', a.meta -> 'n') end
           from activity a join who w on w.user_id = a.actor_id
-           and case when a.kind = 'lit_day' then (a.meta ->> 'day')::date >= (w.since at time zone 'UTC')::date
+           and case when a.kind = 'lit_day' then (a.meta ->> 'day')::date >= season_day(w.user_id, w.since)
                     else a.created_at >= w.since end
          where a.circle_id = cid and a.kind in ('joined', 'plan_completed', 'prayer_request', 'lit_day', 'repaired')
            -- a post that was deleted, or that I reported, is no news
