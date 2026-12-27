@@ -13,6 +13,7 @@ import {
   applyServerReading,
   bindReadingStore,
   getReadingState,
+  noteVerse,
   startReadingPlan,
 } from '../lib/reading-store'
 import { sc } from '../theme/study'
@@ -326,6 +327,24 @@ describe('Reader: highlights, notes, share, size', () => {
     await fireEvent.changeText(screen.getByTestId('note-input'), 'Both.')
     await fireEvent.press(screen.getByTestId('note-save'))
     expect(view().notes).toEqual({ 'PSA:23:1': 'Both.', 'PSA:23:2': 'Both.' })
+  })
+
+  it('never saves notes that are too long together: the server would refuse them', async () => {
+    const long = (c: string) => c.repeat(1200)
+    noteVerse('PSA', 23, 1, long('a'))
+    noteVerse('PSA', 23, 2, long('b'))
+    const before = view().notes
+    await render(<Reader />)
+    await tapVerse(1)
+    await tapVerse(2)
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    const field = screen.getByTestId('note-input')
+    expect(field.props.maxLength).toBe(2402) // Android would cut it
+    await fireEvent.press(screen.getByLabelText('Too long by 402'))
+    expect(view().notes).toEqual(before)
+    await fireEvent.changeText(field, long('a'))
+    await fireEvent.press(screen.getByLabelText('Save note'))
+    expect(view().notes['PSA:23:2']).toBe(long('a'))
   })
 
   it('copies all of them in the chosen translation, and says when it could not', async () => {

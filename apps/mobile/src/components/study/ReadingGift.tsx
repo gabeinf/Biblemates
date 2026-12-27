@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable } from 'react-native'
+import { AccessibilityInfo, Pressable } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -16,6 +16,7 @@ import { LambView } from '../ui/LambView'
 import { SeedIcon } from '../ui/SeedIcon'
 
 const STAYS_MS = 5000
+const LINE = 'Here is a gift for reading.'
 
 /**
  * The server gave a packet for the minutes read (at 3, 15, 45... a day): Woolly slides up with it, and away after 5 seconds or
@@ -31,6 +32,9 @@ export function ReadingGift({ busy }: { busy: boolean }) {
   const p = useSharedValue(0)
   const h = 58 * u + Math.max(insets.bottom, 26 * u)
   if (visible && !mounted) setMounted(true)
+  useEffect(() => {
+    if (visible) AccessibilityInfo.announceForAccessibility(LINE) // he is gone before a finger finds him
+  }, [visible])
   useEffect(() => {
     p.value = withTiming(visible ? 1 : 0, {
       duration: reduce ? 0 : visible ? 320 : 220,
@@ -65,8 +69,7 @@ export function ReadingGift({ busy }: { busy: boolean }) {
         style={{ flex: 1 }}
         onPress={giftBrought}
         accessibilityRole="button"
-        accessibilityLiveRegion="polite"
-        accessibilityLabel="Here is a gift for reading."
+        accessibilityLabel={LINE}
         accessibilityHint="Closes this"
       >
         <Box x={16} y={5} w={62} h={60}>
@@ -74,7 +77,7 @@ export function ReadingGift({ busy }: { busy: boolean }) {
         </Box>
         <Box x={88} y={0} w={150} h={58} style={{ justifyContent: 'center' }}>
           <Txt size={11.5} weight={700} color={qc.text}>
-            Here is a gift for reading.
+            {LINE}
           </Txt>
         </Box>
         <Box x={246} y={11}>

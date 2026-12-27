@@ -7,7 +7,7 @@ import {
 } from 'react-native'
 import { useIsFocused } from 'expo-router'
 import { addProgress, getProgress, isRead, saveProgress } from '../lib/passage-progress'
-import { inUse } from '../lib/reading-minutes'
+import { inUse, readerMoved } from '../lib/reading-minutes'
 
 const SAVE_EVERY = 10
 /** The last line may be a few points short of the edge. */
@@ -63,6 +63,7 @@ export function usePassageRead(passage: string, words: number, onRead: () => voi
       },
       onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
         at().top = e.nativeEvent.contentOffset.y
+        readerMoved() // a screen reader scrolls without a touch
         look()
       },
       scrollEventThrottle: 100,

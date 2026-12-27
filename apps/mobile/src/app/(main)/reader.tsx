@@ -240,6 +240,11 @@ export default function Reader() {
     const t = touch.current
     if (Math.hypot(e.pageX - t.x, e.pageY - t.y) > STILL) t.moved = true
   }
+  // Once the press has been decided: a keyboard or a screen reader picks without a touch.
+  const onTouchEnd = () => {
+    const t = touch.current
+    setTimeout(() => (t.moved = false), 100)
+  }
   const onPick = useCallback((n: number) => {
     if (!touch.current.moved) setPicked((sel) => toggleVerse(sel, n))
   }, [])
@@ -325,7 +330,13 @@ export default function Reader() {
     <View style={{ flex: 1, backgroundColor: sc.cream }} testID="reader-screen">
       <StatusBar style="dark" />
       <View style={{ height: insets.top }} />
-      <View style={{ flex: 1 }} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
+      <View
+        style={{ flex: 1 }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+      >
         <Pressable
           testID="reader-outside"
           accessible={false}
