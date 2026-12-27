@@ -12,26 +12,18 @@ jest.mock('../lib/supabase', () => ({
     from: (table: string) => ({
       insert: (row: { id?: string }) => mockInsert(table, row),
       upsert: () => mockUpsert(),
+      delete: () => ({ match: () => ({ in: () => mockUpsert() }) }),
     }),
     rpc: () => mockRpc(),
   },
 }))
 jest.mock('../services/notifications', () => ({}))
 jest.mock('../services/chat', () => ({}))
-jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => jest.fn() }))
 jest.mock('./use-auth-context', () => ({ useUserId: () => 'u1' }))
-jest.mock('../lib/quest-events', () => ({ questEvents: { questionAnswered: jest.fn() } }))
 
 import { Alert } from 'react-native'
 import { getWelcome, setWelcome } from '../lib/welcome-store'
-import {
-  qk,
-  useCreatePrayerRequest,
-  useCreateReflection,
-  useEncourage,
-  useJoinCircle,
-  useMarkDayComplete,
-} from './queries'
+import { qk, useEncourage, useJoinCircle, useToggleBookmark } from './queries'
 
 let qc: QueryClient
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -41,30 +33,6 @@ const lost = { error: { message: 'Error: The server did not answer.' } }
 beforeEach(() => {
   jest.clearAllMocks()
   qc = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } })
-})
-
-describe('words sent again after a lost answer', () => {
-  const words = { circleId: 'c1', body: 'Stay close', visibility: 'circle' as const }
-
-  it('keep their id, and "already there" counts as saved', async () => {
-    mockInsert.mockResolvedValueOnce(lost).mockResolvedValueOnce({ error: { code: '23505' } })
-    const { result } = await renderHook(() => useCreateReflection(), { wrapper })
-    await act(() => result.current.mutateAsync(words).catch(() => undefined))
-    await act(() => result.current.mutateAsync(words))
-    const [a, b] = mockInsert.mock.calls.map((c) => c[1].id)
-    expect(a).toMatch(/^[0-9a-f-]{36}$/)
-    expect(b).toBe(a)
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-  })
-
-  it('get a new id once edited, or once saved', async () => {
-    mockInsert.mockResolvedValueOnce(lost).mockResolvedValue({ error: null })
-    const { result } = await renderHook(() => useCreatePrayerRequest('c1'), { wrapper })
-    await act(() => result.current.mutateAsync('Pray for me').catch(() => undefined))
-    await act(() => result.current.mutateAsync('Pray for my exam'))
-    await act(() => result.current.mutateAsync('Pray for my exam')) // the next day, the same words
-    expect(new Set(mockInsert.mock.calls.map((c) => c[1].id)).size).toBe(3)
-  })
 })
 
 describe('a prayer for a friend sent again after a lost answer', () => {
@@ -93,16 +61,6 @@ describe('a prayer for a friend sent again after a lost answer', () => {
   })
 })
 
-describe('a finished day that could not be saved', () => {
-  it('takes its check back, also without a connection', async () => {
-    mockUpsert.mockResolvedValue(lost)
-    qc.setQueryData(qk.completions('cs1'), [])
-    const { result } = await renderHook(() => useMarkDayComplete('cs1'), { wrapper })
-    await act(() => result.current.mutateAsync(3).catch(() => undefined))
-    expect(qc.getQueryData(qk.completions('cs1'))).toEqual([])
-  })
-})
-
 describe('joining a circle when only the answer is lost', () => {
   it('looks again which circle I am in', async () => {
     mockRpc.mockResolvedValue({ error: { message: 'You are already in a circle' } })
@@ -117,5 +75,32 @@ describe('joining a circle when only the answer is lost', () => {
     const { result } = await renderHook(() => useJoinCircle(), { wrapper })
     await act(() => result.current.mutateAsync('ABC123'))
     expect(getWelcome()).toEqual({ name: 'Ruth' }) // still a first welcome
+  })
+})
+
+describe('a bookmark', () => {
+  const row = { user_id: 'u1', book_id: 'PSA', chapter: 23, verse: 1, created_at: '2026-12-01' }
+  const at = { bookId: 'PSA', chapter: 23, verses: [1] }
+  const kept = () => qc.getQueryData<{ verse: number }[]>(qk.bookmarks)!.map((b) => b.verse)
+
+  it('is gone at once, and back when the server does not take it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    let answer = (_: { error: unknown }) => {}
+    mockUpsert.mockReturnValueOnce(new Promise((ok) => (answer = ok)))
+    qc.setQueryData(qk.bookmarks, [row])
+    const { result } = await renderHook(() => useToggleBookmark(), { wrapper })
+    await act(async () => result.current.mutate({ ...at, on: false }))
+    expect(kept()).toEqual([])
+    await act(async () => answer(lost))
+    await waitFor(() => expect(kept()).toEqual([1]))
+    expect(alert).toHaveBeenCalledWith('Not saved', expect.any(String))
+  })
+
+  it('is there at once, with those of other verses', async () => {
+    mockUpsert.mockResolvedValue({ error: null })
+    qc.setQueryData(qk.bookmarks, [row])
+    const { result } = await renderHook(() => useToggleBookmark(), { wrapper })
+    await act(async () => result.current.mutate({ ...at, verses: [2, 3], on: true }))
+    expect(kept()).toEqual([2, 3, 1])
   })
 })

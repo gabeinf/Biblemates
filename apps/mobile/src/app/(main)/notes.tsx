@@ -3,19 +3,22 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { TabErrorBoundary } from '../../components/TabError'
+import { TabErrorBoundary, Waiting } from '../../components/TabError'
 import { Box, Slab, Txt, rubik } from '../../components/quests/parts'
 import { SegmentedControl } from '../../components/quests/SegmentedControl'
 import { Back } from '../../components/study/icons'
 import { NoteSheet } from '../../components/study/NoteSheet'
 import { GreenButton } from '../../components/study/parts'
+import { Reflections } from '../../components/study/Reflections'
 import { BOOKS, getBook } from '../../constants/books'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useBookmarks, useReflections, useToggleBookmark } from '../../hooks/queries'
 import { useLeave } from '../../hooks/use-leave'
 import { useReadingState, useReadingStatus, useReadingView } from '../../hooks/use-reading-state'
 import { getChapterText } from '../../lib/bible-text'
 import { passageLabel } from '../../lib/plans'
 import { useTranslation } from '../../lib/reader-prefs'
+import { verseKey } from '../../lib/reading-state'
 import { highlightVerse, noteVerse, retryReading } from '../../lib/reading-store'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
@@ -23,6 +26,9 @@ import { sc } from '../../theme/study'
 export { TabErrorBoundary as ErrorBoundary }
 
 const UNDO_MS = 6000
+/** The tabs, as `?tab=` names them. */
+const TABS = ['notes', 'highlights', 'bookmarks', 'reflections']
+const REMOVED = ['Note deleted', 'Highlight removed', 'Bookmark removed']
 
 type Kept = {
   key: string
@@ -36,17 +42,17 @@ type Kept = {
   at: number
 }
 
-/** Your notes and highlights: two tabs, newest first, grouped by book. */
+/** What you kept: notes, highlights and bookmarks, newest first and grouped by book, and the reflections. */
 export default function Notes() {
   const u = useDesignScale()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const leave = useLeave('/study')
   const params = useLocalSearchParams<{ tab?: string }>()
-  const [tab, setTab] = useState(params.tab === 'highlights' ? 1 : 0)
+  const [tab, setTab] = useState(Math.max(0, TABS.indexOf(params.tab ?? '')))
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
-  const [undo, setUndo] = useState<(Kept & { wasNote: boolean }) | null>(null)
+  const [undo, setUndo] = useState<(Kept & { from: number }) | null>(null)
   useEffect(() => {
     if (!undo) return
     const t = setTimeout(() => setUndo(null), UNDO_MS)
@@ -57,11 +63,25 @@ export default function Notes() {
   const state = useReadingState()
   const status = useReadingStatus()
   const translation = useTranslation()
+  const bookmarks = useBookmarks()
+  const toggleBookmark = useToggleBookmark()
+  const reflections = useReflections()
+  /** What this tab waits for; notes and highlights are on the device. */
+  const asked = [undefined, undefined, bookmarks, reflections][tab]
   const notes = tab === 0
 
-  const map = notes ? view.notes : view.highlights
-  const at = notes ? view.noteAt : view.hlAt
-  const items: Kept[] = Object.keys(map).flatMap((key) => {
+  const at: Record<string, number> = notes
+    ? view.noteAt
+    : tab === 1
+      ? view.hlAt
+      : Object.fromEntries(
+          (bookmarks.data ?? []).map((b) => [
+            verseKey(b.book_id, b.chapter, b.verse),
+            Date.parse(b.created_at),
+          ]),
+        )
+  const map = notes ? view.notes : tab === 1 ? view.highlights : at
+  const items: Kept[] = (tab === 3 ? [] : Object.keys(map)).flatMap((key) => {
     const [book, c, v] = key.split(':')
     const chapter = Number(c)
     const verse = Number(v)
@@ -99,14 +119,26 @@ export default function Notes() {
   const remove = (i: Kept) => {
     setEditing(null)
     if (notes) noteVerse(i.book, i.chapter, i.verse, '')
-    else highlightVerse(i.book, i.chapter, i.verse, null)
-    setUndo({ ...i, wasNote: notes })
+    else if (tab === 1) highlightVerse(i.book, i.chapter, i.verse, null)
+    else
+      toggleBookmark.mutate(
+        { bookId: i.book, chapter: i.chapter, verses: [i.verse], on: false },
+        { onError: () => setUndo(null) }, // it is back already
+      )
+    setUndo({ ...i, from: tab })
   }
   const putBack = () => {
     if (!undo) return
     // with its old time, so it goes back to where it was
     const at = undo.at || undefined
-    if (undo.wasNote) noteVerse(undo.book, undo.chapter, undo.verse, undo.note ?? '', at)
+    if (undo.from === 0) noteVerse(undo.book, undo.chapter, undo.verse, undo.note ?? '', at)
+    else if (undo.from === 2)
+      toggleBookmark.mutate({
+        bookId: undo.book,
+        chapter: undo.chapter,
+        verses: [undo.verse],
+        on: true,
+      })
     else highlightVerse(undo.book, undo.chapter, undo.verse, undo.color ?? null, at)
     setUndo(null)
   }
@@ -146,7 +178,8 @@ export default function Notes() {
             setTab(t)
             setEditing(null)
           }}
-          names={['Notes', 'Highlights']}
+          names={['Notes', 'Highlights', 'Bookmarks', 'Reflections']}
+          size={8.5}
           colors={{ off: sc.segOff, on: sc.segOn }}
         />
       </View>
@@ -188,7 +221,7 @@ export default function Notes() {
           }}
         >
           <Txt size={10.5} weight={600} color={qc.white}>
-            {undo.wasNote ? 'Note deleted' : 'Highlight removed'}
+            {REMOVED[undo.from]}
           </Txt>
           <Pressable
             onPress={putBack}
@@ -216,10 +249,12 @@ export default function Notes() {
           gap: 8 * u,
         }}
       >
-        {!items.length && status === 'failed' && (
+        {asked && !asked.data && <Waiting q={asked} />}
+        {tab === 3 && reflections.data && <Reflections list={reflections.data} q={q} />}
+        {!asked && !items.length && status === 'failed' && (
           <Center words="Couldn’t load." button="Try again" onPress={retryReading} />
         )}
-        {!items.length && status === 'known' && (
+        {tab !== 3 && !items.length && (asked ? asked.data : status === 'known') && (
           <Center
             words="Tap a verse while you read to save it here."
             button="Open the Bible"
@@ -271,7 +306,7 @@ export default function Notes() {
                     )}
                   </Pressable>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u }}>
-                    {!notes &&
+                    {tab === 1 &&
                       editing === i.key &&
                       sc.highlights.map((c) => (
                         <Pressable
@@ -298,7 +333,14 @@ export default function Notes() {
                     <View style={{ flexDirection: 'row', marginLeft: 'auto', gap: 8 * u }}>
                       {(
                         [
-                          ['Edit', () => setEditing(editing === i.key ? null : i.key)],
+                          ...(tab === 2
+                            ? []
+                            : [
+                                [
+                                  'Edit',
+                                  () => setEditing(editing === i.key ? null : i.key),
+                                ] as const,
+                              ]),
                           ['Delete', () => remove(i)],
                         ] as const
                       ).map(([name, onPress]) => (

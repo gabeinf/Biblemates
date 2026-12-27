@@ -27,14 +27,15 @@ function Probe() {
 
 describe('notificationRoute', () => {
   it('passes allow-listed screens through', () => {
-    expect(notificationRoute('/guided')).toBe('/guided')
     expect(notificationRoute('/study')).toBe('/study')
     expect(notificationRoute('/circle')).toBe('/circle')
     expect(notificationRoute('/quests')).toBe('/quests')
   })
 
-  it('sends the old page of gifts to the pasture', () => {
+  it('sends a push for an old page to where that is now', () => {
     expect(notificationRoute('/seeds')).toBe('/pasture')
+    expect(notificationRoute('/guided')).toBe('/session?id=read')
+    expect(notificationRoute('toString')).toBe('/today')
   })
 
   it('falls back to /today for unknown, non-string or missing urls', () => {
@@ -53,9 +54,9 @@ describe('useNotificationRouting', () => {
   })
 
   it('cold start: opens the screen from the notification that launched the app', async () => {
-    mockLast = tap('/guided')
+    mockLast = tap('/study')
     await render(<Probe />)
-    expect(mockPush).toHaveBeenCalledWith('/guided')
+    expect(mockPush).toHaveBeenCalledWith('/study')
   })
 
   it('does nothing on cold start without a launching notification', async () => {

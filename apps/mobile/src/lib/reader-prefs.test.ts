@@ -45,19 +45,16 @@ beforeEach(() => {
 })
 
 describe('reader-prefs', () => {
-  it('starts on the KJV and no position', () => {
+  it('starts on the KJV', () => {
     expect(prefs.getLastTranslation()).toBe('kjv')
-    expect(prefs.getLastPosition()).toBeNull()
   })
 
-  it('keeps translation and position over a relaunch, under names the secure store takes', () => {
+  it('keeps the translation over a relaunch, under a name the secure store takes', () => {
     prefs.setLastTranslation('asv')
-    prefs.setLastPosition('JHN', 3)
     relaunch()
-    expect(mockStore.size).toBe(2)
+    expect(mockStore.size).toBe(1)
     expect(local.size).toBe(0)
     expect(prefs.getLastTranslation()).toBe('asv')
-    expect(prefs.getLastPosition()).toEqual({ bookId: 'JHN', chapter: 3 })
   })
 
   it('falls back to the KJV when the saved translation is no longer offered', () => {
@@ -65,15 +62,11 @@ describe('reader-prefs', () => {
     expect(prefs.getLastTranslation()).toBe('kjv')
   })
 
-  it('ignores a corrupt stored position', () => {
-    mockStore.set('bible_lastPosition', '{nope')
-    expect(prefs.getLastPosition()).toBeNull()
-  })
-
   it('falls back to localStorage on web', () => {
     mockPlatform.OS = 'web'
-    prefs.setLastPosition('PSA', 23)
+    prefs.setLastTranslation('web')
+    relaunch()
     expect(mockStore.size).toBe(0)
-    expect(prefs.getLastPosition()).toEqual({ bookId: 'PSA', chapter: 23 })
+    expect(prefs.getLastTranslation()).toBe('web')
   })
 })

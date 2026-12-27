@@ -81,20 +81,6 @@ export function CardSkeleton({ lines = 3, button = true }: { lines?: number; but
   );
 }
 
-export function VersesSkeleton() {
-  const widths: DimensionValue[] = ['100%', '94%', '100%', '72%', '100%', '88%', '100%', '60%', '97%', '100%', '80%', '100%', '66%'];
-  return (
-    <Pulse>
-      <View style={styles.content}>
-        <Bone width="45%" height={32} style={{ marginBottom: spacing.sm }} />
-        {widths.map((w, i) => (
-          <Bone key={i} width={w} height={16} style={{ marginBottom: i % 3 === 2 ? spacing.sm : 0 }} />
-        ))}
-      </View>
-    </Pulse>
-  );
-}
-
 export function StudySkeleton() {
   return (
     <Pulse>

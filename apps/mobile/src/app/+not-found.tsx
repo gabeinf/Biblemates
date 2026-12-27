@@ -1,9 +1,11 @@
-import { Redirect, usePathname } from 'expo-router'
-
-/** Pages that are gone, and where what they held is now. */
-const MOVED = { '/season-event': '/quests?tab=season', '/seeds': '/pasture' } as const
+import { Redirect, useGlobalSearchParams, usePathname } from 'expo-router'
+import { isMoved, MOVED } from '../lib/moved-routes'
 
 /** Any URL no route matches (e.g. a stale `/onboarding/<x>`) goes home instead of a dead end; an old page to its new place. */
 export default function NotFound() {
-  return <Redirect href={MOVED[usePathname() as keyof typeof MOVED] ?? '/'} />
+  const path = usePathname()
+  const { book, chapter, verse } = useGlobalSearchParams<Record<string, string>>()
+  if (path === '/bible' && book)
+    return <Redirect href={{ pathname: MOVED[path], params: { book, chapter, verse } }} />
+  return <Redirect href={isMoved(path) ? MOVED[path] : '/'} />
 }

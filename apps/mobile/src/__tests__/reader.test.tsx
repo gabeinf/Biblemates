@@ -43,7 +43,11 @@ jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => unde
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
 let mockFeed: { alone: boolean; items: [] } | null = null // a server without the circle's news
 const mockShare = jest.fn()
+let mockBookmarks: { book_id: string; chapter: number; verse: number }[] | undefined
+const mockToggle = jest.fn()
 jest.mock('../hooks/queries', () => ({
+  useBookmarks: () => ({ data: mockBookmarks }),
+  useToggleBookmark: () => ({ mutate: mockToggle }),
   useCircleFeed: () => ({ data: mockFeed }),
   useShareNote: () => mockShare,
 }))
@@ -394,6 +398,36 @@ describe('Reader: highlights, notes, share, size', () => {
     await fireEvent.changeText(field, long('a'))
     await fireEvent.press(screen.getByLabelText('Save note'))
     expect(view().notes['PSA:23:2']).toBe(long('a'))
+  })
+
+  it('bookmarks those that are not, and removes the bookmark once all of them are', async () => {
+    const psalm = (verse: number) => ({ book_id: 'PSA', chapter: 23, verse })
+    mockBookmarks = undefined
+    const page = await render(<Reader />)
+    await tapVerse(1)
+    expect(screen.queryByTestId('verse-bookmark')).toBeNull() // not known yet
+    mockBookmarks = [psalm(1), { ...psalm(2), chapter: 24 }]
+    await page.rerender(<Reader />)
+    expect(screen.getByTestId('verse-bookmark')).toHaveTextContent('Bookmarked')
+    await tapVerse(2)
+    expect(screen.getByTestId('verse-bookmark')).toHaveTextContent('Bookmark')
+    await fireEvent.press(screen.getByTestId('verse-bookmark'))
+    expect(mockToggle).toHaveBeenLastCalledWith({
+      bookId: 'PSA',
+      chapter: 23,
+      verses: [2],
+      on: true,
+    })
+    mockBookmarks = [psalm(1), psalm(2)]
+    await page.rerender(<Reader />)
+    await fireEvent.press(screen.getByTestId('verse-bookmark'))
+    expect(mockToggle).toHaveBeenLastCalledWith({
+      bookId: 'PSA',
+      chapter: 23,
+      verses: [1, 2],
+      on: false,
+    })
+    mockBookmarks = undefined
   })
 
   it('copies all of them in the chosen translation, and says when it could not', async () => {

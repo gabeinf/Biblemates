@@ -9,17 +9,13 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import { getLastPosition, getLastTranslation } from '../lib/reader-prefs'
 import { useCallback, useEffect, useRef } from 'react'
 import { Alert, Image } from 'react-native'
 import { newPostId } from '../lib/circle-wall'
-import { currentDayNumber } from '../lib/study-day'
 import { seated } from '../lib/welcome-store'
 import { supabase } from '../lib/supabase'
 import { errorText } from '../lib/time-limit'
 import { useAuthContext, useUserId } from './use-auth-context'
-import { track } from '../lib/analytics'
-import { useShowPaywallAfterFirstReading } from './use-paywall'
 import type { Feed } from '../lib/circle-feed'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
@@ -29,13 +25,10 @@ import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import { getMixedToday } from '../services/rewards'
-import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory, openStreak } from '../services/streak'
 import { getSeen, noteSeen } from '../lib/moments'
 import { currentStreak } from '../lib/streak'
-import { getChapter } from '../services/bibleAPI'
-import type { TranslationId } from '../types/bible'
-import type { CircleMember, DayCompletion, NotificationPrefs } from '../types/db'
+import type { Bookmark, CircleMember, NotificationPrefs } from '../types/db'
 
 /** For a write whose screen shows nothing of it: it is put back, and this says so. */
 const tell = (e: Error) => Alert.alert('Not saved', errorText(e))
@@ -48,14 +41,8 @@ export const qk = {
   circleStudy: (circleId: string) => ['circleStudy', circleId] as const,
   studies: ['studies'] as const,
   completions: (csId: string) => ['completions', csId] as const,
-  dayReflections: (csId: string, day: number) => ['reflections', 'day', csId, day] as const,
-  chapterReflections: (circleId: string, bookId: string, chapter: number) =>
-    ['reflections', 'chapter', circleId, bookId, chapter] as const,
   prayers: (circleId: string) => ['prayers', circleId] as const,
-  chapter: (t: TranslationId, bookId: string, chapter: number) =>
-    ['bible', t, bookId, chapter] as const,
   bookmarks: ['bookmarks'] as const,
-  readingPosition: ['readingPosition'] as const,
   prefs: (userId: string) => ['prefs', userId] as const,
   conversations: ['conversations'] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
@@ -366,45 +353,6 @@ export function useCompletions(csId: string | undefined) {
   })
 }
 
-/** Marking a study day as read is the app's "completed reading": it can open the one-time paywall. */
-export function useMarkDayComplete(csId: string) {
-  const qc = useQueryClient()
-  const userId = useUserId()
-  const showPaywall = useShowPaywallAfterFirstReading()
-  return useMutation({
-    mutationFn: (day: number) => study.markDayComplete(csId, day),
-    onSuccess: (_data, day) => {
-      if (day === 1) track('first_lesson_completed')
-      if (day === 7) track('day_7_completed')
-      void showPaywall()
-    },
-    onMutate: async (day) => {
-      // Optimistic: the checkmark should feel instant.
-      const key = qk.completions(csId)
-      await qc.cancelQueries({ queryKey: key })
-      const before = qc.getQueryData<DayCompletion[]>(key)
-      qc.setQueryData(key, (old: DayCompletion[] = []) => [
-        ...old,
-        {
-          user_id: userId,
-          circle_study_id: csId,
-          day_number: day,
-          completed_at: new Date().toISOString(),
-        },
-      ])
-      return { before }
-    },
-    // the screen says so; the check must not stay
-    onError: (_e, _day, ctx) => qc.setQueryData(qk.completions(csId), ctx?.before ?? []),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: qk.completions(csId) }),
-        qc.invalidateQueries({ queryKey: qk.seeds }),
-        qc.invalidateQueries({ queryKey: ['streak'] }),
-      ]),
-  })
-}
-
 // ---------------------------------------------------------------- streak and gifts
 
 /** The circle's streak, the only one there is. Null: a server without it. Under ['streak', …] so whatever counts refreshes it. */
@@ -462,19 +410,9 @@ export function useMixedToday(on: boolean) {
 
 // ---------------------------------------------------------------- reflections & prayer
 
-export function useDayReflections(csId: string | undefined, day: number | undefined) {
-  return useQuery({
-    queryKey: qk.dayReflections(csId ?? '', day ?? 0),
-    queryFn: () => refl.getDayReflections(csId!, day!),
-    enabled: !!csId && !!day,
-  })
-}
-
-export function useChapterReflections(circleId: string, bookId: string, chapter: number) {
-  return useQuery({
-    queryKey: qk.chapterReflections(circleId, bookId, chapter),
-    queryFn: () => refl.getChapterReflections(circleId, bookId, chapter),
-  })
+/** What I wrote and what my circle shared with me: the server decides who may read which. */
+export function useReflections() {
+  return useQuery({ queryKey: ['reflections'], queryFn: refl.getReflections })
 }
 
 /** The same words sent again (the answer was lost) keep their id, so they are saved once. Edited or new words get a new one. */
@@ -490,25 +428,6 @@ function useWordsId() {
   )
   const saved = useCallback((words: string) => void ids.delete(words), [ids])
   return { idFor, saved }
-}
-
-export function useCreateReflection() {
-  const qc = useQueryClient()
-  const { idFor, saved } = useWordsId()
-  return useMutation({
-    mutationFn: (r: Omit<refl.NewReflection, 'id'>) =>
-      refl.createReflection({ ...r, id: idFor(JSON.stringify(r)) }),
-    onSuccess: (_d, vars) => {
-      saved(JSON.stringify(vars))
-      // A reflection on a study day is the day's question answered.
-      if (vars.dayNumber != null) questEvents.questionAnswered()
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: ['reflections'] }),
-        qc.invalidateQueries({ queryKey: qk.seeds }),
-        qc.invalidateQueries({ queryKey: ['streak'] }),
-      ])
-    },
-  })
 }
 
 export function useDeleteReflection() {
@@ -548,18 +467,6 @@ export function usePrayerRequests(
   })
 }
 
-export function useCreatePrayerRequest(circleId: string) {
-  const qc = useQueryClient()
-  const { idFor, saved } = useWordsId()
-  return useMutation({
-    mutationFn: (body: string) => refl.createPrayerRequest(idFor(body), circleId, body),
-    onSuccess: (_d, body) => {
-      saved(body)
-      return qc.invalidateQueries({ queryKey: qk.prayers(circleId) })
-    },
-  })
-}
-
 export function useMarkPrayerAnswered(circleId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -571,33 +478,45 @@ export function useMarkPrayerAnswered(circleId: string) {
 
 // ---------------------------------------------------------------- bible
 
-export function useChapter(translation: TranslationId, bookId: string, chapter: number) {
-  return useQuery({
-    queryKey: qk.chapter(translation, bookId, chapter),
-    queryFn: () => getChapter(translation, bookId, chapter),
-    staleTime: Infinity,
-  })
-}
-
 export function useBookmarks() {
   return useQuery({ queryKey: qk.bookmarks, queryFn: notes.getBookmarks })
 }
 
+/** Shows at once, and is put back if the server does not take it. One after the other, so an Undo never overtakes. */
 export function useToggleBookmark() {
   const qc = useQueryClient()
+  const userId = useUserId()
   return useMutation({
-    mutationFn: (p: { bookId: string; chapter: number; verse: number; on: boolean }) =>
-      notes.toggleBookmark(p.bookId, p.chapter, p.verse, p.on),
-    onError: tell,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.bookmarks }),
-  })
-}
-
-export function useReadingPosition() {
-  return useQuery({
-    queryKey: qk.readingPosition,
-    queryFn: notes.getReadingPosition,
-    staleTime: Infinity,
+    mutationKey: qk.bookmarks,
+    scope: { id: 'bookmarks' },
+    mutationFn: (p: { bookId: string; chapter: number; verses: number[]; on: boolean }) =>
+      notes.toggleBookmark(p.bookId, p.chapter, p.verses, p.on),
+    onMutate: async ({ bookId: book_id, chapter, verses, on }) => {
+      await qc.cancelQueries({ queryKey: qk.bookmarks })
+      const before = qc.getQueryData<Bookmark[]>(qk.bookmarks)
+      const rest = before?.filter(
+        (b) => b.book_id !== book_id || b.chapter !== chapter || !verses.includes(b.verse),
+      )
+      const created_at = new Date().toISOString()
+      const added = verses.map((verse) => ({
+        user_id: userId,
+        book_id,
+        chapter,
+        verse,
+        created_at,
+      }))
+      qc.setQueryData(qk.bookmarks, rest && (on ? [...added, ...rest] : rest))
+      return { before }
+    },
+    onError: (e, _p, ctx) => {
+      qc.setQueryData(qk.bookmarks, ctx?.before)
+      tell(e)
+    },
+    // the last one asks: an answer in between would take back what the next one shows
+    onSettled: () =>
+      qc.isMutating({ mutationKey: qk.bookmarks }) === 1
+        ? qc.invalidateQueries({ queryKey: qk.bookmarks })
+        : undefined,
   })
 }
 
@@ -605,76 +524,39 @@ export function useReadingPosition() {
 
 /**
  * Runs just after the first tab has painted (use-warm-tabs.ts): loads the circle's
- * data and the Bible chapter the user was last reading, for the screens behind the tabs.
+ * data, for the screens behind the tabs.
  * Uses the same keys/fns as the hooks above, so the screens read from cache.
  */
 export async function prefetchLaunchData(qc: QueryClient, circleId: string) {
-  const home = (async () => {
-    const members = (async () => {
-      const list = await qc.fetchQuery({
-        queryKey: qk.members(circleId),
-        queryFn: () => circles.getMembers(circleId),
-      })
-      // Download avatar photos too, so Home's faces don't pop in after the splash.
-      const uris = list.map((m) => m.profile?.avatar_url).filter((u): u is string => !!u)
-      await Promise.allSettled(uris.map((u) => Image.prefetch(u)))
-    })().catch(() => undefined) // it may fail before anyone waits for it
-    const cs = await qc.fetchQuery({
-      queryKey: qk.circleStudy(circleId),
-      queryFn: () => study.getActiveCircleStudy(circleId),
+  const members = (async () => {
+    const list = await qc.fetchQuery({
+      queryKey: qk.members(circleId),
+      queryFn: () => circles.getMembers(circleId),
     })
-    const day = cs ? currentDayNumber(cs) : undefined
-    await Promise.allSettled([
-      members,
+    // Download avatar photos too, so Home's faces don't pop in after the splash.
+    const uris = list.map((m) => m.profile?.avatar_url).filter((u): u is string => !!u)
+    await Promise.allSettled(uris.map((u) => Image.prefetch(u)))
+  })().catch(() => undefined) // it may fail before anyone waits for it
+  const cs = await qc.fetchQuery({
+    queryKey: qk.circleStudy(circleId),
+    queryFn: () => study.getActiveCircleStudy(circleId),
+  })
+  await Promise.allSettled([
+    members,
+    qc.prefetchQuery({
+      queryKey: qk.activity(circleId),
+      queryFn: circles.getActivity,
+    }),
+    qc.prefetchQuery({
+      queryKey: qk.prayers(circleId),
+      queryFn: () => refl.getPrayerRequests(circleId),
+    }),
+    cs &&
       qc.prefetchQuery({
-        queryKey: qk.activity(circleId),
-        queryFn: circles.getActivity,
+        queryKey: qk.completions(cs.id),
+        queryFn: () => study.getCompletions(cs.id),
       }),
-      qc.prefetchQuery({
-        queryKey: qk.prayers(circleId),
-        queryFn: () => refl.getPrayerRequests(circleId),
-      }),
-      cs &&
-        qc.prefetchQuery({
-          queryKey: qk.completions(cs.id),
-          queryFn: () => study.getCompletions(cs.id),
-        }),
-      cs &&
-        day &&
-        qc.prefetchQuery({
-          queryKey: qk.dayReflections(cs.id, day),
-          queryFn: () => refl.getDayReflections(cs.id, day),
-        }),
-    ])
-  })()
-
-  const bible = (async () => {
-    let pos = getLastPosition()
-    if (!pos) {
-      const server = await qc.fetchQuery({
-        queryKey: qk.readingPosition,
-        queryFn: notes.getReadingPosition,
-      })
-      pos = server
-        ? { bookId: server.book_id, chapter: server.chapter }
-        : { bookId: 'JHN', chapter: 1 }
-    }
-    const { bookId, chapter } = pos
-    const t = getLastTranslation()
-    await Promise.all([
-      qc.prefetchQuery({
-        queryKey: qk.chapter(t, bookId, chapter),
-        queryFn: () => getChapter(t, bookId, chapter),
-        staleTime: Infinity,
-      }),
-      qc.prefetchQuery({
-        queryKey: qk.chapterReflections(circleId, bookId, chapter),
-        queryFn: () => refl.getChapterReflections(circleId, bookId, chapter),
-      }),
-    ])
-  })()
-
-  await Promise.allSettled([home, bible])
+  ])
 }
 
 // ---------------------------------------------------------------- notifications

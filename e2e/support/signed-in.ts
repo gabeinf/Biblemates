@@ -215,7 +215,6 @@ export async function signIn(
   page: Page,
   {
     done = false,
-    step = 0,
     noCircle = false,
     circle,
     study,
@@ -228,7 +227,6 @@ export async function signIn(
     request = null,
   }: {
     done?: boolean
-    step?: number
     noCircle?: boolean
     /** Rewards are gifts for the pasture (migrations 20261225130000 and 20261227120000). False: a server without them. */
     gifts?: boolean
@@ -298,11 +296,8 @@ export async function signIn(
   pageErrors.set(page, errors)
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(
-    ([session, stepKey, stepValue]) => {
-      localStorage.setItem('sb-127-auth-token', JSON.stringify(session))
-      localStorage.setItem(stepKey, stepValue)
-    },
-    [SESSION, `guided:${CIRCLE_STUDY}:${today.day_number}`, String(step)] as const,
+    (session) => localStorage.setItem('sb-127-auth-token', JSON.stringify(session)),
+    SESSION,
   )
 
   const circleRpc = circle

@@ -185,6 +185,14 @@ export default function MainLayout() {
           name="together"
           options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
         />
+        <Stack.Screen
+          name="chat"
+          options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Back' }}
+        />
+        <Stack.Screen
+          name="chat-history"
+          options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
+        />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
 
         <Stack.Protected
@@ -192,34 +200,9 @@ export default function MainLayout() {
           // not known yet is not "none": Today, not the invitation to start one
           redirectTo={circle.data === null ? '/circle-setup' : '/today'}
         >
-          <Stack.Screen name="bible" />
-          <Stack.Screen
-            name="reflect"
-            options={{ presentation: 'modal', headerShown: true, title: 'Reflect' }}
-          />
-          <Stack.Screen
-            name="prayer"
-            options={{ presentation: 'modal', headerShown: true, title: 'Prayer request' }}
-          />
-          <Stack.Screen
-            name="verse-reflections"
-            options={{ presentation: 'modal', headerShown: true, title: 'Circle reflections' }}
-          />
-          <Stack.Screen
-            name="guided"
-            options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-          />
           <Stack.Screen
             name="celebrate"
             options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="chat"
-            options={{ headerShown: true, title: 'Scripture', headerBackTitle: 'Home' }}
-          />
-          <Stack.Screen
-            name="chat-history"
-            options={{ presentation: 'modal', headerShown: true, title: 'Chats' }}
           />
         </Stack.Protected>
 

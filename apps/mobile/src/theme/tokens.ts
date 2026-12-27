@@ -36,15 +36,6 @@ export const colors = {
   onSplash: t.onPrimary,
 } as const
 
-/** Verse highlight swatches (stored by key in the `highlights.color` column). */
-export const highlightColors = {
-  gold: t.rewardBorder,
-  sage: ACTIVE_PALETTE.meadow300,
-  sky: ACTIVE_PALETTE.sky300,
-  rose: ACTIVE_PALETTE.rose100,
-} as const
-export type HighlightColor = keyof typeof highlightColors
-
 export const spacing = {
   xxs: 4,
   xs: 8,

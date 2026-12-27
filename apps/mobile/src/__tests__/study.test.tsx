@@ -286,12 +286,12 @@ describe('Study: profile sheet', () => {
     await fireEvent.press(screen.getByLabelText('Open your study'))
   }
 
-  it('opens from the sheep with the chapters read and four rows, and no others', async () => {
+  it('opens from the sheep with the chapters read and five rows, and no others', async () => {
     await open()
     const sheet = within(screen.getByTestId('profile-sheet'))
     expect(sheet.getByText('Your study')).toBeTruthy()
     expect(sheet.getByTestId('profile-chapters-line')).toHaveTextContent('0 chapters read')
-    for (const l of ['Notes', 'Highlights', 'Find plans', 'Translation, KJV'])
+    for (const l of ['Notes', 'Highlights', 'Scripture chat', 'Find plans', 'Translation, KJV'])
       expect(sheet.getByLabelText(l)).toBeTruthy()
     for (const gone of ['streak', 'shop', 'season', 'reminders', 'settings'])
       expect(screen.queryByTestId(`profile-${gone}`)).toBeNull()
@@ -299,6 +299,7 @@ describe('Study: profile sheet', () => {
 
   it.each([
     ['Notes', '/notes'],
+    ['Scripture chat', '/chat'],
     ['Highlights', { pathname: '/notes', params: { tab: 'highlights' } }],
   ])('the "%s" row opens its page', async (label, to) => {
     await open()

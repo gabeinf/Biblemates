@@ -75,8 +75,7 @@ jest.mock('../services/circle-fire', () => ({ getCircleTonight: () => mockAsk('t
 jest.mock('../services/sheep-look', () => ({ fetchLooks: () => mockAsk('looks') }))
 jest.mock('../services/streak', () => ({ getStreakHistory: () => mockAsk('streak') }))
 jest.mock('../services/reading', () => ({ fetchReadingServer: () => mockAsk('reading') }))
-jest.mock('../services/bibleAPI', () => ({ getChapter: async () => [] }))
-jest.mock('../services/annotations', () => ({ getReadingPosition: async () => null }))
+jest.mock('../services/annotations', () => ({}))
 
 const today = dayKey(new Date())
 const night = (over: object = {}) => ({

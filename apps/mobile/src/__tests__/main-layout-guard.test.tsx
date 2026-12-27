@@ -127,7 +127,7 @@ jest.mock('../hooks/queries', () => ({
   }),
 }))
 
-const withCircle = (g: Group[]) => g.find((x) => x.names.includes('bible'))!
+const withCircle = (g: Group[]) => g.find((x) => x.names.includes('celebrate'))!
 const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
 
 describe('reading time', () => {
@@ -186,11 +186,19 @@ describe('(main) layout guards', () => {
       await render(<MainLayout />)
       const g = withCircle(mockGroups)
       expect(g.guard).toBe(has)
-      expect(g.names).toEqual(expect.arrayContaining(['bible', 'reflect', 'prayer', 'guided']))
+      expect(g.names).toEqual(['celebrate'])
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      for (const n of ['session', 'reader', 'streak', 'together', 'paywall'])
+      for (const n of [
+        'session',
+        'reader',
+        'streak',
+        'together',
+        'paywall',
+        'chat',
+        'chat-history',
+      ])
         expect(g.names).not.toContain(n)
     },
   )
@@ -212,6 +220,8 @@ describe('(main) layout guards', () => {
       'notes',
       'streak',
       'together',
+      'chat',
+      'chat-history',
       'paywall',
       'profile',
       'sheep-creator',

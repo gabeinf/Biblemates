@@ -318,4 +318,4 @@ does not fit.
 2. **Stakes:** a circle’s stakes are optional now (null is allowed); nothing in onboarding asks for them.
 3. **Google sign-in:** the button appears once Google OAuth client IDs are configured (not yet).
 4. **Players without a circle** (a joiner whose code later failed, an account made on the old build) keep working: the tabs, guided
-   sessions and reader work; the Bible screen’s reflections, prayer, celebrate and guided Together step send them to circle-setup.
+   sessions, reader, notes and Scripture chat work; only celebrate sends them to circle-setup.

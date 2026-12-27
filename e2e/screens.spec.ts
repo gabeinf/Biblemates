@@ -319,7 +319,7 @@ test('the creator’s tiles start under the tabs and the last row clears the but
 })
 
 // ---------------------------------------------------------------------------------------------
-// Signed-in screens: the guided Today session, the Today hero card and the seeds celebration.
+// Signed-in screens: Today and the seeds celebration.
 // The export runs against a placeholder Supabase, so the session, REST rows and passage text
 // are all faked at the network layer. Nothing here talks to a real backend.
 // ---------------------------------------------------------------------------------------------
@@ -342,24 +342,6 @@ async function shoot(page: Page, name: string, ready: () => Promise<unknown>) {
   await page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
   expect(pageErrors.get(page), `page errors on ${name}`).toEqual([])
 }
-
-const GUIDED = [
-  { name: 'guided-intro', text: /Day 3/ },
-  { name: 'guided-read', text: /There was a man of the Pharisees/ },
-  { name: 'guided-reflect', text: /What stands out/ },
-  { name: 'guided-together', text: /Caleb/ },
-]
-GUIDED.forEach(({ name, text }, step) => {
-  test(`/guided ${name} renders`, async ({ page }) => {
-    await signIn(page, { step })
-    await page.goto('/guided', { waitUntil: 'networkidle' })
-    await shoot(page, name, () =>
-      expect(page.getByRole('button', { name: /Continue|Finish/ }))
-        .toBeVisible({ timeout: 15_000 })
-        .then(() => expect(page.getByText(text).first()).toBeVisible()),
-    )
-  })
-})
 
 test('/today renders', async ({ page }) => {
   await signIn(page)
@@ -567,7 +549,7 @@ test('a tab with little in it still fills the screen', async ({ page }) => {
 })
 
 // Signed in but no circle yet (a player who signed up alone): Today works, the Circle tab offers a circle, and the
-// screens that need a circle (the Bible reader's reflections, prayer) send them to circle-setup.
+// screen that needs a circle (celebrate) sends them to circle-setup.
 test('a player with no circle sees Today, and the Circle tab offers to start or join one', async ({
   page,
 }) => {

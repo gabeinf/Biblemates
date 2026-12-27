@@ -16,20 +16,15 @@ const { dirname, join, resolve } = jest.requireActual('node:path') as {
 const SRC = resolve('src') // jest runs in apps/mobile
 const APP = join(SRC, 'app')
 
-/** Old screens nothing in the app opens any more, only a link. What becomes of them: issue #403. Never add to it. */
-const LINK_ONLY = [
-  '/bible',
-  '/chat',
-  '/chat-history',
-  '/guided',
-  '/prayer',
-  '/reflect',
-  '/verse-reflections',
-]
-/** Not for players: the kit gallery (development), and the redirects of the old Home tab and of unknown links. */
+/**
+ * Entry points only the system uses, so no screen leads to them: the kit gallery (development builds), and two that show nothing
+ * and lead on at once, for old links to the Home tab and for addresses that are gone or unknown.
+ */
 const NOT_SCREENS = ['/_design', '/home', '/+not-found']
-/** These name routes without opening them: what a push may open, and where a moment may show. */
-const NOT_LINKS = ['lib/notification-route.ts', 'lib/moments.ts'].map((f) => join(SRC, f))
+/** These name routes without opening them: what an old link or a push may open, and where a moment may show. */
+const NOT_LINKS = ['lib/notification-route.ts', 'lib/moved-routes.ts', 'lib/moments.ts'].map((f) =>
+  join(SRC, f),
+)
 
 const files = fs.readdirSync(APP, { recursive: true }).filter((f) => f.endsWith('.tsx'))
 const urlOf = (f: string) =>
@@ -97,9 +92,9 @@ function opened() {
 describe('every screen', () => {
   it('can be opened from another one', () => {
     const seen = opened()
-    expect(routes.size).toBeGreaterThan(35)
+    expect(routes.size).toBeGreaterThan(30)
     const cutOff = [...routes.keys()].filter((r) => !seen.has(r) && !NOT_SCREENS.includes(r))
-    expect(cutOff.sort()).toEqual(LINK_ONLY)
+    expect(cutOff).toEqual([])
   })
 
   it('opens the streak from the Circle tab', () => {
@@ -116,7 +111,6 @@ describe('every screen', () => {
     const missing = signedIn.filter(
       (r) => !new RegExp(`\\['${r}['?]`).test(spec) && (r === '/plan' || !tabs.includes(r)),
     )
-    // it asks first, in a native alert the web does not draw: components/guided/GuidedShell.test.tsx presses Leave
-    expect(missing).toEqual(['/guided'])
+    expect(missing).toEqual([])
   })
 })

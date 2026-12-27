@@ -1,13 +1,12 @@
 /**
  * Scripture chat: a traditional chat (newest at the bottom, input pinned below).
  * Answers stream in from apps/server and the view glides along with them; Scripture references are
- * tappable and open the passage in the Bible tab. Mood chips start a chat by
+ * tappable and open the passage in the reader. Mood chips start a chat by
  * sending a normal message. History lives behind the clock icon (top right).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -18,7 +17,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
+import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -186,7 +185,7 @@ export default function Chat() {
 
   const openPassage = (p: { bookId: string; chapter: number; verseStart: number }) =>
     router.navigate({
-      pathname: '/bible',
+      pathname: '/reader',
       params: { book: p.bookId, chapter: String(p.chapter), verse: String(p.verseStart) },
     })
 
@@ -270,8 +269,9 @@ export default function Chat() {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
+        behavior="padding"
+        // the header above; the input bar's own room for the home indicator is not needed over a keyboard
+        keyboardVerticalOffset={insets.top + (Platform.OS === 'ios' ? 44 : 56) - insets.bottom}
       >
         {loadingHistory ? (
           <View style={styles.historySkeleton}>

@@ -40,12 +40,8 @@ const LINKED: [string, string, RegExp][] = [
   ['/profile', 'Back to Circle', /\/circle$/],
   ['/chat', 'Back to Today', /\/today$/],
   ['/chat-history', 'Back to Today', /\/today$/],
-  ['/prayer', 'Back to Today', /\/today$/],
-  ['/reflect?mode=day', 'Back to Today', /\/today$/],
-  ['/verse-reflections?book=JHN&chapter=3&verse=16', 'Back to Today', /\/today$/],
   ['/sheep-creator', 'Close', /\/today$/],
   ['/reader?book=JHN&chapter=3', 'Back', /\/study$/],
-  ['/bible', 'Back', /\/study$/],
   ['/notes', 'Back', /\/study$/],
   ['/session?id=q3', 'Leave', /\/quests$/],
   ['/session?id=pray', 'Leave', /\/today$/],
@@ -74,10 +70,35 @@ test('links that lead nowhere, or show nothing, open a tab', async ({ page }) =>
     ['/no-such-page', /\/today$/],
     ['/season-event', /\/quests$/],
     ['/seeds', /\/pasture$/],
+    ['/prayer', /\/circle$/],
     ['/home', /\/today$/],
   ] as const) {
     await page.goto(path)
     await expect(page).toHaveURL(tab, { timeout: 20_000 })
+    await onTab(page, tab)
+  }
+})
+
+test('links to pages that moved open what took their place, and that can be left', async ({
+  page,
+}) => {
+  await start(page)
+  for (const [path, to, out, tab] of [
+    ['/guided', /\/session\?id=read/, 'Leave', /\/today$/],
+    ['/bible?book=JHN&chapter=3&verse=16', /\/reader\?.*verse=16/, 'Back', /\/study$/],
+    ['/bible', /\/reader$/, 'Back', /\/study$/],
+    ['/reflect?mode=day', /\/notes\?tab=reflections/, 'Back', /\/study$/],
+    [
+      '/verse-reflections?book=JHN&chapter=3&verse=16',
+      /\/notes\?tab=reflections/,
+      'Back',
+      /\/study$/,
+    ],
+  ] as const) {
+    await page.goto(path)
+    await expect(page).toHaveURL(to, { timeout: 20_000 })
+    await page.waitForTimeout(1300)
+    await button(page, out).click()
     await onTab(page, tab)
   }
 })
