@@ -284,6 +284,7 @@ describe('Pasture tab', () => {
 
   it('sends nothing of a test farm, and has the real one back when the tab is left', async () => {
     bindRewards('u1')
+    setBag('u1', { mixed: 5, farm: null, week: null })
     mockOpen.mockResolvedValue(server({ coins: 77, seeds: { mixed: 4 } }))
     const { rerender } = await render(<Tab />)
     await settle()
