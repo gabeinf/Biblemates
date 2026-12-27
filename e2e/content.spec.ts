@@ -20,6 +20,7 @@ const shot = (page: Page, name: string) => {
 const open = async (page: Page) => {
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByTestId('card-read-luke-2')).toBeVisible({ timeout: 20_000 })
+  await page.waitForTimeout(1300) // the splash has faded
 }
 
 for (const size of SIZES) {
@@ -33,6 +34,11 @@ for (const size of SIZES) {
     await open(page)
     await expect(page.getByTestId('card-circle-title')).toHaveText('Pray for Caleb')
     await expect(page.getByTestId('card-circle-subtitle')).toHaveText(REQUEST)
+    const line = (await page.getByTestId('card-circle-subtitle').boundingBox())!
+    const button = (await page.getByTestId('card-circle-button').boundingBox())!
+    expect(line.x + line.width, 'a long request ends before the button').toBeLessThanOrEqual(
+      button.x,
+    )
     await page.getByTestId('card-circle').scrollIntoViewIfNeeded()
     await shot(page, 'circle-quest')
 

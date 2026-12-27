@@ -490,7 +490,7 @@ function CircleCard({
               {title}
             </Txt>
           </Box>
-          <Box x={52} style={{ bottom: 9 * u }}>
+          <Box x={52} style={{ right: 64 * u, bottom: 9 * u }}>
             <Txt
               size={8.5}
               weight={500}
