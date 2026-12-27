@@ -2,7 +2,10 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View, type TextInputInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import { supabase } from '../../lib/supabase'
+import * as AppleAuthentication from 'expo-apple-authentication'
+import { createScratchClient, supabase } from '../../lib/supabase'
+import { PROVIDERS, signInWithAppleToken } from '../../lib/onboarding-signup'
+import { setOnboardingTail } from '../../lib/onboarding-tail'
 import { Button } from '../../components/ui'
 import {
   AuthScreen,
@@ -14,7 +17,7 @@ import {
   TextField,
   isEmail,
 } from '../../components/onboarding'
-import { colors, spacing } from '../../theme/tokens'
+import { colors, radii, spacing } from '../../theme/tokens'
 
 type Errors = { email?: string; password?: string; form?: string }
 
@@ -43,10 +46,42 @@ export default function SignIn() {
     if (Object.keys(found).length) return
 
     setLoading(true)
+    setOnboardingTail(true) // keeps this group reachable while signed in, for "Welcome back"
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setLoading(false)
-    // On success the auth guard swaps to the signed-in app.
-    if (error) setErrors({ form: error.message })
+    if (!error) return router.replace('/welcome-back')
+    setOnboardingTail(false)
+    setErrors({ form: error.message })
+  }
+
+  async function withApple() {
+    if (loading) return
+    setErrors({})
+    setLoading(true)
+    setOnboardingTail(true)
+    const fail = (form?: string) => {
+      setOnboardingTail(false)
+      setLoading(false)
+      setErrors({ form })
+    }
+    try {
+      const { identityToken } = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      })
+      if (!identityToken) throw new Error('Apple did not return a sign-in token.')
+      // No draft: accounts are only made at step 12. A link from halfway through onboarding must not make one.
+      const result = await signInWithAppleToken(
+        { scratch: createScratchClient(), main: supabase },
+        identityToken,
+        null,
+      )
+      if ('error' in result) return fail(result.error)
+      setLoading(false)
+      router.replace('/welcome-back')
+    } catch (e) {
+      // The user closing Apple's sheet is not an error.
+      fail((e as { code?: string }).code === 'ERR_REQUEST_CANCELED' ? undefined : (e as Error).message)
+    }
   }
 
   return (
@@ -59,6 +94,16 @@ export default function SignIn() {
         footer={
           <>
             <Button label="Sign in" size="lg" loading={loading} onPress={signIn} />
+            {PROVIDERS.apple ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                testID="apple"
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={radii.md}
+                style={styles.apple}
+                onPress={withApple}
+              />
+            ) : null}
             <SwitchLink
               prompt="New to Biblemates?"
               action="Create an account"
@@ -121,4 +166,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   form: { gap: spacing.md },
+  apple: { height: 48 },
 })

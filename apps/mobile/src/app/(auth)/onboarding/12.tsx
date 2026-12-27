@@ -17,7 +17,7 @@ import { SheepPfp } from '../../../components/SheepPfp'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { track } from '../../../lib/analytics'
-import { getMyLook, useMyLook } from '../../../lib/look-store'
+import { claimLook, getMyLook, useMyLook } from '../../../lib/look-store'
 import { getDraft, updateDraft } from '../../../lib/onboarding-draft'
 import { stepHref } from '../../../lib/onboarding-flow'
 import { setOnboardingTail } from '../../../lib/onboarding-tail'
@@ -62,8 +62,9 @@ export default function SaveProgress() {
   const circle = draft.circleName ?? (join ? 'your circle' : 'The Flock')
   const friends = draft.friends?.length ?? 0
 
-  /** The email whose sign-up got no answer. */
-  const lost = useRef('')
+  const [taken, setTaken] = useState(false)
+  /** The email whose sign-up got no answer, and when. */
+  const lost = useRef({ email: '', at: 0 })
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
   const accountCreated = async (shown: string) => {
     // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
@@ -78,6 +79,7 @@ export default function SaveProgress() {
   /** The guard must let a signed-in user stay on these screens, so the flag goes up before the account exists. */
   const begin = () => {
     setError(null)
+    setTaken(false)
     setLoading(true)
     setOnboardingTail(true)
   }
@@ -94,7 +96,7 @@ export default function SaveProgress() {
     const next = updateDraft({ displayName: name.trim() })
     begin()
     const answers = onboardingPayload(next, getMyLook())
-    const lostBefore = lost.current === email.trim()
+    const lostBefore = lost.current.email === email.trim()
     let { data, error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -104,17 +106,36 @@ export default function SaveProgress() {
     if (lostBefore && e && /already registered/i.test(e.message))
       ({ data, error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password }))
     if (e) {
-      if (e.message.includes(NO_ANSWER)) lost.current = email.trim()
+      if (e.message.includes(NO_ANSWER)) lost.current = { email: email.trim(), at: new Date().getTime() }
+      if (/already (been )?registered/i.test(e.message)) return exists()
       return fail(signUpErrorMessage(e.message, join))
     }
+    // With email confirmation on, Supabase answers for a taken email with a user that has no identities.
+    if (!data.session && data.user?.identities?.length === 0) return exists()
     // With email confirmation on there is no session yet: the player confirms, then signs in (and meets the trial then).
     if (!data.session) {
       setOnboardingTail(false)
       setLoading(false)
       return setConfirmSent(true)
     }
+    // The retry above may have logged in to an account that was there long before this attempt: that one wins.
+    // Both ages are the server's own times; the phone only measures how long ago the first try was.
+    const age = Date.parse(data.user?.last_sign_in_at ?? '') - Date.parse(data.user?.created_at ?? '')
+    if (lostBefore && age > new Date().getTime() - lost.current.at + 5 * 60_000) return welcomeBack()
+    const made = data.user?.id ?? storedUserId()
+    if (made) claimLook(made)
     await accountCreated(next.displayName!)
     setLoading(false)
+  }
+
+  const exists = () => {
+    fail('You already have an account.')
+    setTaken(true)
+  }
+  /** An existing account keeps what it has: nothing of the draft is written. */
+  const welcomeBack = () => {
+    setLoading(false)
+    router.replace('/welcome-back')
   }
 
   async function logIn() {
@@ -123,9 +144,7 @@ export default function SaveProgress() {
     begin()
     const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (e) return fail(e.message)
-    // An existing account keeps what it has: the draft is not written. The trial step lets a subscriber straight in.
-    setLoading(false)
-    router.replace(stepHref(14))
+    welcomeBack()
   }
 
   async function withApple() {
@@ -137,13 +156,15 @@ export default function SaveProgress() {
       if (!identityToken) throw new Error('Apple did not return a sign-in token.')
       // Apple gives no name here, so the circle calls them by their sheep's name.
       const shown = updateDraft({ displayName: look.name.trim().slice(0, NAME_MAX) || undefined }).displayName
-      const message = await signInWithAppleToken(
+      const result = await signInWithAppleToken(
         { scratch: createScratchClient(), main: supabase },
         identityToken,
         getDraft(),
         getMyLook(),
       )
-      if (message) return fail(message)
+      if ('error' in result) return fail(result.error)
+      if (result.existing) return welcomeBack()
+      claimLook(result.userId)
       await accountCreated(shown ?? 'friend')
       setLoading(false)
     } catch (e) {
@@ -156,6 +177,7 @@ export default function SaveProgress() {
 
   const toMain = () => {
     setError(null)
+    setTaken(false)
     setMode('main')
   }
 
@@ -268,6 +290,7 @@ export default function SaveProgress() {
             value={mode as 'create' | 'login'}
             onChange={(m) => {
               setError(null)
+              setTaken(false)
               setMode(m)
             }}
           />
@@ -312,6 +335,21 @@ export default function SaveProgress() {
         </View>
       ) : null}
       <FormError message={error} />
+      {taken ? (
+        <View style={{ alignItems: 'center' }}>
+          <TextLink
+            testID="taken-log-in"
+            label="Log in"
+            size={12}
+            color={oc.holdDoneInk}
+            onPress={() => {
+              setError(null)
+              setTaken(false)
+              setMode('login')
+            }}
+          />
+        </View>
+      ) : null}
     </Screen>
   )
 }

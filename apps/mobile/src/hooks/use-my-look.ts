@@ -4,6 +4,8 @@ import { AppState } from 'react-native'
 import { noteClothes, useClothes, wearsDue } from '../lib/closet'
 import {
   adoptRemoteLook,
+  bindLook,
+  forgetDraftLook,
   getMyLook,
   isLookDirty,
   markLookSynced,
@@ -22,6 +24,9 @@ export function useLookSync(userId: string | null) {
   const early = wearsDue(useClothes(), look)
   useEffect(() => {
     if (!userId) return
+    // Effects here run before the root layout's: bind first, so an onboarding sheep is never pushed to this account.
+    bindLook(userId)
+    forgetDraftLook()
     let live = true
     fetchMyClothes()
       .then((clothes) => live && noteClothes(clothes))

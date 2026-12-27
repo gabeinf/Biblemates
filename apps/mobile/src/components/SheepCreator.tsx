@@ -155,14 +155,18 @@ const TAPS = ['Baa!', 'That tickles!', 'Do I look good?', 'Baa-eautiful!']
 export function SheepCreator({
   initial,
   onDone,
+  haveAccount,
 }: {
   initial: SheepLook
   onDone: (look: SheepLook) => void
+  /** Onboarding only. */
+  haveAccount?: boolean
 }) {
   const [look, setLook] = useState(initial)
   const name = look.name.trim()
   return (
     <Screen
+      haveAccount={haveAccount}
       color={sky.sky}
       padded={false}
       keyboard

@@ -34,16 +34,19 @@ export function signUpErrorMessage(message: string, joining: boolean): string {
     : message
 }
 
-type Err = { message: string } | null
-type Session = { access_token: string; refresh_token: string }
+type Err = { message: string; code?: string } | null
+type Session = { access_token: string; refresh_token: string; user: { id: string } }
+type Rows = PromiseLike<{ data: unknown; error: Err }>
+type Table = { select(columns: string): { eq(column: string, value: string): { limit(n: number): Rows } } }
 type Scratch = {
   auth: {
     signInWithIdToken(a: {
       provider: 'apple'
       token: string
     }): Promise<{ data: { session: Session | null }; error: Err }>
-    signOut(): Promise<unknown>
+    signOut(o: { scope: 'local' }): Promise<unknown>
   }
+  from(table: string): unknown
   rpc(
     fn: 'complete_onboarding',
     args: { answers: unknown; display: string | null },
@@ -52,26 +55,76 @@ type Scratch = {
 type Main = { auth: { setSession(s: Session): Promise<{ error: Err }> } }
 
 /**
- * Provider sign-in. The session is created on a scratch client first, so the app's auth guard
- * doesn't move the user off step 12 mid-write: the draft is applied in one RPC, and only then
- * is the session handed to the real client. A failed write leaves the user here to retry.
+ * Whether this account has played before: a sheep, a circle, a farm or anything earned. Read from tables every server
+ * version has or may lack; a missing one counts as empty, any other failure throws (never guess "new").
+ */
+export async function hasPlayed(client: Pick<Scratch, 'from'>, uid: string): Promise<boolean> {
+  const found = await Promise.all(
+    (['profiles', 'circle_members', 'seed_ledger', 'pasture_gifts', 'pasture_farms'] as const).map(async (table) => {
+      const profile = table === 'profiles'
+      const { data, error } = await (client.from(table) as Table)
+        .select(profile ? 'sheep_look' : 'user_id')
+        .eq(profile ? 'id' : 'user_id', uid)
+        .limit(1)
+      if (error) {
+        if (/^(PGRST205|42P01|PGRST204|42703)$/.test(error.code ?? '')) return false
+        throw new Error(error.message)
+      }
+      const rows = (data ?? []) as { sheep_look?: unknown }[]
+      return profile ? !!rows[0]?.sheep_look : rows.length > 0
+    }),
+  )
+  return found.includes(true)
+}
+
+/** The account whose draft write got no answer: it may have landed, and the account is still the new one. */
+let unanswered: string | null = null
+
+export type AppleResult = { error: string } | { userId: string; existing: boolean }
+
+/**
+ * Provider sign-in. The session is created on a scratch client first, so the app's auth guard doesn't move the user
+ * mid-write. An account that has played keeps everything: nothing of the draft is written. A new one gets the draft in
+ * one RPC, and only then is the session handed to the real client. A failure leaves the user here to retry.
+ * `draft` null: there is nothing to make an account from (the sign-in screen, before onboarding).
  */
 export async function signInWithAppleToken(
   { scratch, main }: { scratch: Scratch; main: Main },
   token: string,
-  draft: OnboardingDraft,
+  draft: OnboardingDraft | null,
   look?: SheepLook,
-): Promise<string | null> {
+): Promise<AppleResult> {
   const { data, error } = await scratch.auth.signInWithIdToken({ provider: 'apple', token })
-  if (error || !data.session) return error?.message ?? 'Apple sign-in failed.'
-  const { error: writeError } = await scratch.rpc('complete_onboarding', {
-    answers: onboardingPayload(draft, look),
-    display: draft.displayName || null,
-  })
-  if (writeError) {
-    await scratch.auth.signOut()
-    return signUpErrorMessage(writeError.message, draft.path === 'join')
+  if (error || !data.session) return { error: error?.message ?? 'Apple sign-in failed.' }
+  const userId = data.session.user.id
+  // Local only: the default would sign this player out on their other devices too.
+  const stop = async (message: string): Promise<AppleResult> => {
+    await scratch.auth.signOut({ scope: 'local' })
+    return { error: message }
+  }
+  let played: boolean
+  try {
+    played = await hasPlayed(scratch, userId)
+  } catch (e) {
+    return stop((e as Error).message)
+  }
+  const existing = played && unanswered !== userId
+  if (!played) {
+    if (!draft) return stop('There’s no account for this Apple ID yet. Create one to get started.')
+    const { error: writeError } = await scratch.rpc('complete_onboarding', {
+      answers: onboardingPayload(draft, look),
+      display: draft.displayName || null,
+    })
+    if (writeError) {
+      unanswered = userId
+      return stop(signUpErrorMessage(writeError.message, draft.path === 'join'))
+    }
   }
   const { error: sessionError } = await main.auth.setSession(data.session)
-  return sessionError?.message ?? null
+  if (sessionError) {
+    if (!existing) unanswered = userId
+    return { error: sessionError.message }
+  }
+  unanswered = null
+  return { userId, existing }
 }

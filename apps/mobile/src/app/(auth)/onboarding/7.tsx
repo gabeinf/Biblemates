@@ -16,6 +16,7 @@ export default function YourSheep() {
   const { goNext } = useOnboardingNav()
   return (
     <SheepCreator
+      haveAccount
       initial={chosen ?? WOOLLY}
       onDone={(next) => {
         chosen = next

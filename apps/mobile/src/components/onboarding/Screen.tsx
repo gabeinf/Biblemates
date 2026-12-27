@@ -2,10 +2,12 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useRouter } from 'expo-router'
 import Svg, { Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { oc } from '../../theme/onboarding'
 import { Txt } from '../quests/parts'
+import { TextLink } from '../session/parts'
 import { FrontHill } from './Meadow'
 
 /** The height of the body's viewport (0 until measured): a child that must fill it, like the creator's tile panel, reads it. */
@@ -46,6 +48,7 @@ export function Screen({
   color = oc.paper,
   padded = true,
   inSheet,
+  haveAccount,
 }: {
   children: ReactNode
   footer?: ReactNode
@@ -65,6 +68,8 @@ export function Screen({
   padded?: boolean
   /** On a sheet that ends at the foot of the screen: room for its handle instead of the status bar. */
   inSheet?: boolean
+  /** Offers the way in for players who have an account (onboarding steps 2 to 11; 1 and 12 have their own). */
+  haveAccount?: boolean
 }) {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
@@ -75,11 +80,11 @@ export function Screen({
     flexGrow: 1,
     paddingHorizontal: padded ? PAD * u : 0,
     paddingTop: 8,
-    paddingBottom: footer ? 12 : bottom,
+    paddingBottom: footer || haveAccount ? 12 : bottom,
     gap: gap * u,
   }
 
-  const footerEl = footer ? (
+  const footerEl = footer || haveAccount ? (
     <View
       testID="onboarding-footer"
       onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
@@ -91,6 +96,7 @@ export function Screen({
       }}
     >
       {footer}
+      {haveAccount ? <HaveAccount /> : null}
     </View>
   ) : null
 
@@ -144,6 +150,22 @@ export function Screen({
       ) : (
         footerEl
       )}
+    </View>
+  )
+}
+
+/** Its own component: only an onboarding screen needs the router. */
+function HaveAccount() {
+  const router = useRouter()
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <TextLink
+        testID="have-account"
+        label="I already have an account"
+        size={11}
+        color={oc.sub}
+        onPress={() => router.navigate('/sign-in')} // a double tap never stacks two
+      />
     </View>
   )
 }

@@ -74,7 +74,7 @@ export default function CircleFork() {
   const v = useVScale()
   const { goNext, goBack } = useOnboardingNav()
   return (
-    <Screen bg={<Meadow />} header={<BackChevron onPress={goBack} />} gap={14}>
+    <Screen haveAccount bg={<Meadow />} header={<BackChevron onPress={goBack} />} gap={14}>
       <View style={{ alignItems: 'center' }}>
         <Sheep size={116 * v} mood="encouraging" />
       </View>

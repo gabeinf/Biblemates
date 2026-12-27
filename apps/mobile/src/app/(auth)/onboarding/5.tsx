@@ -33,7 +33,7 @@ export default function LessonSay() {
   const at = useScript(() => undefined)
 
   return (
-    <Screen header={<LessonHeader n={3} onClose={() => router.dismissTo(lessonExitHref())} />} gap={14}>
+    <Screen haveAccount header={<LessonHeader n={3} onClose={() => router.dismissTo(lessonExitHref())} />} gap={14}>
       <SheepSays sheep={<Sheep size={92} mood={mood} />}>
         <Say line={line} />
       </SheepSays>

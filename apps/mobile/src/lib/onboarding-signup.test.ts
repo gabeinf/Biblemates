@@ -63,21 +63,27 @@ describe('signUpErrorMessage', () => {
 })
 
 describe('signInWithAppleToken', () => {
-  const session = { access_token: 'a', refresh_token: 'r' }
-  const make = (rpcError: { message: string } | null) => ({
+  const session = { access_token: 'a', refresh_token: 'r', user: { id: 'u1' } }
+  type Err = { message: string; code?: string } | null
+  const make = (rpcError: Err, tables: Record<string, { data?: unknown[]; error?: Err }> = {}) => ({
     scratch: {
       auth: {
         signInWithIdToken: jest.fn(async () => ({ data: { session }, error: null })),
-        signOut: jest.fn(async () => ({})),
+        signOut: jest.fn(async (_o: { scope: 'local' }) => ({})),
       },
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => ({ limit: async () => ({ data: [], error: null, ...tables[table] }) }),
+        }),
+      }),
       rpc: jest.fn(async (_fn: string, _args: unknown) => ({ error: rpcError })),
     },
     main: { auth: { setSession: jest.fn(async (_s: unknown) => ({ error: null })) } },
   })
 
-  it('applies the draft in one write, then hands the session to the app', async () => {
-    const c = make(null)
-    expect(await signInWithAppleToken(c, 'tok', draft, look)).toBeNull()
+  it('a new account: applies the draft in one write, then hands the session to the app', async () => {
+    const c = make(null, { profiles: { data: [{ sheep_look: null }] } })
+    expect(await signInWithAppleToken(c, 'tok', draft, look)).toEqual({ userId: 'u1', existing: false })
     expect(c.scratch.rpc).toHaveBeenCalledTimes(1)
     expect(c.scratch.rpc).toHaveBeenCalledWith('complete_onboarding', {
       answers: onboardingPayload(draft, look),
@@ -86,9 +92,39 @@ describe('signInWithAppleToken', () => {
     expect(c.main.auth.setSession).toHaveBeenCalledWith(session)
   })
 
+  it.each([
+    ['a sheep', 'profiles', [{ sheep_look: { name: 'Pip' } }]],
+    ['a circle', 'circle_members', [{ user_id: 'u1' }]],
+    ['seeds', 'seed_ledger', [{ user_id: 'u1' }]],
+    ['gifts', 'pasture_gifts', [{ user_id: 'u1' }]],
+    ['a farm', 'pasture_farms', [{ user_id: 'u1' }]],
+  ])('an account with %s: nothing is written', async (_n, table, data) => {
+    const c = make(null, { [table]: { data } })
+    expect(await signInWithAppleToken(c, 'tok', draft, look)).toEqual({ userId: 'u1', existing: true })
+    expect(c.scratch.rpc).not.toHaveBeenCalled()
+  })
+
+  it('never guesses "new" when the account cannot be read; a table an old server lacks is empty', async () => {
+    const off = make(null, { circle_members: { error: { message: 'Network request failed' } } })
+    expect(await signInWithAppleToken(off, 'tok', draft)).toEqual({ error: 'Network request failed' })
+    expect(off.scratch.rpc).not.toHaveBeenCalled()
+    expect(off.scratch.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+    const old = make(null, { pasture_farms: { error: { code: 'PGRST205', message: 'no table' } } })
+    expect(await signInWithAppleToken(old, 'tok', draft)).toEqual({ userId: 'u1', existing: false })
+  })
+
+  it('with no draft (the sign-in screen) a new account is not made up', async () => {
+    const c = make(null)
+    expect(await signInWithAppleToken(c, 'tok', null)).toHaveProperty('error')
+    expect(c.scratch.rpc).not.toHaveBeenCalled()
+    expect(c.main.auth.setSession).not.toHaveBeenCalled()
+  })
+
   it('never signs the app in when the write fails', async () => {
     const c = make({ message: 'Database error' })
-    expect(await signInWithAppleToken(c, 'tok', { ...draft, path: 'join' })).toMatch(/invite code/)
+    expect(await signInWithAppleToken(c, 'tok', { ...draft, path: 'join' })).toEqual({
+      error: expect.stringMatching(/invite code/),
+    })
     expect(c.main.auth.setSession).not.toHaveBeenCalled()
   })
 })

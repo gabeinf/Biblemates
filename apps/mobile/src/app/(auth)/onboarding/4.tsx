@@ -156,7 +156,7 @@ export default function LessonBlanks() {
   }
 
   return (
-    <Screen
+    <Screen haveAccount
       header={<LessonHeader n={2} onClose={() => router.dismissTo(lessonExitHref())} />}
       gap={14}
       footer={<DockButton testID="next" label="Next" ready={done} onPress={() => goNext()} />}

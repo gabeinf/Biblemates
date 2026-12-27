@@ -27,7 +27,7 @@ export default function NameCircle() {
   const ready = name.trim().length > 0
 
   return (
-    <Screen
+    <Screen haveAccount
       keyboard
       gap={14}
       header={<BackChevron onPress={goBack} />}
