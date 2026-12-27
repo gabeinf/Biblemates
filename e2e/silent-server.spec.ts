@@ -18,7 +18,6 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/seeds', RETRY],
   ['/streak', RETRY],
   ['/profile', RETRY],
-  ['/edit-profile', 'Display name'],
   ['/sheep-creator', 'YOUR CLOSET'],
   ['/reader?book=JHN&chapter=3', 'Nicodemus'],
   ['/session?id=q3', '1 / '],

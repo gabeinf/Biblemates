@@ -32,7 +32,8 @@ import { createScratchClient, storedUserId, supabase } from '../../../lib/supaba
 import { usePlacement } from '../../../lib/superwall'
 import { NO_ANSWER } from '../../../lib/time-limit'
 import { setWelcome } from '../../../lib/welcome-store'
-import { getMyCircle } from '../../../services/circles'
+import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED } from '../../../lib/invite-code'
+import { getMyCircle, previewCircle } from '../../../services/circles'
 import { oc } from '../../../theme/onboarding'
 import { ss } from '../../../theme/session'
 
@@ -67,10 +68,18 @@ export default function SaveProgress() {
   const lost = useRef({ email: '', at: 0 })
   /** Account made: forget nothing yet (13 and 14 still read the draft), greet on Today, and move on. */
   const accountCreated = async (shown: string) => {
-    // The last seat may have gone while they signed up: the account is made without a circle, and step 14 leads to starting one.
+    // The last seat may have gone, the circle closed or its code been replaced while they signed up: the account is made without a
+    // circle, and step 14 leads to starting one.
     const me = join ? storedUserId() : null
     const mine = me ? await getMyCircle(me).catch(() => undefined) : undefined
-    setWelcome(shown, mine === null)
+    const lost =
+      mine === null
+        ? await previewCircle(draft.inviteCode ?? '').then(
+            () => CIRCLE_FULL,
+            (e: Error) => ([CIRCLE_CLOSED, CODE_REPLACED].includes(e.message) ? e.message : CIRCLE_FULL),
+          )
+        : undefined
+    setWelcome(shown, lost)
     registerPlacement({ placement: 'onboarding_completed' }).catch(() => {})
     track('onboarding_completed')
     router.replace(stepHref(join ? 14 : 13))

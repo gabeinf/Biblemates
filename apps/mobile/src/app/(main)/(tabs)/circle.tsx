@@ -10,7 +10,7 @@ import { Campfire, DuskScene, Flock } from '../../../components/circle/CircleSce
 import { FireCard } from '../../../components/circle/FireCard'
 import { MembersRow } from '../../../components/circle/MembersRow'
 import { useLooks, useMyLook } from '../../../hooks/use-my-look'
-import { CircleStatus, CircleToast, WallPlace } from '../../../components/circle/parts'
+import { CircleStatus, CircleToast, MenuButton, WallPlace } from '../../../components/circle/parts'
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { PostSheet } from '../../../components/circle/PostSheet'
 import { Wall, type WallActions } from '../../../components/circle/Wall'
@@ -44,6 +44,7 @@ import {
   type PrayerCard,
 } from '../../../lib/circle-fire'
 import { circleNow, dayChip, type SeatOf } from '../../../lib/circle-people'
+import { CIRCLE_CLOSED } from '../../../lib/invite-code'
 import { inviteText, shareInvite } from '../../../lib/invites'
 import { checkOnline } from '../../../lib/online'
 import { getRewards } from '../../../lib/rewards'
@@ -93,6 +94,13 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
     void circle.refetch() // known or not: the player may be in another one by now
     void tonight.refetch()
   }
+
+  // Refused with a fire on the screen: I may not be in this circle any more, and nothing else said so.
+  const { refetch: askCircle } = circle
+  const refusedAt = tonight.isRefetchError ? tonight.errorUpdatedAt : 0
+  useEffect(() => {
+    if (refusedAt) void askCircle()
+  }, [refusedAt, askCircle])
 
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -158,7 +166,8 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   )
   const invite = () => {
     const c = circle.data
-    if (c) void shareInvite(inviteText(c.name, c.invite_code))
+    if (c?.open === false) say(CIRCLE_CLOSED)
+    else if (c) void shareInvite(inviteText(c.name, c.invite_code))
   }
 
   const onPray = useCallback(
@@ -279,6 +288,9 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
               <View style={{ alignSelf: 'center' }}>
                 <OutlinedTitle size={21}>THE EVENING CIRCLE</OutlinedTitle>
               </View>
+            </Box>
+            <Box x={10} y={20 - lift * 0.4}>
+              <MenuButton />
             </Box>
           </>
         }

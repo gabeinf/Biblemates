@@ -111,10 +111,12 @@ jest.mock('../hooks/use-moments', () => ({
 jest.mock('../hooks/use-push-priming', () => ({
   usePushPriming: () => ({ asking: false, answer: jest.fn() }),
 }))
+jest.mock('../components/circle/CircleNews', () => ({ CircleNews: () => null }))
 jest.mock('../components/PushPrimingSheet', () => ({ PushPrimingSheet: () => null }))
 jest.mock('../components/OfflineNotice', () => ({ OfflineNotice: () => null }))
 jest.mock('../hooks/queries', () => ({
   useCircleRealtime: jest.fn(),
+  useCircleChanges: jest.fn(),
   useSharedStreak: () => ({ data: mockShared }),
   useCircleStudy: () => mockStudy,
   useMyCircle: () => ({
@@ -212,7 +214,6 @@ describe('(main) layout guards', () => {
       'paywall',
       'profile',
       'sheep-creator',
-      'edit-profile',
     ])
   })
 

@@ -95,11 +95,11 @@ const TABS = [
     'Today',
     Today,
     'light',
-    ['menu', 'closet', 'sheep-main', 'path-card', 'heart-strip', 'goals-header'],
+    ['closet', 'sheep-main', 'path-card', 'heart-strip', 'goals-header'],
     'goal-love',
   ],
   ['Quests', Quests, 'light', ['chip', 'sheep-main', 'seg', 'hero'], 'card-read-luke-2'],
-  ['Circle', Circle, 'light', ['chip', 'sheep-main', 'fire-card', 'members-row'], 'card-prayer'],
+  ['Circle', Circle, 'light', ['menu', 'chip', 'sheep-main', 'fire-card', 'members-row'], 'card-prayer'],
   ['Study', Study, 'dark', ['chips', 'sheep-main', 'open-profile', 'seg'], 'continue-card'],
 ] as const
 
@@ -165,14 +165,13 @@ describe('a short phone', () => {
   it.each([
     [375, 667],
     [393, 852],
-  ])('puts the closet level with the menu, below the clock, at %dx%d', async (width, height) => {
+  ])('puts the closet below the clock, clear of the path card, at %dx%d', async (width, height) => {
     size(width, height)
     await render(<Today />)
     const box = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style)
     const top = box('closet').top as number
-    const middle = (box('menu').top as number) + (17 / 2) * (width / 299)
     expect(top).toBeGreaterThanOrEqual(59)
-    expect(Math.abs(top + 20 - middle)).toBeLessThan(6)
+    expect(top + 40).toBeLessThan(headerHeight())
   })
 
   it('keeps the welcome bubble off the sheep', async () => {

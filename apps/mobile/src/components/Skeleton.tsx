@@ -151,24 +151,6 @@ export function StudySkeleton() {
   );
 }
 
-export function NotificationPrefsSkeleton() {
-  return (
-    <Pulse>
-      <SkeletonCard style={{ gap: spacing.lg }}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={styles.row}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Bone width="50%" height={14} />
-              <Bone width="85%" height={10} />
-            </View>
-            <Bone width={50} height={30} radius={15} />
-          </View>
-        ))}
-      </SkeletonCard>
-    </Pulse>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { padding: spacing.lg, gap: spacing.lg },

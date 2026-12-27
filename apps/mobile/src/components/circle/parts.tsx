@@ -6,11 +6,13 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
+import { useRouter } from 'expo-router'
 import Svg, { Path } from 'react-native-svg'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { tintHex, type SheepTint } from '../../lib/sheep-tint'
 import { cc } from '../../theme/circle'
 import { EASE_OUT, Txt } from '../quests/parts'
+import { MenuBars } from '../today/icons'
 
 const hexOf = (c: string) => c.slice(1)
 /** A palette color through a tint (the lab grays the unlit flame with a CSS filter). */
@@ -46,6 +48,28 @@ export const Tick = ({ size }: { size: number }) => (
   </Svg>
 )
 
+/** Faces of a PlateButton: the thing to do, and the quieter one. */
+export const GREEN = { face: cc.pray, edge: cc.prayEdge, color: cc.white } as const
+export const QUIET = { face: cc.prayDone, edge: cc.prayDoneEdge, color: cc.prayDoneText } as const
+
+/** The way to Settings, at the top left of the Circle tab, with a circle and without. */
+export function MenuButton({ color }: { color?: string }) {
+  const u = useDesignScale()
+  const router = useRouter()
+  return (
+    <Pressable
+      testID="menu"
+      onPress={() => router.navigate('/profile')}
+      hitSlop={12 * u}
+      accessibilityRole="button"
+      accessibilityLabel="Menu"
+      style={{ alignSelf: 'flex-start' }}
+    >
+      <MenuBars width={23 * u} height={17 * u} color={color} />
+    </Pressable>
+  )
+}
+
 /**
  * The card buttons: `height` 28, horizontal padding 14, radius 10, with the hard drop shadow (`0 3px 0`) as a plate
  * drawn 3 below. Width follows the label. Pressed it sinks 2.
@@ -70,7 +94,8 @@ export function PlateButton({
   edge: string
   color: string
   disabled?: boolean
-  accessibilityLabel: string
+  /** When the label alone does not say it. */
+  accessibilityLabel?: string
   accessibilityHint?: string
   onPress: () => void
   testID?: string
@@ -96,7 +121,7 @@ export function PlateButton({
         disabled={disabled}
         hitSlop={{ top: 8, bottom: 8 }} // 28 is 35 pt on the smallest phone: 44 to the finger
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !!disabled }}
         style={({ pressed }) => [

@@ -16,6 +16,8 @@ export type Circle = {
   /** Set by onboarding; null for circles created before it. */
   goal_days_per_week?: number | null;
   stakes_label?: string | null;
+  /** New people can join. Missing on a server without the owner's functions (migration 20261227140000). */
+  open?: boolean;
 };
 
 export type CircleMember = {

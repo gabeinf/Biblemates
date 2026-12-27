@@ -235,10 +235,9 @@ describe('Today screen', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
-  it('opens the profile from the menu icon and labels the inert goal settings icon', async () => {
+  it('has no menu (it is on the Circle tab) and no goal settings', async () => {
     await render(<Today />)
-    await fireEvent.press(screen.getByRole('button', { name: 'Menu' }))
-    expect(mockNavigate).toHaveBeenCalledWith('/profile')
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull()
     expect(screen.queryByLabelText(/Goal settings/)).toBeNull()
   })
 })

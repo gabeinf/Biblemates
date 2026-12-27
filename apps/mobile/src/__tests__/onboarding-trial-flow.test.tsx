@@ -197,7 +197,7 @@ describe('14 · Free trial', () => {
   })
 
   it('leads to the Circle tab when the circle they signed up for was full', async () => {
-    setWelcome('Ruth', true)
+    setWelcome('Ruth', 'full')
     mockLoad.mockResolvedValue({ state: 'open' })
     await render(<FreeTrial />)
     await fireEvent.press(await screen.findByTestId('start-trial'))

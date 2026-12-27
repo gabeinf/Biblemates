@@ -14,7 +14,14 @@ import { Txt } from '../../../components/quests/parts'
 import { DockButton } from '../../../components/session/parts'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { CIRCLE_FULL, extractInviteCode, isInviteCode, MAX_CIRCLE } from '../../../lib/invite-code'
+import {
+  CIRCLE_CLOSED,
+  CIRCLE_FULL,
+  CODE_REPLACED,
+  extractInviteCode,
+  isInviteCode,
+  MAX_CIRCLE,
+} from '../../../lib/invite-code'
 import { getDraft, updateDraft } from '../../../lib/onboarding-draft'
 import { stepHref } from '../../../lib/onboarding-flow'
 import { previewCircle } from '../../../services/circles'
@@ -26,6 +33,8 @@ export type Lookup =
   | { state: 'looking' }
   | { state: 'found'; name: string; members: number }
   | { state: 'missing' }
+  /** The server says why this code leads nowhere. */
+  | { state: 'refused'; why: string }
   | { state: 'error' }
 
 export const sheepCount = (n: number) => `${n} sheep`
@@ -53,7 +62,11 @@ export default function JoinWithCode() {
     const t = setTimeout(() => {
       previewCircle(code)
         .then((c) => live && setAnswer({ code, result: c ? { state: 'found', ...c } : { state: 'missing' } }))
-        .catch(() => live && setAnswer({ code, result: { state: 'error' } }))
+        .catch((e: Error) => {
+          if (!live) return
+          const why = [CIRCLE_CLOSED, CODE_REPLACED].find((w) => w === e.message)
+          setAnswer({ code, result: why ? { state: 'refused', why } : { state: 'error' } })
+        })
     }, LOOKUP_DELAY_MS)
     return () => {
       live = false
@@ -62,6 +75,8 @@ export default function JoinWithCode() {
   }, [code, valid])
 
   const full = lookup.state === 'found' && lookup.members >= MAX_CIRCLE
+  /** Nothing is wrong with the code, but nobody can come in: starting one's own is the way on. */
+  const shut = full || (lookup.state === 'refused' && lookup.why === CIRCLE_CLOSED)
   const found = lookup.state === 'found' && !full ? lookup : null
   /** Over to the other path: this step is not on it, so the draft is changed first and step 9 opened from here. */
   const startOwn = () => {
@@ -76,6 +91,8 @@ export default function JoinWithCode() {
       ? 'We couldn’t find a circle with that code. Check it and try again.'
       : lookup.state === 'error'
         ? 'We couldn’t check that code right now. Check your connection and try again.'
+        : lookup.state === 'refused'
+          ? lookup.why
         : full
           ? CIRCLE_FULL
           : null
@@ -86,7 +103,7 @@ export default function JoinWithCode() {
       gap={14}
       header={<BackChevron onPress={goBack} />}
       footer={
-        full ? (
+        shut ? (
           <DockButton testID="start-own" label="Start your own" ready onPress={startOwn} />
         ) : (
           <DockButton

@@ -231,6 +231,30 @@ describe('11 · Join with a code', () => {
     expect(mockPush).toHaveBeenCalledWith('/onboarding/9')
   })
 
+  it('a closed circle says so, and leads to starting one', async () => {
+    mockPreview.mockRejectedValue(new Error('This circle is not taking new people right now.'))
+    await render(<JoinWithCode />)
+    await type('4F9A2C7E')
+    await settle()
+    expect(await screen.findByText('This circle is not taking new people right now.')).toBeTruthy()
+    expect(screen.queryByTestId('join')).toBeNull()
+    await fireEvent.press(screen.getByTestId('start-own'))
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/9')
+  })
+
+  it('a replaced code says so, and another one can be typed', async () => {
+    mockPreview.mockRejectedValueOnce(new Error('This code no longer works. Ask for a new one.'))
+    await render(<JoinWithCode />)
+    await type('4F9A2C7E')
+    await settle()
+    expect(await screen.findByText('This code no longer works. Ask for a new one.')).toBeTruthy()
+    expect(screen.getByTestId('join').props.accessibilityState.disabled).toBe(true)
+    mockPreview.mockResolvedValue({ name: 'Sunday Crew', members: 3 })
+    await type('4F9A2C7F')
+    await settle()
+    expect(await screen.findByTestId('found')).toBeTruthy()
+  })
+
   it('five sheep: there is one seat left', async () => {
     mockPreview.mockResolvedValue({ name: 'Sunday Crew', members: 5 })
     await render(<JoinWithCode />)

@@ -21,17 +21,12 @@ jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ profile: { display_name: 'Me Self', avatar_url: null } }),
   useUserId: () => 'u1',
 }))
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 jest.mock('../hooks/queries', () => ({
-  useMyCircle: () => ({ data: { id: 'c1', name: 'Circle', invite_code: 'ABC123' } }),
-  useMembers: () => ({ isPending: false, data: [] }),
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
-  useLeaveCircle: () => ({ mutate: jest.fn() }),
-  useStreakHistory: () => ({ data: undefined }),
-  useStreak: () => 0,
-  useSharedStreak: () => ({ data: null }), // a server without the shared streak
 }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
+jest.mock('../components/settings/CircleSettings', () => ({ CircleSettings: () => null }))
 
 beforeEach(() => {
   jest.clearAllMocks()

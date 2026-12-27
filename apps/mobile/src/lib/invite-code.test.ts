@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { CIRCLE_FULL, extractInviteCode, hasNonHex, isInviteCode, MAX_CIRCLE, sanitizeCode } from './invite-code'
+import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED, extractInviteCode, hasNonHex, isInviteCode, MAX_CIRCLE, sanitizeCode } from './invite-code'
 
 describe('sanitizeCode', () => {
   it('uppercases, drops other characters and caps at 12', () => {
@@ -84,5 +84,13 @@ describe('the limit', () => {
     )
     expect(sql).toContain(`>= ${MAX_CIRCLE};`)
     expect(sql).toContain(`raise exception '${CIRCLE_FULL}'`)
+  })
+  it('and so are the closed circle and the replaced code', () => {
+    const sql: string = require('fs').readFileSync(
+      '../../supabase/migrations/20261227140000_circle_owner.sql',
+      'utf8',
+    )
+    for (const words of [CIRCLE_FULL, CIRCLE_CLOSED, CODE_REPLACED])
+      expect(sql).toContain(`raise exception '${words}'`)
   })
 })

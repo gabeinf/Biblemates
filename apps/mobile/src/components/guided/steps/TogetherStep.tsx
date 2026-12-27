@@ -62,7 +62,7 @@ export function TogetherStep({ day, circleStudy, members, onReady }: StepProps) 
             : undefined
         }
       />
-      {solo ? (
+      {solo && circle.open !== false ? (
         <Card>
           <AppText variant="headline">Invite a friend</AppText>
           <AppText variant="body" color="textSecondary">
