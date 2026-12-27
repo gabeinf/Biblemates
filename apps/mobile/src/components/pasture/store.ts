@@ -162,7 +162,7 @@ const START: Ui = {
 const SAVE_MS = 500
 /** The way to the closet, step by step: about 2 seconds from the farm, with the sheet's own rise. */
 export const WAY_MS = { ride: 1200, farm: 700, room: 600, wardrobe: 350 }
-/** No way takes longer than this, whatever happens to it. */
+/** The cart ends the ride itself. If it has not by now, the way ends there. */
 export const WAY_LIMIT_MS = 6000
 /** Without a last look, the night begins this long before its dawn: at 8:18 PM. */
 const EVENING = 9.7
@@ -481,7 +481,6 @@ let wish = false
 /** Reduced motion: no ride, no moving view. */
 let calm = false
 let step: ReturnType<typeof setTimeout> | undefined
-let limit: ReturnType<typeof setTimeout> | undefined
 
 /** Can the player be taken to the closet at home? Not to a ruin, before the first story, or while building. */
 export const hasCloset = () => !real && !!current.st.intro && !!current.st.barn && !state.build
@@ -514,7 +513,7 @@ function toHouse() {
 export function openWardrobe(still: boolean) {
   if (state.way === 'wardrobe') return
   const open = () => {
-    endWay()
+    clearTimeout(step)
     setUi({ room: 'house', sheet: { k: 'closet' }, way: null, locked: false })
   }
   // on the test farm the closet stays shut, and says so
@@ -522,20 +521,16 @@ export function openWardrobe(still: boolean) {
   else go('wardrobe', {}, open)
 }
 function go(way: NonNullable<Ui['way']>, more: Parameters<typeof setUi>[0], next?: () => void) {
-  if (!state.way) limit = setTimeout(stopCloset, WAY_LIMIT_MS)
   setUi({ ...more, way, locked: true, line: null, rail: false })
   clearTimeout(step)
-  if (next) step = setTimeout(next, WAY_MS[way])
-}
-function endWay() {
-  clearTimeout(step)
-  clearTimeout(limit)
+  // only a ride can hang: a limit on the whole way left slow phones in the room, with the closet shut
+  step = next ? setTimeout(next, WAY_MS[way]) : setTimeout(stopCloset, WAY_LIMIT_MS)
 }
 /** Lets go of the player wherever the way has come to, and forgets one that has not begun. */
 export function stopCloset() {
   wish = false
   if (!state.way) return
-  endWay()
+  clearTimeout(step)
   const { ride } = state
   setUi({ way: null, locked: false })
   if (ride) arrive(ride.to)
@@ -630,7 +625,7 @@ function start(o: Opening) {
   const inHouse = state.way === 'room' || state.way === 'wardrobe'
   const dressing = o.again && (state.sheet?.k === 'closet' || inHouse)
   const going = o.again && (wish || !!state.way)
-  endWay()
+  clearTimeout(step)
   wish = false
   state = {
     ...START,

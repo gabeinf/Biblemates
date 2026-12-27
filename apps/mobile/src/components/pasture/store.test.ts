@@ -525,6 +525,15 @@ describe('the way to the closet', () => {
     expect(ui()).toMatchObject(OPEN)
   })
 
+  it('still opens the closet when a slow phone brings the cart home late', () => {
+    open(played(town))
+    visitCloset()
+    jest.advanceTimersByTime(WAY_LIMIT_MS - 500)
+    arrive('farm')
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
   it('takes only the last steps for a player who is in the house, and none at an open closet', () => {
     open(played())
     setUi({ room: 'house' })
