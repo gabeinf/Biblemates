@@ -14,7 +14,7 @@ import { useWarmTabs } from '../hooks/use-warm-tabs'
 import { dayKey } from '../lib/quests'
 import { emptyBase } from '../lib/reading-state'
 import { applyServerReading, bindReadingStore } from '../lib/reading-store'
-import { setGiftsOn } from '../lib/rewards'
+import { bindRewards, setBag, setGiftsOn } from '../lib/rewards'
 import { bindSaved, flushSaved, keepSaved } from '../lib/saved-queries'
 
 let mockUser = 'u1'
@@ -73,7 +73,6 @@ jest.mock('../services/study', () => ({
 }))
 jest.mock('../services/circle-fire', () => ({ getCircleTonight: () => mockAsk('tonight') }))
 jest.mock('../services/sheep-look', () => ({ fetchLooks: () => mockAsk('looks') }))
-jest.mock('../services/seeds', () => ({ getSeedBalance: () => mockAsk('seeds') }))
 jest.mock('../services/streak', () => ({ getStreakHistory: () => mockAsk('streak') }))
 jest.mock('../services/reading', () => ({ fetchReadingServer: () => mockAsk('reading') }))
 jest.mock('../services/bibleAPI', () => ({ getChapter: async () => [] }))
@@ -97,7 +96,6 @@ const answers: Record<string, Fake> = {
   study: async () => null,
   tonight: async () => night(),
   looks: async () => ({}),
-  seeds: async () => 170,
   streak: async () => ({ completedAt: [], frozen: [] }),
   reading: async () => emptyBase(),
 }
@@ -209,11 +207,9 @@ describe('the server has answered', () => {
     expect(await screen.findByTestId(shows)).toBeTruthy()
   })
 
-  it('Study: zero seeds and no plan are said once they are true', async () => {
-    setGiftsOn(false) // the server gives the old seeds
-    serve({ seeds: async () => 0 })
+  it('Study: no plan is said once it is true', async () => {
+    serve()
     await show(Study)
-    expect(await screen.findByLabelText('0 seeds')).toBeTruthy()
     expect(await screen.findByText('START A PLAN')).toBeTruthy()
   })
 
@@ -300,7 +296,9 @@ describe('a cold start with a saved copy', () => {
     qc.setQueryData(['circleStudy', 'c1'], null)
     qc.setQueryData(['circleTonight', 'u1', today], night())
     qc.setQueryData(['sheep-looks', ['u2']], {})
-    qc.setQueryData(['seeds', 'balance', 'u1'], 170)
+    bindRewards('u1')
+    setGiftsOn(true)
+    setBag('u1', { mixed: 17, farm: null, week: null })
     qc.setQueryData(['streak', 'u1', 'history'], { completedAt: [], frozen: [] })
     bindReadingStore('u1')
     applyServerReading(emptyBase())
@@ -310,6 +308,7 @@ describe('a cold start with a saved copy', () => {
     bindReadingStore(null)
     return (user: string) => {
       start(user)
+      bindRewards(user)
       mockStore.set('saved-queries_v1', copy)
       bindSaved(qc, user)
     }
@@ -334,10 +333,10 @@ describe('a cold start with a saved copy', () => {
     await circle.unmount()
 
     const study = await show(Study)
-    expect(screen.getByLabelText('170 seeds')).toBeTruthy()
+    expect(screen.getByLabelText('17 mixed seeds in the bag')).toBeTruthy()
     expect(screen.getByText('START A PLAN')).toBeTruthy()
     await settle()
-    expect(screen.getByLabelText('170 seeds')).toBeTruthy()
+    expect(screen.getByLabelText('17 mixed seeds in the bag')).toBeTruthy()
     await study.unmount()
 
     await show(Today)
@@ -414,7 +413,6 @@ describe('the other tabs', () => {
     jest.useRealTimers()
     expect(qc.getQueryData(['circleTonight', 'u1', today])).toBeTruthy()
     expect(qc.getQueryData(['sheep-looks', ['u2']])).toEqual({})
-    expect(qc.getQueryData(['seeds', 'balance', 'u1'])).toBe(170)
     expect(qc.getQueryData(['streak', 'u1', 'history'])).toBeTruthy()
   })
 })

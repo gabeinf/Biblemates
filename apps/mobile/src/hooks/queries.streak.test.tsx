@@ -7,7 +7,10 @@ import { todayIso } from '../lib/study-day'
 
 const mockServer = jest.fn<() => Promise<number>>()
 jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => async () => {} }))
-jest.mock('./use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }), useUserId: () => 'u1' }))
+jest.mock('./use-auth-context', () => ({
+  useAuthContext: () => ({ userId: 'u1' }),
+  useUserId: () => 'u1',
+}))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 const mockShared = jest.fn<() => Promise<unknown>>()
 jest.mock('../services/streak', () => ({
@@ -16,7 +19,6 @@ jest.mock('../services/streak', () => ({
 }))
 jest.mock('../services/study', () => ({}))
 jest.mock('../services/reflections', () => ({}))
-jest.mock('../services/seeds', () => ({}))
 jest.mock('../services/notifications', () => ({}))
 
 import { useStreak } from './queries'

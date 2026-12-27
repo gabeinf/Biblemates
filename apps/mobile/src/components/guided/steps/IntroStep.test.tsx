@@ -48,14 +48,14 @@ describe('IntroStep', () => {
     mockStakes = null
   })
 
-  it('renders greeting, day, passage, minutes and seeds, and unlocks Continue', async () => {
+  it('renders greeting, day, passage, minutes, and unlocks Continue', async () => {
     const onReady = jest.fn()
     await show(onReady)
     expect(screen.getByText('chibi:Hi Gabe, ready for today?')).toBeTruthy()
     expect(screen.getByText('Trust in the dark')).toBeTruthy()
     expect(screen.getByText('Proverbs 3:5–6')).toBeTruthy()
     expect(screen.getByText('4 min read')).toBeTruthy()
-    expect(screen.getByText('10 seeds for finishing today')).toBeTruthy()
+    expect(screen.queryByText(/seed/)).toBeNull() // time gives, not the day
     expect(screen.queryByText(/already finished/)).toBeNull()
     expect(screen.queryByText(/stakes/)).toBeNull()
     expect(onReady).toHaveBeenCalledWith(true)

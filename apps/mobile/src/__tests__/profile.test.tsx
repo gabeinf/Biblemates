@@ -45,7 +45,7 @@ jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => 'me',
 }))
 jest.mock('../hooks/queries', () => ({
-  useMyCircle: () => ({ data: ({ id: 'c1', name: 'Grace Group', invite_code: 'ABC' }) }),
+  useMyCircle: () => ({ data: { id: 'c1', name: 'Grace Group', invite_code: 'ABC' } }),
   useLeaveCircle: () => ({ mutate: jest.fn() }),
   useMembers: () => ({ isPending: false, data: [] }),
   usePrefs: () => ({
@@ -53,7 +53,6 @@ jest.mock('../hooks/queries', () => ({
     isError: mockPrefsError,
     refetch: mockRefetch,
   }),
-  useSeedBalance: () => ({ data: 0 }),
   useStreak: () => mockStreak,
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
   useStreakHistory: () => ({ data: { completedAt: [] } }),
@@ -107,11 +106,18 @@ describe('Profile time pickers', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPerm = 'undetermined'
-    Object.assign(mockPrefs, { daily_reminder: true, reminder_hour: 20, quiet_start: 22, quiet_end: 7 })
+    Object.assign(mockPrefs, {
+      daily_reminder: true,
+      reminder_hour: 20,
+      quiet_start: 22,
+      quiet_end: 7,
+    })
   })
 
   const adjust = async (label: string, actionName: string) =>
-    await fireEvent(screen.getByLabelText(label), 'accessibilityAction', { nativeEvent: { actionName } })
+    await fireEvent(screen.getByLabelText(label), 'accessibilityAction', {
+      nativeEvent: { actionName },
+    })
 
   it('shows reminder time and quiet hours with AM/PM', async () => {
     await render(<Profile />)
@@ -144,7 +150,12 @@ describe('Profile failures', () => {
     mockMutate.mockReset()
     mockPerm = 'undetermined'
     mockPrefsError = false
-    Object.assign(mockPrefs, { daily_reminder: true, reminder_hour: 20, quiet_start: null, quiet_end: null })
+    Object.assign(mockPrefs, {
+      daily_reminder: true,
+      reminder_hour: 20,
+      quiet_start: null,
+      quiet_end: null,
+    })
   })
 
   it('shows a retry instead of a skeleton when the prefs fail to load', async () => {
@@ -156,7 +167,8 @@ describe('Profile failures', () => {
 
   it('tells the user when a toggle could not be saved', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
-    mockMutate.mockImplementation(((_patch: unknown, opts: { onError?: () => void }) => opts.onError?.()) as never)
+    mockMutate.mockImplementation(((_patch: unknown, opts: { onError?: () => void }) =>
+      opts.onError?.()) as never)
     await render(<Profile />)
     await screen.findByText('Daily reading reminder')
     fireEvent(screen.getAllByRole('switch')[1], 'valueChange', false)
@@ -181,16 +193,24 @@ describe('Profile reading section', () => {
 
   it('lists the current translation and saves a new one for the Bible screen', async () => {
     await render(<Profile />)
-    expect(screen.getByLabelText('World English Bible').props.accessibilityState).toMatchObject({ selected: true })
-    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({ selected: false })
+    expect(screen.getByLabelText('World English Bible').props.accessibilityState).toMatchObject({
+      selected: true,
+    })
+    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({
+      selected: false,
+    })
     await fireEvent.press(screen.getByLabelText('King James Version'))
     expect(mockSetTranslation).toHaveBeenCalledWith('kjv')
-    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({ selected: true })
+    expect(screen.getByLabelText('King James Version').props.accessibilityState).toMatchObject({
+      selected: true,
+    })
   })
 
   it('starts on the saved translation', async () => {
     mockGetTranslation.mockReturnValue('ylt')
     await render(<Profile />)
-    expect(screen.getByLabelText("Young's Literal Translation").props.accessibilityState).toMatchObject({ selected: true })
+    expect(
+      screen.getByLabelText("Young's Literal Translation").props.accessibilityState,
+    ).toMatchObject({ selected: true })
   })
 })

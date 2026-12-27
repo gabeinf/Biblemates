@@ -14,7 +14,6 @@ const draft = OnboardingDraftSchema.parse({
   circleName: 'The Sunday Crew',
   daysPerWeek: 7,
   inviteCode: 'ABC123',
-  seeds: 5,
 })
 const look = { ...DEFAULT_LOOK, name: 'Pip', wool: 'sky' } as SheepLook
 

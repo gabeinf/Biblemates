@@ -212,11 +212,11 @@ describe('Reader: highlights, notes, share, size', () => {
 })
 
 describe('Reader: Done reading', () => {
-  it('finishes the plan day once: toast, seeds, sheep, Today’s goal, and the button turns done', async () => {
+  it('finishes the plan day once: toast, sheep, Today’s goal, and the button turns done', async () => {
     onDaySix()
     await render(<Reader />)
     await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent('+15 seeds. Psalms day 6 is done')
+    expect(screen.getByTestId('toast')).toHaveTextContent('Psalms day 6 is done')
     expect(screen.getByLabelText('sheep celebrate')).toBeTruthy()
     expect(screen.getByLabelText('Nice work. See you tomorrow')).toBeTruthy()
     expect(view().plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5, 6])
@@ -227,26 +227,24 @@ describe('Reader: Done reading', () => {
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('says what waits in the bag once rewards go to the pasture, and offers nothing for a second chapter', async () => {
+  it('says what the goal gave, and offers nothing for the chapter itself: time gives, not chapters', async () => {
     setGiftsOn(true)
     onDaySix()
     const first = await render(<Reader />)
-    expect(screen.getByText('+1')).toBeTruthy()
+    expect(screen.queryByText('+1')).toBeNull()
     await fireEvent.press(screen.getByLabelText('Done reading'))
-    // the first chapter of the day, and Today's goal with it
     expect(screen.getByTestId('toast')).toHaveTextContent(
-      /Psalms day 6 is done\s*2 mixed seeds. In your bag at the pasture/,
+      /Psalms day 6 is done\s*1 mixed seed. In your bag at the pasture/,
     )
     await act(async () => first.unmount())
     mockParams = { book: 'JHN', chapter: '3' }
     await render(<Reader />)
-    expect(screen.queryByText('+1')).toBeNull()
     await fireEvent.press(screen.getByLabelText('Done reading'))
     expect(screen.getByTestId('toast')).toHaveTextContent('John 3 read')
     setGiftsOn(false)
   })
 
-  it('pays nothing the second time: a double tap, then a reopen', async () => {
+  it('counts nothing the second time: a double tap, then a reopen', async () => {
     onDaySix()
     const first = await render(<Reader />)
     const done = screen.getByLabelText('Done reading')
@@ -261,12 +259,12 @@ describe('Reader: Done reading', () => {
     expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('a chapter outside the plan pays once and never finishes a plan day', async () => {
+  it('a chapter outside the plan never finishes a plan day', async () => {
     onDaySix()
     mockParams = { book: 'JHN', chapter: '3' }
     await render(<Reader />)
     await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent('+15 seeds. John 3 read')
+    expect(screen.getByTestId('toast')).toHaveTextContent('John 3 read')
     expect(view().plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5])
     expect(getTodayState().done).toEqual([])
     expect(getQuestState().done).toEqual([]) // not Luke 2

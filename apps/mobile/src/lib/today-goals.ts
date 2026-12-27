@@ -1,14 +1,12 @@
 /**
  * Today: definitions and the pure rules (no storage, no React), from docs/today-reference/SPEC.md.
  * Every function takes the clock as an argument so day boundaries are testable. State lives in lib/today-store.ts.
- * The seed amount mirrors supabase/migrations/20261219130000_daily_goals.sql (a Jest test keeps them in sync).
  */
 import { getBook } from '../constants/books'
 import { tc } from '../theme/today'
 import { dayKey } from './quests'
 import type { SheepMood } from './rive-contract'
 
-export const GOAL_SEEDS = 5
 export const GOAL_KEYS = ['read', 'pray', 'love'] as const
 export type GoalKey = (typeof GOAL_KEYS)[number]
 export type GoalIcon = 'book' | 'pray' | 'heart'
@@ -187,8 +185,8 @@ export function completeGoal(s: TodayState, key: GoalKey, now: Date) {
 }
 
 /**
- * Checks a goal off on this device only: nothing is queued for the server, so it pays no seeds. Used for the first goal
- * the onboarding lesson already earned (its 5 seeds are written by sign-up). One-way and idempotent.
+ * Checks a goal off on this device only: nothing is queued for the server, so it gives nothing. Used for the first goal
+ * the onboarding lesson already earned (sign-up gives its seed). One-way and idempotent.
  */
 export function markDone(s: TodayState, key: GoalKey, now: Date): TodayState {
   const cur = rolloverToday(s, now)

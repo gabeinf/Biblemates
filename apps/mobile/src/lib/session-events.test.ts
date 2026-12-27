@@ -112,7 +112,7 @@ describe('the read session and the Study plan day', () => {
     })
   }
 
-  it('finishing `read` checks off today’s plan day, pays the chapter and finishes the Read goal', () => {
+  it('finishing `read` checks off today’s plan day, logs the chapter and finishes the Read goal', () => {
     planDay6()
     const r = finishGuided(
       'read',
@@ -120,7 +120,7 @@ describe('the read session and the Study plan day', () => {
       { book: 'PSA', chapter: 23 },
       noon,
     )
-    expect(r.readPaid).toBe(true)
+    expect(viewOf(getReadingState()).log).toHaveLength(1)
     expect(r.plan).toMatchObject({ day: 6 })
     expect(viewOf(getReadingState()).plans['psalms-30'].completed).toContain(6)
     expect(getTodayState().done).toEqual(['read'])
@@ -131,7 +131,7 @@ describe('the read session and the Study plan day', () => {
     planDay6()
     const r = finishGuided('read', {}, { book: 'JHN', chapter: 3 }, noon)
     expect(r.plan).toBeNull()
-    expect(r.readPaid).toBe(true)
+    expect(viewOf(getReadingState()).log).toHaveLength(1)
     expect(viewOf(getReadingState()).plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5])
   })
 

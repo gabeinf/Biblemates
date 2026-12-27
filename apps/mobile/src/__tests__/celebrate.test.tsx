@@ -36,7 +36,7 @@ jest.mock('../services/notifications', () => ({
 }))
 jest.mock('../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 
-let mockSeeds = 10
+const mockSeeds = 10
 const mockQuery = <T,>(data: T) => ({ data, isPending: false })
 jest.mock('../hooks/queries', () => ({
   useCircle: () => ({ id: 'c1', name: 'Grace Group' }),
@@ -61,8 +61,7 @@ jest.mock('../hooks/queries', () => ({
         ],
       },
     }),
-  useSeedsEarnedToday: (on: boolean) => mockQuery(on ? mockSeeds : undefined),
-  useMixedToday: (on: boolean) => mockQuery(on ? 2 : undefined),
+  useMixedToday: (on: boolean) => mockQuery(on ? mockSeeds : undefined),
   useStreak: (c: string[]) => require('../lib/streak').currentStreak(c),
   useCompletions: () =>
     mockQuery([{ user_id: 'u1', day_number: 1, completed_at: new Date().toISOString() }]),
@@ -74,9 +73,11 @@ describe('Celebrate', () => {
     mockAnswer.mockClear()
     mockHaptic.tap.mockClear()
     mockHaptic.success.mockClear()
+    setGiftsOn(true)
   })
 
   afterEach(() => {
+    setGiftsOn(false)
     jest.useRealTimers()
     mockReduce = false
   })
@@ -100,27 +101,16 @@ describe('Celebrate', () => {
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(screen.queryByText('Faithful today!')).toBeNull()
-    expect(screen.getByText('Seeds earned')).toBeTruthy()
+    expect(screen.getByText('Mixed seeds earned')).toBeTruthy()
     expect(screen.getByText('+0')).toBeTruthy()
     mockHaptic.success.mockClear()
     await act(async () => void jest.advanceTimersByTime(2000))
     expect(screen.getByText('+10')).toBeTruthy()
+    expect(screen.getByText('In your bag at the pasture.')).toBeTruthy()
     expect(mockHaptic.tap).toHaveBeenCalledTimes(9)
     expect(mockHaptic.success).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
-  })
-
-  it('counts mixed seeds once the server gives gifts', async () => {
-    mockKind = 'checkin'
-    mockReduce = true
-    setGiftsOn(true)
-    await render(<Celebrate />)
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
-    expect(screen.getByText('Mixed seeds earned')).toBeTruthy()
-    expect(screen.getByText('+2')).toBeTruthy()
-    expect(screen.getByText('In your bag at the pasture.')).toBeTruthy()
-    setGiftsOn(false)
   })
 
   it('check-in, Reduce Motion: final count at once and one haptic', async () => {
@@ -137,18 +127,17 @@ describe('Celebrate', () => {
     expect(mockHaptic.success).toHaveBeenCalledTimes(1)
   })
 
-  it('check-in with nothing earned: Continue skips seeds and goes to Pasture', async () => {
+  it('check-in on a server without gifts: Continue skips seeds and goes to Pasture', async () => {
     mockKind = 'checkin'
-    mockSeeds = 0
+    setGiftsOn(false)
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
-    mockSeeds = 10
   })
 
   it('first completed day: Continue asks before leaving; Yes records it, then Pasture', async () => {
     mockKind = 'checkin'
-    mockSeeds = 0
+    setGiftsOn(false)
     mockPrime = true
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
@@ -157,12 +146,11 @@ describe('Celebrate', () => {
     expect(mockAnswer).toHaveBeenCalledWith('u1', true)
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
     mockPrime = false
-    mockSeeds = 10
   })
 
   it('first completed day: Not now records no, then Pasture', async () => {
     mockKind = 'checkin'
-    mockSeeds = 0
+    setGiftsOn(false)
     mockPrime = true
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
@@ -170,17 +158,15 @@ describe('Celebrate', () => {
     expect(mockAnswer).toHaveBeenCalledWith('u1', false)
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
     mockPrime = false
-    mockSeeds = 10
   })
 
   it('already answered: no sheet, Continue goes straight to Pasture', async () => {
     mockKind = 'checkin'
-    mockSeeds = 0
+    setGiftsOn(false)
     await render(<Celebrate />)
     await fireEvent.press(screen.getByRole('button', { name: 'Continue' }))
     expect(mockDismissTo).toHaveBeenCalledWith('/pasture')
     expect(mockAnswer).not.toHaveBeenCalled()
-    mockSeeds = 10
   })
 
   it('study complete: celebrates the circle and the study title', async () => {

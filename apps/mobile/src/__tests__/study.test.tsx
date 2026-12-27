@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import Study from '../app/(main)/(tabs)/study'
 import { emptyBase } from '../lib/reading-state'
+import { bindRewards, setBag, setGiftsOn } from '../lib/rewards'
 import {
   applyServerReading,
   bindReadingStore,
@@ -40,7 +41,6 @@ jest.mock('../hooks/queries', () => ({
   useMyCircle: () => ({ data: { id: 'c1' } }),
   useMembers: () => ({ data: [{}, {}, {}, {}] }),
   usePrefs: () => ({ data: { daily_reminder: true, reminder_hour: 8 } }),
-  useSeedBalance: () => ({ data: 240 }),
   useStreakHistory: () => ({
     data: { completedAt: [1, 2, 3, 4, 5].map((n) => `${yesterday(n)}T12:00:00`), frozen: [] },
   }),
@@ -59,6 +59,9 @@ beforeEach(() => {
   jest.clearAllMocks()
   bindReadingStore(null)
   bindReadingStore('u1')
+  bindRewards('u1')
+  setGiftsOn(true)
+  setBag('u1', { mixed: 24, farm: null, week: null })
 })
 
 describe('Study: Plans', () => {
@@ -84,9 +87,9 @@ describe('Study: Plans', () => {
     expect(screen.getAllByText('Psalms in 30 days').length).toBe(2) // the card and the plan on the shelf
     expect(screen.getByTestId('continue-sub')).toHaveTextContent('Day 6 · Psalm 23 · 3 min')
     expect(screen.getByTestId('continue-count')).toHaveTextContent('5 / 30')
-    expect(screen.getByText('+15 seeds')).toBeTruthy()
+    expect(screen.queryByText(/^\+/)).toBeNull() // a chapter gives nothing by itself
     expect(screen.getByLabelText('5 day streak')).toBeTruthy()
-    expect(screen.getByLabelText('240 seeds')).toBeTruthy()
+    expect(screen.getByLabelText('24 mixed seeds in the bag')).toBeTruthy()
     expect(screen.getByText('5 of 30 days')).toBeTruthy() // on the active plan's card
     for (const t of [
       'Psalms in 30 days',
@@ -105,7 +108,7 @@ describe('Study: Plans', () => {
     })
   })
 
-  it('turns to "done today" after the reading: the card, the week, the streak and the seeds all move', async () => {
+  it('turns to "done today" after the reading: the card, the week and the streak all move', async () => {
     onDaySix()
     await render(<Study />)
     expect(screen.getByTestId('week-count')).toHaveTextContent('0 of 7 days')
@@ -120,7 +123,6 @@ describe('Study: Plans', () => {
     expect(screen.queryByTestId('continue-read')).toBeNull()
     expect(screen.getByTestId('week-count')).toHaveTextContent('1 of 7 days')
     expect(screen.getByLabelText('6 day streak')).toBeTruthy() // +1 on the first reading of the day
-    expect(screen.getByLabelText('255 seeds')).toBeTruthy() // +15 before the server confirms
   })
 
   it('shows the circle’s streak, which a reading of mine alone does not move', async () => {
@@ -290,12 +292,12 @@ describe('Study: profile sheet', () => {
     expect(screen.getByTestId('profile-streak-line')).toHaveTextContent('5 day streak')
     const sheet = within(screen.getByTestId('profile-sheet'))
     expect(sheet.getByLabelText('5 streak')).toBeTruthy()
-    expect(sheet.getByLabelText('240 seeds')).toBeTruthy()
+    expect(sheet.getByLabelText('24 seeds')).toBeTruthy()
     expect(sheet.getByLabelText('4 flock')).toBeTruthy()
     expect(sheet.getByLabelText('0 chapters')).toBeTruthy()
     for (const l of [
       'Streak, 5 days',
-      'Shop',
+      'Gifts',
       'Season',
       'Reminders, 8:00 am',
       'Translation, KJV',
@@ -306,7 +308,7 @@ describe('Study: profile sheet', () => {
 
   it.each([
     ['Streak, 5 days', '/streak'],
-    ['Shop', '/seeds'],
+    ['Gifts', '/seeds'],
     ['Season', '/quests?tab=season'],
     ['Reminders, 8:00 am', '/profile'],
     ['Settings', '/profile'],
@@ -314,6 +316,15 @@ describe('Study: profile sheet', () => {
     await open()
     await fireEvent.press(screen.getByLabelText(label))
     expect(mockPush).toHaveBeenCalledWith(to)
+  })
+
+  it('has no seeds and no gifts on a server that gives none', async () => {
+    setGiftsOn(false)
+    await open()
+    expect(screen.getByTestId('stat-chapters')).toBeTruthy()
+    expect(screen.queryByTestId('stat-seeds')).toBeNull()
+    expect(screen.queryByTestId('profile-shop')).toBeNull()
+    expect(screen.getByTestId('chips')).not.toHaveTextContent('24')
   })
 
   it('shows the translation read-only', async () => {

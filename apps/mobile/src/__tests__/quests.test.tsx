@@ -64,9 +64,9 @@ describe('Quests screen', () => {
       completeDaily('answer-question')
     })
     expect(screen.getByText('2 more quests to open the next crate')).toBeTruthy() // 2 done: next crate is the 4-quest one
-    expect(screen.getByLabelText('Crate, 10 seeds, ready to open')).toBeTruthy()
-    expect(screen.getByLabelText('Read Luke 2, 5 seeds, done')).toBeTruthy()
-    expect(screen.getByLabelText('Crate, 20 seeds, locked')).toBeTruthy()
+    expect(screen.getByLabelText('Crate 1, ready to open')).toBeTruthy()
+    expect(screen.getByLabelText('Read Luke 2, done')).toBeTruthy()
+    expect(screen.getByLabelText('Crate 2, locked')).toBeTruthy()
   })
 
   it('opens a ready crate once, even when tapped twice', async () => {
@@ -75,17 +75,17 @@ describe('Quests screen', () => {
       completeDaily('read-luke-2')
       completeDaily('answer-question')
     })
-    const crate = screen.getByLabelText('Crate, 10 seeds, ready to open')
+    const crate = screen.getByLabelText('Crate 1, ready to open')
     await fireEvent.press(crate)
     await fireEvent.press(crate)
     expect(getQuestState().claimed).toEqual([0])
     expect(getQuestState().pending).toHaveLength(1)
-    expect(screen.getByLabelText('Crate, 10 seeds, opened')).toBeTruthy()
+    expect(screen.getByLabelText('Crate 1, opened')).toBeTruthy()
   })
 
   it('does not open a locked crate', async () => {
     await render(<Quests />)
-    await fireEvent.press(screen.getByLabelText('Crate, 10 seeds, locked'))
+    await fireEvent.press(screen.getByLabelText('Crate 1, locked'))
     expect(getQuestState().claimed).toEqual([])
   })
 
@@ -138,9 +138,7 @@ describe('Quests screen', () => {
       width: '33.33333333333333%',
     })
     expect(screen.getByLabelText('Resume quest: Memorize a verse')).toBeTruthy()
-    expect(
-      screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, not done'),
-    ).toBeTruthy()
+    expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest, not done')).toBeTruthy()
     await act(async () => void completeDaily('memorize-verse'))
     expect(screen.getByTestId('card-memorize-verse-bar').props.children).toBe('Done')
   })
@@ -148,7 +146,7 @@ describe('Quests screen', () => {
   it('shows a saved prayer as a step on the Circle card', async () => {
     leaveSession('qc', 1, {})
     await render(<Quests />)
-    expect(screen.getByText('Resume · step 2 of 2 · 5 seeds')).toBeTruthy()
+    expect(screen.getByText('Resume · step 2 of 2')).toBeTruthy()
   })
 
   it('ticks a finished quest over a moment after the tab is back in front', async () => {
@@ -172,20 +170,18 @@ describe('Quests screen', () => {
         completeDaily(id)
     })
     expect(screen.getByText('Every crate is yours today!')).toBeTruthy()
-    expect(
-      screen.getByLabelText('Pray for Rachel’s exam, Circle quest · 5 seeds, done'),
-    ).toBeTruthy()
+    expect(screen.getByLabelText('Pray for Rachel’s exam, Circle quest, done')).toBeTruthy()
   })
 
   it('buzzes once when a crate opens and not for a locked one', async () => {
     await render(<Quests />)
-    await fireEvent.press(screen.getByLabelText('Crate, 10 seeds, locked'))
+    await fireEvent.press(screen.getByLabelText('Crate 1, locked'))
     expect(mockSuccess).not.toHaveBeenCalled()
     await act(async () => {
       completeDaily('read-luke-2')
       completeDaily('answer-question')
     })
-    const crate = screen.getByLabelText('Crate, 10 seeds, ready to open')
+    const crate = screen.getByLabelText('Crate 1, ready to open')
     await fireEvent.press(crate)
     await fireEvent.press(crate)
     expect(mockSuccess).toHaveBeenCalledTimes(1)

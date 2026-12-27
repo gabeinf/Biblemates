@@ -1,14 +1,11 @@
-import { describe, expect, it, jest } from '@jest/globals'
+import { describe, expect, it } from '@jest/globals'
 import {
-  SEEDS_PER_READING,
   activePlanId,
   applyOp,
   dropOp,
   emptyReading,
   mergeServer,
   parseReading,
-  pendingFirsts,
-  pendingSeeds,
   pushRecent,
   readChapter,
   readStamps,
@@ -25,10 +22,6 @@ import {
   type ReadingState,
 } from './reading-state'
 
-const { readFileSync } = jest.requireActual('fs') as {
-  readFileSync: (path: string, enc: string) => string
-}
-const sql = readFileSync('../../supabase/migrations/20261219140000_study_reading.sql', 'utf8')
 const MON = new Date(2026, 11, 14, 9) // Monday 14 Dec 2026
 const day = (n: number) => new Date(2026, 11, 14 + n, 9)
 
@@ -43,46 +36,22 @@ function onDaySix(): ReadingState {
   return s
 }
 
-describe('seeds', () => {
-  it('pays what the SQL pays', () => {
-    expect(sql).toContain(`values (uid, ${SEEDS_PER_READING}, 'study'`)
-    expect(sql).toContain(`return case when found then ${SEEDS_PER_READING} else 0 end;`)
-  })
-})
-
 describe('reading a chapter', () => {
-  it('pays once: a double tap, a reopen and a replay are no-ops', () => {
+  it('counts once: a double tap, a reopen and a replay are no-ops', () => {
     const first = readChapter(emptyReading(), 'JHN', 3, MON)
-    expect(first.paid).toBe(true)
-    expect(pendingSeeds(first.state)).toBe(15)
+    expect(first.logged).toBe(true)
     const again = readChapter(first.state, 'JHN', 3, MON) // double tap
-    expect(again.paid).toBe(false)
+    expect(again.logged).toBe(false)
     expect(again.state).toBe(first.state) // nothing new was queued
     const reopened = readChapter(parseReading(JSON.stringify(first.state)), 'JHN', 3, MON) // relaunch, reopen
-    expect(reopened.paid).toBe(false)
-    expect(pendingSeeds(reopened.state)).toBe(15)
+    expect(reopened.logged).toBe(false)
+    expect(viewOf(reopened.state).chapters).toBe(1)
   })
 
-  it('knows the first chapter of each day, which is all that pays once there are gifts', () => {
-    const first = readChapter(emptyReading(), 'JHN', 3, MON)
-    expect(first.first).toBe(true)
-    expect(pendingFirsts(first.state)).toBe(1)
-    expect(pendingFirsts(first.state, '2026-12-14')).toBe(0) // a study day took it
-    const second = readChapter(first.state, 'JHN', 4, MON)
-    expect(second).toMatchObject({ paid: true, first: false })
-    expect(pendingFirsts(second.state)).toBe(1)
-    const settled = settleOp(second.state, second.state.outbox[0].id)
-    expect(pendingFirsts(settled)).toBe(0) // the server has that day's
-    const next = readChapter(settled, 'JHN', 3, day(1))
-    expect(next.first).toBe(true)
-    expect(pendingFirsts(next.state)).toBe(1)
-  })
-
-  it('pays again for the same chapter the next day, and for another chapter the same day', () => {
+  it('counts again for the same chapter the next day, and for another chapter the same day', () => {
     let s = readChapter(emptyReading(), 'JHN', 3, MON).state
     s = readChapter(s, 'JHN', 4, MON).state
     s = readChapter(s, 'JHN', 3, day(1)).state
-    expect(pendingSeeds(s)).toBe(45)
     expect(viewOf(s).chapters).toBe(3)
   })
 
@@ -131,7 +100,7 @@ describe('plan days', () => {
       doneToday: false,
     })
     const r = readChapter(s0, 'PSA', 23, MON)
-    expect(r.paid).toBe(true)
+    expect(r.logged).toBe(true)
     expect(r.finished).toMatchObject({ day: 6 })
     const v = viewOf(r.state)
     expect(v.plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5, 6])
@@ -143,7 +112,7 @@ describe('plan days', () => {
 
   it('does not finish a plan day with any other chapter', () => {
     const r = readChapter(onDaySix(), 'PSA', 22, MON)
-    expect(r.paid).toBe(true)
+    expect(r.logged).toBe(true)
     expect(r.finished).toBeNull()
     expect(viewOf(r.state).plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5])
   })
@@ -151,7 +120,7 @@ describe('plan days', () => {
   it('does not finish a second plan day on the same day', () => {
     const r = readChapter(onDaySix(), 'PSA', 23, MON)
     const next = readChapter(r.state, 'PSA', 24, MON) // day 7's chapter, same day
-    expect(next.paid).toBe(true)
+    expect(next.logged).toBe(true)
     expect(next.finished).toBeNull()
     expect(viewOf(next.state).plans['psalms-30'].completed).toHaveLength(6)
     // tomorrow day 7 is today's reading and finishes
@@ -161,7 +130,7 @@ describe('plan days', () => {
     })
   })
 
-  it('finishes the plan day when the chapter was read from the Bible first: marks the day, pays nothing more', () => {
+  it('finishes the plan day when the chapter was read from the Bible first: marks the day', () => {
     let s = readChapter(emptyReading(), 'PSA', 23, MON).state // no plan yet: a plain read
     s = startPlan(s, 'psalms-30', MON)
     const base = {
@@ -171,9 +140,8 @@ describe('plan days', () => {
     s = { ...s, base, outbox: [] }
     expect(readingDone(viewOf(s), 'PSA', 23, MON)).toBe(false) // can still finish today's plan day
     const r = readChapter(s, 'PSA', 23, MON)
-    expect(r.paid).toBe(false)
+    expect(r.logged).toBe(false)
     expect(r.finished).toMatchObject({ day: 6 })
-    expect(pendingSeeds(r.state)).toBe(0)
     expect(todaysReading(viewOf(r.state), MON)).toMatchObject({ day: 6, doneToday: true })
   })
 
@@ -199,17 +167,15 @@ describe('plan days', () => {
 })
 
 describe('the outbox', () => {
-  it('moves a confirmed op into the base and pays nothing twice when the pull already has it', () => {
+  it('moves a confirmed op into the base and counts nothing twice when the pull already has it', () => {
     const r = readChapter(onDaySix(), 'PSA', 23, MON)
     const id = r.state.outbox[0].id
     const settled = settleOp(r.state, id)
     expect(settled.outbox).toEqual([])
     expect(viewOf(settled)).toEqual(viewOf(r.state))
-    expect(pendingSeeds(settled)).toBe(0)
     // an offline replay: the server already had it, the pull brings it back, the unsent copy is still queued
     const pulled = mergeServer(r.state, viewOf(settled))
     expect(viewOf(pulled).chapters).toBe(viewOf(settled).chapters) // not counted twice
-    expect(pendingSeeds(pulled)).toBe(0)
   })
 
   it('replays unsent actions over a fresh pull', () => {

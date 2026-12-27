@@ -305,9 +305,6 @@ export function fillText(ref: string, blanks: readonly string[]): string {
 
 // ---------------------------------------------------------------- where each session is reached from
 
-/** Seeds a finished session pays (mirrors SQL `complete_guided_session`; a Jest test keeps them in sync). */
-export const SEEDS_PER_SESSION = 5
-
 /** The session each Today goal opens. */
 export const SESSION_FOR_GOAL = {
   read: 'read',

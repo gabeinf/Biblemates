@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import bundled from '../data/sessions/scripts.json'
 import {
-  SEEDS_PER_SESSION,
   SESSION_FOR_GOAL,
   SESSION_FOR_QUEST,
   SESSION_IDS,
@@ -69,12 +68,9 @@ describe('bundled scripts (the build-time check)', () => {
     expect(JSON.stringify(bundled)).not.toContain('shepherd; I shall not want') // no copied verse text
   })
 
-  it('agree with the SQL on the session ids and the amount paid', () => {
+  it('agree with the SQL on the session ids', () => {
     const s = sql()
     for (const id of SESSION_IDS) expect(s).toContain(`'${id}'`)
-    expect(s).toContain(`values (uid, ${SEEDS_PER_SESSION}, 'session'`)
-    expect(s).toContain(`values (uid, ${SEEDS_PER_SESSION}, 'goal'`)
-    expect(s).toContain(`paid := ${SEEDS_PER_SESSION}`)
   })
 })
 

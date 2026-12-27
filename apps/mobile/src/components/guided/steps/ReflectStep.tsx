@@ -11,7 +11,7 @@ import type { StepProps } from './types'
 /** Today's question: answer it (shared or private) or skip. Saving or skipping unlocks Continue. */
 export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
   const theme = useTheme()
-  const { words } = useRewards().reflection
+  const reward = useRewards()?.reflection
   const circle = useCircle()
   const create = useCreateReflection()
   const [body, setBody] = useState('')
@@ -25,7 +25,13 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
   // Same payload /reflect sends for mode=day.
   const save = () =>
     create.mutate(
-      { circleId: circle.id, body, visibility, circleStudyId: circleStudy.id, dayNumber: day.day_number },
+      {
+        circleId: circle.id,
+        body,
+        visibility,
+        circleStudyId: circleStudy.id,
+        dayNumber: day.day_number,
+      },
       {
         onSuccess: () => {
           setSaved(true)
@@ -38,7 +44,10 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
     <View style={styles.root}>
       <AppText variant="headline">{day.question}</AppText>
       <TextInput
-        style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
+        style={[
+          styles.input,
+          { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text },
+        ]}
         multiline
         editable={!saved}
         placeholder="Write your answer…"
@@ -58,14 +67,19 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
             accessibilityState={{ selected: visibility === v }}
             style={[styles.toggleItem, visibility === v && { backgroundColor: theme.surface }]}
           >
-            <AppText variant="callout">{v === 'circle' ? `Share with ${circle.name}` : 'Keep private'}</AppText>
+            <AppText variant="callout">
+              {v === 'circle' ? `Share with ${circle.name}` : 'Keep private'}
+            </AppText>
           </Pressable>
         ))}
       </View>
-      {visibility === 'circle' && (
+      {reward && visibility === 'circle' && (
         <View style={styles.hint}>
           <SeedIcon size={20} />
-          <AppText variant="caption" color="textSecondary">{`+${words} for sharing`}</AppText>
+          <AppText
+            variant="caption"
+            color="textSecondary"
+          >{`+${reward.words} for sharing`}</AppText>
         </View>
       )}
       {create.error && (
@@ -85,9 +99,14 @@ export function ReflectStep({ day, circleStudy, onReady }: StepProps) {
             loading={create.isPending}
             onPress={save}
           />
-          <Pressable onPress={() => onReady(true)} accessibilityRole="button" hitSlop={12} style={styles.skip}>
+          <Pressable
+            onPress={() => onReady(true)}
+            accessibilityRole="button"
+            hitSlop={12}
+            style={styles.skip}
+          >
             <AppText variant="callout" color="textSecondary">
-              Skip, no bonus
+              {reward ? 'Skip, no bonus' : 'Skip'}
             </AppText>
           </Pressable>
         </>
@@ -107,7 +126,12 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   toggle: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
-  toggleItem: { flex: 1, paddingVertical: space.xs, borderRadius: radius.pill, alignItems: 'center' },
+  toggleItem: {
+    flex: 1,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+  },
   hint: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   skip: { alignSelf: 'center', paddingVertical: space.xs },
 })

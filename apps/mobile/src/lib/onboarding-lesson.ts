@@ -23,7 +23,11 @@ export const READ_STEP_MS = 1250
 /** The two blanks of step 4, in the order they are asked. Each is answered from its own three words. */
 export const BLANKS = [
   { ok: 'loved', opts: ['feared', 'loved', 'forgot'], yes: 'Yes! He loved the world.' },
-  { ok: 'believeth', opts: ['believeth', 'hideth', 'doubteth'], yes: 'Yes! Believing is the way in.' },
+  {
+    ok: 'believeth',
+    opts: ['believeth', 'hideth', 'doubteth'],
+    yes: 'Yes! Believing is the way in.',
+  },
 ] as const
 
 /** The sentence of step 4 around its blanks: text, blank 0, text, blank 1, text. */
@@ -58,6 +62,3 @@ export function pickWord(s: BlanksState, word: string): PickResult {
 /** Step 5: holding the ring for this long says the verse back. Letting go drains it. */
 export const HOLD_MS = 1500
 export const DRAIN_MS = 400
-
-/** The seeds the first lesson pays (written to the ledger at sign-up, reason `session`, ref `onboarding-lesson`). */
-export const LESSON_SEEDS = 5

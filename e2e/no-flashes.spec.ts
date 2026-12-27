@@ -87,7 +87,7 @@ async function check(page: Page, tab: Tab) {
       all.findIndex((f) => bad.test(f.text)),
       `${tab}: ${bad} was on screen`,
     ).toBe(-1)
-  expect(all.findIndex((f) => f.labels.some((l) => /^0 seeds/.test(l)))).toBe(-1)
+  expect(all.findIndex((f) => f.labels.some((l) => /^0 (mixed )?seeds/.test(l)))).toBe(-1)
   // Quests' countdown and the like may change their words; the parts themselves stay.
   for (const id of still) {
     const places = new Set(all.map((f) => f.at[id] ?? 'missing'))

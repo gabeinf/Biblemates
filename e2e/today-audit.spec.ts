@@ -99,7 +99,7 @@ async function measure(page: Page, width: number): Promise<Got> {
     }
     out['card-title'] = textIn(el('path-card'), 'Today’s Path')
     out['heart-label'] = textIn(el('heart-strip'), 'How’s your heart?')
-    out['seeds-5'] = textIn(el('goal-read'), '5')
+    out['seeds'] = textIn(el('goal-read'), '1')
     return out
   }, width)
 }
@@ -156,7 +156,7 @@ function wants(s: Spec): Want[] {
       { id: `goal-${g.key}-tag`, fs: 8.5, color: hex('#8A8A8A'), text: g.tag, ff: F[500], strike: done },
     )
   })
-  out.push({ id: 'seeds-5', fs: 10, color: hex('#777777'), text: '5', ff: F[400] })
+  out.push({ id: 'seeds', fs: 10, color: hex('#777777'), text: '1', ff: F[400] })
   return out
 }
 

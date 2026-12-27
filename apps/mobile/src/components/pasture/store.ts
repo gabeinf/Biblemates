@@ -281,20 +281,19 @@ function goals() {
 /** Gifts wait for the guided first days to end, and for whatever has the screen, the message included. */
 export const giftsReady = () =>
   !!at.gifts?.length && free() && !state.line && !!current.st.intro && current.st.g >= GUIDE_DONE
-const together = (g: Gift) => (g.from === 'quest' ? 'session' : g.from)
-/** The oldest gift and all of its kind go into the bag. Answers what to show, or null when none can land now. */
+/** The oldest gift and all from the same place go into the bag. Answers what to show, or null when none can land now. */
 export function landGifts(): Pack[] | null {
   if (!giftsReady()) return null
   const all = at.gifts!,
-    kind = together(all[0]),
-    now = all.filter((g) => together(g) === kind)
-  at = { ...at, gifts: all.filter((g) => together(g) !== kind) } // first, so nothing can land twice
+    from = all[0].from,
+    now = all.filter((g) => g.from === from)
+  at = { ...at, gifts: all.filter((g) => g.from !== from) } // first, so nothing can land twice
   let packs: Pack[] = []
   run((f) => {
     packs = sumPacks(now.flatMap((g) => f.gift(g)))
   })
   const coins = now.reduce((n, g) => n + (g.c.coins ?? 0), 0)
-  say(giftLine(kind, packs, coins, current.st.day), 4600)
+  say(giftLine(from, packs, coins, current.st.day), 4600)
   return packs
 }
 

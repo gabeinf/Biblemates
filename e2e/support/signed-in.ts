@@ -62,7 +62,7 @@ export const pageErrors = new WeakMap<Page, string[]>()
 
 /**
  * What the fake server holds for the Study tab: plan progress, the reading log (key "day:BOOK:chapter"), highlights and
- * notes (key "BOOK:chapter:verse"), the seeds it paid, and how many times each study RPC was called. Lives across reloads.
+ * notes (key "BOOK:chapter:verse"), the seconds read, and how many times each study RPC was called. Lives across reloads.
  */
 export type StudyBackend = {
   plans: Map<string, { active: boolean; completed: number[]; started_on: string }>
@@ -78,7 +78,7 @@ export type StudyBackend = {
   >
   highlights: Map<string, string>
   notes: Map<string, string>
-  seeds: number[]
+  secs: number
   rpcs: string[]
 }
 
@@ -177,13 +177,11 @@ export const give = (
 
 /**
  * What the fake server holds for guided sessions (SQL `complete_guided_session`): finished sessions ("day:id"), Resume
- * points, the 5-seed payments (quest sessions; goal sessions pay through `goals`, like the SQL), the prayers posted to
- * the Circle, and how many times each RPC was called.
+ * points, the prayers posted to the Circle, and how many times each RPC was called.
  */
 export type SessionsBackend = {
   done: Set<string>
   progress: Map<string, { step: number; ctx: Record<string, unknown> }>
-  seeds: number[]
   prayers: { id: string; whoId: string | null }[]
   rpcs: string[]
 }
@@ -197,7 +195,7 @@ export async function signIn(
     noCircle = false,
     circle,
     study,
-    gifts = false,
+    gifts = true,
     clothes,
     season = null,
     streak = null,
@@ -205,7 +203,7 @@ export async function signIn(
     done?: boolean
     step?: number
     noCircle?: boolean
-    /** Rewards are gifts for the pasture (migration 20261225130000). Without it the old seeds, as before that migration. */
+    /** Rewards are gifts for the pasture (migrations 20261225130000 and 20261227120000). False: a server without them. */
     gifts?: boolean
     /** Tabitha's shop is open (migration 20261225140000) and these are owned: "hat:beanie:gift". Without it everything is free. */
     clothes?: string[]
@@ -237,10 +235,10 @@ export async function signIn(
       log: new Map(),
       highlights: new Map(),
       notes: new Map(),
-      seeds: [],
+      secs: 0,
       rpcs: [],
     },
-    sessions: { done: new Set(), progress: new Map(), seeds: [], prayers: [], rpcs: [] },
+    sessions: { done: new Set(), progress: new Map(), prayers: [], rpcs: [] },
     gifts: gifts ? new Map() : null,
     weekly: { 'read-word': 0, pray: 0, 'circle-fire': 0 },
     farm: null,
@@ -324,28 +322,6 @@ export async function signIn(
       },
     ],
     day_completions: () => (done ? [completion(USER), completion(PARTNER)] : [completion(PARTNER)]),
-    // 10 seeds from the finished day, plus 5 per Today goal the fake server has paid
-    seed_ledger: () => [
-      { amount: 10, reason: 'day', ref: 'cs:3', created_at: new Date().toISOString() },
-      ...[...backend.goals].map((k) => ({
-        amount: 5,
-        reason: 'goal',
-        ref: `goal:${k}`,
-        created_at: new Date().toISOString(),
-      })),
-      ...backend.sessions.seeds.map((amount, i) => ({
-        amount,
-        reason: 'session',
-        ref: `session:${i}`,
-        created_at: new Date().toISOString(),
-      })),
-      ...backend.study.seeds.map((amount, i) => ({
-        amount,
-        reason: 'study',
-        ref: `read:${i}`,
-        created_at: new Date().toISOString(),
-      })),
-    ],
     reading_plan_progress: () =>
       [...backend.study.plans].map(([plan_id, p]) => ({
         plan_id,
@@ -508,14 +484,20 @@ export async function signIn(
       const now = new Date(),
         back = now.getDay() === 0 && now.getHours() < 18 ? 7 : now.getDay()
       const week = localIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back))
-      return json({ week, n: backend.weekly, tree: true })
+      return json({ week, n: backend.weekly })
     }
     if (backend.gifts && rpcName === 'claim_quest_crate') {
       const a = route.request().postDataJSON() as { p_day: string; p_tier: number }
-      const what = [{ mixed: 1 }, { mixed: 2 }, { good: 1 }][a.p_tier]
-      return json(
-        give(backend.gifts, 'quest', `crate:${a.p_day}:${a.p_tier}`, what as FakeGift['contents']),
-      )
+      return json(give(backend.gifts, 'quest', `crate:${a.p_day}:${a.p_tier}`, { mixed: 1 }))
+    }
+    if (rpcName === 'reading_tick') {
+      if (!backend.gifts) return missing('PGRST202')
+      const a = route.request().postDataJSON() as { p_day: string; p_spans: [number, number][] }
+      const secs = a.p_spans.reduce((n, [from, to]) => n + from - to, backend.study.secs)
+      backend.study.secs = secs
+      const gave =
+        secs >= 180 ? give(backend.gifts, 'reading', `minutes:${a.p_day}:1`, { mixed: 1 }) : 0 // the first step is enough here
+      return json({ secs: Math.floor(secs), gave })
     }
     if (url.pathname === '/rest/v1/rpc/join_circle') {
       joined = true
@@ -542,8 +524,7 @@ export async function signIn(
         return json(null)
       }
       const key = `${a.p_day}:${a.p_book}:${a.p_chapter}`
-      const fresh = !st.log.has(key)
-      if (fresh)
+      if (!st.log.has(key))
         st.log.set(key, {
           day: a.p_day,
           book_id: a.p_book ?? '',
@@ -557,10 +538,7 @@ export async function signIn(
           cur.completed = [...cur.completed, a.p_plan_day].sort((x, y) => x - y)
         st.plans.set(a.p_plan, cur)
       }
-      if (backend.gifts)
-        return json(give(backend.gifts, 'reading', `read:${a.p_day}`, { mixed: 1 }))
-      if (fresh) st.seeds.push(15) // idempotent: a repeat pays nothing
-      return json(fresh ? 15 : 0)
+      return json(0) // time gives, not chapters
     }
     if (rpcName === 'complete_guided_session' || rpcName === 'save_session_progress') {
       const a = route.request().postDataJSON() as {
@@ -589,13 +567,10 @@ export async function signIn(
           backend.goals.add(`${a.p_day}:${goal}`)
           seeds = backend.gifts
             ? give(backend.gifts, 'goal', `goal:${a.p_day}:${goal}`, { mixed: 1 })
-            : 5
+            : 0
         }
       } else if (backend.gifts) {
         seeds = give(backend.gifts, 'session', `session:${key}`, { mixed: 1 })
-      } else {
-        ss.seeds.push(5)
-        seeds = 5
       }
       if (a.p_session === 'pray' || a.p_session === 'qc')
         ss.prayers.push({ id: a.p_session, whoId: (a.p_ctx?.whoId as string) ?? null })
@@ -616,10 +591,8 @@ export async function signIn(
         return json(null)
       }
       const key = `${args.p_day}:${args.p_goal}`
-      const paid = backend.goals.has(key) ? 0 : 5 // idempotent: a repeat pays nothing
       backend.goals.add(key)
-      if (backend.gifts) return json(give(backend.gifts, 'goal', `goal:${key}`, { mixed: 1 }))
-      return json(paid)
+      return json(backend.gifts ? give(backend.gifts, 'goal', `goal:${key}`, { mixed: 1 }) : 0)
     }
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)/)?.[1]
     const method = route.request().method()
@@ -659,8 +632,6 @@ export async function signIn(
       rows = rows.filter((r) => (r as { user_id: string }).user_id === owner)
     if (table === 'pasture_gifts' && url.searchParams.get('claimed_at') === 'is.null')
       rows = rows.filter((r) => !(r as FakeGift).claimed_at)
-    if (table === 'pasture_gifts' && url.searchParams.get('ref'))
-      rows = rows.filter((r) => (r as { ref: string }).ref.startsWith('read:'))
     // .single() asks for one object; everything else (incl. maybeSingle) takes an array.
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)

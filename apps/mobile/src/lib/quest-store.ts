@@ -27,7 +27,10 @@ const secureKey = (key: string) => key.replace(/[^\w.-]/g, '_')
 
 function read(key: string) {
   try {
-    return (Platform.OS === 'web' ? globalThis.localStorage?.getItem(key) : getItem(secureKey(key))) ?? null
+    return (
+      (Platform.OS === 'web' ? globalThis.localStorage?.getItem(key) : getItem(secureKey(key))) ??
+      null
+    )
   } catch {
     return null
   }
@@ -99,12 +102,11 @@ export function readChapter(bookId: string, chapter: number, now = new Date()): 
 
 export const lightFireNight = (now = new Date()) => commit(recordFireNight(state, now))
 
-/** Opens a crate; the seeds it is worth, or null if it was locked or already open. */
-export function openCrate(tier: number, now = new Date()): number | null {
-  const r = claimCrate(state, tier, now)
-  if (!r) return null
-  commit(r.state)
-  return r.seeds
+/** Opens a crate. False if it was locked or already open. */
+export function openCrate(tier: number, now = new Date()): boolean {
+  const next = claimCrate(state, tier, now)
+  if (next) commit(next)
+  return !!next
 }
 
 export const cratesOpened = (day: string, tiers: readonly number[]) =>

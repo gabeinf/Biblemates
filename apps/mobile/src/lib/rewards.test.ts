@@ -1,19 +1,17 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { emptyState, WEEKLY_QUESTS } from './quests'
-import { emptyBase } from './reading-state'
 import {
   bindRewards,
-  CRATE_GIFTS,
   farmAt,
   getRewards,
   getRewardState,
   groupGiftsByDay,
   noteFarm,
-  readingPays,
   rewardsOf,
   seedWords,
   setBag,
   setGiftsOn,
+  WEEKLY_GIFTS,
   weeklyCount,
   type Bag,
 } from './rewards'
@@ -31,19 +29,9 @@ const NOW = new Date(2026, 11, 24, 12) // a Thursday; its week began on Sunday t
 const bag = (more: Partial<Bag> = {}): Bag => ({
   mixed: 4,
   farm: { day: 3, fd: 20811, ch: 2 },
-  week: { week: '2026-12-20', n: { 'read-word': 2, pray: 3, 'circle-fire': 9 }, tree: true },
+  week: { week: '2026-12-20', n: { 'read-word': 2, pray: 3, 'circle-fire': 9 } },
   ...more,
 })
-const words = (on: boolean, b: Bag | null = null) => {
-  const r = rewardsOf({ on, bag: b }, NOW)
-  return {
-    each: [r.goal, r.quest, r.reading, r.reflection, r.day, r.lesson].map((x) => x.words),
-    crates: r.crates.map((x) => x.words),
-    weekly: WEEKLY_QUESTS.map((w) => r.weekly[w.id].words),
-    all: r.allWeekly?.words,
-  }
-}
-
 beforeEach(() => {
   bindRewards(null)
   setGiftsOn(false)
@@ -51,52 +39,42 @@ beforeEach(() => {
 })
 
 describe('what is given', () => {
-  it('is the old seeds until the server gives gifts', () => {
-    expect(words(false)).toEqual({
-      each: ['5 seeds', '5 seeds', '15 seeds', '5 seeds', '10 seeds', '5 seeds'],
-      crates: ['10 seeds', '20 seeds', '40 seeds'],
-      weekly: ['25 seeds', '15 seeds', '30 seeds'],
-      all: undefined,
-    })
+  it('is not said while the server is not known to give gifts', () => {
+    expect(rewardsOf({ on: false, bag: null }, NOW)).toBeNull()
+    expect(rewardsOf({ on: false, bag: bag() }, NOW)).toBeNull()
+    expect(getRewards(NOW)).toBeNull()
   })
 
-  it('is packets for the farm from then on', () => {
-    const w = words(true, bag())
-    expect(w.each).toEqual(Array(6).fill('1 mixed seed'))
-    expect(w.crates).toEqual([
-      '1 mixed seed',
-      '2 mixed seeds',
-      expect.stringMatching(/^1 (?!mixed)/),
+  it('is one mixed seed each, five for a week, and one of the best crop for reading five days', () => {
+    for (const b of [null, bag()]) {
+      const r = rewardsOf({ on: true, bag: b }, NOW)!
+      expect(
+        [r.goal, r.quest, r.crate, r.reflection, r.lesson].map((x) => [x.words, x.name]),
+      ).toEqual(Array(5).fill(['1 mixed seed', '']))
+      expect(r.weekly.pray.words).toBe('5 mixed seeds')
+      expect(r.weekly['circle-fire'].words).toBe('5 mixed seeds')
+      expect(r.weekly['read-word'].words).toMatch(/^1 (?!mixed).* seed$/)
+      expect(r.weekly['read-word'].name).not.toBe('')
+    }
+  })
+
+  it('mirrors the migrations', () => {
+    const read = (f: string) => readFileSync(`../../supabase/migrations/${f}.sql`, 'utf8')
+    const sql = read('20261227120000_reward_amounts'),
+      before = read('20261225130000_pasture_gifts')
+    for (const q of WEEKLY_QUESTS) {
+      const gift = JSON.stringify(WEEKLY_GIFTS[q.id]).replace(':', ': ')
+      expect(sql).toContain(`('${q.id}', ${q.target}, '${gift}'`)
+    }
+    for (const [text, ref] of [
+      [sql, `'crate:' || p_day`],
+      [sql, `'minutes:' || p_day`],
+      [sql, `'onboarding-lesson'`],
+      [before, `'goal:' || p_day`],
+      [before, `'session:' || p_day`],
+      [before, `'reflection:' ||`],
     ])
-    expect(new Set(w.weekly).size).toBe(3)
-    for (const x of w.weekly) expect(x).toMatch(/^5 .* seeds$/)
-    expect(w.all).toMatch(/^1 .* tree sapling$/)
-  })
-
-  it('offers a rich packet for all three once six saplings are won', () => {
-    const w = words(true, bag({ week: { ...bag().week!, tree: false } }))
-    expect(w.all).toMatch(/^5 .* seeds$/)
-    expect(w.weekly).not.toContain(w.all)
-  })
-
-  it('mirrors the migration', () => {
-    const sql = readFileSync('../../supabase/migrations/20261225130000_pasture_gifts.sql', 'utf8')
-    CRATE_GIFTS.forEach((c, i) =>
-      expect(sql).toMatch(
-        new RegExp(
-          `p_tier = ${i} then need := \\d; gift := '${JSON.stringify(c).replace(':', ': ')}'`,
-        ),
-      ),
-    )
-    for (const q of WEEKLY_QUESTS) expect(sql).toContain(`('${q.id}', ${q.target})`)
-    expect(sql).toContain(`|| goal.id, '{"rich": 5}'`)
-    for (const ref of [
-      `'goal:' || p_day`,
-      `'session:' || p_day`,
-      `'read:' || p_day`,
-      `'reflection:' ||`,
-    ])
-      expect(sql).toMatch(new RegExp(`${ref.replace(/[|']/g, '\\$&')}[^\\n]*'{"mixed": 1}'`))
+      expect(text).toMatch(new RegExp(`${ref.replace(/[|']/g, '\\$&')}[^\\n]*'{"mixed": 1}'`))
   })
 })
 
@@ -124,20 +102,6 @@ describe('weekly progress', () => {
   })
 })
 
-describe('a chapter', () => {
-  const read = { ...emptyBase(), log: [{ day: '2026-12-24', book: 'JHN', chapter: 3 }] }
-  it('gives something once a day, and always did before gifts', () => {
-    expect(readingPays({ on: true, bag: null }, emptyBase(), NOW)).toBe(true)
-    expect(readingPays({ on: true, bag: null }, read, NOW)).toBe(false)
-    expect(readingPays({ on: false, bag: null }, read, NOW)).toBe(true)
-    // a study day finished earlier took the day's seed
-    expect(readingPays({ on: true, bag: bag({ read: '2026-12-24' }) }, emptyBase(), NOW)).toBe(
-      false,
-    )
-    expect(readingPays({ on: true, bag: bag({ read: '2026-12-23' }) }, emptyBase(), NOW)).toBe(true)
-  })
-})
-
 describe('the list of gifts', () => {
   const row = (ref: string, source: string, contents: object, at: Date, claimed = false) => ({
     ref,
@@ -151,6 +115,7 @@ describe('the list of gifts', () => {
       [
         row('weekly:2026-12-20:pray', 'weekly', { rich: 5 }, NOW),
         row('weekly:2026-12-13:pray', 'weekly', { rich: 5 }, NOW, true),
+        row('weekly:2026-12-13:read-word', 'weekly', { rich: 1 }, NOW, true),
         row('crate:x:2', 'quest', { good: 1 }, NOW, true),
         row('old-seeds', 'old', { mixed: 20 }, new Date(2026, 11, 23, 9), true),
       ],
@@ -162,7 +127,8 @@ describe('the list of gifts', () => {
         [
           'From your week: 5 cabbage seeds',
           'From your week: 5 rich packets',
-          'From your quests: 1 good packet',
+          'From your week: 1 rich packet',
+          'From your crates: 1 good packet',
         ],
       ],
       ['2026-12-23', ['Barnaby, for your old seeds: 20 mixed seeds']],
@@ -176,22 +142,20 @@ describe('the store', () => {
     setGiftsOn(true)
     setBag('u1', bag())
     setBag('u2', bag({ mixed: 99 })) // an answer for someone who has left
-    expect(getRewardState()).toMatchObject({ on: true, known: true, bag: { mixed: 4 } })
-    expect(getRewards(NOW).goal.words).toBe('1 mixed seed')
+    expect(getRewardState()).toMatchObject({ on: true, bag: { mixed: 4 } })
+    expect(getRewards(NOW)?.goal.words).toBe('1 mixed seed')
     bindRewards('u2')
     expect(getRewardState().bag).toBeNull()
     bindRewards('u1')
     expect(getRewardState().bag?.mixed).toBe(4)
   })
-  it('says when the server has told which rewards it gives', async () => {
+  it('remembers across a relaunch that the server gives gifts', () => {
     jest.resetModules()
     const again = () => require('./rewards') as typeof import('./rewards')
-    const first = again()
-    expect(first.getRewardState()).toMatchObject({ on: false, known: false })
-    first.setGiftsOn(false) // no migration: still an answer
-    expect(first.getRewardState().known).toBe(true)
+    expect(again().getRewardState().on).toBe(false)
+    again().setGiftsOn(true)
     jest.resetModules()
-    expect(again().getRewardState()).toMatchObject({ on: false, known: true }) // a relaunch
+    expect(again().getRewardState().on).toBe(true)
   })
   it('takes what the pasture shows on leaving it', () => {
     noteFarm({ mixed: 9, farm: { day: 9, fd: 1, ch: 1 } }) // nobody signed in
@@ -205,11 +169,7 @@ describe('the store', () => {
       week: { week: '2026-12-20' },
     })
   })
-  it('says seeds the way the server gives them', () => {
-    expect([seedWords(false, 1), seedWords(true, 1), seedWords(true, 2)]).toEqual([
-      '1 seeds',
-      '1 mixed seed',
-      '2 mixed seeds',
-    ])
+  it('says how many', () => {
+    expect([seedWords(1), seedWords(2)]).toEqual(['1 mixed seed', '2 mixed seeds'])
   })
 })

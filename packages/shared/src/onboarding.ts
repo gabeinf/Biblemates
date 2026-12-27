@@ -32,7 +32,5 @@ export const OnboardingDraftSchema = z.object({
   daysPerWeek: z.union([z.literal(3), z.literal(5), z.literal(7)]).optional(),
   /** Friends picked in step 10 (up to 10). */
   friends: z.array(OnboardingFriendSchema).max(10).optional(),
-  /** Seeds earned in the first lesson (5 once it is done). They are written to the ledger at sign-up. */
-  seeds: z.number().int().min(0).max(5).optional(),
 })
 export type OnboardingDraft = z.infer<typeof OnboardingDraftSchema>
