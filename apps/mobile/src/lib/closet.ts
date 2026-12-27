@@ -1,24 +1,21 @@
 /**
  * What is in the closet, and whose it is. Every tile asks here. The server keeps it (SQL `sheep_clothes`); this copy on the
- * device answers first, so nothing flashes. No copy: the server has no clothes shop yet, and everyone owns everything.
+ * device answers first, so nothing flashes. No copy: nothing is known yet, or the server has no clothes shop. Then there are only
+ * the maker's own choices, and what the sheep wears stays on.
  */
 import { useSyncExternalStore } from 'react'
 import type { Clothes } from '@biblemates/pasture'
-import { PA } from '@biblemates/pasture/prices'
 import { WOOLS } from '../theme/sheep'
 import { getMyLook, undress } from './look-store'
 import { readSaved, writeSaved } from './quest-store'
 import type { SheepLook } from './sheepLook'
 
-export type ClothesKind = 'wool' | 'skin' | 'blush' | 'hat' | 'glasses' | 'neck' | 'ring'
+export type ClothesKind = 'wool' | 'skin' | 'blush' | 'hat' | 'glasses' | 'neck'
 /** What the shop sells. Everything else is always free. */
 export type WearKind = 'hat' | 'glasses' | 'neck' | 'wool'
 const EXTRAS = ['hat', 'glasses', 'neck'] as const
 const isSold = (kind: ClothesKind): kind is WearKind =>
   kind === 'wool' || (EXTRAS as readonly string[]).includes(kind)
-
-/** Only ever found on a season's road (SQL `seasons`): never everyone's, also where there is no clothes shop. */
-const FOUND = ['hat:star', 'neck:wreath']
 
 const KEY = 'sheep-clothes:v1'
 type Saved = { owner?: string; clothes: Clothes | null }
@@ -83,9 +80,10 @@ export function withFirst(c: Clothes): Clothes {
 /** What has to change on a look so that it wears only what is owned: none, or the first wool color. */
 export function notOwned(look: SheepLook): Partial<SheepLook> {
   const off: Partial<SheepLook> = {}
+  if (!state.clothes) return off
   for (const kind of EXTRAS) if (!owns(kind, look[kind])) off[kind] = 'none' as never
   if (!owns('wool', look.wool))
-    off.wool = woolsOf(state.clothes!)[0]!.slice('wool:'.length) as SheepLook['wool']
+    off.wool = woolsOf(state.clothes)[0]!.slice('wool:'.length) as SheepLook['wool']
   return off
 }
 
@@ -94,7 +92,7 @@ const woolsOf = (c: Clothes) => c.have.filter((k) => k.startsWith('wool:'))
 export function owns(kind: ClothesKind, id: string): boolean {
   const c = state.clothes
   if (id === 'none' || !isSold(kind)) return true
-  if (!c) return !FOUND.includes(`${kind}:${id}`)
+  if (!c) return kind === 'wool'
   return c.have.includes(`${kind}:${id}`)
 }
 
@@ -107,8 +105,9 @@ export const useClothes = () =>
     getClothes,
   )
 
-/** Is there a place for it in the closet? Not for what only a season gives, on a server that has no clothes to give. */
-export const inCloset = (kind: ClothesKind, id: string) => !!state.clothes || owns(kind, id)
+/** Does the closet show it? What is the player's, and what the sheep wears while nothing is known. */
+export const inCloset = (kind: ClothesKind, id: string) =>
+  owns(kind, id) || (!state.clothes && getMyLook()[kind] === id)
 
 /** Something was given on a season's road. */
 export function addClothes(k: string) {
@@ -122,10 +121,6 @@ export const wearsDue = (c: Clothes | null, look: SheepLook) =>
     const [kind, id] = k.split(':') as [WearKind, string]
     return look[kind] === id
   })
-
-/** What it costs in Tabitha's shop, in coins. Undefined: not for sale. */
-export const priceOf = (kind: ClothesKind, id: string): number | undefined =>
-  (PA.E.wear as Record<string, number[]>)[`${kind}:${id}`]?.[0]
 
 const NAMES: Record<string, string> = {
   'hat:straw': 'straw hat',

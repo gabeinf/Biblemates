@@ -83,18 +83,15 @@ for (const size of [
     await button(page, 'Close').click()
     expect(db.refused).toEqual([])
 
-    // the closet by itself: the town has the farm
+    // the closet, at home: only what was bought
     await page.getByRole('tab', { name: 'Today' }).click()
     await button(page, 'Closet').click()
     await expect(button(page, 'Save')).toBeVisible({ timeout: 20_000 })
     await page.getByRole('tab', { name: 'Hats', exact: true }).click()
     await button(page, 'Straw').click()
     await shot(page, `clothes-closet-${name}`)
-    await button(page, 'Crown, locked, 10,000 coins').click()
-    await expect(page.getByRole('heading', { name: 'Tabitha has the gold crown.' })).toBeVisible()
-    await page.waitForTimeout(400)
-    await shot(page, `clothes-locked-${name}`)
-    await button(page, 'OK').click()
+    await expect(button(page, 'Beanie')).toBeVisible()
+    await expect(button(page, 'Crown')).toHaveCount(0)
     await button(page, 'Save').click()
     expect(await worn(page)).toBe('straw')
     await expect.poll(() => me.look?.hat).toBe('straw')
@@ -109,16 +106,12 @@ test('from the closet at home onto the cart', async ({ page }) => {
   await expect(button(page, 'Save')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Tabitha has a gift waiting!')).toBeVisible()
   await shot(page, 'clothes-closet-gift-375x667')
-  await page.getByRole('tab', { name: 'Neck', exact: true }).click()
-  await button(page, 'Bow, locked, 180 coins').click()
-  await page.waitForTimeout(400)
-  await shot(page, 'clothes-ride-375x667')
-  await button(page, 'Ride to town').click()
+  await button(page, 'Visit').click()
   await expect(button(page, SHOP)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('tab-bar')).not.toHaveCSS('pointer-events', 'none')
 })
 
-test('what was free before comes off, once, and nobody sells the halo', async ({ page }) => {
+test('what was free before comes off, once', async ({ page }) => {
   const { me } = await inTown(page, ['wool:cream:first'])
   await page.addInitScript(() => {
     if (localStorage.getItem('sheep-look:v1')) return
@@ -131,9 +124,7 @@ test('what was free before comes off, once, and nobody sells the halo', async ({
   await page.goto('/sheep-creator', { waitUntil: 'networkidle' })
   await expect.poll(() => worn(page)).toBe('none')
   await expect(page.getByLabel('Pip. Tap to say hi')).toBeVisible()
-  await page.getByRole('tab', { name: 'Hats', exact: true }).click()
-  await button(page, 'Halo, locked').click()
-  await expect(page.getByRole('heading', { name: 'Nobody sells the halo.' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Hats', exact: true })).toHaveCount(0)
   expect(me.look).toBeNull() // the server has done it already
 })
 

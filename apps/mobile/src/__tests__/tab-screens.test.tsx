@@ -15,7 +15,8 @@ import { PathCard } from '../components/today/PathCard'
 import { setMyLook } from '../lib/look-store'
 import { emptyBase } from '../lib/reading-state'
 import { applyServerReading } from '../lib/reading-store'
-import { DEFAULT_LOOK, ringColor } from '../lib/sheepLook'
+import { DEFAULT_LOOK } from '../lib/sheepLook'
+import { sheepColors } from '../theme/sheep'
 import { clearWelcome, setWelcome } from '../lib/welcome-store'
 
 let mockSize = { width: 393, height: 852, fontScale: 1 }
@@ -212,14 +213,14 @@ describe('avatars', () => {
     await render(tab)
     return screen.getAllByTestId('sheep-pfp')
   }
-  const ring = (id: 'iris' | 'sun') => ({ backgroundColor: ringColor(id) })
+  const sun = { backgroundColor: sheepColors.sun }
 
   it('Circle shows your saved look, and plain Woolly for a friend without one', async () => {
-    setMyLook({ ...DEFAULT_LOOK, name: 'Clover', ring: 'iris' })
+    setMyLook({ ...DEFAULT_LOOK, name: 'Clover' })
     const [me, friend] = await pfps(<Circle />)
-    expect(me).toHaveStyle(ring('iris'))
+    expect(me).toHaveStyle(sun)
     expect(me.props.accessibilityLabel).toBe('Clover, a sheep')
-    expect(friend).toHaveStyle(ring('sun'))
+    expect(friend).toHaveStyle(sun)
     expect(friend.props.accessibilityLabel).toBe('Woolly, a sheep')
   })
 

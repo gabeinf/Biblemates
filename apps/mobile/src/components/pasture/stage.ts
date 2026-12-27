@@ -60,7 +60,8 @@ export const tileAt = (x: number, y: number): [number, number] => [
   Math.floor((y - GY) / TH),
 ]
 export const cornerOf = (c: number, r: number): [number, number] => [c * TW, GY + r * TH]
-export const HOUSE_X = BN * TW
+/** The middle of the player's house, in the world. */
+export const HOUSE_DOOR = BN * TW + 42
 
 /** Order inside the world. Whatever stands on a row uses `Z.row(r)`, a walker `Z.row(r) + 1`. */
 export const Z = { land: 0, soil: 1, flat: 2, still: 3, row: (r: number) => 20 + r * 10, fx: 390 }

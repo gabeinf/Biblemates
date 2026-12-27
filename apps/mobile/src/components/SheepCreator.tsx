@@ -10,10 +10,8 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
-import { SvgXml } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { PA } from '@biblemates/pasture/prices'
-import { getClothes, inCloset, owns, priceOf, useClothes, type ClothesKind } from '../lib/closet'
+import { getClothes, inCloset, owns, useClothes, type ClothesKind } from '../lib/closet'
 import {
   BLUSHES,
   GLASSES,
@@ -21,16 +19,13 @@ import {
   NAME_MAX,
   NECKS,
   ONBOARDING_SKINS,
-  RINGS,
   SKINS,
   WOOLS,
   randomLook,
   randomOnboardingLook,
-  ringColor,
   setLashes,
   type SheepLook,
 } from '../lib/sheepLook'
-import { shopIcons } from '../theme/pasture/shops'
 import { sheepColors } from '../theme/sheep'
 import { colors, radii, spacing } from '../theme/tokens'
 import { ClothesArt, Dot } from './ClothesArt'
@@ -46,9 +41,16 @@ const CATS: { id: ClothesKind; label: string }[] = [
   { id: 'hat', label: 'Hats' },
   { id: 'glasses', label: 'Glasses' },
   { id: 'neck', label: 'Neck' },
-  { id: 'ring', label: 'Backdrop' },
 ]
 const ONBOARDING_CATS: ClothesKind[] = ['wool', 'skin', 'blush']
+const EXTRAS: Partial<Record<ClothesKind, readonly string[]>> = {
+  hat: HATS,
+  glasses: GLASSES,
+  neck: NECKS,
+}
+/** Hats, glasses and neckwear are there from the first one of their kind. */
+const hasCat = (kind: ClothesKind) =>
+  !EXTRAS[kind] || EXTRAS[kind].some((id) => id !== 'none' && inCloset(kind, id))
 // The creator is its own little world: sky, sun and meadow, not part of the app palette.
 const sky = sheepColors
 
@@ -86,16 +88,11 @@ function Gender({ girl }: { girl: boolean }) {
 function Tile({
   label,
   selected,
-  locked,
-  price,
   onPress,
   children,
 }: {
   label: string
   selected: boolean
-  /** Not yours yet: a lock, and what the shop asks for it. A tap says who has it. */
-  locked: boolean
-  price?: number
   onPress: () => void
   children?: React.ReactNode
 }) {
@@ -103,32 +100,14 @@ function Tile({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={
-        locked
-          ? `${label}, locked${price ? `, ${price.toLocaleString('en-US')} coins` : ''}`
-          : label
-      }
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       style={[styles.tile, selected && styles.tileOn]}
     >
-      <View style={[styles.tileArt, locked && styles.tileLocked]}>{children}</View>
-      {locked && price ? (
-        <View style={styles.price}>
-          <SvgXml xml={PA.coin(40)} width={14} height={14} />
-          <AppText variant="caption" numberOfLines={1} style={styles.tileLabel}>
-            {price.toLocaleString('en-US')}
-          </AppText>
-        </View>
-      ) : (
-        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={styles.tileLabel}>
-          {label}
-        </AppText>
-      )}
-      {locked ? (
-        <View style={[styles.check, styles.lock]} testID="tile-lock">
-          <SvgXml xml={shopIcons.lock} width={11} height={12} />
-        </View>
-      ) : null}
+      <View style={styles.tileArt}>{children}</View>
+      <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={styles.tileLabel}>
+        {label}
+      </AppText>
       {selected ? (
         <View style={styles.check}>
           <AppText variant="caption" style={styles.checkMark}>
@@ -194,17 +173,17 @@ export function Dresser({
   setLook,
   onboarding,
   onClose,
-  onLocked,
+  onVisit,
 }: {
   look: SheepLook
   setLook: Dispatch<SetStateAction<SheepLook>>
   onboarding?: boolean
   /** Draws a close button in the corner. */
   onClose?: () => void
-  /** A tap on something that is not the player's yet. */
-  onLocked?: (kind: ClothesKind, id: string) => void
+  /** To Tabitha's shop, while there is a way there and her door is open. */
+  onVisit?: () => void
 }) {
-  useClothes() // `owns` below answers from it
+  useClothes() // `inCloset` below answers from it
   const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
   const bodyH = useBodyHeight()
@@ -222,8 +201,9 @@ export function Dresser({
     const t = setTimeout(() => setBubble(null), 5000)
     return () => clearTimeout(t)
   }, [bubble])
-  const cats = onboarding ? ONBOARDING_CATS : CATS.map((c) => c.id)
-  const [cat, setCat] = useState<ClothesKind>(cats[0])
+  const cats = onboarding ? ONBOARDING_CATS : CATS.map((c) => c.id).filter(hasCat)
+  const [picked, setCat] = useState<ClothesKind>('wool')
+  const cat = hasCat(picked) ? picked : 'wool' // its last piece may just have gone back
   /** A pick smiles for a moment, then the sheep is idle again. */
   const smile = () => {
     setMood('happy')
@@ -268,8 +248,6 @@ export function Dresser({
           label: b[0].toUpperCase() + b.slice(1),
           art: <Dot hex={b === 'none' ? faceHex : sheepColors.blush[b]} />,
         }))
-      case 'ring':
-        return RINGS.map((r) => ({ id: r.id, label: r.label, art: <Dot hex={r.hex} /> }))
       case 'hat':
         return list('hat', HATS)
       case 'glasses':
@@ -339,7 +317,7 @@ export function Dresser({
             style={[
               styles.ring,
               {
-                backgroundColor: ringColor(look.ring),
+                backgroundColor: sheepColors.sun,
                 width: ringSize,
                 height: ringSize,
                 borderRadius: ringSize / 2,
@@ -416,18 +394,34 @@ export function Dresser({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {options.filter((o) => inCloset(cat, o.id)).map((o) => (
+          {options.filter((o) => onboarding || inCloset(cat, o.id)).map((o) => (
             <Tile
               key={o.id}
               label={o.label}
               selected={look[cat] === o.id}
-              locked={!onboarding && !owns(cat, o.id)}
-              price={priceOf(cat, o.id)}
-              onPress={() => (!onboarding && !owns(cat, o.id) ? onLocked?.(cat, o.id) : pick(o.id))}
+              onPress={() => pick(o.id)}
             >
               {o.art}
             </Tile>
           ))}
+          {onVisit ? (
+            <View style={styles.visit}>
+              <AppText variant="body" style={styles.visitText}>
+                Tabitha sells clothes in town.
+              </AppText>
+              <Pressable
+                onPress={onVisit}
+                accessibilityRole="button"
+                accessibilityLabel="Visit"
+                accessibilityHint="Tabitha sells clothes in town."
+                style={[styles.chip, styles.chipOn, styles.visitGo]}
+              >
+                <AppText variant="body" style={[styles.chipText, styles.chipTextOn]}>
+                  Visit
+                </AppText>
+              </Pressable>
+            </View>
+          ) : null}
         </ScrollView>
       </View>
     </View>
@@ -554,9 +548,15 @@ const styles = StyleSheet.create({
   tileOn: { borderColor: colors.Gold },
   tileArt: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: sky.chipInk, fontWeight: '700' },
-  tileLocked: { opacity: 0.4 },
-  price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  lock: { backgroundColor: sky.chip },
+  visit: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+  },
+  visitText: { flex: 1, color: sky.chipInk },
+  visitGo: { height: 44, borderRadius: 22 },
   check: {
     position: 'absolute',
     right: -6,

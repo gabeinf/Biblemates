@@ -1,12 +1,12 @@
 // Screen test for the Pasture tab. Lives outside app/ so expo-router doesn't treat it as a route.
 import type { ComponentProps } from 'react'
-import { AppState, StyleSheet } from 'react-native'
+import { AppState, BackHandler, Platform, StyleSheet } from 'react-native'
 import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import { close, farm, run, setUi, testFarm, time, ui } from '../components/pasture/store'
+import { close, endScene, farm, run, setUi, testFarm, time, ui } from '../components/pasture/store'
 import { noteClothes, owns } from '../lib/closet'
 import { getMyLook, setMyLook } from '../lib/look-store'
 import { bindRewards, getRewardState, setBag } from '../lib/rewards'
@@ -89,6 +89,8 @@ const Tab = () => (
   </>
 )
 const bar = () => screen.getByTestId('tab-bar', { includeHiddenElements: true })
+/** Long enough for the whole way from the farm to the open closet. */
+const arrive = () => act(async () => void (await new Promise((ok) => setTimeout(ok, 1900))))
 const settle = () => act(async () => void (await new Promise((ok) => setTimeout(ok, 30))))
 
 beforeAll(loadSkia)
@@ -196,14 +198,15 @@ describe('Pasture tab', () => {
 
   it('plays a dawn that has passed as soon as the player is back, even offline', async () => {
     const listen = jest.spyOn(AppState, 'addEventListener')
+    listen.mockClear()
     await render(<Tab />)
     await settle()
     expect(ui().scene).toBeNull()
     mockOpen.mockRejectedValue(new Error('offline'))
     const tomorrow = Date.now() + 86_400_000
     const now = jest.spyOn(Date, 'now').mockImplementation(() => tomorrow)
-    const back = listen.mock.calls.filter(([type]) => type === 'change').at(-1)![1]
-    await act(async () => back('active'))
+    const heard = listen.mock.calls.filter(([type]) => type === 'change')
+    await act(async () => heard.forEach(([, back]) => back('active')))
     await settle()
     now.mockRestore()
     expect(ui().scene).toEqual({ k: 'night' })
@@ -325,11 +328,18 @@ describe('?open=closet', () => {
     expect(mockSetParams).not.toHaveBeenCalled()
     await settle()
     expect(mockSetParams).not.toHaveBeenCalled()
-    await act(async () => answer(server()))
+    await act(async () =>
+      answer({ ...server(), clothes: { have: ['wool:cream', 'hat:crown'], free: false } }),
+    )
     await settle()
     await rerender(<Tab />)
     expect(mockSetParams).toHaveBeenCalledTimes(1)
     expect(mockParams.open).toBeUndefined()
+    expect(ui()).toMatchObject({ way: 'farm', sheet: null })
+    expect(screen.getByTestId('closet-way')).toBeTruthy()
+    expect(bar().props.pointerEvents).toBe('none')
+    await arrive()
+    expect(screen.queryByTestId('closet-way')).toBeNull()
     expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
     expect(mockNavigate).not.toHaveBeenCalled()
 
@@ -374,7 +384,7 @@ describe('?open=closet', () => {
     mockParams = { open: 'closet' }
     await rerender(<Tab />)
     await settle()
-    await settle()
+    await arrive()
     expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -390,7 +400,7 @@ describe('?open=closet', () => {
     })
     mockOpen.mockRejectedValue(new Error('offline'))
     await render(<Tab />)
-    await settle()
+    await arrive()
     expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
     expect(mockNavigate).not.toHaveBeenCalled()
   })
@@ -398,9 +408,6 @@ describe('?open=closet', () => {
   it.each([
     ['a new player’s story', { intro: 0, barn: 0, g: 0 }, { k: 'intro' }],
     ['a ruin', { barn: 0, g: 2 }, null],
-    ['a chapter', { pend: 3 }, { k: 'chapter', n: 3 }],
-    ['a night', { fd: day - 1 }, { k: 'night' }],
-    ['the town', { place: 'town' }, null],
   ])('opens by itself with %s, which then starts from its beginning', async (_, more, scene) => {
     mockOpen.mockResolvedValue(server(more))
     const { rerender } = await render(<Tab />)
@@ -419,6 +426,84 @@ describe('?open=closet', () => {
     expect(ui()).toMatchObject({ scene, sheet: null })
     expect(mockNavigate).toHaveBeenCalledTimes(2)
   })
+
+  it('opens by itself for a ruin that has been on the screen before', async () => {
+    mockParams = {}
+    mockOpen.mockResolvedValue(server({ barn: 0, g: 2 }))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    expect(screen.getByTestId('pasture-world')).toBeTruthy()
+    mockFocused = false
+    await rerender(<Tab />)
+    mockFocused = true
+    mockParams = { open: 'closet' }
+    await rerender(<Tab />)
+    await rerender(<Tab />)
+    await settle()
+    expect(mockNavigate.mock.calls).toEqual(byItself)
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(mockParams.open).toBeUndefined()
+  })
+
+  it('rides home from town, over a short ride', async () => {
+    mockOpen.mockResolvedValue(server({ place: 'town' }))
+    await render(<Tab />)
+    await settle()
+    expect(ui()).toMatchObject({ way: 'ride', ride: { to: 'farm' } })
+    await act(async () => void (await new Promise((ok) => setTimeout(ok, 1300))))
+    expect(ui()).toMatchObject({ place: 'farm', way: 'farm' })
+    await arrive()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('comes after a chapter that waits', async () => {
+    mockOpen.mockResolvedValue(server({ pend: 3 }))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    await rerender(<Tab />)
+    expect(ui()).toMatchObject({ scene: { k: 'chapter', n: 3 }, way: null })
+    expect(mockParams.open).toBeUndefined()
+    await act(async () => {
+      farm().st.pend = 0
+      endScene()
+    })
+    await arrive()
+    expect(ui()).toMatchObject({ room: 'house', sheet: { k: 'closet' } })
+  })
+
+  it.each(['the tab is left', 'the app is left', 'Android goes back'])(
+    'lets go on the way when %s',
+    async (how) => {
+      const os = jest.replaceProperty(Platform, 'OS', 'android')
+      const back = jest
+        .spyOn(BackHandler, 'addEventListener')
+        .mockImplementation(() => ({ remove: () => undefined }))
+      const app = jest.spyOn(AppState, 'addEventListener')
+      app.mockClear()
+      const { rerender } = await render(<Tab />)
+      await settle()
+      await rerender(<Tab />)
+      expect(ui()).toMatchObject({ way: 'farm', locked: true })
+      if (how === 'the tab is left') {
+        mockFocused = false
+        await rerender(<Tab />)
+      } else
+        await act(async () => {
+          if (how === 'Android goes back')
+            expect((back.mock.calls.at(-1)![1] as () => unknown)()).toBe(true)
+          else app.mock.calls.forEach(([, heard]) => heard('background'))
+        })
+      expect(ui()).toMatchObject({ way: null, locked: false })
+      await arrive()
+      expect(ui()).toMatchObject({ way: null, room: null, sheet: null })
+      expect(screen.queryByTestId('closet-way')).toBeNull()
+      expect(bar().props.pointerEvents).toBe('auto')
+      back.mockRestore()
+      os.restore()
+    },
+  )
 
   it('is forgotten when the player leaves before the farm is there', async () => {
     let answer: (v: unknown) => void = () => undefined

@@ -21,7 +21,6 @@ export function ClosetSheet({ open }: { open: boolean }) {
 function Visit({ open }: { open: boolean }) {
   const closet = useCloset(leave, open)
   const can = useUi(canRide)
-  const shut = useUi((s) => s.shut)
   return (
     <Sheet
       open={open}
@@ -30,7 +29,7 @@ function Visit({ open }: { open: boolean }) {
       color={sheepColors.sky}
       onClose={closet.close}
     >
-      <Closet closet={closet} inSheet ride={can ? ride : undefined} shut={shut} />
+      <Closet closet={closet} inSheet ride={can ? ride : undefined} />
     </Sheet>
   )
 }

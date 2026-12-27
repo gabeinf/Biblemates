@@ -30,24 +30,25 @@ beforeEach(() => {
 })
 
 describe('what is owned', () => {
-  it('is everything while the server has no clothes shop', () => {
-    c.noteClothes(null)
+  it.each([
+    ['the server has not answered', () => undefined],
+    ['the server has no clothes shop', () => c.noteClothes(null)],
+  ])('is only what the maker offers while %s', (_, say) => {
+    say()
     expect(c.getClothes()).toBeNull()
-    expect([c.owns('hat', 'crown'), c.owns('hat', 'halo'), c.owns('wool', 'choc')]).toEqual([
-      true,
-      true,
-      true,
-    ])
+    for (const w of WOOLS) expect(c.owns('wool', w.id)).toBe(true)
+    expect([c.owns('skin', 'snow'), c.owns('blush', 'coral')]).toEqual([true, true])
+    for (const id of HATS.slice(1)) expect([id, c.inCloset('hat', id)]).toEqual([id, false])
   })
 
-  it('is never what only a season gives, also where everything else is free', () => {
+  it('takes nothing off until the server has answered, and shows what is worn', () => {
+    wear({ hat: 'crown', neck: 'wreath' })
     c.noteClothes(null)
-    expect([c.owns('hat', 'star'), c.owns('neck', 'wreath')]).toEqual([false, false])
-    expect([c.inCloset('hat', 'star'), c.inCloset('hat', 'halo')]).toEqual([false, true])
-    wear({ neck: 'wreath' })
-    expect(c.notOwned(l.getMyLook())).toEqual({ neck: 'none' })
+    expect(c.notOwned(l.getMyLook())).toEqual({})
+    expect([c.inCloset('hat', 'crown'), c.inCloset('hat', 'halo')]).toEqual([true, false])
     c.noteClothes(HAVE)
-    expect([c.inCloset('hat', 'star'), c.owns('hat', 'star')]).toEqual([true, false])
+    expect(l.getMyLook()).toMatchObject({ hat: 'none', neck: 'none' })
+    expect(c.inCloset('hat', 'crown')).toBe(false)
   })
 
   it('grows by what a season’s road gave, once, and it stays on', () => {
@@ -62,7 +63,7 @@ describe('what is owned', () => {
     expect(l.getMyLook().neck).toBe('wreath')
   })
 
-  it('is what the server says, and always the name, face, cheeks and backdrop', () => {
+  it('is what the server says, and always the name, face and cheeks', () => {
     c.noteClothes(HAVE)
     expect(c.owns('hat', 'beanie')).toBe(true)
     expect(c.owns('hat', 'crown')).toBe(false)
@@ -72,7 +73,6 @@ describe('what is owned', () => {
     for (const [kind, id] of [
       ['skin', 'snow'],
       ['blush', 'coral'],
-      ['ring', 'iris'],
       ['hat', 'none'],
       ['neck', 'none'],
     ] as const)
@@ -103,7 +103,7 @@ describe('what is owned', () => {
 
 describe('what is worn', () => {
   it('comes off when it is not owned, and that is no new pick', () => {
-    wear({ name: 'Pip', wool: 'char', skin: 'rose', hat: 'crown', glasses: 'sun', ring: 'iris' })
+    wear({ name: 'Pip', wool: 'char', skin: 'rose', hat: 'crown', glasses: 'sun' })
     l.markLookSynced(l.getMyLook())
     c.noteClothes(HAVE)
     expect(l.getMyLook()).toMatchObject({
@@ -112,7 +112,6 @@ describe('what is worn', () => {
       skin: 'rose',
       hat: 'none',
       glasses: 'none',
-      ring: 'iris',
     })
     expect(l.isLookDirty()).toBe(false)
   })
@@ -182,14 +181,12 @@ describe('the shop’s list', () => {
       ...NECKS.map((id) => ['neck', id] as const),
       ...WOOLS.map((w) => ['wool', w.id] as const),
     ].filter(([, id]) => id !== 'none')
-    expect(all.filter(([k, id]) => !c.priceOf(k, id))).toEqual([
+    expect(all.filter(([k, id]) => !(`${k}:${id}` in PA.E.wear))).toEqual([
       ['hat', 'halo'],
       ['hat', 'star'],
       ['neck', 'wreath'],
     ])
     expect(Object.keys(PA.E.wear)).toHaveLength(all.length - 3)
-    expect(c.priceOf('hat', 'none')).toBeUndefined()
-    expect(c.priceOf('ring', 'sun')).toBeUndefined()
   })
   it('names things as Tabitha does', () => {
     expect(c.clothesName('hat', 'crown')).toBe('gold crown')

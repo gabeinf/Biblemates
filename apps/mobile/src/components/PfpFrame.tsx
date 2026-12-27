@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useDesignScale } from '../hooks/use-design-scale'
-import { ringColor, type SheepLook } from '../lib/sheepLook'
+import type { SheepLook } from '../lib/sheepLook'
 import { sheepColors } from '../theme/sheep'
 import { Txt } from './quests/parts'
 
@@ -9,7 +9,7 @@ export type SheepPfpProps = {
   look: SheepLook
   /** Diameter in pt. */
   size: number
-  /** Backdrop colour; the look's own ring by default. */
+  /** Backdrop colour; the sun by default. */
   ring?: string
   /** Whose picture it is, for the fallback initial; the sheep's name by default. */
   name?: string
@@ -34,7 +34,7 @@ export function PfpFrame({
         height: size,
         borderRadius: size / 2,
         overflow: 'hidden',
-        backgroundColor: ring ?? ringColor(look.ring),
+        backgroundColor: ring ?? sheepColors.sun,
         alignItems: 'center',
         justifyContent: 'center',
       }}

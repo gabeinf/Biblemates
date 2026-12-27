@@ -232,18 +232,14 @@ describe('from the closet at home', () => {
   }
   it('goes to town on the cart, out of the house, once', async () => {
     await home(0)
-    await fireEvent.press(screen.getByRole('tab', { name: 'Hats' }))
-    await press('Crown, locked, 10,000 coins')
-    const go = screen.getByRole('button', { name: 'Ride to town' })
+    const go = screen.getByRole('button', { name: 'Visit' })
     await fireEvent.press(go)
     await fireEvent.press(go)
     expect(ui()).toMatchObject({ sheet: null, room: null, ride: { to: 'town' } })
   })
   it('offers no ride to a shut shop', async () => {
     await home(12)
-    await fireEvent.press(screen.getByRole('tab', { name: 'Hats' }))
-    await press('Crown, locked, 10,000 coins')
-    expect(button('Ride to town')).toBeNull()
-    expect(screen.getByText(/It opens at 6 AM/)).toBeTruthy()
+    expect(button('Visit')).toBeNull()
+    expect(screen.queryByText('Tabitha sells clothes in town.')).toBeNull()
   })
 })
