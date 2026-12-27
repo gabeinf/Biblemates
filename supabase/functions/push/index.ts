@@ -16,7 +16,11 @@ type Activity = {
     | "encouraged"
     | "milestone"
     | "nudge"
-    | "plan_completed";
+    | "plan_completed"
+    // the circle's news only; compose() has no words for the first two, so they are never pushed
+    | "lit_day"
+    | "repaired"
+    | "shared_note";
   subject_id: string | null;
   meta: Record<string, unknown>;
 };
@@ -49,6 +53,8 @@ function compose(a: Activity, actor: string): { title?: string; body: string } |
         : { body: `${actor} was encouraged by your reflection ❤️` };
     case "joined":
       return { title: "Biblemates", body: `${actor} joined your circle. Say hello!` };
+    case "shared_note": // only a person's first of their day
+      return a.meta?.quiet ? null : { body: `${actor} shared a note with your circle.` };
     case "milestone":
       return { title: "Milestone 🎉", body: `Your circle completed ${a.meta?.study_title ?? "a study"} together!` };
     case "nudge":
