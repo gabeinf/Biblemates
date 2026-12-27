@@ -3,7 +3,7 @@
 // test finishes a reading offline and checks it is paid exactly once when the server is back. Reduced motion is on
 // (playwright.config.ts), so animations are at rest when we read them.
 import { expect, test, type Page } from '@playwright/test'
-import { pageErrors, signIn } from './support/signed-in'
+import { pageErrors, signIn, USER } from './support/signed-in'
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
@@ -167,6 +167,14 @@ test('Study: a reading finished offline is kept and sent once when the server is
   down = false
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect.poll(() => study.log.size, { timeout: 15_000 }).toBe(1)
+  await expect // the phone has heard that it arrived
+    .poll(() =>
+      page.evaluate(
+        (k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { outbox?: object[] }).outbox,
+        `reading:v1:${USER}`,
+      ),
+    )
+    .toEqual([])
   expect([...study.plans.get('psalms-30')!.completed]).toEqual([1, 2, 3, 4, 5, 6])
 
   // Replaying it (a second device, a reinstall) pays nothing more.

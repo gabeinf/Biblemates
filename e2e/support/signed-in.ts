@@ -496,7 +496,9 @@ export async function signIn(
       const secs = a.p_spans.reduce((n, [from, to]) => n + from - to, backend.study.secs)
       backend.study.secs = secs
       const gave =
-        secs >= 180 ? give(backend.gifts, 'reading', `minutes:${a.p_day}:1`, { mixed: 1 }) : 0 // the first step is enough here
+        Math.round(secs) >= 180
+          ? give(backend.gifts, 'reading', `minutes:${a.p_day}:1`, { mixed: 1 })
+          : 0 // the first step is enough here
       return json({ secs: Math.floor(secs), gave })
     }
     if (url.pathname === '/rest/v1/rpc/join_circle') {

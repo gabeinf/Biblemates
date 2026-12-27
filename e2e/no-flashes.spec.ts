@@ -105,7 +105,8 @@ for (const size of PHONES)
       page,
     }) => {
       await page.setViewportSize(size)
-      await signIn(page, { circle: { lit: [0, 1, 2] }, study: { psalmsDay: 6 } })
+      const backend = await signIn(page, { circle: { lit: [0, 1, 2] }, study: { psalmsDay: 6 } })
+      backend.farm = { day: 3, farm_day: 20_000, chapter: 1, mixed: 4 } // so 0 seeds is untrue
       await fakePasture(page)
       await slow(page)
       await watch(page)

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { at, fakePasture, grownFarm } from './support/pasture-backend'
-import { pageErrors, signIn, SUPABASE } from './support/signed-in'
+import { give, pageErrors, signIn, SUPABASE } from './support/signed-in'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'mobile', 'src', 'app')
 

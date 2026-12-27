@@ -78,16 +78,22 @@ for (const size of [
     await page.clock.install()
     await page.goto('/reader?book=JHN&chapter=3')
     await expect(page.getByTestId('reader-title')).toHaveText('John 3', { timeout: 20_000 })
-    await page.clock.runFor(65_000)
-    await expect.poll(() => backend.study.secs).toBeGreaterThan(55)
+    /** A tick at a time, each heard by the server before the next. */
+    const readUntil = async (secs: number) => {
+      while (backend.study.secs < secs - 5) {
+        const before = backend.study.secs
+        await page.clock.runFor(30_000)
+        await expect.poll(() => backend.study.secs).toBeGreaterThan(before)
+      }
+    }
+    await readUntil(60)
     await page.getByRole('button', { name: 'Done reading' }).dblclick()
     await expect(page.getByTestId('toast')).toHaveText('John 3 read') // the chapter gives nothing by itself
     expect(backend.gifts!.size).toBe(0)
-    await page.clock.runFor(60_000)
-    await expect.poll(() => backend.study.secs).toBeGreaterThan(115)
+    await readUntil(110)
     expect(backend.gifts!.size).toBe(0)
     await page.getByLabel('Next: John 4').click()
-    await page.clock.runFor(70_000)
+    await readUntil(185)
     await shot(page, `gifts-reader-${name}`)
     await expect.poll(() => backend.gifts!.size).toBe(1)
 
