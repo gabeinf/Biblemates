@@ -4,6 +4,7 @@ import { Pressable, View, type GestureResponderEvent } from 'react-native'
 import { DAWN } from '@biblemates/pasture'
 import { hudColors as c } from '../../../theme/pasture/hud'
 import { clockText } from '../hud/rail'
+import { DevPro } from '../../DevPro'
 import { Label } from '../hud/shared'
 import { useStage } from '../stage'
 import { endTest, farmDay, hour, testFarm, time, useUi } from '../store'
@@ -62,6 +63,7 @@ export function DevPanel({ focused }: { focused: boolean }) {
             backgroundColor: c.white,
           }}
         >
+          <DevPro />
           <Label size={12}>{at}</Label>
           <Slider value={h} label={at} onChange={setH} />
           <Row>

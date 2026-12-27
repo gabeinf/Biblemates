@@ -21,8 +21,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }))
-const mockShowPaywall = jest.fn()
-jest.mock('../hooks/use-paywall', () => ({ useShowPaywallOnChatLimit: () => mockShowPaywall }))
+const mockRefresh = jest.fn()
+jest.mock('../lib/pro', () => ({ refreshPro: async () => mockRefresh() }))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn(), deleteConversation: jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: { from: jest.fn() } }))
 jest.mock('../lib/online', () => ({ useIsOnline: () => true, checkOnline: jest.fn() }))
@@ -52,27 +52,27 @@ const answer = {
 describe('Chat retry', () => {
   beforeEach(() => {
     ask.mockReset()
-    mockShowPaywall.mockClear()
+    mockRefresh.mockClear()
   })
 
-  it('opens the paywall, and keeps retry, when the server sends the paywall error', async () => {
-    ask.mockRejectedValueOnce(new ServerError('Subscribe to keep asking.', 'paywall'))
+  it('asks the store again, and keeps retry, when the server knows of no subscription', async () => {
+    ask.mockRejectedValueOnce(new ServerError('We can’t see your subscription yet.', 'paywall'))
     await render(<Chat />)
     await fireEvent.changeText(screen.getByPlaceholderText('Message'), 'Help me rest')
     await fireEvent.press(screen.getByLabelText('Send'))
 
     expect(await screen.findByText('Try again')).toBeTruthy()
-    expect(mockShowPaywall).toHaveBeenCalledTimes(1)
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
   })
 
-  it('does not open the paywall for other errors', async () => {
+  it('does not ask the store for other errors', async () => {
     ask.mockRejectedValueOnce(new ServerError('Too fast.', 'rate_limited'))
     await render(<Chat />)
     await fireEvent.changeText(screen.getByPlaceholderText('Message'), 'Help me rest')
     await fireEvent.press(screen.getByLabelText('Send'))
 
     expect(await screen.findByText('Try again')).toBeTruthy()
-    expect(mockShowPaywall).not.toHaveBeenCalled()
+    expect(mockRefresh).not.toHaveBeenCalled()
   })
 
   it('re-sends the last user message once, without duplicating it', async () => {

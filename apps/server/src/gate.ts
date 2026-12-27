@@ -3,8 +3,6 @@ import type { AskErrorCode } from "@biblemates/shared";
 
 export type GateInput = {
   subscribed: boolean;
-  freeUsed: number;
-  freeLimit: number;
   recentCount: number;
   perMinute: number;
 };
@@ -19,11 +17,11 @@ export function decideGate(i: GateInput): GateDecision {
       message: "You're sending messages too fast. Wait a minute and try again.",
     };
   }
-  if (!i.subscribed && i.freeUsed >= i.freeLimit) {
+  if (!i.subscribed) {
     return {
       ok: false,
       code: "paywall",
-      message: "You've used your free messages. Subscribe to keep asking.",
+      message: "We can't see your subscription yet. If you have just started it, try again in a minute.",
     };
   }
   return { ok: true };

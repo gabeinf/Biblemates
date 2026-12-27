@@ -7,7 +7,6 @@ import type { ReactNode } from 'react'
 import { useCircleChanges, useCircleRealtime } from '../hooks/queries'
 
 jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
-jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../services/notifications', () => ({}))
 let mockInsert: (payload: { new: { kind: string } }) => void = () => {}
 const mockHandlers: Record<string, () => void> = {}

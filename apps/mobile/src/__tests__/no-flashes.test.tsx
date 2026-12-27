@@ -44,7 +44,6 @@ jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => mockUser,
   useAuthContext: () => ({ userId: mockUser }),
 }))
-jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../hooks/use-pasture', () => ({ warmFarm: async () => undefined }))
 jest.mock('../services/notifications', () => ({ getPrefs: () => new Promise(() => undefined) }))
 jest.mock('../services/reflections', () => ({ getPrayerRequests: async () => [] }))

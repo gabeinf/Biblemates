@@ -16,6 +16,7 @@ create function pg_temp.as_user(n int) returns void language sql as $$ select se
 create function pg_temp.person(n int, tz text default 'UTC') returns void language plpgsql as $$
 begin
   insert into auth.users (id) values (pg_temp.uid(n));
+  insert into public.subscriptions (user_id, entitlement, active) values (pg_temp.uid(n), 'pro', true); -- without one: streak_members.test.sql
   update public.notification_prefs set timezone = tz where user_id = pg_temp.uid(n);
   update public.profiles set display_name = 'P' || n where id = pg_temp.uid(n);
 end $$;
@@ -194,6 +195,7 @@ select is(pg_temp.open(61) -> 'people' -> 2 ->> 'name' || (pg_temp.open(61) -> '
 select pg_temp.study(61, '2027-05-05');
 select pg_temp.study(62, '2027-05-05');
 select is(pg_temp.n(61), 5, 'the day they join does not wait for them');
+select pg_temp.study(63, '2027-05-05'); -- their first: from now on they are waited for
 select pg_temp.days(61, 62, '2027-05-06', '2027-05-06');
 select is(pg_temp.n(61), 5, 'the next one does');
 select pg_temp.study(63, '2027-05-06');

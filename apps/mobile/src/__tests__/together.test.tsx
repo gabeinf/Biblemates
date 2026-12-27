@@ -37,7 +37,6 @@ jest.mock('../hooks/use-my-look', () => ({
   useMyLook: () =>
     jest.requireActual<typeof import('../lib/sheepLook')>('../lib/sheepLook').DEFAULT_LOOK,
 }))
-jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 jest.mock('../services/notifications', () => ({}))
 const mockPay = jest.fn<(u: string, day: string) => Promise<void>>()

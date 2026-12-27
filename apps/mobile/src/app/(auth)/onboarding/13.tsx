@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
+import { useRouter } from 'expo-router'
 import type { OnboardingFriend } from '@biblemates/shared'
 import { Initial } from '../../../components/onboarding/kit'
 import { Meadow } from '../../../components/onboarding/Meadow'
@@ -15,9 +16,9 @@ import { OutlinedTitle, Txt } from '../../../components/quests/parts'
 import { DockButton, Plate, TextLink, WEB_NO_SELECT } from '../../../components/session/parts'
 import { useAuthContext } from '../../../hooks/use-auth-context'
 import { useDesignScale } from '../../../hooks/use-design-scale'
-import { useOnboardingNav } from '../../../hooks/use-onboarding'
 import { useAppConfig, useMyCircle } from '../../../hooks/queries'
 import { track } from '../../../lib/analytics'
+import { finishOnboarding } from '../../../lib/finish-onboarding'
 import { allSent, inviteButtonLabel, inviteText, markSent, sendInvite, shareInvite } from '../../../lib/invites'
 import { getDraft } from '../../../lib/onboarding-draft'
 import { MONO, oc } from '../../../theme/onboarding'
@@ -26,7 +27,7 @@ import { ss } from '../../../theme/session'
 export default function SendInvites() {
   const u = useDesignScale()
   const v = useVScale()
-  const { goNext } = useOnboardingNav()
+  const router = useRouter()
   const { userId } = useAuthContext()
   const circle = useMyCircle()
   const config = useAppConfig()
@@ -62,7 +63,7 @@ export default function SendInvites() {
   const primary = async () => {
     if (done) {
       if (sent.size || shared) track('invites_sent', { count: sent.size })
-      return goNext()
+      return finishOnboarding(router)
     }
     if (!message || busy) return
     setBusy(true)
@@ -93,7 +94,7 @@ export default function SendInvites() {
           />
           {done ? null : (
             <View style={{ alignItems: 'center' }}>
-              <TextLink testID="skip" label="Skip for now" size={11} color={oc.sub} onPress={() => goNext()} />
+              <TextLink testID="skip" label="Skip for now" size={11} color={oc.sub} onPress={() => finishOnboarding(router)} />
             </View>
           )}
         </>

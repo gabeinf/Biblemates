@@ -28,7 +28,7 @@ function onboardingRoutes(): { path: string; name: string }[] {
   return found.sort((a, b) => a.n - b.n)
 }
 
-// Steps 1 to 14 are found on disk.
+// Steps 1 to 13 are found on disk.
 const routes = [{ path: '/', name: 'smoke-root' }, ...onboardingRoutes()]
 
 // Steps that move on by themselves after a moment (none: every step waits for a tap).
@@ -205,7 +205,6 @@ const PRIMARY: Record<number, string> = {
   11: 'Join circle',
   12: 'Continue with email',
   13: 'Share invite link',
-  14: 'Continue',
 }
 
 const inset = 0 // see the note above

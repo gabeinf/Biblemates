@@ -1,4 +1,4 @@
-/** Small pieces the circle, sign-up and trial steps share (the lab's .inp, .tag, .seg, .chipc, .sso, .row). */
+/** Small pieces the circle and sign-up steps share (the lab's .inp, .tag, .seg, .chipc, .sso, .row). */
 import { useState, type ReactNode } from 'react'
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'

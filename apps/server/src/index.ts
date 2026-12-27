@@ -5,8 +5,8 @@
  *   POST /search   Scripture search by free text and/or mood (auth required)
  *   POST /ask      Scripture chat, whole answer at once (fallback for the socket)
  *
- * Chat (/ask and the socket) is gated: subscribers and users inside the free
- * allowance only, plus a per-user rate limit. Errors carry code "paywall" or
+ * Chat (/ask and the socket) is gated: subscribers only, plus a per-user
+ * rate limit. Errors carry code "paywall" or
  * "rate_limited" (HTTP 402 / 429).
  *
  * Socket.IO on the same port streams chat answers:

@@ -8,7 +8,6 @@ jest.mock('./use-auth-context', () => ({ useAuthContext: () => ({}), useUserId: 
 jest.mock('../services/notifications', () => ({
   updatePrefs: (id: string, patch: object) => mockUpdate(id, patch),
 }))
-jest.mock('./use-paywall', () => ({ useShowPaywallAfterFirstReading: () => jest.fn() }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 
 import { qk, useUpdatePrefs } from './queries'
