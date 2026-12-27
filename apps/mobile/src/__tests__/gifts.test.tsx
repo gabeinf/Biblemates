@@ -71,7 +71,7 @@ describe('Quests', () => {
       expect(screen.getByTestId(`crate-${i}-label`)).toHaveTextContent('+1')
     // The packet row starts 63 reference px down and must end inside the card.
     const card = StyleSheet.flatten(screen.getByTestId('hero').props.style)
-    expect(card.height).toBeGreaterThanOrEqual((63 * card.marginTop) / 4 + SEED_MIN_HEIGHT)
+    expect(card.height).toBe((66 * card.marginTop) / 4 + SEED_MIN_HEIGHT)
   })
 
   it('says once where the opened crate went, also after a double tap', async () => {
