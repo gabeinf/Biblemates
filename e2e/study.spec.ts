@@ -253,6 +253,7 @@ async function wellDrawn(page: Page, n: number) {
       if (Math.abs(last.right - (text.at(-1)!.right + 2)) > 1) return 'ends elsewhere'
       if (first.top < before.bottom - 12 && first.left < before.right) return 'over the last verse'
       if (last.bottom > after.top + 12 && last.right > after.left) return 'over the next verse'
+      if (marks.some((m, i) => i && Math.abs(m.top - marks[i - 1].bottom) > 0.6)) return 'a seam'
       return marks.every((m, i) => m.top < text[i].top + 3 && m.bottom > text[i].bottom - 3)
         ? 'fine'
         : 'beside a line'

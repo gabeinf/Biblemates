@@ -46,7 +46,8 @@ export function shareText(chapter: string, verses: readonly Verse[], translation
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 export const sup = (n: number) => [...String(n)].map((d) => SUP[+d]).join('')
-export const HAIR = '\u200A'
+/** With a word joiner, so a number never stays behind at the end of a line. */
+export const HAIR = '\u200A\u2060'
 /** Stands for a verse this translation leaves out: its number stays. */
 export const LEFT_OUT = '–'
 
@@ -118,7 +119,7 @@ export function shapeOf(rows: readonly Row[], left: number, right: number, width
     l: i === 0 ? left - AIR : -AIR,
     r: i === last ? right + AIR : width + AIR,
     t: r.y + (i === 0 ? TRIM : 0),
-    b: r.y + r.height - (i === last ? TRIM : 0),
+    b: i === last ? r.y + r.height - TRIM : rows[i + 1].y, // lines may be further apart than they are high
   }))
   return boxes.map((b, i) => {
     const round = (next: (typeof boxes)[number] | undefined, x: number) =>
