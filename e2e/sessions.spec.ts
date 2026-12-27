@@ -64,7 +64,7 @@ test('Sessions: finish read, leave and resume pray, finish love, Day complete', 
   await expect(page.getByTestId('period').filter({ hasText: 'Midday' })).toBeVisible()
   await expect.poll(() => backend.sessions.done.size).toBe(1)
   expect(backend.sessions.rpcs.filter((r) => r === 'complete_guided_session')).toHaveLength(1)
-  // finishing the session finished the Study plan day too (the reader's "Done reading" would have done the same)
+  // finishing the session finished the Study plan day too (reading it in the reader would have done the same)
   await expect.poll(() => backend.study.plans.get('psalms-30')?.completed).toContain(6)
 
   // ---- pray: choose a friend, leave on step 2, see Resume, relaunch, resume, finish
