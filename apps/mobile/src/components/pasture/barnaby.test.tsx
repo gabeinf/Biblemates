@@ -5,8 +5,11 @@ import { PA } from '@biblemates/pasture'
 import { loadSkia } from '../../../jest.skia'
 import { PastureGame } from './PastureGame'
 import { openScene, SCENES } from './scenes'
-import { clock, endScene, farm, setUi, travel, ui } from './store'
-import { park, sync, useBarnabyOut, useHerd, walkers, whereIs } from './world/animals/herd'
+import { stageOf } from './stage'
+import { NightLayer } from './night/Night'
+import { arrive, endScene, farm, run, setUi, travel, ui } from './store'
+import { Animals } from './world/Animals'
+import { sync, useBarnabyOut, useHerd, walkers, whereIs } from './world/animals/herd'
 
 jest.mock('react-native-reanimated', () => {
   const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
@@ -38,6 +41,7 @@ jest.mock('./parts/ArtView', () => {
   return { ArtView: ({ svg }: { svg: string }) => <View testID="art" accessibilityHint={svg} /> }
 })
 // the canvas: only whether his walker is out, and in the place that is shown
+jest.mock('./world/animals/Walker', () => ({ Walker: () => null }))
 jest.mock('./world/World', () => ({ World: () => <MockWalker /> }))
 function MockWalker() {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native')
@@ -49,6 +53,7 @@ function MockWalker() {
 /** His scarf and the pink of his ears: together in every one of his drawings, and in nobody else's. */
 const HIS = [PA.barnaby({ cls: 'talk' }), PA.portrait.dk({}), PA.mini(), PA.ride.back()]
 const his = (svg: string) => svg.includes('#3F8F86') && svg.includes('#E9B7A8')
+const stage = stageOf({ width: 393, height: 852 }, { top: 59, bottom: 34 })
 const all = { includeHiddenElements: true }
 /** On views, plus what is drawn straight on a canvas: the ride's cart, the sunrise of Good Morning, the night's cart. */
 const count = () =>
@@ -109,21 +114,43 @@ describe('one Barnaby', () => {
     expect(count()).toBe(1)
   })
 
-  it('hauls the box overnight, then stands where the cart stopped until he drives to town', () => {
+  it('hauls the box overnight, then stands where the cart stopped until he drives to town', async () => {
+    // the real animals and the real cart: only their drawings are left out
+    const world = (
+      <>
+        <Animals stage={stage} />
+        <NightLayer stage={stage} />
+      </>
+    )
     openScene('night')
-    sync()
-    setUi({ cart: true })
-    clock.value = 6000
-    park(2106, 263)
+    await render(world)
     const him = () => walkers().find((w) => w.name === 'Barnaby')!
-    expect(whereIs(him(), 6000)).toEqual({ x: 2106 - 31, y: 263 - 32 })
-    expect(him()).toMatchObject({ c: 74, r: 3 })
-    farm().turn()
-    endScene()
-    sync()
-    expect(him()).toMatchObject({ c: 74, r: 3 })
-    setUi({ place: 'town' })
-    sync()
+    expect(ui().cart).toBe(true)
     expect(him().c).toBeLessThan(14)
+    await act(() => jest.advanceTimersByTime(5000))
+    expect(ui().cart).toBe(true) // still on his way back
+    await act(() => jest.advanceTimersByTime(1000))
+    expect(ui().cart).toBe(false)
+    expect(him()).toMatchObject({ c: 74, r: 3 })
+    expect(whereIs(him(), him().walk.value.t0)).toEqual({ x: 2106 - 31, y: 226 + 37.2 - 32 })
+    await act(() => {
+      run((f) => f.turn())
+      endScene()
+      run((f) => f.collect())
+      endScene()
+    })
+    expect(him()).toMatchObject({ c: 74, r: 3 })
+    await act(() => {
+      travel('town')
+      arrive('town')
+    })
+    expect(him().c).toBeLessThan(14)
+  })
+
+  it('has no cart to pull with an empty box', async () => {
+    openScene('night')
+    farm().st.box = {}
+    await render(<NightLayer stage={stage} />)
+    expect(ui().cart).toBe(false)
   })
 })

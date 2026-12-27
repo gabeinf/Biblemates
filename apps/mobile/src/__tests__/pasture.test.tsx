@@ -263,23 +263,24 @@ describe('Pasture tab', () => {
     noteClothes(null)
   })
 
-  it('saves the hour the player last saw on leaving, once', async () => {
+  it('keeps the hour the player last saw on the device: a look sends nothing', async () => {
     const { rerender } = await render(<Tab />)
     await settle()
     mockFocused = false
     await rerender(<Tab />)
     await settle()
-    expect(mockCommit).toHaveBeenCalledTimes(1)
-    const [, state, ev] = mockCommit.mock.calls[0]!
-    expect((state as { saw: number }).saw).toBeCloseTo(NOON / 3600e3, 1)
-    expect(ev).toEqual([])
+    expect(mockCommit).not.toHaveBeenCalled()
+    const copy = () =>
+      JSON.parse(mockStored.u1) as { rev: number; dirty: boolean; state: { saw: number } }
+    expect(copy()).toMatchObject({ rev: 3, dirty: false })
+    expect(copy().state.saw).toBeCloseTo(NOON / 3600e3, 1)
+    // the server's farm has not moved on: the note is still there after the next visit
     mockFocused = true
     await rerender(<Tab />)
     await settle()
-    mockFocused = false
-    await rerender(<Tab />)
-    await settle()
-    expect(mockCommit).toHaveBeenCalledTimes(1)
+    expect((farm().st as unknown as { saw: number }).saw).toBeCloseTo(NOON / 3600e3, 1)
+    expect(copy().state.saw).toBeCloseTo(NOON / 3600e3, 1)
+    expect(mockCommit).not.toHaveBeenCalled()
   })
 
   it('sends nothing of a test farm, and has the real one back when the tab is left', async () => {
@@ -297,8 +298,8 @@ describe('Pasture tab', () => {
     await settle()
     expect(farm().st).toMatchObject({ coins: 77, fd: day })
     expect(getRewardState().bag?.mixed).toBe(4)
-    for (const [, state] of mockCommit.mock.calls)
-      expect(state).toMatchObject({ coins: 77, fd: day })
+    expect(mockCommit).not.toHaveBeenCalled()
+    expect(JSON.parse(mockStored.u1).state).toMatchObject({ coins: 77, fd: day })
     bindRewards(null)
   })
 

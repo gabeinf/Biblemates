@@ -20,12 +20,13 @@ export function Animals({ stage: { u } }: { stage: Stage }) {
   })
   const opened = useFarm()
   const phase = useUi((s) => s.phase)
+  const place = useUi((s) => s.place)
   const face = useTypeface(Rubik_800ExtraBold)
   const font = useMemo(() => face && Skia.Font(face, 8), [face])
   const { herd } = useHerd()
   const barnaby = useBarnabyOut()
 
-  useEffect(() => sync(), [who, opened, phase])
+  useEffect(() => sync(), [who, opened, phase, place])
   useEffect(() => {
     const t = setInterval(() => step(rest), STEP_MS)
     return () => clearInterval(t)

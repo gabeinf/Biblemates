@@ -155,7 +155,6 @@ const START: Ui = {
   test: 0,
 }
 const SAVE_MS = 500
-const SAW_HOURS = 0.1
 /** Without a last look, the night begins this long before its dawn: at 8:18 PM. */
 const EVENING = 9.7
 /** The longest sweep shows a week, or the days would flicker. */
@@ -169,6 +168,8 @@ type Opening = {
   state?: Partial<State> | null
   clock: Clock
   save?: (save: PastureSave) => void
+  /** Keeps the farm on this phone only. */
+  keep?: (state: string) => void
   again?: boolean
 }
 
@@ -178,11 +179,10 @@ let version = 0
 let at: Clock = { now: 0, offset: 0, goals: 0, at: 0 }
 let goalsDay = 0
 let sink: ((save: PastureSave) => void) | null = null
+let keep: ((state: string) => void) | null = null
 let saving: ReturnType<typeof setTimeout> | undefined
 let quiet: ReturnType<typeof setTimeout> | undefined
 let lines = 0
-/** `saw` as it was last saved. */
-let kept = 0
 /** How to open the real farm again, while a test farm is on. */
 let real: Opening | null = null
 let tests = 0
@@ -254,16 +254,16 @@ export function flush() {
   saving = undefined
   const ev = current.events
   current.events = []
-  kept = (current.st as Seen).saw ?? 0
   sink?.({ state: JSON.stringify(current.st), ev })
 }
 
-/** On leaving the tab or the app, once everything played is handed over: what was seen last is saved too, though not every minute. */
+/**
+ * On leaving the tab or the app, once everything played is handed over: what was seen last stays on this phone, and goes up
+ * with the next save. Never a save of its own: a look must not outrun what another phone has played and not sent yet.
+ */
 export function leave() {
   saw()
-  if (!current.st.intro || ((current.st as Seen).saw ?? 0) - kept < SAW_HOURS) return
-  save(false)
-  flush()
+  if (current.st.intro && !current.held?.from) keep?.(JSON.stringify(current.st))
 }
 
 // ------------------------------------------------------------------ time
@@ -547,9 +547,9 @@ function start(o: Opening) {
   at = o.clock
   goalsDay = farmDay()
   current = new Farm(farmDay(), o.state)
-  kept = (current.st as Seen).saw ?? 0
   hear(o.clock)
   sink = o.save ?? null
+  keep = o.keep ?? null
   const dressing = o.again && state.sheet?.k === 'closet'
   state = {
     ...START,
@@ -580,6 +580,7 @@ export function testFarm(t: number) {
       state: current.st,
       clock: { ...at, clothes: current.clothes ?? undefined },
       save: sink ?? undefined,
+      keep: keep ?? undefined,
     }
   }
   saw()
