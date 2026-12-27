@@ -52,15 +52,6 @@ export function Scene({ width, height }: { width: number; height: number }) {
       <Rect y={146} width={299} height={501} fill="url(#grass)" />
       <Path d="M-10 146 Q40 128 90 146 Q130 160 150 150 Q170 160 210 146 Q260 128 310 146 V170 H-10Z" fill={tc.grassLip} />
       <Path d="M146 150 Q108 158 62 180 Q22 200 -6 236 L-6 262 L58 262 Q66 218 106 192 Q150 170 162 150Z" fill={tc.stream} opacity={0.85} />
-      <Path
-        d="M152 153 Q112 164 70 190 Q34 212 20 258"
-        fill="none"
-        stroke={tc.white}
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        opacity={0.55}
-        strokeDasharray="2 6"
-      />
       {PINES.map(([x, y, s]) => (
         <G key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${s})`}>
           <Ellipse cy={1} rx={17} ry={4} fill={ti.x0002} />

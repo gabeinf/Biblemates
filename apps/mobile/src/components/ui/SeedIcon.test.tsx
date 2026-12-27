@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals'
+import { describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
 import { PA } from '@biblemates/pasture'
 import { SeedIcon } from './SeedIcon'
@@ -15,13 +15,13 @@ describe('SeedIcon', () => {
     expect(screen.getByRole('image', { name: 'Seed' })).toBeTruthy()
   })
 
-  it('keeps the packet and drops detail at small sizes', () => {
-    const paths = (svg: string) => svg.split('<path').length
-    const full = PA.packet('mixed', 20)
-    const small = PA.packet('mixed', 10, true)
-    expect(paths(small)).toBeLessThan(paths(full))
-    expect(small).toContain('M5 8L8 5l3 3')
-    expect(full).toContain('M5 8L8 5l3 3')
+  it('always draws the full packet of that crop, at least 18 wide', async () => {
+    const packet = jest.spyOn(PA, 'packet')
+    await render(<SeedIcon crop="carrot" size={9} />)
+    const [crop, width, small] = packet.mock.calls[0]
+    expect([crop, small]).toEqual(['carrot', undefined])
+    expect(width).toBeGreaterThanOrEqual(18)
+    packet.mockRestore()
   })
 
   it('never brings an almond icon back', () => {

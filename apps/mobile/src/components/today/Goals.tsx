@@ -14,21 +14,18 @@ import { tc } from '../../theme/today'
 import { Slab, Txt } from '../quests/parts'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Book, Pray } from '../quests/icons'
-import { CalendarIcon, Check, Heart, Sliders } from './icons'
+import { CalendarIcon, Check, Heart } from './icons'
 
-/** Goals header (reference left 19, top 387): calendar, "n goals left for today!" and the sliders icon. */
+/** Goals header (reference left 19, top 387): calendar and "n goals left for today!". */
 export function GoalsHeader({
   total,
   done,
-  onSettings,
 }: {
   /** Undefined: not known yet, so the line keeps its place without a number. */
   total: number | undefined
   done: number
-  onSettings?: () => void
 }) {
   const u = useDesignScale()
-  const sliders = <Sliders size={17 * u} />
   return (
     <View
       testID="goals-header"
@@ -47,27 +44,6 @@ export function GoalsHeader({
       >
         {total === undefined ? ' ' : goalsLeftCopy(total, done)}
       </Txt>
-      <View style={{ marginLeft: 'auto' }}>
-        {onSettings ? (
-          <Pressable
-            onPress={onSettings}
-            hitSlop={10 * u}
-            accessibilityRole="button"
-            accessibilityLabel="Goal settings"
-          >
-            {sliders}
-          </Pressable>
-        ) : (
-          // shortcut: there is no goal-settings screen yet, so the icon is inert; wire it when one exists.
-          <View
-            accessible
-            accessibilityLabel="Goal settings, not available yet"
-            accessibilityState={{ disabled: true }}
-          >
-            {sliders}
-          </View>
-        )}
-      </View>
     </View>
   )
 }

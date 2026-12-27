@@ -43,9 +43,34 @@ export function CheckBadge({ size }: { size: number }) {
 
 export function Spark({ size }: { size: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M11 2l2.5 7.5L21 12l-7.5 2.5L11 22l-2.5-7.5L1 12l7.5-2.5z" fill={qc.yellow} />
-      <Circle cx={20} cy={4} r={2.5} fill={qc.white} />
+    <Svg width={size} height={size} viewBox="0 0 24 24" strokeLinejoin="round">
+      <Path
+        d="M11 3c.7 0 1 .6 1.300 1.800 1 4.200 2.200 5.400 6.400 6.400 1.200.3 1.800.6 1.800 1.300s-.6 1-1.800 1.300c-4.200 1-5.400 2.200-6.400 6.400-.3 1.200-.6 1.800-1.300 1.800s-1-.6-1.300-1.800c-1-4.200-2.200-5.400-6.400-6.400C2.100 13.500 1.500 13.200 1.500 12.500s.6-1 1.8-1.3c4.200-1 5.400-2.2 6.4-6.400C10 3.600 10.300 3 11 3z"
+        fill={qc.yellow}
+      />
+      <Path
+        d="M20.500 12.500c0 .7-.6 1-1.8 1.3-4.200 1-5.4 2.2-6.400 6.400-.3 1.200-.6 1.8-1.3 1.8-.3-5 1.500-8 9.500-9.500z"
+        fill={qc.sparkShade}
+      />
+      <Path
+        d="M11 3c.7 0 1 .6 1.300 1.800 1 4.200 2.200 5.400 6.400 6.400 1.200.3 1.800.6 1.800 1.300s-.6 1-1.800 1.300c-4.200 1-5.400 2.200-6.400 6.400-.3 1.200-.6 1.800-1.300 1.800s-1-.6-1.300-1.800c-1-4.200-2.200-5.400-6.400-6.400C2.100 13.500 1.500 13.200 1.500 12.500s.6-1 1.8-1.3c4.200-1 5.400-2.2 6.4-6.400C10 3.600 10.300 3 11 3z"
+        fill="none"
+        stroke={qc.sparkEdge}
+        strokeWidth={1.4}
+      />
+      <Path
+        d="M7 11.800q2.4-1.1 3.300-3.600"
+        fill="none"
+        stroke={qc.white}
+        strokeWidth={1.4}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M19.500 1.500q.5 2.5 3 3-2.5.5-3 3-.5-2.5-3-3 2.5-.5 3-3z"
+        fill={qc.yellow}
+        stroke={qc.sparkEdge}
+        strokeWidth={1}
+      />
     </Svg>
   )
 }
@@ -56,91 +81,166 @@ export function Book({ size }: { size: number }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      stroke={qc.bookInk}
-      strokeWidth={1.6}
       strokeLinejoin="round"
+      strokeLinecap="round"
     >
       <Path
-        d="M3 6c3-1.5 6-1.5 9 1 3-2.5 6-2.5 9-1v13c-3-1.5-6-1.5-9 1-3-2.5-6-2.5-9-1z"
-        fill={qc.bookPage}
+        d="M1.5 7q0-1.400 1.400-1.400h18.200q1.400 0 1.400 1.400v12.200q0 1.400-1.500 1.200-4.500-.7-7.300 1.200-1.7 1-3.400 0-2.800-1.900-7.300-1.2-1.500.2-1.500-1.200z"
+        fill={qc.bookCover}
+        stroke={qc.bookCoverEdge}
+        strokeWidth={1.3}
       />
-      <Path d="M12 7v13" />
+      <Path
+        d="M12 6.200C10 3.800 6.600 3.200 3.800 4.200v13.400c3-.7 6.200 0 8.200 1.900z"
+        fill={qc.bookPage}
+        stroke={qc.bookInk}
+        strokeWidth={1.3}
+      />
+      <Path
+        d="M12 6.200c2-2.400 5.4-3 8.2-2v13.400c-3-.7-6.200 0-8.2 1.900z"
+        fill={qc.pageShade}
+        stroke={qc.bookInk}
+        strokeWidth={1.3}
+      />
+      <Path
+        d="M6 8q2-.4 3.800.6M6 11q2-.4 3.800.6M6 14q2-.4 3.800.6M14.200 8.600q1.800-1 3.800-.6M14.200 11.600q1.800-1 3.800-.6"
+        fill="none"
+        stroke={qc.sparkEdge}
+        strokeWidth={1}
+      />
     </Svg>
   )
 }
 
+/** Two hands pressed together, thumbs in front, in soft sleeves. */
 export function Pray({ size }: { size: number }) {
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={qc.prayHand}
-      stroke={qc.basketStroke}
-      strokeWidth={1.5}
       strokeLinejoin="round"
+      strokeLinecap="round"
     >
-      <Path d="M11 2C8 6 6.5 10 7.5 16L11 19.5z" />
-      <Path d="M13 2c3 4 4.5 8 3.5 14L13 19.5z" />
-      <Path d="M4 17l3.5-1.5L11 19.5V23H7zM20 17l-3.5-1.5-3.5 4V23h4z" fill={qc.blue} />
+      <G stroke={qc.blueEdge} strokeWidth={1.3}>
+        <Path
+          d="M7.200 14.600L11.800 18l-3.300 4.200q-.7.8-1.600.2l-4-3q-.9-.7-.2-1.600z"
+          fill={qc.blue}
+        />
+        <Path
+          d="M16.800 14.600L12.200 18l3.300 4.200q.7.8 1.6.2l4-3q.9-.7.2-1.600z"
+          fill={qc.blueEdge}
+        />
+      </G>
+      <G stroke={qc.handEdge} strokeWidth={1.3}>
+        <Path
+          d="M12 2C10.800.9 9.500 1.700 9.300 3.400L8.700 7.800 7.100 10.800q-.9 1.900 0 3.900L12 18.300z"
+          fill={qc.prayHand}
+        />
+        <Path
+          d="M12 2c1.200-1.1 2.500-.3 2.700 1.4l.6 4.4 1.6 3q.9 1.9 0 3.9L12 18.300z"
+          fill={qc.handShade}
+        />
+        <Path d="M11.800 9.600q-2 1-2.1 4.800M12.200 9.600q2 1 2.1 4.8" fill="none" />
+      </G>
+      <G stroke={qc.blueEdge} strokeWidth={3}>
+        <Path d="M7 14.900l4.3 3.200M17 14.900l-4.3 3.2" />
+      </G>
+      <Path d="M7 14.900l4.3 3.200M17 14.900l-4.3 3.2" stroke={qc.bookPage} strokeWidth={1.4} />
+      <Path d="M10.400 4l-.5 3.4" stroke={qc.white} strokeWidth={1} opacity={0.8} />
     </Svg>
   )
 }
 
 export function Flame({ size }: { size: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
       <Path
-        d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 .3 1.8 1 2.8 2 3.2C11 8.5 10.5 5 12 2z"
+        d="M12 1.800c1.400 3.8 7.200 6.6 7.200 12.6a7.2 7.6 0 0 1-14.4 0c0-3 1.3-5 3.200-6.800.2 1.8 1 3 2.2 3.4C9.200 7.600 10 4 12 1.800z"
         fill={qc.flameOrange}
       />
       <Path
-        d="M12 12c.8 2 3 3 3 5.2a3 3 0 0 1-6 0c0-1.5 1-2.5 1.8-3.5.4.8.8 1 1.2 1-.2-1 0-1.8 0-2.7z"
+        d="M12 1.800c1.4 3.8 7.2 6.6 7.2 12.6 0 4.2-3.2 7.600-7.2 7.6 7-3.5 5.500-12 0-20.200z"
+        fill={qc.flameShade}
+      />
+      <Path
+        d="M12 1.800c1.400 3.8 7.2 6.6 7.2 12.6a7.2 7.6 0 0 1-14.4 0c0-3 1.3-5 3.2-6.8.2 1.8 1 3 2.2 3.4C9.200 7.600 10 4 12 1.800z"
+        fill="none"
+        stroke={qc.flameEdge}
+        strokeWidth={1.4}
+      />
+      <Path
+        d="M11.800 11.500c.6 2.3 3.6 3.5 3.6 6.3a3.500 3.400 0 0 1-7 0c0-2.3 2.6-3.5 3.400-6.300z"
         fill={qc.yellow}
       />
+      <Path d="M7.200 14q0-1.6 1-2.8" fill="none" stroke={qc.star} strokeWidth={1.3} />
     </Svg>
   )
 }
 
 export function Crate({ u = 1 }: { u?: number }) {
   return (
-    <Svg width={27.6 * u} height={25.3 * u} viewBox="0 0 28 26">
-      <Rect
-        x={2}
-        y={8}
-        width={24}
-        height={16}
-        rx={3}
-        fill={qc.crateBody}
-        stroke={qc.white}
-        strokeWidth={2}
-      />
-      <Rect x={2} y={8} width={24} height={5} rx={2} fill={qc.crateLid} />
-      <Path d="M14 13v11" stroke={qc.crateStrap} strokeWidth={2} />
-      <Rect x={11} y={14} width={6} height={4} rx={1} fill={qc.gold} />
+    <Svg
+      width={27.6 * u}
+      height={25.3 * u}
+      viewBox="0 0 28 26"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <G stroke={qc.crateStrap} strokeWidth={1.6}>
+        <Rect x={3} y={9} width={22} height={15.5} rx={3} fill={qc.crateBody} />
+        <Path d="M19 10h3q2 0 2 2v9.500q0 2-2 2h-3z" fill={qc.basketWeave} stroke="none" />
+        <Path d="M3.5 17h21M8 12v12M20 12v12" fill="none" />
+        <Rect x={1.5} y={5} width={25} height={7} rx={3} fill={qc.crateLid} />
+        <Rect x={11} y={9.5} width={6} height={6.5} rx={2} fill={qc.gold} strokeWidth={1.4} />
+      </G>
+      <Path d="M4.500 7.500h9" stroke={qc.bookPage} strokeWidth={1.4} />
     </Svg>
   )
 }
 
 export function Basket({ u = 1 }: { u?: number }) {
   return (
-    <Svg width={52 * u} height={50 * u} viewBox="0 0 52 50">
+    <Svg
+      width={52 * u}
+      height={50 * u}
+      viewBox="0 0 52 50"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <Path d="M12 23C12 6 40 6 40 23" fill="none" stroke={qc.basketStroke} strokeWidth={7} />
+      <Path d="M12 23C12 6 40 6 40 23" fill="none" stroke={qc.basketBody} strokeWidth={3} />
+      <Path d="M6 25h40l-4.5 19q-1 4-5 4h-21q-4 0-5-4z" fill={qc.basketBody} />
+      <Path d="M34 25h12l-4.5 19q-1 4-5 4H32q4-9 2-23z" fill={qc.basketWeave} />
       <Path
-        d="M12 22C12 8 40 8 40 22"
+        d="M9 34h34M11 41h30M18 29l2 17M26 29v17M34 29l-2 17"
+        fill="none"
+        stroke={qc.crateStrap}
+        strokeWidth={1.8}
+      />
+      <Path
+        d="M6 25h40l-4.5 19q-1 4-5 4h-21q-4 0-5-4z"
         fill="none"
         stroke={qc.basketStroke}
-        strokeWidth={4}
-        strokeLinecap="round"
+        strokeWidth={2.6}
       />
-      <Path
-        d="M4 21h44l-5 25a3 3 0 0 1-3 2.5H12a3 3 0 0 1-3-2.5z"
-        fill={qc.basketBody}
+      <Rect
+        x={3}
+        y={20}
+        width={46}
+        height={9}
+        rx={4.5}
+        fill={qc.crateLid}
         stroke={qc.basketStroke}
-        strokeWidth={2.5}
-        strokeLinejoin="round"
+        strokeWidth={2.6}
       />
-      <Path d="M8 29h36M10 37h32" stroke={qc.basketStroke} strokeWidth={2} />
-      <Path d="M17 21l3 26M26 21v27M35 21l-3 26" stroke={qc.basketWeave} strokeWidth={2} />
+      <Path d="M8 23.500h17" stroke={qc.bookPage} strokeWidth={2} />
     </Svg>
   )
 }

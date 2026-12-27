@@ -15,7 +15,6 @@ export const tc = {
   strip: '#ffffff26',
   weatherBtn: '#ffffff33',
   weatherRing: '#FBD05A',
-  sliderDot: '#83B265',
   calendarInk: '#2F5C22',
   goalCard: '#fff',
   goalEdge: '#00000012',

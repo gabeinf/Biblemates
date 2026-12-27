@@ -54,17 +54,6 @@ export function CalendarIcon({ size }: { size: number }) {
   )
 }
 
-export function Sliders({ size }: { size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tc.white} strokeWidth={2.4} strokeLinecap="round">
-      <Path d="M3 6h18M3 12h18M3 18h18" />
-      <Circle cx={9} cy={6} r={2.5} fill={tc.sliderDot} />
-      <Circle cx={16} cy={12} r={2.5} fill={tc.sliderDot} />
-      <Circle cx={8} cy={18} r={2.5} fill={tc.sliderDot} />
-    </Svg>
-  )
-}
-
 /** A coat hanger: the closet. */
 export function Hanger({ size, color }: { size: number; color: string }) {
   return (
