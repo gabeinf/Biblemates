@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals'
 import { getChapterText } from './bible-text'
 import {
   findVerse,
+  HAIR,
   placeVerses,
   selectionLabel,
   shapeOf,
@@ -44,16 +45,16 @@ describe('where a verse is', () => {
 
   it('places every verse without the space after it, also one the translation leaves out', () => {
     const at = placed.map(({ range: [a, b] }) => whole.slice(a, b))
-    expect(at).toEqual(['¹ One two', '² –', '³ three four'])
+    expect(at).toEqual([`¹${HAIR}One two`, `²${HAIR}–`, `³${HAIR}three four`])
   })
 
   it('finds its lines and what stands before its two ends', () => {
     const [from, to] = placed[2].range
-    const ls = lines(from + 8) // broken after "³ three "
+    const ls = lines(from + 9) // broken after "³ three "
     expect(findVerse(ls, placed[0].range)).toEqual({
       rows: [{ y: 0, height: 20 }],
       before: [0, 0],
-      upTo: [0, 9],
+      upTo: [0, 10],
     })
     expect(findVerse(ls, placed[2].range)).toEqual({
       rows: [
@@ -61,7 +62,7 @@ describe('where a verse is', () => {
         { y: 20, height: 20 },
       ],
       before: [0, from],
-      upTo: [from + 8, to],
+      upTo: [from + 9, to],
     })
   })
 
@@ -103,6 +104,19 @@ describe('the shape', () => {
       [6, 0, 6, 0],
       [0, 0, 6, 6],
     ])
+  })
+
+  it('has no seam where lines are further apart than they are high', () => {
+    const p = shapeOf(
+      [
+        { y: 0, height: 20 },
+        { y: 21.5, height: 20 },
+      ],
+      0,
+      90,
+      300,
+    )
+    expect(p[0].top + p[0].height).toBe(p[1].top)
   })
 
   it('in two parts that do not meet is round all over in both', () => {
