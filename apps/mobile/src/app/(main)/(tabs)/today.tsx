@@ -31,7 +31,7 @@ import { TabStatusBar } from '../../../components/TabStatusBar'
 import { Box, MAX_TEXT_SCALE, Rise } from '../../../components/quests/parts'
 import { GoalCard, GoalPlace, GoalsHeader } from '../../../components/today/Goals'
 import { HeartStrip } from '../../../components/today/HeartStrip'
-import { Hanger, MenuBars } from '../../../components/today/icons'
+import { Hanger } from '../../../components/today/icons'
 import { PathCard } from '../../../components/today/PathCard'
 import { Scene } from '../../../components/today/Scene'
 import { haptic } from '../../../components/ui/haptics'
@@ -147,7 +147,7 @@ export default function Today() {
   const underBubble = Math.max(60, (232 - tight - insets.top / u - bubble) * (135 / 130))
   const sheep = Math.min(135 - tight * 0.25, welcome ? underBubble : 135)
   const sheepTop = 232 - tight - sheep * (130 / 135)
-  const menuTop = Math.max(insets.top / u + 6, 58 - tight)
+  const hangerMiddle = Math.max(insets.top / u + 6, 58 - tight) + 17 / 2
 
   return (
     <View style={{ flex: 1 }} testID="today-screen">
@@ -162,16 +162,6 @@ export default function Today() {
         }
         header={
           <>
-            <Box testID="menu" x={10} y={menuTop}>
-              <Pressable
-                onPress={() => router.navigate('/profile')}
-                hitSlop={12 * u}
-                accessibilityRole="button"
-                accessibilityLabel="Menu"
-              >
-                <MenuBars width={23 * u} height={17 * u} />
-              </Pressable>
-            </Box>
             <Pressable
               testID="closet"
               onPress={() => {
@@ -185,8 +175,8 @@ export default function Today() {
               style={({ pressed }) => ({
                 position: 'absolute',
                 right: 10 * u,
-                // its middle is the middle of the menu's bars, but never under the clock
-                top: Math.max(insets.top, (menuTop + 17 / 2) * u - HANGER / 2),
+                // level with the Circle tab's menu, but never under the clock
+                top: Math.max(insets.top, hangerMiddle * u - HANGER / 2),
                 width: HANGER,
                 height: HANGER,
                 borderRadius: HANGER / 2,

@@ -34,13 +34,14 @@ import { getSeen, noteSeen } from '../lib/moments'
 import { currentStreak } from '../lib/streak'
 import { getChapter } from '../services/bibleAPI'
 import type { TranslationId } from '../types/bible'
-import type { DayCompletion, NotificationPrefs } from '../types/db'
+import type { CircleMember, DayCompletion, NotificationPrefs } from '../types/db'
 
 /** For a write whose screen shows nothing of it: it is put back, and this says so. */
 const tell = (e: Error) => Alert.alert('Not saved', errorText(e))
 
 export const qk = {
   circle: (userId: string) => ['circle', userId] as const,
+  news: (userId: string) => ['circleNews', userId] as const,
   members: (circleId: string) => ['members', circleId] as const,
   activity: (circleId: string) => ['activity', circleId] as const,
   circleStudy: (circleId: string) => ['circleStudy', circleId] as const,
@@ -101,6 +102,7 @@ export function useCreateCircle() {
       qc.setQueryData(qk.circle(userId), c)
       seated()
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
+      qc.setQueryData(qk.news(userId), null) // the server takes it as told
     },
     // the answer may be all that was lost: then I am in one
     onError: () => qc.invalidateQueries({ queryKey: qk.circle(userId) }),
@@ -116,6 +118,7 @@ export function useJoinCircle() {
       qc.setQueryData(qk.circle(userId), c)
       seated()
       void qc.invalidateQueries({ queryKey: ['streak'] }) // it is the circle’s from now on
+      qc.setQueryData(qk.news(userId), null) // the server takes it as told
     },
     // the answer may be all that was lost: then I am in one
     onError: () => qc.invalidateQueries({ queryKey: qk.circle(userId) }),
@@ -130,6 +133,53 @@ export function useLeaveCircle() {
     onSuccess: () => {
       qc.setQueryData(qk.circle(userId), null)
       void qc.invalidateQueries({ queryKey: ['streak'] })
+    },
+  })
+}
+
+/** Whatever says who is in the circle, or what it is called: asked again. */
+export function refreshCircle(qc: QueryClient) {
+  for (const kind of ['circle', 'members', 'circleTonight', 'circleWall', 'streak'])
+    void qc.invalidateQueries({ queryKey: [kind] })
+}
+
+/** What only the owner may do. After an error too: I may not be the owner any more. */
+export function useChangeCircle() {
+  const qc = useQueryClient()
+  const userId = useUserId()
+  return useMutation({
+    mutationFn: circles.changeCircle,
+    onSuccess: (c, change) => {
+      qc.setQueryData(qk.circle(userId), c)
+      if (change.do === 'remove')
+        qc.setQueryData<CircleMember[]>(qk.members(c.id), (all) =>
+          all?.filter((m) => m.user_id !== change.userId),
+        )
+    },
+    onSettled: () => refreshCircle(qc),
+  })
+}
+
+/** What I have to be told once about my circle. Null too on a server that does not say. */
+export function useCircleNews() {
+  const { userId } = useAuthContext()
+  return useQuery({
+    queryKey: qk.news(userId ?? ''),
+    queryFn: () => circles.getNews(userId!),
+    enabled: !!userId,
+    staleTime: 0, // each opening of the app looks
+  })
+}
+
+/** Told. If the server does not hear of it, the next opening tells it again. */
+export function useNewsSeen() {
+  const qc = useQueryClient()
+  const userId = useUserId()
+  return useMutation({
+    mutationFn: () => circles.markNewsSeen(userId),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: qk.news(userId) })
+      qc.setQueryData(qk.news(userId), null)
     },
   })
 }
@@ -203,6 +253,34 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
       supabase.removeChannel(channel)
     }
   }, [circleId, qc, onMilestone])
+}
+
+/**
+ * Who comes, goes and owns, the name, the code and whether it is open: each touches the circle's row. My own news reaches me after I
+ * have been removed too. A channel of its own, and only `on` a server that has these tables in realtime: one it does not know would
+ * take the other subscriptions down with it.
+ */
+export function useCircleChanges(circleId: string | undefined, on: boolean) {
+  const qc = useQueryClient()
+  const { userId } = useAuthContext()
+  useEffect(() => {
+    if (!circleId || !userId || !on) return
+    const row = (event: 'UPDATE' | '*', table: string, filter: string, heard: () => void) =>
+      [{ event, schema: 'public', table, filter }, heard] as const
+    const news = () => {
+      void qc.invalidateQueries({ queryKey: qk.news(userId) })
+      refreshCircle(qc)
+    }
+    const channel = supabase
+      .channel(`circle-changes:${circleId}:${++channelSeq}`)
+      .on(
+        'postgres_changes',
+        ...row('UPDATE', 'circles', `id=eq.${circleId}`, () => refreshCircle(qc)),
+      )
+      .on('postgres_changes', ...row('*', 'circle_news', `user_id=eq.${userId}`, news))
+      .subscribe()
+    return () => void supabase.removeChannel(channel)
+  }, [circleId, userId, on, qc])
 }
 
 // ---------------------------------------------------------------- study

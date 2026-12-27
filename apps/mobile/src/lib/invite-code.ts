@@ -8,6 +8,9 @@ export const INVITE_CODE_MAX = 12
 /** Held by the server (SQL `circle_seat`, which refuses in the same words). A circle from before the limit may be larger. */
 export const MAX_CIRCLE = 6
 export const CIRCLE_FULL = 'This circle is full. Start your own, or ask for another code.'
+/** The other two answers that end a code (SQL 20261227140000_circle_owner.sql, in the same words). */
+export const CIRCLE_CLOSED = 'This circle is not taking new people right now.'
+export const CODE_REPLACED = 'This code no longer works. Ask for a new one.'
 const CODE = /^[0-9A-F]{6,12}$/
 
 export function isInviteCode(code: string): boolean {

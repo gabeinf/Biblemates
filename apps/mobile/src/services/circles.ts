@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { Activity, Circle, CircleMember, Profile } from '../types/db';
+import { isMissing } from './rewards';
 
 function unwrap<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
   if (error) throw new Error(error.message);
@@ -29,6 +30,44 @@ export async function leaveCircle(): Promise<void> {
   unwrap(await supabase.rpc('leave_circle'));
 }
 
+/** What only the owner may do; the server checks it. Each is safe to repeat, and answers with the circle as it is now. */
+export type CircleChange =
+  | { do: 'rename'; name: string }
+  | { do: 'code' }
+  | { do: 'open'; open: boolean }
+  | { do: 'remove'; userId: string };
+
+export async function changeCircle(c: CircleChange): Promise<Circle> {
+  return unwrap(
+    await (c.do === 'rename'
+      ? supabase.rpc('rename_circle', { p_name: c.name })
+      : c.do === 'code'
+        ? supabase.rpc('refresh_invite_code')
+        : c.do === 'open'
+          ? supabase.rpc('set_circle_open', { p_open: c.open })
+          : supabase.rpc('remove_member', { p_user: c.userId })),
+  );
+}
+
+/** What I have to be told once: removed from my circle, or now its owner. */
+export type CircleNews = 'removed' | 'owner';
+
+export async function getNews(userId: string): Promise<CircleNews | null> {
+  const { data, error } = await supabase
+    .from('circle_news')
+    .select('kind')
+    .eq('user_id', userId)
+    .eq('seen', false)
+    .maybeSingle();
+  if (isMissing(error)) return null;
+  if (error) throw new Error(error.message);
+  return (data?.kind as CircleNews | undefined) ?? null;
+}
+
+export async function markNewsSeen(userId: string): Promise<void> {
+  unwrap(await supabase.from('circle_news').update({ seen: true }).eq('user_id', userId));
+}
+
 export async function getMembers(circleId: string): Promise<CircleMember[]> {
   const members = unwrap(
     await supabase.from('circle_members').select('*').eq('circle_id', circleId).order('joined_at'),
@@ -51,7 +90,7 @@ export async function getActivity(circleId: string, limit = 20): Promise<Activit
 }
 
 
-/** What a joiner sees before signing up: the circle behind an invite code. `null` when no circle has it. Read-only; works signed out. */
+/** What a joiner sees before signing up: the circle behind an invite code. `null` when no circle has it. Throws CIRCLE_CLOSED and CODE_REPLACED. Read-only; works signed out. */
 export async function previewCircle(code: string): Promise<{ name: string; members: number } | null> {
   const { data, error } = await supabase.rpc('preview_circle', { code: code.trim().toUpperCase() });
   if (error) throw new Error(error.message);

@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
 import {
+  useCircleChanges,
   useCircleRealtime,
   useCircleStudy,
   useMyCircle,
@@ -20,9 +21,11 @@ import { useReadingStatus } from '../../hooks/use-reading-state'
 import { warmSheep } from '../../components/SheepPfp'
 import { TabError } from '../../components/TabError'
 import { registerForPush, syncTimezone } from '../../services/notifications'
+import { CircleNews } from '../../components/circle/CircleNews'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 import { usePushPriming } from '../../hooks/use-push-priming'
 import { useAutoLightFire, useTonightEarly } from '../../hooks/use-circle-fire'
+import { rubik } from '../../components/quests/parts'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
@@ -34,16 +37,17 @@ import { useRewardsSync } from '../../hooks/use-rewards'
 import { readerMoved } from '../../lib/reading-minutes'
 import { useSeasonSync } from '../../hooks/use-season'
 import { useSessionSync } from '../../hooks/use-session-sync'
+import { cc } from '../../theme/circle'
 import { colors, typography } from '../../theme/tokens'
 
 /** The longest the splash waits for the first tab's data; after that its placeholders do. */
 export const LAUNCH_CAP_MS = 2500
 
-const LinkedBack = ({ onPress }: { onPress: () => void }) => (
+const LinkedBack = ({ to = 'Today', onPress }: { to?: string; onPress: () => void }) => (
   <Pressable
     onPress={onPress}
     accessibilityRole="button"
-    accessibilityLabel="Back to Today"
+    accessibilityLabel={`Back to ${to}`}
     style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
   >
     <Ionicons name="chevron-back" size={24} color={colors.Gold} />
@@ -117,6 +121,7 @@ export default function MainLayout() {
   // One full-screen thing at a time; everyone finishing the study is one of them.
   const moments = useMoments(userId, opened && gate === 'allow')
   useCircleRealtime(circleId, moments.onMilestone)
+  useCircleChanges(circleId, circle.data?.open !== undefined)
   const priming = usePushPriming(userId, moments.clear)
   useHold(priming.asking)
 
@@ -142,6 +147,7 @@ export default function MainLayout() {
     <View style={{ flex: 1 }} onTouchStart={() => readerMoved()}>
       <ReadingClock userId={userId} />
       <OfflineNotice topInset />
+      {userId && <CircleNews blocked={priming.asking} />}
       <PushPrimingSheet visible={priming.asking} onAnswer={priming.answer} />
       <Stack
         screenOptions={({ navigation }) => ({
@@ -212,16 +218,26 @@ export default function MainLayout() {
         {/* Account screens work with or without a circle (that's where you join or create one). */}
         <Stack.Screen
           name="profile"
-          options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Home' }}
+          options={({ navigation }) => ({
+            headerShown: true,
+            title: 'Settings',
+            headerBackButtonDisplayMode: 'minimal',
+            headerStyle: { backgroundColor: cc.panel },
+            headerShadowVisible: false,
+            headerTintColor: cc.name,
+            headerTitleStyle: { fontFamily: rubik[700] },
+            contentStyle: { backgroundColor: cc.panel },
+            ...(!navigation.canGoBack() && {
+              headerLeft: () => (
+                <LinkedBack to="Circle" onPress={() => router.replace('/circle')} />
+              ),
+            }),
+          })}
         />
         {/* The closet asks before it drops a new look, so no swipe past the question: Close and Android back leave it. */}
         <Stack.Screen
           name="sheep-creator"
           options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
-        />
-        <Stack.Screen
-          name="edit-profile"
-          options={{ presentation: 'modal', headerShown: true, title: 'Edit profile' }}
         />
       </Stack>
     </View>

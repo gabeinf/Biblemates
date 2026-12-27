@@ -38,8 +38,7 @@ test.afterEach(({ page }) => expect(pageErrors.get(page) ?? []).toEqual([]))
 const LINKED: [string, string, RegExp][] = [
   ['/seeds', 'Back to Today', /\/today$/],
   ['/streak', 'Back to Today', /\/today$/],
-  ['/profile', 'Back to Today', /\/today$/],
-  ['/edit-profile', 'Back to Today', /\/today$/],
+  ['/profile', 'Back to Circle', /\/circle$/],
   ['/chat', 'Back to Today', /\/today$/],
   ['/chat-history', 'Back to Today', /\/today$/],
   ['/prayer', 'Back to Today', /\/today$/],
@@ -116,10 +115,6 @@ test('a double tap opens one screen, and one step back closes it', async ({ page
   await start(page)
   await page.goto('/today', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1300)
-  await button(page, 'Menu').dblclick()
-  await expect(page).toHaveURL(/\/profile$/)
-  await page.goBack()
-  await onTab(page, /\/today$/)
   await page.getByTestId('goal-pray').dblclick()
   await expect(page).toHaveURL(/\/session/)
   await button(page, 'Leave').click()
@@ -131,4 +126,11 @@ test('a double tap opens one screen, and one step back closes it', async ({ page
   await expect(page).toHaveURL(/\/session/)
   await page.goBack()
   await onTab(page, /\/quests$/)
+  await bar(page)
+    .getByRole('tab', { name: /^Circle/ })
+    .click()
+  await button(page, 'Menu').dblclick()
+  await expect(page).toHaveURL(/\/profile$/)
+  await page.goBack()
+  await onTab(page, /\/circle$/)
 })

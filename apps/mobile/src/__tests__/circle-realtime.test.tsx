@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
-import { useCircleRealtime } from '../hooks/queries'
+import { useCircleChanges, useCircleRealtime } from '../hooks/queries'
 
+jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'u1' }) }))
 jest.mock('../hooks/use-paywall', () => ({}))
 jest.mock('../services/notifications', () => ({}))
 let mockInsert: (payload: { new: { kind: string } }) => void = () => {}
@@ -114,5 +115,37 @@ describe('useCircleRealtime', () => {
     expect(invalidate).toHaveBeenCalledTimes(4)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['streak'] }) // somebody studied
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleTonight'] })
+  })
+})
+
+describe('useCircleChanges', () => {
+  beforeEach(() => {
+    mockRegistry.length = 0
+  })
+  const listen = async (circle: string | undefined, on: boolean) => {
+    const client = new QueryClient()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    await renderHook(() => useCircleChanges(circle, on), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    })
+    return () => invalidate.mock.calls.map(([f]) => String(f?.queryKey?.[0]))
+  }
+
+  it('asks again who is in the circle when its row changes, and for my news when there is some', async () => {
+    const asked = await listen('c1', true)
+    mockHandlers.circles()
+    expect(asked()).toEqual(['circle', 'members', 'circleTonight', 'circleWall', 'streak'])
+    mockHandlers.circle_news()
+    expect(asked()).toContain('circleNews')
+  })
+
+  it.each([
+    ['without a circle', undefined, true],
+    ['on a server without the tables', 'c1', false],
+  ] as const)('does not listen %s', async (_n, circle, on) => {
+    await listen(circle, on)
+    expect(mockRegistry).toHaveLength(0)
   })
 })

@@ -4,7 +4,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Alert } from 'react-native'
 import Guided from '../app/(main)/guided'
 import Reflect from '../app/(main)/reflect'
-import EditProfile from '../app/(main)/edit-profile'
 import ChatHistory from '../app/(main)/chat-history'
 import VerseReflections from '../app/(main)/verse-reflections'
 import PrayerRequest from '../app/(main)/prayer'
@@ -27,8 +26,6 @@ let mockParams: Record<string, string> = {}
 const mockQ: Record<string, Q> = {}
 const mockMutate = jest.fn()
 const mockDelete = jest.fn()
-const mockUpdateProfile = jest.fn<(id: string, patch: unknown) => Promise<void>>()
-const mockRefreshProfile = jest.fn<() => Promise<void>>()
 const mockSignIn =
   jest.fn<
     (c: { email: string; password: string }) => Promise<{ error: { message: string } | null }>
@@ -45,7 +42,6 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }))
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }))
-jest.mock('expo-image-picker', () => ({}))
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }))
@@ -54,16 +50,10 @@ jest.mock('../lib/supabase', () => ({
     auth: { signInWithPassword: (c: { email: string; password: string }) => mockSignIn(c) },
   },
 }))
-jest.mock('../services/profile', () => ({
-  uploadAvatar: jest.fn(),
-  removeAvatar: jest.fn(),
-  updateProfile: (id: string, p: unknown) => mockUpdateProfile(id, p),
-}))
 jest.mock('../hooks/use-auth-context', () => ({
   useUserId: () => 'u1',
   useAuthContext: () => ({
     profile: { display_name: 'Ruth', avatar_url: null },
-    refreshProfile: () => mockRefreshProfile(),
   }),
 }))
 jest.mock('../components/guided/GuidedShell', () => ({
@@ -107,8 +97,6 @@ beforeEach(() => {
   for (const k of Object.keys(mockQ)) delete mockQ[k]
   mockQ.study = { data: study, isPending: false, isError: false, refetch: jest.fn() }
   mockQ.members = { data: [], isPending: false, isError: false, refetch: jest.fn() }
-  mockUpdateProfile.mockResolvedValue()
-  mockRefreshProfile.mockResolvedValue()
 })
 
 describe('Guided', () => {
@@ -184,27 +172,6 @@ describe('Reflect', () => {
     await render(<Reflect />)
     await fireEvent.press(screen.getByText('Try again'))
     expect(refetch).toHaveBeenCalled()
-  })
-})
-
-describe('Edit profile', () => {
-  it('saves the new name, refreshes and goes back', async () => {
-    await render(<EditProfile />)
-    expect(screen.getByDisplayValue('Ruth')).toBeTruthy()
-    await fireEvent.changeText(screen.getByDisplayValue('Ruth'), 'Naomi')
-    await fireEvent.press(screen.getByText('Save'))
-    await waitFor(() => expect(mockBack).toHaveBeenCalled())
-    expect(mockUpdateProfile).toHaveBeenCalledWith('u1', { display_name: 'Naomi' })
-    expect(mockRefreshProfile).toHaveBeenCalled()
-  })
-  it('alerts when saving fails and stays on the screen', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
-    mockUpdateProfile.mockRejectedValue(new Error('offline'))
-    await render(<EditProfile />)
-    await fireEvent.changeText(screen.getByDisplayValue('Ruth'), 'Naomi')
-    await fireEvent.press(screen.getByText('Save'))
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not save', 'offline'))
-    expect(mockBack).not.toHaveBeenCalled()
   })
 })
 
