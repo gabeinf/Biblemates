@@ -119,8 +119,9 @@ export default function SaveProgress() {
       return setConfirmSent(true)
     }
     // The retry above may have logged in to an account that was there long before this attempt: that one wins.
-    const born = Date.parse(data.user?.created_at ?? '')
-    if (lostBefore && born < lost.current.at - 5 * 60_000) return welcomeBack()
+    // Both ages are the server's own times; the phone only measures how long ago the first try was.
+    const age = Date.parse(data.user?.last_sign_in_at ?? '') - Date.parse(data.user?.created_at ?? '')
+    if (lostBefore && age > new Date().getTime() - lost.current.at + 5 * 60_000) return welcomeBack()
     const made = data.user?.id ?? storedUserId()
     if (made) claimLook(made)
     await accountCreated(next.displayName!)

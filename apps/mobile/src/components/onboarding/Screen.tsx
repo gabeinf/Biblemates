@@ -164,7 +164,7 @@ function HaveAccount() {
         label="I already have an account"
         size={11}
         color={oc.sub}
-        onPress={() => router.push('/sign-in')}
+        onPress={() => router.navigate('/sign-in')} // a double tap never stacks two
       />
     </View>
   )

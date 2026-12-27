@@ -13,7 +13,7 @@ revoke all on function public.has_played(uuid) from public, anon, authenticated;
 
 -- As in 20261216150000_circle_invite_rate_limit.sql, with the wider check. The row lock makes two calls go one after the other.
 create or replace function public.complete_onboarding(answers jsonb, display text default null)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
   perform 1 from profiles where id = auth.uid() for update;

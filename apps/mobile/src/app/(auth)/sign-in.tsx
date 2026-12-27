@@ -4,9 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { createScratchClient, supabase } from '../../lib/supabase'
-import { claimLook, getMyLook } from '../../lib/look-store'
-import { getDraft, updateDraft } from '../../lib/onboarding-draft'
-import { stepHref } from '../../lib/onboarding-flow'
 import { PROVIDERS, signInWithAppleToken } from '../../lib/onboarding-signup'
 import { setOnboardingTail } from '../../lib/onboarding-tail'
 import { Button } from '../../components/ui'
@@ -72,22 +69,15 @@ export default function SignIn() {
         requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
       })
       if (!identityToken) throw new Error('Apple did not return a sign-in token.')
-      const look = getMyLook()
-      // A draft with a path means they came here from step 12: a new account can be made from it.
-      const draft = getDraft().path
-        ? updateDraft({ displayName: getDraft().displayName ?? (look.name.trim().slice(0, 30) || undefined) })
-        : null
+      // No draft: accounts are only made at step 12. A link from halfway through onboarding must not make one.
       const result = await signInWithAppleToken(
         { scratch: createScratchClient(), main: supabase },
         identityToken,
-        draft,
-        look,
+        null,
       )
       if ('error' in result) return fail(result.error)
       setLoading(false)
-      if (result.existing) return router.replace('/welcome-back')
-      claimLook(result.userId)
-      router.replace(stepHref(draft?.path === 'join' ? 14 : 13))
+      router.replace('/welcome-back')
     } catch (e) {
       // The user closing Apple's sheet is not an error.
       fail((e as { code?: string }).code === 'ERR_REQUEST_CANCELED' ? undefined : (e as Error).message)

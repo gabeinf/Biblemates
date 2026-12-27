@@ -69,7 +69,8 @@ export default function WelcomeBack() {
     setLeaving(true)
     setError(null)
     const { error: e } = await supabase.auth.signOut({ scope: 'local' })
-    if (e) {
+    // Offline the library drops the session and still reports an error: that is signed out.
+    if (e && storedUserId()) {
       setLeaving(false)
       return setError('We couldn’t sign you out. Check your connection and try again.')
     }

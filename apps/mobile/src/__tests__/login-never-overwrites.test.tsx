@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import SaveProgress from '../app/(auth)/onboarding/12'
 import SignIn from '../app/(auth)/sign-in'
+import { Screen } from '../components/onboarding/Screen'
 import WelcomeBack from '../app/(auth)/welcome-back'
 import { bindLook, getMyLook, setMyLook } from '../lib/look-store'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
@@ -35,8 +36,9 @@ jest.mock('expo-apple-authentication', () => {
   }
 })
 const mockReplace = jest.fn()
+const mockNavigate = jest.fn()
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ replace: mockReplace, navigate: mockNavigate, back: jest.fn(), canGoBack: () => true }),
   usePathname: () => '/onboarding/12',
 }))
 jest.mock('../lib/superwall', () => ({ usePlacement: () => ({ registerPlacement: async () => undefined }) }))
@@ -46,7 +48,7 @@ let account: Account
 /** Every request that could change a player's data. */
 let writes: string[]
 /** `rest`: the database cannot be reached. `answer`: the draft lands, its answer does not. */
-let down: 'rest' | 'answer' | null
+let down: 'rest' | 'answer' | 'all' | null
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
 const user = { id: 'u1', aud: 'authenticated', email: 'a@b.co', created_at: '2020-01-01T00:00:00Z', identities: [{}] }
@@ -60,6 +62,7 @@ const answer = (body: unknown, status = 200) =>
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input))
   const method = init?.method ?? 'GET'
+  if (down === 'all') throw new TypeError('Network request failed')
   if (url.pathname.startsWith('/auth/v1/')) {
     if (url.pathname.endsWith('/logout')) return answer(null, 204)
     if (url.pathname.endsWith('/user')) return answer(user)
@@ -124,8 +127,8 @@ describe.each([
     ['step 12, email', SaveProgress, email],
     ['step 12, Apple', SaveProgress, apple],
     ['sign-in, Apple', SignIn, apple],
-  ])('%s: nothing is written, and they are welcomed back', async (_w, Screen, go) => {
-    await render(<Screen />)
+  ])('%s: nothing is written, and they are welcomed back', async (_w, Page, go) => {
+    await render(<Page />)
     await go()
     await welcomed()
     expect(writes).toEqual([])
@@ -176,6 +179,22 @@ it('"Make a new account instead" signs out, keeps the draft and its sheep, and r
   expect(getMyLook().name).toBe('Draft')
 })
 
+it('"Make a new account instead" offline: signed out all the same, and still on to step 12', async () => {
+  await supabase.auth.signInWithPassword({ email: 'a@b.co', password: 'secret1' })
+  bindLook('u1')
+  await render(<WelcomeBack />)
+  down = 'all'
+  await fireEvent.press(screen.getByTestId('new-account'))
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/12'))
+  expect(getDraft()).toEqual(DRAFT)
+})
+
+it('an onboarding screen’s "I already have an account" opens sign-in without stacking', async () => {
+  await render(<Screen haveAccount>{null}</Screen>)
+  await fireEvent.press(screen.getByTestId('have-account'))
+  expect(mockNavigate).toHaveBeenCalledWith('/sign-in')
+})
+
 describe('a brand new Apple account', () => {
   beforeEach(() => void (account = { name: 'a', look: null, circle: null, played: false }))
   const made = () => waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/13'))
@@ -223,8 +242,7 @@ describe('a brand new Apple account', () => {
     expect(account.circle).toBe('Second Run')
   })
 
-  it('from the sign-in screen with no draft: told there is no account, nothing written', async () => {
-    resetDraftCacheForTests()
+  it('from the sign-in screen, also halfway through onboarding: told there is no account, nothing written', async () => {
     await render(<SignIn />)
     await apple()
     expect(await screen.findByText(/no account for this Apple ID/)).toBeTruthy()
