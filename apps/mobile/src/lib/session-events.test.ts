@@ -18,6 +18,7 @@ import {
 import { bindSessionStore, getSessionState } from './session-store'
 import { emptyBase, viewOf } from './reading-state'
 import { finishGuided, heardSessions, readFinishedInStudy } from './session-events'
+import { questEvents } from './quest-events'
 import { todayEvents } from './today-events'
 import { DEFAULT_PASSAGE } from './session-scripts'
 
@@ -100,6 +101,24 @@ describe('what another phone finished', () => {
   it('leaves today alone when the answer is about another day', () => {
     heard('2026-12-18', ['q2'])
     expect(getQuestState().done).toEqual([])
+  })
+})
+
+describe('a quest finished outside its session', () => {
+  it.each([
+    ['Luke 2 in the reader', 'q0', () => questEvents.chapterRead('LUK', 2)],
+    ['the question of a study day', 'q1', () => questEvents.questionAnswered()],
+  ] as const)('%s tells the server too, once, so its seed arrives', (_, id, finish) => {
+    expect(finish()).toBe(true)
+    expect(finish()).toBe(false)
+    expect(getSessionState().pending.map((p) => p.id)).toEqual([id])
+    finishGuided(id, {}, DEFAULT_PASSAGE, noon)
+    expect(getSessionState().pending).toHaveLength(1)
+  })
+
+  it('another chapter sends none', () => {
+    questEvents.chapterRead('LUK', 3)
+    expect(getSessionState().pending).toEqual([])
   })
 })
 

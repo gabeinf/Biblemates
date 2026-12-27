@@ -110,10 +110,6 @@ function Goal({
             {sub}
           </Txt>
         </View>
-        <Txt size={9.5} weight={600} color={ss.muted}>
-          5
-        </Txt>
-        <SeedIcon size={11 * u} />
       </View>
     </Box>
   )

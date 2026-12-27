@@ -2,6 +2,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { addReading, bindMinutes, sendMinutes } from '../lib/reading-minutes'
 import MainLayout, { LAUNCH_CAP_MS } from '../app/(main)/_layout'
 
 type Group = { guard: boolean; redirectTo?: string; names: string[] }
@@ -125,6 +126,24 @@ jest.mock('../hooks/queries', () => ({
 
 const withCircle = (g: Group[]) => g.find((x) => x.names.includes('bible'))!
 const setup = (g: Group[]) => g.find((x) => x.names.includes('circle-setup'))!
+
+describe('reading time', () => {
+  it('goes on after a touch anywhere: the reader itself need not say so', async () => {
+    mockGate = 'allow'
+    bindMinutes('u1')
+    const sent: number[] = []
+    const send = async (_: string, spans: unknown[]) => sent.push(spans.length)
+    await render(<MainLayout />)
+    addReading(Date.now() - 30_000)
+    await sendMinutes(send)
+    expect(sent).toEqual([])
+    await fireEvent(screen.root!, 'touchStart')
+    addReading(Date.now() - 30_000)
+    await sendMinutes(send)
+    expect(sent).toEqual([1])
+    bindMinutes(null)
+  })
+})
 
 describe('(main) layout guards', () => {
   beforeEach(() => {

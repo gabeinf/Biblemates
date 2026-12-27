@@ -77,6 +77,8 @@ function ago(spans: Span[], now: number): Span[] {
 /** What the server will never accept, however often it is asked. */
 const refused = (e: unknown) => e instanceof Error && /bad (day|span)/.test(e.message)
 
+// shortcut: a tick that failed is older than 40 seconds next time, so the server counts it as offline time (60 minutes a day).
+// Upgrade when players with a poor connection read longer than that.
 let sending = false
 /** Sends what is kept, oldest day first. Answers how many seeds it gave. What does not get through waits for the next time. */
 export async function sendMinutes(
