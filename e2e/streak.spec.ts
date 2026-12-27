@@ -27,8 +27,8 @@ async function fits(page: Page, ids: string[]) {
 async function readOne(page: Page) {
   await page.goto('/study', { waitUntil: 'networkidle' })
   await expect(page.getByLabel('12 day streak')).toBeVisible({ timeout: 20_000 })
-  await page.goto('/reader?book=JHN&chapter=3', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Done reading' }).click()
+  await page.goto('/reader?book=PSA&chapter=117', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel('Read today')).toBeVisible({ timeout: 15_000 }) // two verses: a few seconds
   await page.waitForTimeout(4500)
   await expect(page).toHaveURL(/reader/) // never over the reader
   await page.getByRole('button', { name: 'Back' }).click()
@@ -151,7 +151,9 @@ for (const size of [
     await shot(page, `streak-new-walk-${name}`)
   })
 
-  test(`the Circle tab offers the repair, and a tap lights no fire, at ${name}`, async ({ page }) => {
+  test(`the Circle tab offers the repair, and a tap lights no fire, at ${name}`, async ({
+    page,
+  }) => {
     await page.setViewportSize(size)
     const streak = fakeStreak([true, true], { ...missedYesterday(), coins: 640 })
     streak.seen = { roll: day(2), repair: day(1) }

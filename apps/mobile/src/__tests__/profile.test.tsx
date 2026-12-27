@@ -207,10 +207,10 @@ describe('Profile reading section', () => {
   })
 
   it('starts on the saved translation', async () => {
-    mockGetTranslation.mockReturnValue('ylt')
+    mockGetTranslation.mockReturnValue('asv')
     await render(<Profile />)
     expect(
-      screen.getByLabelText("Young's Literal Translation").props.accessibilityState,
+      screen.getByLabelText('American Standard Version').props.accessibilityState,
     ).toMatchObject({ selected: true })
   })
 })

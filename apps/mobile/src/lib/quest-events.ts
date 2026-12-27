@@ -23,7 +23,7 @@ const outside = (id: DailyQuestId, completed: boolean) => {
 }
 
 export const questEvents = {
-  /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx, and from the Study reader on "Done reading". */
+  /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx, and from the Study reader once the passage counts as read. */
   chapterRead: (bookId: string, chapter: number) =>
     outside('read-luke-2', readChapter(bookId, chapter)),
 

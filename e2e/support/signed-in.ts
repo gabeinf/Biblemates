@@ -55,8 +55,6 @@ export const CIRCLE_ROW = {
   goal_days_per_week: 5,
   stakes_label: null,
 }
-export const verseText = (n: number) =>
-  `Verse ${n}: In the beginning was the Word, and the Word was with God.`
 
 export const pageErrors = new WeakMap<Page, string[]>()
 
@@ -638,17 +636,5 @@ export async function signIn(
     const wantsObject = route.request().headers()['accept']?.includes('vnd.pgrst.object')
     return json(wantsObject ? rows[0] : rows)
   })
-  await page.route('https://bible-api.com/**', (route) =>
-    route.fulfill({
-      json: {
-        verses: Array.from({ length: 12 }, (_, i) => ({
-          chapter: Number(route.request().url().split('/').pop()),
-          verse: i + 1,
-          text: verseText(i + 1),
-        })),
-      },
-      headers: { 'access-control-allow-origin': '*' },
-    }),
-  )
   return backend
 }

@@ -55,7 +55,7 @@ export function finishGuided(
       break
   }
   if (id === 'read') {
-    // Same as "Done reading" in the Study reader: finishes the plan day if this is it, counts toward "Read the Word".
+    // Same as finishing it in the Study reader: finishes the plan day if this is it, counts toward "Read the Word".
     const read = finishReading(passage.book, passage.chapter, now)
     questEvents.chapterRead(passage.book, passage.chapter)
     info = { ...info, plan: read.finished }

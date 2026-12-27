@@ -1,14 +1,19 @@
 // Screen test for the Study Reader. Lives outside app/ so expo-router doesn't treat it as a route.
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Share } from 'react-native'
 import Reader from '../app/(main)/reader'
-import { setGiftsOn } from '../lib/rewards'
+import { getChapterText } from '../lib/bible-text'
+import { setLastTranslation } from '../lib/reader-prefs'
+import { bindMinutes, addReading, readerMoved, sendMinutes } from '../lib/reading-minutes'
+import { getProgress } from '../lib/passage-progress'
+import { HAIR, sup } from '../lib/reader-verses'
 import { emptyBase, viewOf } from '../lib/reading-state'
 import {
   applyServerReading,
   bindReadingStore,
   getReadingState,
+  noteVerse,
   startReadingPlan,
 } from '../lib/reading-store'
 import { sc } from '../theme/study'
@@ -17,6 +22,9 @@ import { bindTodayStore, getTodayState } from '../lib/today-store'
 import { bindQuestStore, getQuestState } from '../lib/quest-store'
 
 let mockParams: Record<string, string | undefined> = {}
+let mockFocused = true
+const mockCopy = jest.fn<(s: string) => Promise<boolean>>()
+jest.mock('expo-clipboard', () => ({ setStringAsync: (s: string) => mockCopy(s) }))
 const mockSetParams = jest.fn()
 const mockBack = jest.fn()
 jest.mock('expo-router', () => ({
@@ -27,6 +35,7 @@ jest.mock('expo-router', () => ({
     setParams: mockSetParams,
   }),
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => mockFocused,
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
@@ -60,8 +69,12 @@ beforeEach(() => {
   mockParams = { book: 'PSA', chapter: '23' }
   for (const bind of [bindReadingStore, bindTodayStore, bindQuestStore]) {
     bind(null)
+    getProgress('') // nobody's
     bind('u1')
   }
+  mockFocused = true
+  mockCopy.mockResolvedValue(true)
+  setLastTranslation('kjv')
 })
 
 describe('Reader: the page', () => {
@@ -74,8 +87,9 @@ describe('Reader: the page', () => {
       screen.getByLabelText(/^Verse 1\. The LORD is my shepherd; I shall not want\./),
     ).toBeTruthy()
     expect(screen.getByText('Tap a verse to highlight it')).toBeTruthy()
-    expect(screen.getByLabelText('sheep thinking')).toBeTruthy()
-    expect(screen.getByTestId('reader-done')).toBeTruthy()
+    expect(screen.queryByLabelText(/^sheep/)).toBeNull()
+    expect(screen.queryByText('Done reading')).toBeNull()
+    expect(screen.queryByTestId('reader-read')).toBeNull()
     expect(screen.queryByTestId('reader-plan')).toBeNull()
   })
 
@@ -115,8 +129,6 @@ describe('Reader: the page', () => {
     await render(<Reader />)
     expect(screen.getByTestId('reader-title')).toHaveTextContent('Psalm 1')
     expect(screen.queryByTestId('verse-actions')).toBeNull()
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(getReadingState().outbox).toEqual([expect.objectContaining({ t: 'read', chapter: 1 })])
     expect(getReadingState().recent).toEqual(['PSA:1'])
   })
 
@@ -126,16 +138,125 @@ describe('Reader: the page', () => {
   })
 })
 
-describe('Reader: highlights, notes, share, size', () => {
-  const tapVerse = (n: number) => fireEvent.press(screen.getByTestId(`verse-${n}`))
+const tapVerse = (n: number) => fireEvent.press(screen.getByTestId(`verse-${n}`))
+const at = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY } })
 
+describe('Reader: picking verses', () => {
+  const selected = () => screen.getByTestId('verse-selection')
+
+  it('each tap adds or removes one; the toolbar says which, × clears', async () => {
+    mockParams = { book: 'JHN', chapter: '3' }
+    await render(<Reader />)
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+    await tapVerse(16)
+    expect(selected()).toHaveTextContent('John 3:16')
+    expect(screen.queryByText('Tap a verse to highlight it')).toBeNull()
+    await tapVerse(18)
+    expect(selected()).toHaveTextContent('2 verses')
+    await tapVerse(17)
+    expect(selected()).toHaveTextContent('John 3:16-18')
+    await tapVerse(16)
+    expect(selected()).toHaveTextContent('John 3:17-18')
+    await fireEvent.press(screen.getByLabelText('Clear selection'))
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+  })
+
+  it('a tap outside clears', async () => {
+    await render(<Reader />)
+    await tapVerse(1)
+    await fireEvent.press(screen.getByTestId('reader-outside', { includeHiddenElements: true }))
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+  })
+
+  it('never by a swipe: only by a finger that moved 8 points or less; and never turns gray', async () => {
+    await render(<Reader />)
+    const verse = () => screen.getByTestId('verse-4')
+    expect(verse().props.suppressHighlighting).toBe(true)
+    await fireEvent(verse(), 'touchStart', at(100, 100))
+    await fireEvent(verse(), 'touchMove', at(100, 109))
+    await fireEvent(verse(), 'touchMove', at(100, 100)) // back where it was: still a swipe
+    await tapVerse(4)
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+    await fireEvent(verse(), 'touchStart', at(100, 100))
+    await fireEvent(verse(), 'touchMove', at(104, 106))
+    await tapVerse(4)
+    expect(screen.getByTestId('verse-actions')).toBeTruthy()
+  })
+
+  it('another chapter starts with nothing picked, a link with its verse', async () => {
+    mockParams = { book: 'PSA', chapter: '23', verse: '4' }
+    const r = await render(<Reader />)
+    expect(selected()).toHaveTextContent('Psalm 23:4')
+    mockParams = { book: 'PSA', chapter: '24' }
+    await r.rerender(<Reader />)
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+  })
+})
+
+describe('Reader: the shapes behind the text', () => {
+  const drawn = () => screen.getByTestId('reader-passage')
+  const mark = (n: number) => screen.queryAllByTestId(`mark-${n}`)
+  /** Lays the chapter out: Psalm 23:1 on line one with the start of verse 2, which ends on line two. */
+  const layOut = async (id: 'kjv' | 'web' = 'kjv') => {
+    const whole = getChapterText('PSA', 23, id)
+      .map((v) => `${sup(v.verse)}${HAIR}${v.text} `)
+      .join('')
+    const cut = whole.indexOf('²') + 10
+    const end = whole.indexOf('³')
+    const lines = [whole.slice(0, cut), whole.slice(cut, end + 5), whole.slice(end + 5)]
+    await fireEvent(drawn(), 'textLayout', {
+      nativeEvent: { lines: lines.map((text, i) => ({ text, y: i * 30, height: 30 })) },
+    })
+  }
+  /** What stands before a verse's ends turned out this wide. */
+  const measure = async (n: number, ...widths: number[]) => {
+    const probes = screen.getByTestId(`probe-${n}`, { includeHiddenElements: true }).children
+    expect(probes).toHaveLength(widths.length)
+    for (const [i, width] of widths.entries())
+      await fireEvent(probes[i] as never, 'layout', { nativeEvent: { layout: { width } } })
+  }
+
+  it('are drawn once the text is laid out and measured, softly, over both lines of a verse', async () => {
+    await render(<Reader />)
+    await tapVerse(2)
+    expect(mark(2)).toHaveLength(0)
+    await layOut()
+    await measure(2, 200, 120)
+    expect(mark(2)).toHaveLength(2)
+    expect(mark(2)[0]).toHaveStyle({
+      backgroundColor: sc.selectedVerse,
+      left: 198,
+      top: 1,
+      borderTopLeftRadius: 6,
+    })
+    expect(mark(2)[1]).toHaveStyle({ left: -2, width: 124, borderBottomRightRadius: 6 })
+    await fireEvent.press(screen.getByTestId('color-FFE9A8'))
+    expect(mark(2)[0]).toHaveStyle({ backgroundColor: YELLOW })
+    expect(screen.getByTestId('verse-2')).toHaveStyle({ textDecorationLine: 'underline' })
+    expect(screen.getByTestId('verse-2')).not.toHaveStyle({ backgroundColor: YELLOW })
+  })
+
+  it('wait for the new lines when the translation changes', async () => {
+    await render(<Reader />)
+    await tapVerse(1)
+    await layOut()
+    await measure(1, 90)
+    expect(mark(1)).toHaveLength(1)
+    await act(async () => setLastTranslation('web'))
+    expect(mark(1)).toHaveLength(0)
+    await layOut('web')
+    await measure(1, 95)
+    expect(mark(1)[0]).toHaveStyle({ width: 99 })
+  })
+})
+
+describe('Reader: highlights, notes, share, size', () => {
   it('selecting a verse shows the actions and hides the hint; a color highlights it, again clears it', async () => {
     await render(<Reader />)
     expect(screen.queryByTestId('verse-actions')).toBeNull()
     await tapVerse(4)
     expect(screen.getByTestId('verse-actions')).toBeTruthy()
     expect(screen.queryByText('Tap a verse to highlight it')).toBeNull()
-    expect(screen.getByLabelText('sheep curious')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('color-FFE9A8'))
     expect(view().highlights['PSA:23:4']).toBe(YELLOW)
     expect(screen.getByLabelText(/^Verse 4, highlighted\./)).toBeTruthy()
@@ -147,21 +268,19 @@ describe('Reader: highlights, notes, share, size', () => {
     expect(screen.queryByTestId('verse-actions')).toBeNull()
   })
 
-  it('shows the highlight on the selected verse at once, with a ring on its dot', async () => {
+  it('a color goes on all of them, with a ring on its dot, and off all of them again', async () => {
     await render(<Reader />)
-    await tapVerse(4)
-    const verse = () => screen.getByTestId('verse-4')
     const dot = (id: string) => screen.getByTestId(`color-${id}`)
-    expect(verse()).toHaveStyle({ backgroundColor: sc.selectedVerse })
+    await tapVerse(1)
+    await fireEvent.press(dot('CDE7FA'))
+    await tapVerse(2)
+    expect(dot('CDE7FA').props.accessibilityState).toEqual({ selected: false }) // only one has it
     await fireEvent.press(dot('FFE9A8'))
-    expect(verse()).toHaveStyle({ backgroundColor: YELLOW, textDecorationLine: 'underline' })
+    expect(view().highlights).toEqual({ 'PSA:23:1': YELLOW, 'PSA:23:2': YELLOW })
     expect(dot('FFE9A8').props.accessibilityState).toEqual({ selected: true })
     expect(dot('FFE9A8')).toHaveStyle({ outlineColor: qc.white })
-    await fireEvent.press(dot('D6F0C2'))
-    await fireEvent.press(dot('CDE7FA'))
-    expect(verse()).toHaveStyle({ backgroundColor: '#CDE7FA' })
-    await fireEvent.press(dot('CDE7FA'))
-    expect(verse()).toHaveStyle({ backgroundColor: sc.selectedVerse })
+    await fireEvent.press(dot('FFE9A8'))
+    expect(view().highlights).toEqual({})
   })
 
   it('keeps the hint away once something is highlighted', async () => {
@@ -189,6 +308,60 @@ describe('Reader: highlights, notes, share, size', () => {
     expect(view().notes).toEqual({})
   })
 
+  it('one note for several verses; different notes already there are all kept in it', async () => {
+    await render(<Reader />)
+    const note = async (text: string) => {
+      await fireEvent.press(screen.getByTestId('verse-note'))
+      await fireEvent.changeText(screen.getByTestId('note-input'), text)
+      await fireEvent.press(screen.getByTestId('note-save'))
+    }
+    await tapVerse(1)
+    await note('Mine.')
+    await tapVerse(1)
+    await tapVerse(2)
+    await note('Green.')
+    await tapVerse(1)
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    expect(screen.getByText('Note · Psalm 23:1-2')).toBeTruthy()
+    expect(screen.getByTestId('note-input').props.value).toBe('Mine.\n\nGreen.')
+    await fireEvent.changeText(screen.getByTestId('note-input'), 'Both.')
+    await fireEvent.press(screen.getByTestId('note-save'))
+    expect(view().notes).toEqual({ 'PSA:23:1': 'Both.', 'PSA:23:2': 'Both.' })
+  })
+
+  it('never saves notes that are too long together: the server would refuse them', async () => {
+    const long = (c: string) => c.repeat(1200)
+    noteVerse('PSA', 23, 1, long('a'))
+    noteVerse('PSA', 23, 2, long('b'))
+    const before = view().notes
+    await render(<Reader />)
+    await tapVerse(1)
+    await tapVerse(2)
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    const field = screen.getByTestId('note-input')
+    expect(field.props.maxLength).toBe(2402) // Android would cut it
+    await fireEvent.press(screen.getByLabelText('Too long by 402'))
+    expect(view().notes).toEqual(before)
+    await fireEvent.changeText(field, long('a'))
+    await fireEvent.press(screen.getByLabelText('Save note'))
+    expect(view().notes['PSA:23:2']).toBe(long('a'))
+  })
+
+  it('copies all of them in the chosen translation, and says when it could not', async () => {
+    setLastTranslation('web')
+    await render(<Reader />)
+    await tapVerse(2)
+    await tapVerse(1)
+    await fireEvent.press(screen.getByTestId('verse-copy'))
+    expect(mockCopy).toHaveBeenCalledWith(
+      '“The LORD is my shepherd; I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters.” Psalm 23:1-2 (WEB)',
+    )
+    expect(screen.getByTestId('toast')).toHaveTextContent('Copied')
+    mockCopy.mockRejectedValue(new Error('no'))
+    await fireEvent.press(screen.getByTestId('verse-copy'))
+    expect(screen.getByTestId('toast')).toHaveTextContent('Couldn’t copy')
+  })
+
   it('shares the verse text and reference through the native share sheet', async () => {
     const share = jest
       .spyOn(Share, 'share')
@@ -211,76 +384,177 @@ describe('Reader: highlights, notes, share, size', () => {
   })
 })
 
-describe('Reader: Done reading', () => {
-  it('finishes the plan day once: toast, sheep, Today’s goal, and the button turns done', async () => {
+describe('Reader: translations', () => {
+  it('the chip opens the picker; the choice is the text shown', async () => {
+    await render(<Reader />)
+    await fireEvent.press(screen.getByLabelText('Translation, KJV'))
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    await fireEvent.press(screen.getByLabelText('ASV, American Standard Version'))
+    expect(screen.getByTestId('reader-translation')).toHaveTextContent('ASV')
+    expect(screen.getByLabelText(/^Verse 1\. Jehovah is my shepherd/)).toBeTruthy()
+  })
+
+  it('a verse the translation leaves out keeps its number and cannot be picked', async () => {
+    setLastTranslation('asv')
+    mockParams = { book: 'MAT', chapter: '17', verse: '21' }
+    await render(<Reader />)
+    expect(screen.getByLabelText('Verse 21 is not in the ASV.')).toHaveTextContent(`²¹${HAIR}–`)
+    expect(screen.queryByTestId('verse-actions')).toBeNull()
+    expect(screen.getByLabelText(/^Verse 22\. And while they abode in Galilee/)).toBeTruthy()
+  })
+})
+
+/** `s` seconds of the reader's clock, with a touch now and then. */
+const wait = async (s: number) => {
+  for (; s > 0; s -= 60) {
+    readerMoved()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(s, 60) * 1000)))
+  }
+}
+
+describe('Reader: what finishes a reading', () => {
+  beforeEach(() => void jest.useFakeTimers({ now: new Date(2026, 11, 26, 12) }))
+  afterEach(() => void jest.useRealTimers())
+
+  const lay = (y: number, height: number) => ({ nativeEvent: { layout: { y, height } } })
+  /** A phone of 500 points showing a passage of `length`. */
+  const layOut = async (length: number) => {
+    await fireEvent(screen.getByTestId('reader-text'), 'layout', lay(0, 500))
+    await fireEvent(screen.getByTestId('reader-body'), 'layout', lay(0, length))
+  }
+  const scrollTo = (y: number) =>
+    fireEvent.scroll(screen.getByTestId('reader-text'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 300, height: 5000 },
+        layoutMeasurement: { width: 300, height: 500 },
+      },
+    })
+  const reads = () => getReadingState().outbox.filter((o) => o.t === 'read')
+  const check = () => screen.queryByLabelText('Read today')
+
+  it('the end on screen and a third of the time: plan day, goal and check, quietly and once', async () => {
     onDaySix()
     await render(<Reader />)
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent('Psalms day 6 is done')
-    expect(screen.getByLabelText('sheep celebrate')).toBeTruthy()
-    expect(screen.getByLabelText('Nice work. See you tomorrow')).toBeTruthy()
+    await layOut(480) // Psalm 23 fits
+    await wait(5)
+    expect(reads()).toEqual([])
+    await wait(10)
+    expect(check()).toBeTruthy()
     expect(view().plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5, 6])
-    expect(getReadingState().outbox.filter((o) => o.t === 'read')).toEqual([
+    expect(getTodayState().done).toEqual(['read']) // Today’s "Read Psalm 23" ticks
+    expect(screen.getByTestId('toast')).toHaveTextContent('')
+    expect(mockSuccess).not.toHaveBeenCalled()
+    await wait(240)
+    expect(reads()).toEqual([
       expect.objectContaining({ book: 'PSA', chapter: 23, plan: 'psalms-30', planDay: 6 }),
     ])
-    expect(getTodayState().done).toEqual(['read']) // Today’s "Read Psalm 23" ticks
-    expect(mockSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('says what the goal gave, and offers nothing for the chapter itself: time gives, not chapters', async () => {
-    setGiftsOn(true)
-    onDaySix()
-    const first = await render(<Reader />)
-    expect(screen.queryByText('+1')).toBeNull()
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent(
-      /Psalms day 6 is done\s*1 mixed seed. In your bag at the pasture/,
-    )
-    await act(async () => first.unmount())
+  it('swiping straight to the end does not count, and neither does time without the end', async () => {
     mockParams = { book: 'JHN', chapter: '3' }
     await render(<Reader />)
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent('John 3 read')
-    setGiftsOn(false)
+    await layOut(3000)
+    await wait(100) // more than a third of John 3
+    expect(reads()).toEqual([])
+    await scrollTo(2400)
+    await wait(2)
+    expect(reads()).toEqual([])
+    await scrollTo(2500)
+    await wait(2)
+    expect(reads()).toHaveLength(1)
   })
 
-  it('counts nothing the second time: a double tap, then a reopen', async () => {
-    onDaySix()
+  it('swiped to the end at once: nothing until the time has passed', async () => {
+    mockParams = { book: 'JHN', chapter: '3' }
+    await render(<Reader />)
+    await layOut(3000)
+    await scrollTo(2500)
+    await wait(20)
+    expect(reads()).toEqual([])
+  })
+
+  it('three minutes always count; leaving and coming back continues, another screen in front does not', async () => {
+    mockParams = { book: 'LUK', chapter: '2' }
     const first = await render(<Reader />)
-    const done = screen.getByLabelText('Done reading')
-    await fireEvent.press(done)
-    await fireEvent.press(screen.getByLabelText('Nice work. See you tomorrow')) // double tap on the done button
-    expect(getReadingState().outbox.filter((o) => o.t === 'read')).toHaveLength(1)
+    await wait(100)
+    mockFocused = false
+    await first.rerender(<Reader />)
+    await wait(300)
     await act(async () => first.unmount())
-    await render(<Reader />) // reopen
-    expect(screen.getByLabelText('Nice work. See you tomorrow')).toBeTruthy()
-    expect(screen.queryByLabelText('Done reading')).toBeNull()
-    expect(getReadingState().outbox.filter((o) => o.t === 'read')).toHaveLength(1)
-    expect(mockSuccess).toHaveBeenCalledTimes(1)
+    mockFocused = true
+    await render(<Reader />)
+    await wait(75)
+    expect(reads()).toEqual([])
+    await wait(10)
+    expect(reads()).toHaveLength(1)
+    expect(getQuestState().done).toContain('read-luke-2')
+  })
+
+  it('stops counting two minutes after the last touch', async () => {
+    mockParams = { book: 'JHN', chapter: '3' }
+    await render(<Reader />)
+    readerMoved()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(600_000)))
+    expect(reads()).toEqual([])
   })
 
   it('a chapter outside the plan never finishes a plan day', async () => {
     onDaySix()
     mockParams = { book: 'JHN', chapter: '3' }
     await render(<Reader />)
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(screen.getByTestId('toast')).toHaveTextContent('John 3 read')
+    await wait(185)
+    expect(check()).toBeTruthy()
     expect(view().plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5])
     expect(getTodayState().done).toEqual([])
     expect(getQuestState().done).toEqual([]) // not Luke 2
   })
+})
 
-  it('finishes the Luke 2 quest when that chapter is read', async () => {
-    mockParams = { book: 'LUK', chapter: '2' }
+describe('Reader: the gift for reading', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 26, 12) })
+    bindMinutes(null)
+    bindMinutes('u1')
+  })
+  afterEach(() => void jest.useRealTimers())
+
+  const LINE = 'Here is a gift for reading.'
+  const give = () =>
+    act(async () => {
+      readerMoved()
+      addReading(Date.now() - 30_000)
+      await sendMinutes(async () => 1)
+    })
+
+  it('Woolly brings it when the server gave it, and leaves after 5 seconds', async () => {
     await render(<Reader />)
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(getQuestState().done).toContain('read-luke-2')
+    expect(screen.queryByTestId('reading-gift')).toBeNull()
+    await give()
+    expect(screen.getByText(LINE)).toBeTruthy()
+    expect(screen.getByLabelText('Seed')).toBeTruthy()
+    await wait(4)
+    expect(screen.getByText(LINE)).toBeTruthy()
+    await wait(2)
+    expect(screen.queryByTestId('reading-gift')).toBeNull()
+    await give() // a later step
+    await fireEvent.press(screen.getByLabelText(LINE))
+    await wait(1)
+    expect(screen.queryByTestId('reading-gift')).toBeNull()
   })
 
-  it('opened from the Bible, today’s plan passage still finishes the plan day', async () => {
-    onDaySix()
-    await render(<Reader />) // same chapter, no plan params: it is the Bible entry
-    await fireEvent.press(screen.getByLabelText('Done reading'))
-    expect(view().plans['psalms-30'].completed).toContain(6)
+  it('never over a selection, the keyboard or a sheet: he waits', async () => {
+    await render(<Reader />)
+    await tapVerse(1)
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    await give()
+    await wait(20)
+    expect(screen.queryByTestId('reading-gift')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Close note'))
+    await tapVerse(1)
+    expect(screen.getByText(LINE)).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('reader-aa')) // he leaves for the sheet
+    await wait(1)
+    expect(screen.queryByTestId('reading-gift')).toBeNull()
   })
 })

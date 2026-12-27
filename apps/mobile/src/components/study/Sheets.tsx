@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { getBook } from '../../constants/books'
@@ -12,6 +12,8 @@ import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
 import { Bell, Chev, Gear, PlanGlyph } from './icons'
 import { BottomSheet, GreenButton } from './parts'
+import { TranslationSheet } from './TranslationSheet'
+import { useTranslation } from '../../lib/reader-prefs'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
 
@@ -48,6 +50,8 @@ export function ProfileSheet({
   const u = useDesignScale()
   const look = useMyLook()
   const { on: gifts } = useRewardState()
+  const translation = useTranslation()
+  const [picking, setPicking] = useState(false)
   const go = (to: Parameters<typeof onGo>[0]) => () => {
     onClose()
     onGo(to)
@@ -96,7 +100,8 @@ export function ProfileSheet({
         </Txt>
       ),
       label: 'Translation',
-      value: 'KJV',
+      value: translation.toUpperCase(),
+      onPress: () => setPicking(true),
     },
     {
       id: 'settings',
@@ -238,6 +243,8 @@ export function ProfileSheet({
           ))}
         </Slab>
       </Box>
+      {/* inside this sheet, so iOS opens it on top of it */}
+      <TranslationSheet visible={visible && picking} onClose={() => setPicking(false)} />
     </BottomSheet>
   )
 }
