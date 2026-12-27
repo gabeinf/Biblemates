@@ -114,7 +114,7 @@ export function DevPanel({ focused }: { focused: boolean }) {
           {isPreview() && (
             <Label size={10}>Quests, Today and the season too. Nothing is saved or sent.</Label>
           )}
-          {!!test && <Do label="Back to real time" go={back} />}
+          {(!!test || isPreview()) && <Do label="Back to real time" go={back} />}
         </View>
       )}
     </View>
