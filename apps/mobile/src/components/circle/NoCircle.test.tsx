@@ -25,6 +25,9 @@ jest.mock('../ui', () => ({
   Muted: jest.requireActual<typeof import('react-native')>('react-native').Text,
 }))
 
+let mockStreak: number | null | undefined
+jest.mock('../../hooks/use-study-stats', () => ({ useStudyStats: () => ({ streak: mockStreak }) }))
+
 import { NoCircle } from './NoCircle'
 
 afterEach(clearWelcome)
@@ -43,6 +46,20 @@ describe('the Circle tab without a circle', () => {
     await render(<NoCircle />)
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }))
     expect(mockNavigate).toHaveBeenCalledWith('/profile')
+  })
+  it.each([
+    [12, '12 day streak'],
+    [null, 'Streak'], // asking failed: the page has its own "Try again"
+  ])('a tap on the streak opens it (%s)', async (n, name) => {
+    mockStreak = n
+    await render(<NoCircle />)
+    await fireEvent.press(screen.getByRole('button', { name }))
+    expect(mockNavigate).toHaveBeenLastCalledWith('/streak')
+    mockStreak = undefined
+  })
+  it('has no streak button before the streak is known', async () => {
+    await render(<NoCircle />)
+    expect(screen.queryByRole('button', { name: 'Streak' })).toBeNull()
   })
   it('opens the form a link asks for, once: Back and a later visit are free of it', async () => {
     mockParams = { start: 'join' }

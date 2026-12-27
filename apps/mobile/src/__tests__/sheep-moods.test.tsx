@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
 import Streak from '../app/(main)/streak'
-import Seeds from '../app/(main)/seeds'
 import Reflect from '../app/(main)/reflect'
 
 let mockStreak = 0
@@ -24,7 +23,6 @@ jest.mock('../hooks/queries', () => ({
   useStreakHistory: () => ok({ completedAt: [], frozen: [] }),
   useStreak: () => mockStreak,
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
-  useGifts: () => ok([]),
   useBankedFreezes: () => ok(0),
   useBuyStreakFreeze: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useCircle: () => ({ id: 'c', name: 'Circle' }),
@@ -45,10 +43,6 @@ describe('sheep moods', () => {
     mockStreak = 7
     await render(<Streak />)
     expect(screen.getByText('sheep:celebrate')).toBeTruthy()
-  })
-  it('seeds is happy', async () => {
-    await render(<Seeds />)
-    expect(screen.getByText('sheep:happy')).toBeTruthy()
   })
   it('reflect is thinking', async () => {
     await render(<Reflect />)

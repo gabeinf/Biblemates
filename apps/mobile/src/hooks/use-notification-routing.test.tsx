@@ -33,6 +33,10 @@ describe('notificationRoute', () => {
     expect(notificationRoute('/quests')).toBe('/quests')
   })
 
+  it('sends the old page of gifts to the pasture', () => {
+    expect(notificationRoute('/seeds')).toBe('/pasture')
+  })
+
   it('falls back to /today for unknown, non-string or missing urls', () => {
     expect(notificationRoute('/admin')).toBe('/today')
     expect(notificationRoute('https://evil.example')).toBe('/today')

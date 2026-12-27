@@ -5,17 +5,9 @@
  * Reading gives by the time spent, not by the chapter: lib/reading-minutes.ts.
  */
 import { useSyncExternalStore } from 'react'
-import {
-  DAWN,
-  giftFrom,
-  giftPacks,
-  packWords,
-  PA,
-  type FarmAt,
-  type Gift,
-} from '@biblemates/pasture'
+import { DAWN, giftPacks, packWords, PA, type FarmAt, type Gift } from '@biblemates/pasture'
 import { readSaved, writeSaved } from './quest-store'
-import { dayKey, weekKey, weeklyProgress, type QuestState, type WeeklyId } from './quests'
+import { weekKey, weeklyProgress, type QuestState, type WeeklyId } from './quests'
 
 export const IN_BAG = 'In your bag at the pasture'
 
@@ -106,15 +98,8 @@ export function weeklyCount(
 /** A server from before 20261227130000: it counts and pays the first set only, every week. */
 export const fixedWeek = (s: RewardState) => s.on && !!s.bag?.week && !('verse' in s.bag.week.n)
 
-/** One gift as the server has it. `claimed_at`: when the farm collected it. */
-export type GiftRow = {
-  ref: string
-  source: string
-  contents: Gift['c']
-  created_at: string
-  claimed_at: string | null
-}
-export type GiftDay = { day: string; gifts: { id: string; from: string; words: string }[] }
+/** What a waiting gift holds, as the server has it. */
+export type GiftRow = { contents: Gift['c'] }
 
 /** Collected packets go by their kind: which crop it was depended on the farm's season then. */
 export const kindWords = (c: Gift['c']) =>
@@ -129,25 +114,6 @@ export const kindWords = (c: Gift['c']) =>
   ]
     .filter(Boolean)
     .join(', ')
-const giftWords = (g: GiftRow, at: FarmAt) =>
-  g.claimed_at || g.contents.coins
-    ? kindWords(g.contents)
-    : giftPacks({ id: g.ref, c: g.contents }, at).map(packWords).join(', ')
-
-/** Newest day first; rows arrive newest first. Local calendar days. */
-export function groupGiftsByDay(rows: GiftRow[], at: FarmAt): GiftDay[] {
-  const days: GiftDay[] = []
-  for (const g of rows) {
-    const day = dayKey(new Date(g.created_at))
-    if (days.at(-1)?.day !== day) days.push({ day, gifts: [] })
-    days.at(-1)!.gifts.push({
-      id: g.ref,
-      from: g.source === 'old' ? 'Barnaby, for your old seeds' : giftFrom(g.source),
-      words: giftWords(g, at),
-    })
-  }
-  return days
-}
 
 // ---------------------------------------------------------------- the store
 const ON = 'rewards:gifts'

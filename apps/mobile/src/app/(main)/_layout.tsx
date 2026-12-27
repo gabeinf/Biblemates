@@ -170,7 +170,7 @@ export default function MainLayout() {
           contentStyle: { backgroundColor: colors.paper },
         })}
       >
-        {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked Seeds over circle-setup). */}
+        {/* Explicit redirects: without them expo-router falls back to the shortest unguarded route name (it once picked the wrong one over circle-setup). */}
         <Stack.Protected guard={circle.data === null} redirectTo="/today">
           <Stack.Screen name="circle-setup" />
         </Stack.Protected>
@@ -180,7 +180,6 @@ export default function MainLayout() {
         <Stack.Screen name="session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="reader" />
         <Stack.Screen name="notes" />
-        <Stack.Screen name="seeds" />
         <Stack.Screen name="streak" />
         <Stack.Screen
           name="together"

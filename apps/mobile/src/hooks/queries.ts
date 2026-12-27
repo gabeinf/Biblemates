@@ -28,7 +28,7 @@ import * as notes from '../services/annotations'
 import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
-import { getGifts, getMixedToday } from '../services/rewards'
+import { getMixedToday } from '../services/rewards'
 import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory, openStreak } from '../services/streak'
 import { getSeen, noteSeen } from '../lib/moments'
@@ -448,16 +448,6 @@ export const streakHistoryQuery = (userId: string) =>
 
 export function useStreakHistory() {
   return useQuery(streakHistoryQuery(useUserId()))
-}
-
-/** The newest gifts for the pasture (lib/rewards.ts). */
-export function useGifts() {
-  const userId = useUserId()
-  return useQuery({
-    queryKey: [...qk.seeds, 'gifts', userId],
-    queryFn: getGifts,
-    enabled: !!userId,
-  })
 }
 
 /** Mixed seeds given today. `on`: the server gives gifts. */

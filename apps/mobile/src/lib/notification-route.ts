@@ -8,7 +8,6 @@ const ALLOWED = [
   '/bible',
   '/chat',
   '/streak',
-  '/seeds',
   '/profile',
   '/circle',
   '/quests',
@@ -17,6 +16,7 @@ const ALLOWED = [
 export type NotificationRoute = (typeof ALLOWED)[number]
 
 export function notificationRoute(url: unknown): NotificationRoute {
+  if (url === '/seeds') return '/pasture' // the page of gifts is gone: they are in the bag there
   return typeof url === 'string' && (ALLOWED as readonly string[]).includes(url)
     ? (url as NotificationRoute)
     : '/today'

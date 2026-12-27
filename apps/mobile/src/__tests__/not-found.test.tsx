@@ -14,9 +14,12 @@ describe('+not-found', () => {
     expect(getByText('redirect:/')).toBeTruthy()
   })
 
-  it('sends the old season page to the Season tab', async () => {
-    mockPath = '/season-event'
+  it.each([
+    ['the old season page', '/season-event', '/quests?tab=season'],
+    ['the old page of gifts', '/seeds', '/pasture'],
+  ])('sends %s to where it is now', async (_page, path, to) => {
+    mockPath = path
     const { getByText } = await render(<NotFound />)
-    expect(getByText('redirect:/quests?tab=season')).toBeTruthy()
+    expect(getByText(`redirect:${to}`)).toBeTruthy()
   })
 })

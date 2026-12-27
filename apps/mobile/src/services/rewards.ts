@@ -29,32 +29,19 @@ export async function fetchBag(): Promise<Bag | null> {
     mixed: number | null
   } | null
   return {
-    mixed: (f?.mixed ?? 0) + mixedIn((waiting.data ?? []) as Pick<GiftRow, 'contents'>[]),
+    mixed: (f?.mixed ?? 0) + mixedIn((waiting.data ?? []) as GiftRow[]),
     farm: f && { day: f.day, fd: f.farm_day, ch: f.chapter },
     week: weekly.data as Bag['week'],
   }
 }
 
-const mixedIn = (rows: Pick<GiftRow, 'contents'>[]) =>
-  rows.reduce((n, r) => n + (r.contents.mixed ?? 0), 0)
+const mixedIn = (rows: GiftRow[]) => rows.reduce((n, r) => n + (r.contents.mixed ?? 0), 0)
 
 /** Does the server give gifts? For the screens before sign-up. Throws when it cannot be reached. */
 export async function hasGifts(): Promise<boolean> {
   const { error } = await supabase.from('pasture_gifts').select('ref').limit(1)
   if (error && !isMissing(error)) throw new Error(error.message)
   return !error
-}
-
-/** The newest 100 gifts. RLS limits them to the signed-in player. Null: the server does not give gifts yet. */
-export async function getGifts(): Promise<GiftRow[] | null> {
-  const { data, error } = await supabase
-    .from('pasture_gifts')
-    .select('ref, source, contents, created_at, claimed_at')
-    .order('created_at', { ascending: false })
-    .limit(100)
-  if (isMissing(error)) return null
-  if (error) throw new Error(error.message)
-  return (data ?? []) as GiftRow[]
 }
 
 /** Mixed seeds given since local midnight. */
@@ -66,7 +53,7 @@ export async function getMixedToday(): Promise<number> {
     .select('contents')
     .gte('created_at', midnight.toISOString())
   if (error) throw new Error(error.message)
-  return mixedIn((data ?? []) as Pick<GiftRow, 'contents'>[])
+  return mixedIn((data ?? []) as GiftRow[])
 }
 
 /** Sends time spent reading (SQL `reading_tick`). `spans`: [from, to] in seconds before now. Answers how many seeds it gave. */

@@ -12,6 +12,7 @@ let mockWall: WallPost[] | null = []
 let mockRefuse: string | null = null
 let mockFocused = true
 const mockPush = jest.fn()
+const mockNavigate = jest.fn()
 let mockLit = true
 let mockSize = 2
 const mockCalls: [string, Record<string, unknown>][] = []
@@ -46,7 +47,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useNavigation: () => ({ getParent: () => ({ setOptions: () => undefined }) }),
   useFocusEffect: () => undefined,
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
 }))
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
@@ -108,6 +109,7 @@ beforeEach(() => {
   mockCalls.length = 0
   mockShared = null
   mockPush.mockClear()
+  mockNavigate.mockClear()
   alert.mockClear()
 })
 
@@ -131,6 +133,14 @@ describe('the fire', () => {
     await asleep(null)
     await press('You, asleep. Light the fire')
     await waitFor(() => expect(calls('light_circle_fire')).toHaveLength(1))
+  })
+
+  it('opens the streak by the day count and by the flame', async () => {
+    await open()
+    await waitFor(() => expect(screen.getByTestId('chip')).toBeTruthy())
+    await press('Day 1 together')
+    await press('Streak')
+    expect(mockNavigate.mock.calls).toEqual([['/streak'], ['/streak']])
   })
 
   it('offers the repair for as long as there is one, once per tap', async () => {

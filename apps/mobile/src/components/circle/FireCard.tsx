@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -53,9 +53,17 @@ const CARD = 275
 
 /**
  * "Tonight’s fire": the flame tile, the title and subtitle, and one pip for each person the day waits for. Alone there is nothing
- * to count: with nobody else in the circle, `onInvite` is the way on.
+ * to count: with nobody else in the circle, `onInvite` is the way on. A tap on the flame opens the streak.
  */
-export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => void }) {
+export function FireCard({
+  now,
+  onInvite,
+  onStreak,
+}: {
+  now: CircleNow
+  onInvite: () => void
+  onStreak: () => void
+}) {
   const u = useDesignScale()
   const { title, subtitle, invite } = fireWords(now)
   const counted = now.seats.filter((s) => s.state === 'in' || s.state === 'open')
@@ -111,6 +119,13 @@ export function FireCard({ now, onInvite }: { now: CircleNow; onInvite: () => vo
             )}
           </View>
         </View>
+        <Pressable
+          testID="fire-streak"
+          onPress={onStreak}
+          accessibilityRole="button"
+          accessibilityLabel="Streak"
+          style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: WORDS * u }}
+        />
         {invite && (
           <PlateButton
             testID="invite"

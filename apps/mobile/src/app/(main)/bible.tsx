@@ -37,6 +37,7 @@ import VerseActionSheet from '../../components/bible/VerseActionSheet'
 import { TabError } from '../../components/TabError'
 import { haptic } from '../../components/ui/haptics'
 import { BibleSkeleton, VersesSkeleton } from '../../components/Skeleton'
+import { useLeave } from '../../hooks/use-leave'
 import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
 import { errorText } from '../../lib/time-limit'
@@ -54,6 +55,7 @@ import {
 
 export default function Bible() {
   const router = useRouter()
+  const leave = useLeave('/study')
   const userId = useUserId()
   const circle = useCircle()
   const params = useLocalSearchParams<{ book?: string; chapter?: string; verse?: string }>()
@@ -216,6 +218,14 @@ export default function Bible() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.toolbar}>
+        <Pressable
+          onPress={leave}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={12}
+        >
+          <Ionicons name="chevron-back" size={24} color={colors.Gold} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={() => setPickerOpen(true)}

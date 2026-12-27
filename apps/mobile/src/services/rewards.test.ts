@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { fetchBag, getGifts, hasGifts, sendReading } from './rewards'
+import { fetchBag, hasGifts, sendReading } from './rewards'
 
 type Answer = { data?: unknown; error?: { code?: string; message: string } | null }
 let mockRpc: Answer
@@ -72,15 +72,6 @@ describe('hasGifts', () => {
     expect(await hasGifts()).toBe(false)
     mockTables.pasture_gifts = { error: { message: 'Network request failed' } }
     await expect(hasGifts()).rejects.toThrow('Network')
-  })
-})
-
-describe('getGifts', () => {
-  it('answers null while the table is missing, and throws when the server cannot be reached', async () => {
-    mockTables.pasture_gifts = { error: { code: 'PGRST205', message: 'Could not find the table' } }
-    expect(await getGifts()).toBeNull()
-    mockTables.pasture_gifts = { error: { message: 'Network request failed' } }
-    await expect(getGifts()).rejects.toThrow('Network')
   })
 })
 

@@ -190,7 +190,7 @@ describe('(main) layout guards', () => {
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      for (const n of ['session', 'reader', 'seeds', 'streak', 'together', 'paywall'])
+      for (const n of ['session', 'reader', 'streak', 'together', 'paywall'])
         expect(g.names).not.toContain(n)
     },
   )
@@ -210,7 +210,6 @@ describe('(main) layout guards', () => {
       'session',
       'reader',
       'notes',
-      'seeds',
       'streak',
       'together',
       'paywall',

@@ -64,11 +64,8 @@ test('Today: check goals, pick a weather, relaunch, finish the day and see the s
   await shot(page, 'today-3of3')
 
   // One mixed seed for each goal is on its way to the pasture...
-  await page.goto('/seeds', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel('3 mixed seeds. In your bag at the pasture')).toBeVisible({
-    timeout: 15_000,
-  })
-  await expect(page.getByLabel('From your goals, 1 mixed seed').first()).toBeVisible()
+  await page.goto('/study', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel('3 mixed seeds in the bag')).toBeVisible({ timeout: 15_000 })
   // ...and Quests still opens next to it.
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByText('Today’s Harvest')).toBeVisible({ timeout: 15_000 })

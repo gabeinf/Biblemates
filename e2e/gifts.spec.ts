@@ -56,14 +56,6 @@ for (const size of [
     await page.goto('/study', { waitUntil: 'networkidle' })
     await expect(page.getByLabel('16 mixed seeds in the bag')).toBeVisible({ timeout: 20_000 })
     await shot(page, `gifts-study-${name}`)
-
-    await page.goto('/seeds', { waitUntil: 'networkidle' })
-    await expect(page.getByLabel('Barnaby, for your old seeds, 12 mixed seeds')).toBeVisible({
-      timeout: 20_000,
-    })
-    await shot(page, `gifts-list-${name}`)
-    await page.getByRole('button', { name: 'Go to the pasture' }).click()
-    await expect(page).toHaveURL(/\/pasture$/)
   })
 
   test(`three minutes in the reader put a seed in the bag, once, at ${name}`, async ({ page }) => {
@@ -169,9 +161,7 @@ test('gifts wait for the guided first days, and keep offline', async ({ page }) 
   expect(db.refused).toEqual([])
 })
 
-test('a server without gifts: no number and no packet anywhere, and the page of gifts leads to Today', async ({
-  page,
-}) => {
+test('a server without gifts: no number and no packet anywhere', async ({ page }) => {
   await signIn(page, { gifts: false, study: { psalmsDay: 6 } })
   for (const [path, ready] of [
     ['/today', 'Today’s Path'],
@@ -183,6 +173,4 @@ test('a server without gifts: no number and no packet anywhere, and the page of 
     await expect(page.locator('[aria-label*=" seed"]')).toHaveCount(0)
     await expect(page.getByText(/\bseeds?\b/)).toHaveCount(0)
   }
-  await page.goto('/seeds', { waitUntil: 'networkidle' })
-  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
 })

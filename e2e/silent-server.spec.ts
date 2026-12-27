@@ -15,7 +15,6 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/study', RETRY],
   ['/pasture', RETRY],
   ['/plan?id=psalms-30', 'Your days'],
-  ['/seeds', RETRY],
   ['/streak', RETRY],
   ['/profile', RETRY],
   ['/sheep-creator', 'YOUR CLOSET'],

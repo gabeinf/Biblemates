@@ -36,7 +36,6 @@ test.afterEach(({ page }) => expect(pageErrors.get(page) ?? []).toEqual([]))
 
 /** The link, what leaves the screen, and the tab it leads to. */
 const LINKED: [string, string, RegExp][] = [
-  ['/seeds', 'Back to Today', /\/today$/],
   ['/streak', 'Back to Today', /\/today$/],
   ['/profile', 'Back to Circle', /\/circle$/],
   ['/chat', 'Back to Today', /\/today$/],
@@ -46,6 +45,9 @@ const LINKED: [string, string, RegExp][] = [
   ['/verse-reflections?book=JHN&chapter=3&verse=16', 'Back to Today', /\/today$/],
   ['/sheep-creator', 'Close', /\/today$/],
   ['/reader?book=JHN&chapter=3', 'Back', /\/study$/],
+  ['/bible', 'Back', /\/study$/],
+  ['/notes', 'Back', /\/study$/],
+  ['/guided', 'Close', /\/today$/],
   ['/session?id=q3', 'Leave', /\/quests$/],
   ['/session?id=pray', 'Leave', /\/today$/],
   ['/plan?id=psalms-30', 'Back to Study', /\/study$/],
@@ -68,9 +70,11 @@ test('links that lead nowhere, or show nothing, open a tab', async ({ page }) =>
   for (const [path, tab] of [
     ['/session?id=nope', /\/today$/],
     ['/together', /\/today$/],
+    ['/paywall', /\/today$/], // nothing to sell here
     ['/circle-setup', /\/today$/], // only without a circle
     ['/no-such-page', /\/today$/],
     ['/season-event', /\/quests$/],
+    ['/seeds', /\/pasture$/],
     ['/home', /\/today$/],
   ] as const) {
     await page.goto(path)
@@ -131,6 +135,27 @@ test('a double tap opens one screen, and one step back closes it', async ({ page
     .click()
   await button(page, 'Menu').dblclick()
   await expect(page).toHaveURL(/\/profile$/)
+  await page.goBack()
+  await onTab(page, /\/circle$/)
+  // the day count and the flame both open the streak
+  for (const id of ['chip', 'fire-streak']) {
+    await page.getByTestId(id).dblclick()
+    await expect(page).toHaveURL(/\/streak$/)
+    await page.goBack()
+    await onTab(page, /\/circle$/)
+  }
+})
+
+test('a player without a circle opens the streak from the Circle tab, and comes back', async ({
+  page,
+}) => {
+  await signIn(page, { noCircle: true })
+  await page.goto('/circle', { waitUntil: 'networkidle' })
+  const flame = page.getByRole('button', { name: /streak$/i })
+  await expect(flame).toBeVisible({ timeout: 20_000 })
+  await page.waitForTimeout(1300)
+  await flame.dblclick()
+  await expect(page).toHaveURL(/\/streak$/)
   await page.goBack()
   await onTab(page, /\/circle$/)
 })
