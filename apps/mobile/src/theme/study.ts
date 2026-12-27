@@ -49,13 +49,13 @@ export const sc = {
   statLabel: '#9A9A9A',
   rowValue: '#A0A0A0',
   tileSeed: '#F6E3C0',
-  /** Plan card band and icon tile, by plan id. */
+  /** Plan card band and icon tile, by the plan's icon. */
   plans: {
-    'psalms-30': { band: '#DCE0F7', tile: '#6C7BD9' },
-    'luke-24': { band: '#FFEFCF', tile: '#FFE4B0' },
-    'proverbs-7': { band: '#DCEEFB', tile: '#A9D4F5' },
-    'sermon-5': { band: '#FADCD8', tile: '#F4B9B2' },
-  } as Record<string, { band: string; tile: string }>,
+    spark: { band: '#DCE0F7', tile: '#6C7BD9' },
+    book: { band: '#FFEFCF', tile: '#FFE4B0' },
+    pray: { band: '#DCEEFB', tile: '#A9D4F5' },
+    heart: { band: '#FADCD8', tile: '#F4B9B2' },
+  },
   /** Book grid category colors (the left bar and the abbreviation). */
   category: {
     law: '#E8913F',

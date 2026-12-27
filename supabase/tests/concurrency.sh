@@ -22,8 +22,11 @@ insert into public.content_weekly (week, status, quests) select public.quest_wee
   '[{"kind": "read-word", "target": 5, "title": "Read"}, {"kind": "pray", "target": 3, "title": "Pray"}, {"kind": "circle-fire", "target": 5, "title": "Fire"}]'
   from unnest(array[-7, 0]) n;
 delete from public.seasons;
-insert into public.seasons (id, title, starts, ends, stops, rewards, levels) values ('race', 'Race', now() - interval '1 hour', now() + interval '1 day', 1,
+insert into public.seasons (status, id, title, starts, ends, stops, rewards, levels) values ('published', 'race', 'Race', now() - interval '1 hour', now() + interval '1 day', 1,
   '[{"coins": 20}]', '[{"need": 2, "gift": {"coins": 50}}]');
+-- publishing it counted b3's days of last week, on some days of the week: the race starts at zero
+delete from public.season_walks;
+update public.season_totals set walked = 0;
 update public.notification_prefs set timezone = 'UTC';
 -- the streak waits for b1 and b2 only: b3 comes in later, and today is the day that is still open
 update public.circle_members set joined_at = now() - interval '2 days' where user_id::text not like '%0b3';
@@ -81,8 +84,9 @@ done
 wait
 left="$($Q -t -A -c "select string_agg(m.role || (m.user_id = c.created_by), ' ') from public.circle_members m join public.circles c on c.id = circle_id where circle_id = '00000000-0000-0000-0000-0000000000d2'")"
 $Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
-insert into public.studies (slug, title, description, total_days) values ('race-a', 'Race A', '', 1), ('race-b', 'Race B', '', 1);
+insert into public.studies (slug, title, description, total_days) values ('race-a', 'Race A', 'A', 1), ('race-b', 'Race B', 'B', 1);
 insert into public.study_days (study_id, day_number, title, book_id, chapter, question) select id, 1, 'D', 'JHN', 1, 'Q' from public.studies where slug like 'race-%';
+update public.studies set status = 'published' where slug like 'race-%';
 insert into public.circle_studies (circle_id, study_id, started_on, created_at)
   select '00000000-0000-0000-0000-0000000000d1', id, current_date - 30, now() - interval '30 days' from public.studies where slug = 'race-a';
 SQL

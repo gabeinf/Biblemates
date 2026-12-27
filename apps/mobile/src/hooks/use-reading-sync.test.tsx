@@ -33,6 +33,11 @@ jest.mock('../services/reading', () => ({
     e instanceof Error && /bad day|bad plan day/.test(e.message),
 }))
 
+const mockPlans = jest.fn<() => Promise<unknown[] | null>>()
+jest.mock('../services/content', () => ({ fetchPlans: () => mockPlans() }))
+
+import { getPlan } from '../lib/plans'
+import { todaysReading } from '../lib/reading-state'
 import { useReadingSync } from './use-reading-sync'
 
 const NOW = new Date(2026, 11, 14, 9)
@@ -40,6 +45,7 @@ const NOW = new Date(2026, 11, 14, 9)
 beforeEach(() => {
   jest.clearAllMocks()
   mockFetch.mockResolvedValue(emptyBase())
+  mockPlans.mockResolvedValue(null)
   bindReadingStore(null)
   bindReadingStore('u1')
 })
@@ -112,6 +118,32 @@ describe('useReadingSync', () => {
     )
     await act(async () => release(emptyBase())) // the stale rows arrive without it
     expect(getReadingState().base.highlights).toEqual({ 'PSA:23:4': '#CDE7FA' })
+  })
+
+  it('knows the server’s plans before my progress in them, so a new plan never looks like none', async () => {
+    const days = [{ day_number: 1, book_id: 'RUT', chapter: 1 }]
+    mockPlans.mockResolvedValue([{ id: 'ruth-1', title: 'Ruth', days }])
+    const plans = { 'ruth-1': { active: true, startedOn: '2026-12-14', completed: [] } }
+    mockFetch.mockResolvedValue({ ...emptyBase(), plans })
+    await renderHook(() => useReadingSync('u1'))
+    await waitFor(() => expect(getReadingState().known).toBe(true))
+    expect(getPlan('ruth-1')?.title).toBe('Ruth')
+    expect(todaysReading(getReadingState().base, NOW)?.passage?.bookId).toBe('RUT')
+  })
+
+  it('takes my progress without an answer about the plans, unless it is in one this phone does not know', async () => {
+    const plans = (id: string) => ({
+      [id]: { active: true, startedOn: '2026-12-14', completed: [1] },
+    })
+    mockPlans.mockRejectedValue(new Error('Network request failed'))
+    mockFetch.mockResolvedValue({ ...emptyBase(), plans: plans('psalms-30') })
+    const { unmount } = await renderHook(() => useReadingSync('u1'))
+    await waitFor(() => expect(getReadingState().base.plans).toEqual(plans('psalms-30')))
+    await unmount()
+    mockFetch.mockResolvedValue({ ...emptyBase(), plans: plans('unheard-of') })
+    await renderHook(() => useReadingSync('u1'))
+    await act(async () => {})
+    expect(getReadingState().base.plans).toEqual(plans('psalms-30'))
   })
 
   it('does nothing without a signed-in user', async () => {

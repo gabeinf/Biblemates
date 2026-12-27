@@ -2,6 +2,7 @@ import 'expo-sqlite/localStorage/install';
 import { AuthRetryableFetchError, createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store'
+import { isPreview } from './clock';
 import { fetchInTime, GIVE_UP_MS, NO_ANSWER } from './time-limit';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -22,6 +23,7 @@ const fetchAsPlayer: typeof fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   const anonymous = new Headers(init?.headers).get('Authorization') === `Bearer ${supabasePublishableKey}`;
   if (anonymous && !url.includes('/auth/v1/') && storedUserId()) throw new Error(NO_ANSWER);
+  if (isPreview() && !url.includes('/auth/v1/') && !/^(GET|HEAD)$/i.test(init?.method ?? 'GET')) throw new Error(NO_ANSWER);
   return fetchInTime(input, init, url.includes('/storage/v1/') ? UPLOAD_MS : GIVE_UP_MS);
 };
 

@@ -18,10 +18,11 @@ create function pg_temp.rows(c int) returns int language sql as $$ select count(
 select pg_temp.at('2027-03-01');
 delete from public.studies;
 insert into public.studies (id, slug, title, description, total_days) values
-  (pg_temp.id(51), 't-a', 'Abide', '', 7), (pg_temp.id(52), 't-f', 'Fear', '', 7), (pg_temp.id(53), 't-r', 'Rest', '', 3),
+  (pg_temp.id(51), 't-a', 'Abide', 'A', 7), (pg_temp.id(52), 't-f', 'Fear', 'F', 7), (pg_temp.id(53), 't-r', 'Rest', 'R', 3),
   (pg_temp.id(54), 't-0', 'Aaa empty', '', 7);
 insert into public.study_days (study_id, day_number, title, book_id, chapter, question)
   select s.id, n, 'D' || n, 'JHN', n, 'Q' from public.studies s, generate_series(1, s.total_days) n where s.slug <> 't-0';
+update public.studies set status = 'published' where slug <> 't-0';
 insert into auth.users (id, email) select pg_temp.id(n), 's' || n || '@example.com' from generate_series(1, 9) n;
 update public.notification_prefs set timezone = 'UTC' where user_id in (select pg_temp.id(n) from generate_series(1, 9) n);
 insert into public.circles (id, name, created_by) values (pg_temp.id(90), 'Two', pg_temp.id(1)), (pg_temp.id(91), 'One', pg_temp.id(3)), (pg_temp.id(92), 'Zones', pg_temp.id(4));

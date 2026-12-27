@@ -25,17 +25,10 @@ type Activity = {
   meta: Record<string, unknown>;
 };
 
-// Mirrors apps/mobile/src/lib/plans.ts (a Jest test keeps the ids and titles in sync).
-const PLAN_TITLES: Record<string, string> = {
-  "psalms-30": "Psalms in 30 days",
-  "luke-24": "Gospel of Luke",
-  "proverbs-7": "Proverbs for a week",
-  "sermon-5": "Sermon on the Mount",
-};
 // A nudge push is capped per recipient per local day; further nudges are stored but not pushed.
 const NUDGE_PUSHES_PER_DAY = 3;
 
-function compose(a: Activity, actor: string): { title?: string; body: string } | null {
+function compose(a: Activity, actor: string, plan?: string): { title?: string; body: string } | null {
   switch (a.kind) {
     case "completed_reading":
       return { body: `${actor} finished today's reading. You're up next!` };
@@ -62,7 +55,7 @@ function compose(a: Activity, actor: string): { title?: string; body: string } |
     case "plan_completed":
       return {
         title: "Biblemates",
-        body: `${actor} finished ${PLAN_TITLES[String(a.meta?.plan_id)] ?? "a reading plan"}. Cheer them on!`,
+        body: `${actor} finished ${plan ?? "a reading plan"}. Cheer them on!`,
       };
     default:
       return null;
@@ -79,7 +72,10 @@ Deno.serve(async (req) => {
   const admin = adminClient();
 
   const { data: actorProfile } = await admin.from("profiles").select("display_name").eq("id", a.actor_id).single();
-  const message = compose(a, actorProfile?.display_name ?? "Someone in your circle");
+  const { data: plan } = a.kind === "plan_completed"
+    ? await admin.from("reading_plans").select("title").eq("id", String(a.meta?.plan_id)).maybeSingle()
+    : { data: null };
+  const message = compose(a, actorProfile?.display_name ?? "Someone in your circle", plan?.title);
   if (!message) return new Response("ignored");
 
   let recipients: string[];

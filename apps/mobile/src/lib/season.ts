@@ -1,11 +1,13 @@
 /**
- * The global season (SQL supabase/migrations/20261225150000_seasons.sql): what the server last said, kept on the device so the
+ * The global season (SQL supabase/migrations/20261228150000_content_all.sql): what the server last said, kept on the device so the
  * road is there at once and offline. The server decides everything; nothing here gives or counts.
  */
 import { useSyncExternalStore } from 'react'
 import type { Gift } from '@biblemates/pasture'
+import { qc } from '../theme/quests'
 import { clothesName, type WearKind } from './closet'
 import { readSaved, writeSaved } from './quest-store'
+import { dayKey } from './quests'
 import { kindWords } from './rewards'
 
 /** What a stop or a level gives: a gift for the farm, or one thing to wear ("hat:star"). */
@@ -20,28 +22,57 @@ export type Season = {
   rewards: SeasonGift[]
   /** The shared goal, rising. */
   levels: { need: number; gift: SeasonGift }[]
+  /** How the road is drawn. None: a server from before looks. */
+  look?: string
 }
-/** `days`: stops I walked. `got`: the ones collected. `total`: stops walked by everyone. */
-export type SeasonState = { season: Season | null; days: number; got: number[]; total: number }
+/** `days`: stops I walked. `got`: the ones collected. `total`: stops walked by everyone. `next`: the one that begins soon. */
+export type SeasonState = {
+  season: Season | null
+  days: number
+  got: number[]
+  total: number
+  next?: Season | null
+}
 
 export type StopState = 'ahead' | 'ready' | 'got'
 export const stopState = (s: SeasonState, stop: number): StopState =>
   s.got.includes(stop) ? 'got' : stop <= s.days ? 'ready' : 'ahead'
 
-/** The season while it runs, by this phone's clock; the server is asked before anything is given. */
-export const running = (s: SeasonState | null | undefined, now: Date): Season | null =>
-  s?.season &&
-  Date.parse(s.season.starts) <= now.getTime() &&
-  now.getTime() < Date.parse(s.season.ends)
-    ? s.season
-    : null
+const isOn = (s: Season | null | undefined, now: Date): s is Season =>
+  !!s && Date.parse(s.starts) <= now.getTime() && now.getTime() < Date.parse(s.ends)
+/**
+ * The season while it runs, and my walk on it, by this phone's clock; the server is asked before anything is given. The next
+ * one takes over at its first moment, also without a connection: nobody has walked on it yet.
+ */
+export function running(
+  s: SeasonState | null | undefined,
+  now: Date,
+): (SeasonState & { season: Season }) | null {
+  if (isOn(s?.season, now)) return { ...s!, season: s!.season! }
+  return isOn(s?.next, now) ? { season: s!.next!, days: 0, got: [], total: 0 } : null
+}
+
+/** "New Beginnings starts in 3 days", or null while nothing is planned for the next days. */
+export function startsIn(s: SeasonState | null | undefined, now: Date): string | null {
+  if (!s?.next || Date.parse(s.next.starts) <= now.getTime()) return null
+  const n = Math.round(
+    (Date.parse(dayKey(new Date(s.next.starts))) - Date.parse(dayKey(now))) / 86_400_000,
+  )
+  return `${s.next.title} starts ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`
+}
+
+/** The colors of a season's road; the night for a look from a newer server. */
+export const roadLook = (s: Season) =>
+  Object.hasOwn(qc.roads, s.look ?? '') ? qc.roads[s.look as keyof typeof qc.roads] : qc.roads.night
 
 /** How many stops wait to be collected: the red dot. */
-export const collectable = (s: SeasonState | null | undefined, now: Date) =>
-  s && running(s, now)
-    ? Array.from({ length: s.days }, (_, i) => i + 1).filter((n) => stopState(s, n) === 'ready')
-        .length
-    : 0
+export function collectable(s: SeasonState | null | undefined, now: Date) {
+  const on = running(s, now)
+  if (!on) return 0
+  return Array.from({ length: on.days }, (_, i) => i + 1).filter(
+    (n) => stopState(on, n) === 'ready',
+  ).length
+}
 
 /** "9d 21h left" until `ends`, one moment for everyone. */
 export function timeLeft(ends: string, now: Date) {

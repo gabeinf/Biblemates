@@ -32,6 +32,7 @@ import {
   bundledSource,
   getScript,
   passageCards,
+  passageLabel,
   validateScript,
   type SessionId,
 } from './session-scripts'
@@ -199,25 +200,41 @@ describe('published rows', () => {
     const d = dailyFor(c, '2027-01-04')
     expect(d).not.toBe(dailyFor(EMPTY, '2027-01-04'))
     expect(d.scripts.q1?.steps).toEqual(scripts[0].steps)
-    expect(d.scripts.love?.steps).toEqual(goals.love.session.steps)
-    expect(Object.keys(d.goals)).toEqual(['pray', 'love'])
+    expect(d.goals).toEqual(goals)
     expect(c.weekly['2027-01-03']).toHaveLength(3)
   })
 
-  it('docs/content.md: the two weeks to copy fill fourteen days without a gap', () => {
-    const md = readFileSync('../../docs/content.md', 'utf8')
-    const daily = [...md.matchAll(/\('([\d-]+)', '([\w.]+)', '(\[[^']+\])'\)/g)].map(
-      ([, day, passage, quests]) => ({ day, passage, quests: JSON.parse(quests) }),
-    )
-    const weeks = [...md.matchAll(/\('([\d-]+)', '(\[[^']+\])'\)/g)].map(([, week, quests]) => ({
+  it('the first month: fourteen days without a gap, two weeks, and every session can be played', () => {
+    const sql = readFileSync('../../supabase/content/2027-01.sql', 'utf8')
+    const daily = [
+      ...sql.matchAll(
+        /\('([\d-]+)', '([\w.]+)',\n {4}'(\[[^']+\])',\n {4}'(\[[^']+\])',\n {4}(?:'([^']+)'|null)\)/g,
+      ),
+    ].map(([, day, passage, quests, scripts, goals]) => ({
+      day,
+      passage,
+      quests: JSON.parse(quests),
+      scripts: JSON.parse(scripts),
+      goals: goals ? JSON.parse(goals) : null,
+    }))
+    const weeks = [...sql.matchAll(/\('([\d-]+)', '(\[[^']+\])'\)/g)].map(([, week, quests]) => ({
       week,
       quests: JSON.parse(quests),
     }))
     const c = parseContent({ daily, weekly: weeks })
-    expect(Object.keys(c.weekly)).toEqual(['2027-01-10', '2027-01-17'])
-    const seen = days('2027-01-11', 14).map((d) => dailyFor(c, d))
+    expect(Object.keys(c.weekly)).toEqual(['2027-01-03', '2027-01-10'])
+    const seen = days('2027-01-04', 14).map((d) => dailyFor(c, d))
     expect(new Set(seen).size).toBe(7)
     expect(seen.some((d) => EVERGREEN_DAYS.includes(d))).toBe(false)
+    for (const row of daily) {
+      const d = dailyFor(c, row.day)
+      expect(d.scripts.q1?.steps).toEqual(row.scripts[0].steps) // left out if it could not be played
+      expect(d.scripts.q2?.steps).toEqual(row.scripts[1].steps)
+      expect(d.quests[row.quests.findIndex((q: { kind: string }) => q.kind === 'read')].title).toBe(
+        `Read ${passageLabel(d.passage)}`,
+      )
+      expect(Object.keys(d.goals)).toHaveLength(row.goals ? 2 : 0)
+    }
   })
 
   it('the example of the migration has everything, and all of it can be played', () => {

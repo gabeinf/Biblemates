@@ -3,6 +3,7 @@
  * without EXPO_PUBLIC_SENTRY_DSN nothing is initialised, so CI and screenshots are unaffected.
  */
 import * as Sentry from '@sentry/react-native'
+import { isPreview } from './clock'
 
 /** onboarding -> first lesson -> paywall -> day 7. */
 export type FunnelEvent =
@@ -64,6 +65,7 @@ export function withoutPerson(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
 }
 
 export function track(event: FunnelEvent, props?: Record<string, string | number>) {
+  if (isPreview()) return
   Sentry.addBreadcrumb({ category: 'funnel', message: event, data: props })
   sink?.(event, props)
 }

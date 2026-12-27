@@ -9,6 +9,8 @@ jest.mock('../lib/supabase', () => ({
       const q = {
         select: (columns: string) => (mockAsked.push(`${table}: ${columns}`), q),
         gte: (c: string, v: string) => (mockAsked.push(`${c} >= ${v}`), q),
+        order: (c: string) => (mockAsked.push(`by ${c}`), q),
+        then: (done: (a: Answer) => void) => done(mockAnswers[table]), // awaited as it is
         lte: async (c: string, v: string) => (mockAsked.push(`${c} <= ${v}`), mockAnswers[table]),
       }
       return q
@@ -16,7 +18,7 @@ jest.mock('../lib/supabase', () => ({
   },
 }))
 
-import { fetchContent } from './content'
+import { fetchContent, fetchPlans } from './content'
 
 const NOW = new Date(2026, 11, 30, 23, 30) // a Wednesday night
 beforeEach(() => {
@@ -59,5 +61,24 @@ describe('fetchContent', () => {
   it('fails when the server cannot be asked, so what the phone keeps stays', async () => {
     mockAnswers.content_weekly = { data: null, error: { message: 'Network request failed' } }
     await expect(fetchContent(NOW)).rejects.toThrow('Network request failed')
+  })
+})
+
+describe('fetchPlans', () => {
+  it('has the plans with their days, in the order they were given', async () => {
+    mockAnswers.reading_plans = { data: [{ id: 'ruth-2' }], error: null }
+    await expect(fetchPlans()).resolves.toEqual([{ id: 'ruth-2' }])
+    expect(mockAsked).toEqual([
+      expect.stringContaining('days:reading_plan_days(day_number,'),
+      'by position',
+      'by title',
+    ])
+  })
+
+  it('has none on a server without the table, and fails when it cannot be asked', async () => {
+    mockAnswers.reading_plans = { data: null, error: { code: 'PGRST205', message: 'no table' } }
+    await expect(fetchPlans()).resolves.toBeNull()
+    mockAnswers.reading_plans = { data: null, error: { message: 'Network request failed' } }
+    await expect(fetchPlans()).rejects.toThrow('Network request failed')
   })
 })

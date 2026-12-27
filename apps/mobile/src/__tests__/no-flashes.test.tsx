@@ -75,6 +75,7 @@ jest.mock('../services/sheep-look', () => ({ fetchLooks: () => mockAsk('looks') 
 jest.mock('../services/streak', () => ({ getStreakHistory: () => mockAsk('streak') }))
 jest.mock('../services/reading', () => ({ fetchReadingServer: () => mockAsk('reading') }))
 jest.mock('../services/annotations', () => ({}))
+jest.mock('../services/content', () => ({ fetchPlans: async () => null }))
 
 const today = dayKey(new Date())
 const night = (over: object = {}) => ({

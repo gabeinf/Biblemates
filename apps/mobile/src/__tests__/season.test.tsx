@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AccessibilityInfo, ScrollView } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import Quests from '../app/(main)/(tabs)/quests'
 import { qk } from '../hooks/queries'
 import { useSeasonSync } from '../hooks/use-season'
@@ -155,6 +155,40 @@ describe('the road', () => {
     expect(screen.getByText('Together: 0 of 30 stops')).toBeTruthy()
     await fireEvent.press(stop(1))
     expect(mockRpc).not.toHaveBeenCalled()
+  })
+})
+
+describe('the next season', () => {
+  const NEXT: Season = {
+    ...SEASON,
+    id: 'new',
+    title: 'New Beginnings',
+    starts: SEASON.ends,
+    ends: '2027-02-01T05:00:00Z',
+    look: 'meadow',
+  }
+  it('is announced below the road, then is the road, and nothing of it says Bethlehem', async () => {
+    jest.setSystemTime(new Date(Date.parse(SEASON.ends) - 3 * 86_400_000))
+    await openSeason(walk({ next: NEXT }))
+    expect(screen.getByText('New Beginnings starts in 3 days')).toBeTruthy()
+    const night = StyleSheet.flatten(screen.getByTestId('season-road').props.style).backgroundColor
+    await act(async () => {
+      jest.setSystemTime(new Date(NEXT.starts))
+      jest.advanceTimersByTime(30_000)
+    })
+    expect(screen.getByRole('header', { name: 'New Beginnings' })).toBeTruthy()
+    expect(screen.getByLabelText('Stop 1, 20 coins, not reached yet')).toBeTruthy()
+    expect(screen.queryByTestId('season-note')).toBeNull()
+    expect(screen.queryByText(/Bethlehem/)).toBeNull()
+    const now = StyleSheet.flatten(screen.getByTestId('season-road').props.style).backgroundColor
+    expect(now).not.toBe(night)
+  })
+
+  it('is announced between two seasons', async () => {
+    jest.setSystemTime(new Date(Date.parse(NEXT.starts) - 86_400_000))
+    await openSeason(walk({ season: null, days: 0, got: [], total: 0, next: NEXT }))
+    expect(screen.getByText('New Beginnings starts tomorrow')).toBeTruthy()
+    expect(screen.queryByText('The next season is on its way')).toBeNull()
   })
 })
 

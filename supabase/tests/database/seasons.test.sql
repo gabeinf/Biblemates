@@ -52,12 +52,11 @@ insert into public.daily_goal_completions (user_id, day, goal_key, created_at) v
   (pg_temp.uid(4), pg_temp.d(-5), 'read', now()); -- an old day, sent late
 select is((select count(*)::int from public.season_walks), 0, 'without a season nobody walks, and goals are still saved');
 
-insert into public.seasons (id, title, starts, ends, stops, rewards, levels) values ('test', 'Test', now() - interval '24 hours',
+insert into public.seasons (status, id, title, starts, ends, stops, rewards, levels) values ('published', 'test', 'Test', now() - interval '24 hours',
   now() + interval '48 hours', 3, '[{"coins": 20}, {"wear": "hat:star"}, {"manger": 1}]',
   '[{"need": 6, "gift": {"coins": 50}}, {"need": 7, "gift": {"rich": 5}}, {"need": 90, "gift": {"coins": 100}}]');
-select public.season_catch_up('test');
 select is((select string_agg(right(user_id::text, 1) || ':' || cardinality(days), ' ' order by user_id) from public.season_walks), '1:2 3:2',
-  'the days since the start count for who was here already: one stop a day, only goals and daily quests, none from before');
+  'published after its start, the days since then count for who was here already: one stop a day, only goals and daily quests, none from before');
 select is(pg_temp.total(), 4, 'and are in the total');
 select public.season_catch_up('test');
 select is(pg_temp.total(), 4, 'counting again adds nothing');
@@ -82,12 +81,12 @@ select is(pg_temp.total(), 6, 'and counts');
 -- ---------------------------------------------------------------- what the tab gets
 set local role authenticated;
 select pg_temp.as_user(1);
-select is(public.season_open() - 'season', '{"days": 2, "got": [], "total": 6}', 'a player sees their own walk and the total');
+select is(public.season_open() - array['season', 'next'], '{"days": 2, "got": [], "total": 6}', 'a player sees their own walk and the total');
 select is(public.season_open() -> 'season' ->> 'title', 'Test', 'and the season');
-select is((select array_agg(k order by k) from jsonb_object_keys(public.season_open()) k), array['days', 'got', 'season', 'total'],
+select is((select array_agg(k order by k) from jsonb_object_keys(public.season_open()) k), array['days', 'got', 'next', 'season', 'total'],
   'and nothing about anyone else');
 select pg_temp.as_user(5);
-select is(public.season_open() - 'season', '{"days": 0, "got": [], "total": 6}', 'also who has not walked yet');
+select is(public.season_open() - array['season', 'next'], '{"days": 0, "got": [], "total": 6}', 'also who has not walked yet');
 select throws_ok($$select public.season_collect('test', 1)$$, 'bad stop', 'but there is nothing to collect');
 reset role;
 select is(pg_temp.gifts(5), null, 'and the shared goal pays only who walked');
@@ -185,7 +184,7 @@ select pg_temp.at_hours(48);
 select pg_temp.goal(5, 1);
 select is((select cardinality(days) from public.season_walks where user_id = pg_temp.uid(5)), 2, 'at the end the road is closed');
 select pg_temp.as_user(5);
-select is(public.season_open(), '{"season": null, "days": 0, "got": [], "total": 0}', 'the season is over');
+select is(public.season_open(), '{"season": null, "days": 0, "got": [], "total": 0, "next": null}', 'the season is over');
 select public.season_open(), public.season_collect('test', 1);
 select is(pg_temp.gifts(5) || ' ' || (select id from public.sheep_clothes where user_id = pg_temp.uid(5)),
   'season:test:1={"coins": 20} season:test:goal:1={"coins": 50} season:test:goal:2={"rich": 5} star', 'and what was reached and not collected was given, once');

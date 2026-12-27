@@ -1,20 +1,27 @@
-import { describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { BOOKS, getBook } from '../constants/books'
-import { PLANS, getPlan, nextPlanDay, passageLabel, planSubtitle } from './plans'
+
+const mockDisk: Record<string, string> = {}
+jest.mock('expo-secure-store', () => ({
+  getItem: (k: string) => mockDisk[k] ?? null,
+  setItem: (k: string, v: string) => void (mockDisk[k] = v),
+}))
+
+import {
+  PLANS,
+  getPlan,
+  getPlans,
+  nextPlanDay,
+  parsePlans,
+  passageLabel,
+  planSubtitle,
+  setPlans,
+} from './plans'
 
 const { readFileSync } = jest.requireActual('fs') as {
   readFileSync: (path: string, enc: string) => string
 }
 const sql = readFileSync('../../supabase/migrations/20261219140000_study_reading.sql', 'utf8')
-
-describe('push titles', () => {
-  it('the push function names every bundled plan by its title', () => {
-    const fn = readFileSync('../../supabase/functions/push/index.ts', 'utf8')
-    const block = fn.slice(fn.indexOf('PLAN_TITLES'), fn.indexOf('};', fn.indexOf('PLAN_TITLES')))
-    const titles = [...block.matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]])
-    expect(titles).toEqual(PLANS.map((p) => [p.id, p.title]))
-  })
-})
 
 describe('bundled plans', () => {
   it('ships the four plans with the day counts the lab shows', () => {
@@ -77,5 +84,71 @@ describe('bundled plans', () => {
       )
     const rows = sql.match(/^\s+\('[a-z]+-\d+', \d+, '[0-9A-Z]{3}', \d+\)/gm) ?? []
     expect(rows).toHaveLength(PLANS.reduce((n, p) => n + p.days.length, 0))
+  })
+
+  it('matches the server word for word (reading_plans, and the verses of split days)', () => {
+    const all = readFileSync('../../supabase/migrations/20261228150000_content_all.sql', 'utf8')
+    PLANS.forEach((p, i) =>
+      expect(all).toContain(
+        `('${p.id}', '${p.title}', '${p.icon}', ${p.minutes}, '${p.blurb}', ${i + 1}, 'published')`,
+      ),
+    )
+    const verses = getPlan('sermon-5')!.days.map(
+      (d, i) => `(${i + 1}, ${d.verseStart}, ${d.verseEnd})`,
+    )
+    expect(all).toContain(`(values ${verses.join(', ')})`)
+  })
+})
+
+describe('the server’s plans', () => {
+  const row = (over: object = {}) => ({
+    id: 'ruth-2',
+    title: 'The Story of Ruth',
+    icon: 'heart',
+    minutes: 4,
+    blurb: 'Words.',
+    days: [
+      { day_number: 2, book_id: 'RUT', chapter: 2, verse_start: 1, verse_end: 9 },
+      { day_number: 1, book_id: 'RUT', chapter: 1, verse_start: null, verse_end: null },
+    ],
+    ...over,
+  })
+  beforeEach(() => setPlans(null))
+
+  it('are the list, in their order, and are there on the next start without a connection', () => {
+    setPlans([row()])
+    expect(getPlans().map((p) => p.title)).toEqual(['The Story of Ruth'])
+    expect(getPlan('ruth-2')!.days).toEqual([
+      { bookId: 'RUT', chapter: 1 },
+      { bookId: 'RUT', chapter: 2, verseStart: 1, verseEnd: 9 },
+    ])
+    jest.resetModules()
+    const again = require('./plans') as typeof import('./plans')
+    expect(again.getPlans()).toEqual(getPlans())
+  })
+
+  it('leave whoever is in a bundled plan that is not offered any more in the middle of it', () => {
+    setPlans([row()])
+    expect(getPlan('psalms-30')?.title).toBe('Psalms in 30 days')
+    setPlans([row({ id: 'psalms-30', title: 'Thirty psalms' })])
+    expect(getPlan('psalms-30')?.title).toBe('Thirty psalms')
+  })
+
+  it.each([
+    ['no answer', null],
+    ['no plans', []],
+    ['junk', ['x', null, {}]],
+    ['a gap', [row({ days: [{ day_number: 2, book_id: 'RUT', chapter: 2 }] })]],
+    ['no days', [row({ days: [] })]],
+    [
+      'a chapter that does not exist',
+      [row({ days: [{ day_number: 1, book_id: 'RUT', chapter: 5 }] })],
+    ],
+  ])('are never empty: %s leaves the four', (_, rows) => {
+    expect(parsePlans(rows)).toBe(PLANS)
+  })
+
+  it('an icon from a newer server is a book', () => {
+    expect(parsePlans([row({ icon: 'star' })])[0].icon).toBe('book')
   })
 })

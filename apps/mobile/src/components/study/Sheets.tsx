@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useStartStudy, useStudies } from '../../hooks/queries'
 import { getBook } from '../../constants/books'
-import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
+import { planSubtitle, usePlans, type Plan } from '../../lib/plans'
 import { Book, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
 import { daysIn, isOver } from '../../lib/study-day'
@@ -286,6 +286,7 @@ export function BrowseSheet({
   onStart: (plan: Plan) => void
 }) {
   const u = useDesignScale()
+  const plans = usePlans()
   return (
     <BottomSheet
       visible={visible}
@@ -302,56 +303,61 @@ export function BrowseSheet({
           One plan at a time. Switching keeps your progress.
         </Txt>
       </Box>
-      <Box x={16} y={62} w={267} style={{ gap: 8 * u }}>
-        {PLANS.map((plan) => {
-          const on = activeId === plan.id
-          const n = done[plan.id] ?? 0
-          return (
-            <Pressable
-              key={plan.id}
-              testID={`browse-${plan.id}`}
-              onPress={() => onOpen(plan.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`${plan.title}, ${planSubtitle(plan)}`}
-            >
-              <Slab w={267} h={62} radius={14} bg={qc.white} edge={qc.cardEdge} lift={2}>
-                <Box x={10} y={13}>
-                  <Slab
-                    w={36}
-                    h={36}
-                    radius={12}
-                    bg={sc.plans[plan.id].band}
-                    edge={sc.edge14}
-                    lift={2}
-                  >
-                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                      <PlanGlyph kind={plan.icon} size={20 * u} />
-                    </View>
-                  </Slab>
-                </Box>
-                <Box x={56} y={13}>
-                  <Txt size={10.5} weight={700} color={qc.text}>
-                    {plan.title}
-                  </Txt>
-                  <Txt size={8.5} weight={500} color={sc.muted}>
-                    {n ? `${n} of ${plan.days.length} days · ` : ''}
-                    {planSubtitle(plan)}
-                  </Txt>
-                </Box>
-                <Box x={199} y={17}>
-                  <GreenButton
-                    testID={`start-${plan.id}`}
-                    label={on ? 'Active' : n ? 'Continue' : 'Start'}
-                    w={58}
-                    h={28}
-                    done={on}
-                    onPress={() => onStart(plan)}
-                  />
-                </Box>
-              </Slab>
-            </Pressable>
-          )
-        })}
+      <Box x={0} y={62} w={299} h={348}>
+        <ScrollView
+          testID="browse-list"
+          contentContainerStyle={{ paddingHorizontal: 16 * u, paddingBottom: 24 * u, gap: 8 * u }}
+        >
+          {plans.map((plan) => {
+            const on = activeId === plan.id
+            const n = done[plan.id] ?? 0
+            return (
+              <Pressable
+                key={plan.id}
+                testID={`browse-${plan.id}`}
+                onPress={() => onOpen(plan.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${plan.title}, ${planSubtitle(plan)}`}
+              >
+                <Slab w={267} h={62} radius={14} bg={qc.white} edge={qc.cardEdge} lift={2}>
+                  <Box x={10} y={13}>
+                    <Slab
+                      w={36}
+                      h={36}
+                      radius={12}
+                      bg={sc.plans[plan.icon].band}
+                      edge={sc.edge14}
+                      lift={2}
+                    >
+                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <PlanGlyph kind={plan.icon} size={20 * u} />
+                      </View>
+                    </Slab>
+                  </Box>
+                  <Box x={56} y={13}>
+                    <Txt size={10.5} weight={700} color={qc.text}>
+                      {plan.title}
+                    </Txt>
+                    <Txt size={8.5} weight={500} color={sc.muted}>
+                      {n ? `${n} of ${plan.days.length} days · ` : ''}
+                      {planSubtitle(plan)}
+                    </Txt>
+                  </Box>
+                  <Box x={199} y={17}>
+                    <GreenButton
+                      testID={`start-${plan.id}`}
+                      label={on ? 'Active' : n ? 'Continue' : 'Start'}
+                      w={58}
+                      h={28}
+                      done={on}
+                      onPress={() => onStart(plan)}
+                    />
+                  </Box>
+                </Slab>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
       </Box>
     </BottomSheet>
   )

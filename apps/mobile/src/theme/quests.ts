@@ -66,4 +66,9 @@ export const qc = {
   skyTop: '#1F2766',
   reward: '#777',
   mint: '#C9E2C9',
+  /** The season's road, by the look its row names (the list is also in SQL, `seasons.look`). `bloom`: flowers beside it, not stars. */
+  roads: {
+    night: { bg: '#3B4A93', bed: '#2E3A82', sub: '#C9D1FF', beside: '#FFE27A', bloom: false },
+    meadow: { bg: '#2F6B4F', bed: '#25573F', sub: '#D3EFDD', beside: '#F7C6D9', bloom: true },
+  },
 } as const

@@ -27,3 +27,16 @@ export async function fetchContent(now = new Date()): Promise<ContentRows> {
     if (error && !isMissing(error)) throw new Error(error.message)
   return { daily: daily.data ?? [], weekly: weekly.data ?? [] }
 }
+
+/** The reading plans a player is offered or has begun, in their order (lib/plans.ts). Null: a server without the table. */
+export async function fetchPlans(): Promise<unknown[] | null> {
+  const { data, error } = await supabase
+    .from('reading_plans')
+    .select(
+      'id, title, icon, minutes, blurb, days:reading_plan_days(day_number, book_id, chapter, verse_start, verse_end)',
+    )
+    .order('position')
+    .order('title')
+  if (error && !isMissing(error)) throw new Error(error.message)
+  return data
+}

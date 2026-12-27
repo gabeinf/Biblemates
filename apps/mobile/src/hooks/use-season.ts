@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { addClothes } from '../lib/closet'
+import { isPreview } from '../lib/clock'
 import { bindSeason, seasonUser, setSeason, type Season } from '../lib/season'
 import { collectStop, fetchSeason } from '../services/season'
 import { qk } from './queries'
@@ -29,7 +30,7 @@ const GIVE_UP_MS = 12_000
 export function useCollect() {
   const busy = useRef(new Set<number>())
   return useCallback(async (season: Season, stop: number): Promise<boolean | null> => {
-    if (busy.current.has(stop)) return null
+    if (busy.current.has(stop) || isPreview()) return null
     busy.current.add(stop)
     const who = seasonUser()
     let timer: ReturnType<typeof setTimeout> | undefined

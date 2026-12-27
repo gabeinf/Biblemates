@@ -3,6 +3,7 @@
  * EXPO_PUBLIC_SERVER_URL so swapping the laptop for a hosted server is a
  * one-line env change. Requests carry the user's Supabase access token.
  */
+import { isPreview } from './clock';
 import { supabase } from './supabase';
 
 /** An error the server sent with a machine-readable `code` (e.g. "paywall"), so screens can route on it. */
@@ -18,6 +19,7 @@ export class ServerError extends Error {
 export const SERVER_URL = (process.env.EXPO_PUBLIC_SERVER_URL ?? '').replace(/\/+$/, '');
 
 export async function accessToken(): Promise<string> {
+  if (isPreview()) throw new Error('The test panel has moved the time: nothing is sent.');
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error('Please sign in again.');

@@ -1,9 +1,10 @@
 /**
- * The bundled reading plans. Four plans, one chapter (or one stretch of a chapter) a day.
- * The server holds the same day-to-chapter table (`reading_plan_days`) so it can check a completion; a Jest test keeps
- * the migration and this file in sync.
+ * The reading plans: one chapter (or one stretch of a chapter) a day. The server's published ones (`reading_plans`, docs/content.md),
+ * kept on the device; until it has answered once, the four the app came with. A Jest test holds those to the migration.
  */
-import { getBook } from '../constants/books'
+import { useSyncExternalStore } from 'react'
+import { BOOKS, getBook } from '../constants/books'
+import { readSaved, writeSaved } from './quest-store'
 
 export type PlanPassage = {
   bookId: string
@@ -11,7 +12,8 @@ export type PlanPassage = {
   verseStart?: number
   verseEnd?: number
 }
-export type PlanIcon = 'spark' | 'book' | 'pray' | 'heart'
+const ICONS = ['spark', 'book', 'pray', 'heart'] as const
+export type PlanIcon = (typeof ICONS)[number]
 export type Plan = {
   id: string
   title: string
@@ -74,7 +76,74 @@ export const PLANS: readonly Plan[] = [
   },
 ]
 
-export const getPlan = (id: string | null | undefined) => PLANS.find((p) => p.id === id)
+// ---------------------------------------------------------------- the server's plans
+type Row = Record<string, unknown>
+const KEY = 'plans:v1'
+const isObj = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** Rows from the server or the device. A plan this version cannot show whole is left out; none at all: the bundled ones. */
+export function parsePlans(rows: unknown): readonly Plan[] {
+  const plans = (Array.isArray(rows) ? rows : []).filter(isObj).flatMap((r): Plan[] => {
+    const days = (Array.isArray(r.days) ? r.days : [])
+      .filter(isObj)
+      .sort((a, b) => Number(a.day_number) - Number(b.day_number))
+    const whole = days.every(
+      (d, i) =>
+        d.day_number === i + 1 &&
+        BOOKS.some(
+          (b) => b.id === d.book_id && Number(d.chapter) >= 1 && Number(d.chapter) <= b.chapters,
+        ),
+    )
+    if (!whole || !days.length || typeof r.id !== 'string' || typeof r.title !== 'string') return []
+    return [
+      {
+        id: r.id,
+        title: r.title,
+        icon: ICONS.find((i) => i === r.icon) ?? 'book',
+        minutes: Number(r.minutes) || 5,
+        blurb: String(r.blurb ?? ''),
+        days: days.map((d) => ({
+          bookId: String(d.book_id),
+          chapter: Number(d.chapter),
+          ...(d.verse_start && d.verse_end
+            ? { verseStart: Number(d.verse_start), verseEnd: Number(d.verse_end) }
+            : {}),
+        })),
+      },
+    ]
+  })
+  return plans.length ? plans : PLANS
+}
+
+function saved(): unknown {
+  try {
+    return JSON.parse(readSaved(KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+let plans = parsePlans(saved())
+const listeners = new Set<() => void>()
+
+/** What the server has now, in its order. Null: a server without the table. */
+export function setPlans(rows: unknown[] | null) {
+  const raw = JSON.stringify(rows)
+  if (raw === JSON.stringify(saved())) return
+  writeSaved(KEY, raw)
+  plans = parsePlans(rows)
+  listeners.forEach((l) => l())
+}
+export const getPlans = () => plans
+export const usePlans = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    getPlans,
+    getPlans,
+  )
+
+/** Also one of the bundled plans that is not offered any more: whoever is in the middle of it goes on. */
+export const getPlan = (id: string | null | undefined) =>
+  plans.find((p) => p.id === id) ?? PLANS.find((p) => p.id === id)
 
 /** "Psalm 23", "Matthew 5:1–26". Psalms is singular for one psalm, like Today's goal. */
 export function passageLabel(p: PlanPassage): string {

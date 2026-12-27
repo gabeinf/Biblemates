@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { now as clockNow } from '../lib/clock'
 import {
   bindSessionStore,
   getBoundSessionUser,
@@ -78,7 +79,7 @@ export function useSessionSync(userId: string | null) {
   const pull = useCallback(async () => {
     if (!userId) return
     try {
-      const server = await fetchSessionsServer(dayKey(new Date()))
+      const server = await fetchSessionsServer(dayKey(clockNow()))
       if (getBoundSessionUser() === userId) heardSessions(server)
     } catch {
       // offline or not reachable: the device's own day is still correct

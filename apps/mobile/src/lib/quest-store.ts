@@ -3,6 +3,7 @@
  * Native uses expo-secure-store's sync API; web falls back to localStorage (same as reader-prefs).
  * Every change goes through the pure rules in quests.ts and then `commit`, which saves and notifies.
  */
+import * as clock from './clock'
 import { Platform } from 'react-native'
 import { getItem, setItem } from 'expo-secure-store'
 import {
@@ -42,6 +43,7 @@ function read(key: string) {
 }
 
 function write(key: string, value: string) {
+  if (clock.isPreview()) return
   try {
     if (Platform.OS === 'web') globalThis.localStorage?.setItem(key, value)
     else setItem(secureKey(key), value)
@@ -74,11 +76,11 @@ export function setContent(rows: ContentRows) {
   notifyQuests()
 }
 export const getContent = () => content
-export const getDaily = (now = new Date()) => dailyFor(content, dayKey(now))
+export const getDaily = (now = clock.now()) => dailyFor(content, dayKey(now))
 setScriptSource({ get: (id) => getDaily().scripts[id] ?? bundledSource.get(id) })
 
 let boundUser: string | null = null
-let state: QuestState = emptyState(new Date())
+let state: QuestState = emptyState(clock.now())
 const listeners = new Set<() => void>()
 
 function commit(next: QuestState) {
@@ -92,7 +94,7 @@ function commit(next: QuestState) {
  * Loads (or clears, for null) the signed-in user's saved quests. Safe to call during render: it is idempotent
  * and silent, so call `notifyQuests()` from an effect afterwards to wake subscribers.
  */
-export function bindQuestStore(userId: string | null, now = new Date()) {
+export function bindQuestStore(userId: string | null, now = clock.now()) {
   if (userId === boundUser) return
   boundUser = userId
   state = userId ? parseState(read(storageKey(userId)), now) : emptyState(now)
@@ -113,31 +115,31 @@ export function subscribeQuests(listener: () => void) {
 }
 
 /** Applies the midnight / Sunday-evening resets. Call when the app returns to the foreground and at midnight. */
-export const refreshQuests = (now = new Date()) => commit(rollover(state, now))
+export const refreshQuests = (now = clock.now()) => commit(rollover(state, now))
 
 /** Finishes a daily quest. True only the first time that day. */
-export function completeDaily(id: DailyQuestId, now = new Date()): boolean {
+export function completeDaily(id: DailyQuestId, now = clock.now()): boolean {
   const r = completeQuest(state, id, now)
   commit(r.state)
   return r.completed
 }
 
 /** A chapter was read (weekly "Read the Word", and the chapter of today's read quest). */
-export function readChapter(bookId: string, chapter: number, now = new Date()): boolean {
+export function readChapter(bookId: string, chapter: number, now = clock.now()): boolean {
   const r = recordChapterRead(state, bookId, chapter, now, getDaily(now).passage)
   commit(r.state)
   return r.completed
 }
 
 /** A day for a weekly quest. */
-export const countWeekly = (id: WeeklyId, now = new Date()) => commit(countDay(state, id, now))
+export const countWeekly = (id: WeeklyId, now = clock.now()) => commit(countDay(state, id, now))
 
 /** Who else is in the circle, and whose open request is the Circle quest. */
-export const setCircleNow = (c: Pick<QuestState, 'team' | 'circle'>, now = new Date()) =>
+export const setCircleNow = (c: Pick<QuestState, 'team' | 'circle'>, now = clock.now()) =>
   commit(setCircle(state, c, now))
 
 /** Opens a crate. False if it was locked or already open. */
-export function openCrate(tier: number, now = new Date()): boolean {
+export function openCrate(tier: number, now = clock.now()): boolean {
   const next = claimCrate(state, tier, now)
   if (next) commit(next)
   return !!next

@@ -65,6 +65,23 @@ describe('the saved session', () => {
   })
 })
 
+describe('while the test panel has moved the time', () => {
+  it('reads and signs in as always, and sends nothing', async () => {
+    const { preview } = jest.requireActual<typeof import('./clock')>('./clock')
+    const send = (path: string, method: string) =>
+      options.global!.fetch(`https://abc.example.co${path}`, { method })
+    await send('/rest/v1/rpc/season_collect', 'POST')
+    preview(1)
+    for (const m of ['POST', 'PATCH', 'DELETE'])
+      await expect(send('/rest/v1/x', m)).rejects.toThrow(NO_ANSWER)
+    expect(net).toHaveBeenCalledTimes(1)
+    await send('/rest/v1/x', 'GET')
+    await send('/auth/v1/token', 'POST')
+    expect(net).toHaveBeenCalledTimes(3)
+    jest.resetModules()
+  })
+})
+
 describe('a server that takes the connection and never answers', () => {
   beforeEach(() => void jest.useFakeTimers())
   afterEach(() => void jest.useRealTimers())
@@ -100,7 +117,10 @@ describe('a server that takes the connection and never answers', () => {
     mockSession.mockReturnValue(new Promise(() => undefined))
     const asked = supabase.auth.getSession()
     await jest.advanceTimersByTimeAsync(GIVE_UP_MS)
-    await expect(asked).resolves.toMatchObject({ data: { session: null }, error: expect.any(Error) })
+    await expect(asked).resolves.toMatchObject({
+      data: { session: null },
+      error: expect.any(Error),
+    })
   })
 
   it('hands a session that is there straight on, and leaves no timer behind', async () => {

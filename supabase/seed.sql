@@ -1,5 +1,5 @@
 -- Study content. Safe to re-run: upserts by slug / (study_id, day_number).
--- Add new journeys here; circles pick them up from the Study tab.
+-- New ones are planned in the dashboard: docs/content.md. The three are published at the end, once each has its days.
 
 insert into public.studies (slug, title, description, total_days) values
   ('faith-over-fear', 'Faith Over Fear', 'A 7-day journey through trusting God in uncertain seasons.', 7),
@@ -57,6 +57,9 @@ on conflict (study_id, day_number) do update set
   title = excluded.title, book_id = excluded.book_id, chapter = excluded.chapter,
   verse_start = excluded.verse_start, verse_end = excluded.verse_end,
   read_minutes = excluded.read_minutes, question = excluded.question;
+
+update public.studies set status = 'published', position = case slug when 'faith-over-fear' then 1 when 'abide' then 2 else 3 end
+ where slug in ('faith-over-fear', 'abide', 'rest') and status = 'draft';
 
 -- Backfill rows for users that signed up before this migration.
 insert into public.profiles (id, display_name)

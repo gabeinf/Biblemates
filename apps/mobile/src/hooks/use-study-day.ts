@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { now as clockNow } from '../lib/clock'
 import { isDayDone, currentDay } from '../lib/study-day'
 import { readToday } from '../lib/reading-state'
 import type { CircleStudy } from '../types/db'
@@ -22,7 +23,7 @@ export function useStudyDay(userId: string | null, cs: CircleStudy | null | unde
     day &&
     done &&
     !isDayDone(done, userId, day.day_number) &&
-    readToday(view, day.book_id, day.chapter, new Date())
+    readToday(view, day.book_id, day.chapter, clockNow())
       ? day.day_number
       : null
   useEffect(() => {

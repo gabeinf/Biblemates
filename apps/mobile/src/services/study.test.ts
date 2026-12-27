@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { currentDayNumber, isOver, startsLine, studyNow, todayIso } from '../lib/study-day'
 import type { CircleStudy } from '../types/db'
-import { getActiveCircleStudy } from './study'
+import { getActiveCircleStudy, listStudies } from './study'
 
 type Row = Omit<CircleStudy, 'study'> & { created_at: number; study: object }
 let mockRows: Row[]
@@ -20,6 +20,10 @@ jest.mock('../lib/supabase', () => ({
           rows = rows.filter((r) => r.started_on <= day)
           return q
         },
+        get data() {
+          return rows
+        },
+        error: null,
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
       }
       return q
@@ -120,5 +124,26 @@ describe('when nobody chose', () => {
     mockKeep.mockResolvedValue({ data: null, error: { code: 'PGRST202' } })
     const cs = await read()
     expect([cs.study.title, currentDayNumber(cs)]).toEqual(['Fear', 7])
+  })
+})
+
+describe('the studies to pick from', () => {
+  const titles = async (...rows: object[]) => {
+    mockRows = rows as Row[]
+    return (await listStudies()).map((s) => s.title)
+  }
+  it('go by their position, without one that was taken back while my circle is on it', async () => {
+    expect(
+      await titles(
+        { title: 'Abide', status: 'published', position: 2, created_at: 3 },
+        { title: 'Gone', status: 'draft', position: 1, created_at: 2 },
+        { title: 'Rest', status: 'published', position: 1, created_at: 1 },
+      ),
+    ).toEqual(['Rest', 'Abide'])
+  })
+  it('on a server from before both are as they came', async () => {
+    expect(
+      await titles({ title: 'Abide', created_at: 2 }, { title: 'Rest', created_at: 1 }),
+    ).toEqual(['Abide', 'Rest'])
   })
 })

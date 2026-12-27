@@ -3,6 +3,7 @@
  * survive a relaunch and work offline. Same shape as today-store.ts: pure rules in session-state.ts, then `commit`
  * saves and notifies.
  */
+import * as clock from './clock'
 import { readSaved, writeSaved } from './quest-store'
 import {
   clearProgress,
@@ -25,7 +26,7 @@ import type { Ctx, SessionId } from './session-scripts'
 const storageKey = (userId: string) => `sessions:v1:${userId}`
 
 let boundUser: string | null = null
-let state: SessionState = emptySessions(new Date())
+let state: SessionState = emptySessions(clock.now())
 const listeners = new Set<() => void>()
 
 function commit(next: SessionState) {
@@ -36,7 +37,7 @@ function commit(next: SessionState) {
 }
 
 /** Loads (or clears, for null) the signed-in user's saved sessions. Silent and idempotent; call `notifySessions()` from an effect after. */
-export function bindSessionStore(userId: string | null, now = new Date()) {
+export function bindSessionStore(userId: string | null, now = clock.now()) {
   if (userId === boundUser) return
   boundUser = userId
   state = userId ? parseSessions(readSaved(storageKey(userId)), now) : emptySessions(now)
@@ -55,16 +56,16 @@ export function subscribeSessions(listener: () => void) {
 }
 
 /** Applies the midnight reset. Call when the app returns to the foreground and at midnight. */
-export const refreshSessions = (now = new Date()) => commit(rolloverSessions(state, now))
+export const refreshSessions = (now = clock.now()) => commit(rolloverSessions(state, now))
 
 /** The user left a session mid-way. */
-export const leaveSession = (id: SessionId, step: number, ctx: Ctx, now = new Date()) =>
+export const leaveSession = (id: SessionId, step: number, ctx: Ctx, now = clock.now()) =>
   commit(saveProgress(state, id, step, ctx, now))
 
 export const forgetProgress = (id: SessionId) => commit(clearProgress(state, id))
 
 /** Finishes a session. `completed` is true only the first time that day, so a double tap or a replay is a no-op. */
-export function completeSession(id: SessionId, ctx: Ctx, now = new Date()): Finish {
+export function completeSession(id: SessionId, ctx: Ctx, now = clock.now()): Finish {
   const r = finishSession(state, id, ctx, now)
   commit(r.state)
   return r

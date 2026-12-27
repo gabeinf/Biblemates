@@ -1,7 +1,16 @@
-/** Development only: moves the time on a copy of the farm. PastureGame requires it under __DEV__, so no release has it. */
+/**
+ * Development only: moves the time on a copy of the farm. On another date quests, Today and the season move along, on this phone only,
+ * until the app loads again.
+ * PastureGame requires it under __DEV__, so no release has it.
+ */
 import { useEffect, useState } from 'react'
 import { Pressable, View, type GestureResponderEvent } from 'react-native'
+import { reloadAppAsync } from 'expo'
 import { DAWN } from '@biblemates/pasture'
+import { isPreview, now, preview } from '../../../lib/clock'
+import { refreshQuests } from '../../../lib/quest-store'
+import { refreshSessions } from '../../../lib/session-store'
+import { refreshToday } from '../../../lib/today-store'
 import { hudColors as c } from '../../../theme/pasture/hud'
 import { clockText } from '../hud/rail'
 import { DevPro } from '../../DevPro'
@@ -18,13 +27,35 @@ const STEP = 0.25
 export const timeAt = (h: number, days = 0) =>
   (farmDay() + days) * 24 + DAWN + ((h - DAWN + 24) % 24)
 
+const HOUR = 3_600_000
+/** Hours since 1970 on a clock on the wall here. */
+const onWall = (d: Date) => d.getTime() / HOUR - d.getTimezoneOffset() / 60
+const dateOf = (h: number) => Math.floor(h / 24)
+
+function go(t: number) {
+  testFarm(t)
+  const real = onWall(new Date())
+  if (!isPreview() && dateOf(t) === dateOf(real)) return // another hour of today is the farm's alone
+  preview((t - real) * HOUR)
+  refreshQuests()
+  refreshToday()
+  refreshSessions()
+}
+function back() {
+  endTest()
+  if (isPreview()) void reloadAppAsync()
+}
+
 export function DevPanel({ focused }: { focused: boolean }) {
   const { u, top } = useStage()
   const test = useUi((s) => s.test)
   const [open, setOpen] = useState(false)
   const [h, setH] = useState(21)
   // leaving the tab puts the real farm back
-  useEffect(() => endTest, [focused])
+  useEffect(() => {
+    if (focused && isPreview()) testFarm(onWall(now()))
+    return endTest
+  }, [focused])
 
   const at = clockText(h)
   return (
@@ -67,10 +98,10 @@ export function DevPanel({ focused }: { focused: boolean }) {
           <Label size={12}>{at}</Label>
           <Slider value={h} label={at} onChange={setH} />
           <Row>
-            <Do label={`Set ${at}`} go={() => testFarm(timeAt(h))} />
-            <Do label="Next day" go={() => testFarm(time() + 24)} />
+            <Do label={`Set ${at}`} go={() => go(timeAt(h))} />
+            <Do label="Next day" go={() => go(time() + 24)} />
           </Row>
-          <Do label={`Skip to ${at} tomorrow`} go={() => testFarm(timeAt(h, 1))} />
+          <Do label={`Skip to ${at} tomorrow`} go={() => go(timeAt(h, 1))} />
           <Label size={10}>Days away</Label>
           <Row>
             {DAYS.map((n) => (
@@ -78,11 +109,14 @@ export function DevPanel({ focused }: { focused: boolean }) {
                 key={n}
                 label={String(n)}
                 says={`${n} days away`}
-                go={() => testFarm(time() + 24 * n)}
+                go={() => go(time() + 24 * n)}
               />
             ))}
           </Row>
-          {!!test && <Do label="Back to real time" go={endTest} />}
+          {isPreview() && (
+            <Label size={10}>Quests, Today and the season too. Nothing is saved or sent.</Label>
+          )}
+          {(!!test || isPreview()) && <Do label="Back to real time" go={back} />}
         </View>
       )}
     </View>
