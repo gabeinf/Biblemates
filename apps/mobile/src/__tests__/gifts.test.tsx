@@ -1,4 +1,5 @@
 // Every screen that shows a reward, once the server gives gifts for the pasture. Before that: each screen's own test.
+import { StyleSheet } from 'react-native'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Quests from '../app/(main)/(tabs)/quests'
@@ -8,6 +9,7 @@ import { StudyHeader } from '../components/study/StudyHeader'
 import { GoalCard } from '../components/today/Goals'
 import { bindQuestStore, completeDaily, lightFireNight, readChapter } from '../lib/quest-store'
 import { weekKey } from '../lib/quests'
+import { SEED_MIN_HEIGHT } from '../components/ui/SeedIcon'
 import { bindRewards, getRewards, setBag, setGiftsOn, type GiftRow } from '../lib/rewards'
 import { goalsFor } from '../lib/today-goals'
 
@@ -67,6 +69,9 @@ describe('Quests', () => {
     expect(screen.getAllByLabelText(/^Crate \d, 1 mixed seed, locked$/)).toHaveLength(3)
     for (const i of [0, 1, 2])
       expect(screen.getByTestId(`crate-${i}-label`)).toHaveTextContent('+1')
+    // The packet row starts 63 reference px down and must end inside the card.
+    const card = StyleSheet.flatten(screen.getByTestId('hero').props.style)
+    expect(card.height).toBeGreaterThanOrEqual((63 * card.marginTop) / 4 + SEED_MIN_HEIGHT)
   })
 
   it('says once where the opened crate went, also after a double tap', async () => {
