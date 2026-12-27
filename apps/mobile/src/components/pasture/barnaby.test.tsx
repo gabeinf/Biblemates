@@ -41,7 +41,10 @@ jest.mock('./parts/ArtView', () => {
   return { ArtView: ({ svg }: { svg: string }) => <View testID="art" accessibilityHint={svg} /> }
 })
 // the canvas: only whether his walker is out, and in the place that is shown
-jest.mock('./world/animals/Walker', () => ({ Walker: () => null }))
+jest.mock('./world/animals/Walker', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { Walker: ({ id }: { id: string }) => <View testID={`walks-${id}`} /> }
+})
 jest.mock('./world/World', () => ({ World: () => <MockWalker /> }))
 function MockWalker() {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native')
@@ -126,12 +129,17 @@ describe('one Barnaby', () => {
     await render(world)
     const him = () => walkers().find((w) => w.name === 'Barnaby')!
     expect(ui().cart).toBe(true)
+    expect(screen.queryByTestId('walks-barnaby')).toBeNull()
+    expect(screen.getAllByTestId(/^walks-sheep/).length).toBeGreaterThan(0)
     expect(him().c).toBeLessThan(14)
     await act(() => jest.advanceTimersByTime(5000))
     expect(ui().cart).toBe(true) // still on his way back
+    expect(screen.queryByTestId('walks-barnaby')).toBeNull()
     await act(() => jest.advanceTimersByTime(1000))
     expect(ui().cart).toBe(false)
     expect(him()).toMatchObject({ c: 74, r: 3 })
+    await act(() => jest.advanceTimersByTime(500))
+    expect(screen.getByTestId('walks-barnaby')).toBeTruthy()
     expect(whereIs(him(), him().walk.value.t0)).toEqual({ x: 2106 - 31, y: 226 + 37.2 - 32 })
     await act(() => {
       run((f) => f.turn())
