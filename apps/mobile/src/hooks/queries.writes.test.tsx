@@ -112,7 +112,7 @@ describe('joining a circle when only the answer is lost', () => {
     expect(qc.getQueryState(qk.circle('u1'))?.isInvalidated).toBe(true)
   })
   it('forgets that the one of the sign-up was full', async () => {
-    setWelcome('Ruth', true)
+    setWelcome('Ruth', 'full')
     mockRpc.mockResolvedValue({ data: { id: 'c2' }, error: null })
     const { result } = await renderHook(() => useJoinCircle(), { wrapper })
     await act(() => result.current.mutateAsync('ABC123'))

@@ -1,4 +1,5 @@
 // Screen test for 12 · Save your progress. Lives outside app/ so expo-router does not bundle it as a route.
+import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED } from '../lib/invite-code'
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { setMyLook } from '../lib/look-store'
@@ -15,7 +16,11 @@ const mockSignUp = jest.fn<(args: any) => Promise<any>>()
 const mockSignIn = jest.fn<(args: any) => Promise<any>>()
 const mockReplace = jest.fn()
 const mockCircle = jest.fn<() => Promise<object | null>>()
-jest.mock('../services/circles', () => ({ getMyCircle: () => mockCircle() }))
+const mockPreview = jest.fn<() => Promise<object | null>>()
+jest.mock('../services/circles', () => ({
+  getMyCircle: () => mockCircle(),
+  previewCircle: () => mockPreview(),
+}))
 jest.mock('../lib/supabase', () => ({
   storedUserId: () => 'u1',
   supabase: {
@@ -27,7 +32,9 @@ jest.mock('../lib/supabase', () => ({
   },
   createScratchClient: () => ({
     auth: { signInWithIdToken: (a: any) => mockIdToken(a), signOut: jest.fn() },
-    from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }),
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }),
+    }),
     rpc: (fn: string, a: any) => mockRpc(fn, a),
   }),
 }))
@@ -64,6 +71,7 @@ beforeEach(() => {
   mockSignIn.mockReset()
   mockReplace.mockReset()
   mockCircle.mockReset().mockResolvedValue({ id: 'c1' })
+  mockPreview.mockReset().mockResolvedValue({ name: 'Sunday Crew', members: 6 })
   mockIdToken.mockReset().mockResolvedValue({
     data: { session: { access_token: 'a', refresh_token: 'r', user: { id: 'u1' } } },
     error: null,
@@ -163,7 +171,11 @@ describe('12 · Save your progress', () => {
   })
 
   it.each([
-    ['the last seat went meanwhile', () => Promise.resolve(null), { name: 'Ruth', full: true }],
+    [
+      'the last seat went meanwhile',
+      () => Promise.resolve(null),
+      { name: 'Ruth', lost: CIRCLE_FULL },
+    ],
     ['the look at the circle failed', () => Promise.reject(new Error('x')), { name: 'Ruth' }],
     ['they are in', () => Promise.resolve({ id: 'c1' }), { name: 'Ruth' }],
   ])('join, and %s: the account is made and the trial comes', async (_n, circle, welcome) => {
@@ -178,6 +190,27 @@ describe('12 · Save your progress', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
     expect(getWelcome()).toEqual(welcome)
   })
+
+  it.each([
+    ['the circle closed', CIRCLE_CLOSED, CIRCLE_CLOSED],
+    ['the code was replaced', CODE_REPLACED, CODE_REPLACED],
+    ['nobody can say why', 'x', CIRCLE_FULL],
+  ])(
+    'join, and %s meanwhile: the account is made, and the Circle tab says why',
+    async (_n, says, lost) => {
+      updateDraft({ path: 'join', inviteCode: 'ABC123', circleName: 'Sunday Crew' })
+      mockCircle.mockResolvedValue(null)
+      mockPreview.mockRejectedValue(new Error(says))
+      mockSignUp.mockResolvedValue({ data: { session: { access_token: 'a' } }, error: null })
+      await render(<SaveProgress />)
+      await openEmail()
+      await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
+      await fillEmail()
+      await fireEvent.press(screen.getByTestId('submit'))
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+      expect(getWelcome()).toEqual({ name: 'Ruth', lost })
+    },
+  )
 
   it('stays on the screen with the error, and keeps the draft, when sign-up fails', async () => {
     updateDraft({ path: 'create', circleName: 'The Flock' })

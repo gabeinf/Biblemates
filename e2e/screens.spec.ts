@@ -388,7 +388,7 @@ const SCREENS = [
   {
     path: '/profile',
     name: 'profile',
-    ready: (p: Page) => p.getByText('Notifications', { exact: true }),
+    ready: (p: Page) => p.getByText('Reminders', { exact: true }),
   },
 ]
 for (const { path, name, ready } of SCREENS) {
@@ -447,7 +447,7 @@ const onScreen = (page: Page, id: string) => page.locator(`[data-testid="${id}"]
 const TABS = [
   {
     path: '/today',
-    still: ['menu', 'sheep-main', 'path-card', 'marker', 'heart-strip', 'goals-header'],
+    still: ['sheep-main', 'path-card', 'marker', 'heart-strip', 'goals-header'],
     first: 'goal-read',
     last: 'goal-love',
   },
@@ -460,6 +460,7 @@ const TABS = [
   {
     path: '/circle',
     still: [
+      'menu',
       'chip',
       'sheep-main',
       'sheep-1',
@@ -581,7 +582,7 @@ test('a player with no circle sees Today, and the Circle tab offers to start or 
   )
 })
 
-test('circle-setup lets a signed-in user with no circle reach the join/create section', async ({
+test('circle-setup leads to Settings, and from there to joining with a code', async ({
   page,
 }) => {
   await signIn(page, { noCircle: true })
@@ -591,14 +592,12 @@ test('circle-setup lets a signed-in user with no circle reach the join/create se
   )
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Join or create a circle', { exact: true })).toBeVisible({
-      timeout: 15_000,
-    }),
+    expect(page.getByText('Start a new circle')).toBeVisible({ timeout: 15_000 }),
   )
-  // Joining here must carry you into the app, not leave you on settings with no way back.
   await page.getByRole('button', { name: 'I have an invite code' }).click()
+  await expect(page).toHaveURL(/\/circle$/) // the form it asked for is open, once
   await page.getByPlaceholder('ABC123').fill('F3A9C1')
   await page.getByRole('button', { name: 'Join circle' }).click()
-  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 })
+  await expect(page.getByPlaceholder('ABC123')).toHaveCount(0, { timeout: 15_000 })
   await expect(page.getByText('Pasture', { exact: true }).first()).toBeVisible({ timeout: 15_000 }) // the tab bar
 })

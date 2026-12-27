@@ -90,7 +90,7 @@ export default function FreeTrial() {
 
   /** In: the trial has started (or the player already has access, or the gate cannot work). Nothing here goes back. */
   const enter = useCallback(() => {
-    router.replace(getWelcome()?.full ? '/circle' : '/today')
+    router.replace(getWelcome()?.lost ? '/circle' : '/today')
     setOnboardingTail(false)
     clearDraft()
   }, [router])

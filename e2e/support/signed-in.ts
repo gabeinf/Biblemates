@@ -155,6 +155,26 @@ export const roadToBethlehem = (
   total: 62,
   ...over,
 })
+/** A circle on a server where its owner can change it (migration 20261227140000). Read on every answer, so a test can change it. */
+export type OwnerBackend = {
+  row: { name: string; invite_code: string; open: boolean }
+  people: FakePerson[]
+  owner: string
+  /** I am not in it any more. */
+  gone: boolean
+  news: 'removed' | 'owner' | null
+}
+export const ownedCircle = (
+  people: FakePerson[],
+  over: Partial<OwnerBackend> = {},
+): OwnerBackend => ({
+  row: { name: CIRCLE_ROW.name, invite_code: CIRCLE_ROW.invite_code, open: true },
+  people,
+  owner: USER,
+  gone: false,
+  news: null,
+  ...over,
+})
 export type ClothesBackend = { kind: string; id: string; source: string }[]
 export type FakeGift = {
   source: string
@@ -199,6 +219,7 @@ export async function signIn(
     clothes,
     season = null,
     streak = null,
+    owned,
   }: {
     done?: boolean
     step?: number
@@ -211,6 +232,8 @@ export async function signIn(
     season?: SeasonBackend | null
     /** The shared streak (migration 20261225160000). Without it the personal one, as before. */
     streak?: StreakBackend | null
+    /** The owner's functions and the news. Without it a server without them. */
+    owned?: OwnerBackend
     /** Starts the Study tab on day N of the Psalms plan (days before it done), as the lab draws it. */
     study?: { psalmsDay?: number }
     /** Fakes the Circle tab's server functions with the reference circle; `lit` = member indexes lit tonight. */
@@ -291,19 +314,23 @@ export async function signIn(
   })
   const tables: Record<string, (select: string) => unknown> = {
     circle_members: (select) =>
-      noCircle && !joined
+      (noCircle || owned?.gone) && !joined
         ? []
         : select.startsWith('circle:')
-          ? [{ circle: CIRCLE_ROW }]
-          : (circle?.people?.map((p) => p.id) ?? [USER, PARTNER]).map((u) => ({
+          ? [{ circle: { ...CIRCLE_ROW, ...owned?.row } }]
+          : ((owned?.people ?? circle?.people)?.map((p) => p.id) ?? [USER, PARTNER]).map((u) => ({
               circle_id: CIRCLE,
               user_id: u,
-              role: u === USER ? 'owner' : 'member',
+              role: u === (owned?.owner ?? USER) ? 'owner' : 'member',
               joined_at: '2026-01-01T00:00:00Z',
             })),
+    circle_news: () => (owned?.news ? [{ kind: owned.news }] : []),
     profiles: () =>
-      circle?.people?.map((p) => ({ id: p.id, display_name: p.name, avatar_url: null })) ??
-      PROFILES,
+      (owned?.people ?? circle?.people)?.map((p) => ({
+        id: p.id,
+        display_name: p.name,
+        avatar_url: null,
+      })) ?? PROFILES,
     circle_studies: () => [
       {
         id: CIRCLE_STUDY,
@@ -430,6 +457,16 @@ export async function signIn(
         json: { code, message: 'Could not find it in the schema cache' },
         headers: { 'access-control-allow-origin': '*' },
       })
+    if (owned && url.pathname === '/rest/v1/circle_news' && route.request().method() === 'PATCH')
+      owned.news = null
+    if (/^(rename_circle|refresh_invite_code|set_circle_open)$/.test(rpcName ?? '')) {
+      if (!owned) return missing('PGRST202')
+      const a = (route.request().postDataJSON() ?? {}) as { p_name?: string; p_open?: boolean }
+      if (rpcName === 'rename_circle') owned.row.name = a.p_name ?? ''
+      if (rpcName === 'refresh_invite_code') owned.row.invite_code = 'C0DE000002'
+      if (rpcName === 'set_circle_open') owned.row.open = !!a.p_open
+      return json({ ...CIRCLE_ROW, ...owned.row })
+    }
     if (rpcName === 'streak_open' || rpcName === 'repair_streak') {
       const s = backend.streak
       if (!s) return missing('PGRST202')

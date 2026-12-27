@@ -79,7 +79,7 @@ async function measure(page: Page, width: number): Promise<Got> {
       return info(all.reverse().find((e) => e.textContent === t && e.children.length === 0) ?? null)
     }
     const out: Got = {}
-    for (const id of ['menu', 'sheep-main', 'path-card', 'msg-bar', 'heart-strip', 'goals-header', 'period', 'path-message', 'goals-left', 'marker', 'stop-0', 'stop-1', 'stop-2', 'end-node', 'goal-read', 'goal-pray', 'goal-love'])
+    for (const id of ['sheep-main', 'path-card', 'msg-bar', 'heart-strip', 'goals-header', 'period', 'path-message', 'goals-left', 'marker', 'stop-0', 'stop-1', 'stop-2', 'end-node', 'goal-read', 'goal-pray', 'goal-love'])
       out[id] = info(el(id))
     for (const g of ['read', 'pray', 'love']) {
       const card = el(`goal-${g}`)
@@ -128,7 +128,6 @@ function wants(s: Spec): Want[] {
     return { id, x: 12 + px - 12.5, y: 236 + 24 + py - 12.5, w: 25, h: 25 }
   }
   const out: Want[] = [
-    { id: 'menu', x: 10, y: 58, w: 23, h: 17 },
     { id: 'sheep-main', x: 82, y: 102, w: 135, h: 130 },
     { id: 'path-card', x: 12, y: 236, w: 275, h: 104, bg: hex('#5F9249'), radius: 14 },
     { id: 'card-title', x: 23, fs: 11.5, color: W, text: 'Today’s Path', ff: F[700] },
