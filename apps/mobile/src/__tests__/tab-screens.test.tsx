@@ -84,6 +84,7 @@ jest.mock('../hooks/queries', () => ({
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
   qk: { seeds: ['seeds'] },
   useMyCircle: () => ({ data: { id: 'c1' } }),
+  useCircleFeed: () => ({ data: null, refetch: async () => undefined }), // a server without the news
   useCircleStudy: () => ({ data: undefined, isPending: false, isError: false }),
   useMembers: () => ({ data: [{}] }),
   usePrefs: () => ({ data: undefined }),

@@ -20,6 +20,7 @@ import { errorText } from '../lib/time-limit'
 import { useAuthContext, useUserId } from './use-auth-context'
 import { track } from '../lib/analytics'
 import { useShowPaywallAfterFirstReading } from './use-paywall'
+import type { Feed } from '../lib/circle-feed'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
 import * as refl from '../services/reflections'
@@ -89,8 +90,59 @@ export function useMembers(circleId: string | undefined) {
   })
 }
 
-export function useActivity(circleId: string) {
-  return useQuery({ queryKey: qk.activity(circleId), queryFn: () => circles.getActivity(circleId) })
+/** The circle's news. `data` is null on a server without it. */
+export function useCircleFeed() {
+  const circleId = useMyCircle().data?.id
+  return useQuery({
+    queryKey: qk.activity(circleId ?? ''),
+    queryFn: circles.getActivity,
+    enabled: !!circleId,
+    staleTime: 0, // others move it
+  })
+}
+
+/** The note is saved either way; a share that fails says so and can be tried again. */
+export function useShareNote() {
+  const qc = useQueryClient()
+  const share = useMutation({
+    networkMode: 'always', // offline it fails at once, and is said
+    mutationFn: circles.shareNote,
+    onError: (e: Error, vars) =>
+      Alert.alert(
+        'Couldn’t share your note',
+        /too many posts/.test(e.message)
+          ? 'You’ve shared 10 today. Try again tomorrow.'
+          : 'Your note is saved. Try sharing it again.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Try again', onPress: () => share.mutate(vars) },
+        ],
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['activity'] }),
+  })
+  return share.mutate
+}
+
+/** Deletes my shared note, or hides another's by reporting it: gone at once, back if the server does not take it. */
+export function useChangeNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: circles.changeNote,
+    onMutate: async ({ id }) => {
+      await qc.cancelQueries({ queryKey: ['activity'] })
+      const before = qc.getQueriesData<Feed | null>({ queryKey: ['activity'] })
+      qc.setQueriesData<Feed | null>({ queryKey: ['activity'] }, (f) =>
+        f ? { ...f, items: f.items.filter((i) => i.noteId !== id) } : f,
+      )
+      return { before }
+    },
+    onError: (e, _v, ctx) => {
+      ctx?.before.forEach(([key, data]) => qc.setQueryData(key, data))
+      tell(e)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['activity'] }),
+  })
 }
 
 export function useCreateCircle() {
@@ -139,7 +191,7 @@ export function useLeaveCircle() {
 
 /** Whatever says who is in the circle, or what it is called: asked again. */
 export function refreshCircle(qc: QueryClient) {
-  for (const kind of ['circle', 'members', 'circleTonight', 'circleWall', 'streak'])
+  for (const kind of ['circle', 'members', 'circleTonight', 'circleWall', 'streak', 'activity'])
     void qc.invalidateQueries({ queryKey: [kind] })
 }
 
@@ -212,6 +264,7 @@ export function useCircleRealtime(circleId: string | undefined, onMilestone?: ()
         () => {
           qc.invalidateQueries({ queryKey: ['circleTonight'] })
           qc.invalidateQueries({ queryKey: ['streak'] })
+          qc.invalidateQueries({ queryKey: qk.activity(circleId) })
         },
       )
       .on(
@@ -585,7 +638,7 @@ export async function prefetchLaunchData(qc: QueryClient, circleId: string) {
       members,
       qc.prefetchQuery({
         queryKey: qk.activity(circleId),
-        queryFn: () => circles.getActivity(circleId),
+        queryFn: circles.getActivity,
       }),
       qc.prefetchQuery({
         queryKey: qk.prayers(circleId),

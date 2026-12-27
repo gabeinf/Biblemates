@@ -62,6 +62,7 @@ jest.mock('../hooks/use-my-look', () => ({
 }))
 jest.mock('../hooks/queries', () => ({
   useMyCircle: () => ({ data: { id: 'c1' } }),
+  useCircleFeed: () => ({ data: null, refetch: async () => undefined }), // a server without the news
   useSharedStreak: () => ({ data: mockShared }),
 }))
 let mockShared: unknown = null // a server without the shared streak

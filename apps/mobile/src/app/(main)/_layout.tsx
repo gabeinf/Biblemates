@@ -179,6 +179,7 @@ export default function MainLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="reader" />
+        <Stack.Screen name="notes" />
         <Stack.Screen name="seeds" />
         <Stack.Screen name="streak" />
         <Stack.Screen

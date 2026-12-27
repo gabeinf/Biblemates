@@ -209,6 +209,7 @@ describe('(main) layout guards', () => {
       '(tabs)',
       'session',
       'reader',
+      'notes',
       'seeds',
       'streak',
       'together',

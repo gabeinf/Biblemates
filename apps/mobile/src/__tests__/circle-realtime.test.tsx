@@ -112,7 +112,7 @@ describe('useCircleRealtime', () => {
     await renderHook(() => useCircleRealtime('c1'), { wrapper: w })
     mockHandlers.circle_fire_lights()
     mockHandlers.encouragements()
-    expect(invalidate).toHaveBeenCalledTimes(4)
+    expect(invalidate).toHaveBeenCalledTimes(5)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['streak'] }) // somebody studied
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['circleTonight'] })
   })
@@ -136,7 +136,7 @@ describe('useCircleChanges', () => {
   it('asks again who is in the circle when its row changes, and for my news when there is some', async () => {
     const asked = await listen('c1', true)
     mockHandlers.circles()
-    expect(asked()).toEqual(['circle', 'members', 'circleTonight', 'circleWall', 'streak'])
+    expect(asked()).toEqual(['circle', 'members', 'circleTonight', 'circleWall', 'streak', 'activity'])
     mockHandlers.circle_news()
     expect(asked()).toContain('circleNews')
   })

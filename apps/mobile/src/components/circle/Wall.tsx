@@ -31,7 +31,7 @@ export type WallActions = {
   onReport: (post: WallPost) => void
 }
 
-const confirm = (title: string, message: string | undefined, yes: string, run: () => void) =>
+export const confirm = (title: string, message: string | undefined, yes: string, run: () => void) =>
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: yes, style: 'destructive', onPress: run },
@@ -135,7 +135,7 @@ export function Wall({
   )
 }
 
-function Link({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+export function Link({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}

@@ -145,6 +145,8 @@ export function createCircleBackend(opts: {
     }
   }
 
+  const shared: Record<string, unknown>[] = []
+
   /** Same signature as supabase.rpc(fn, args). Throws FakeError for the SQL's `raise exception`s. */
   function rpc(fn: string, args: Record<string, unknown>): unknown {
     switch (fn) {
@@ -209,6 +211,26 @@ export function createCircleBackend(opts: {
           answeredAt: args.p_kind === 'praise' ? now : undefined,
         })
         return { inserted: true }
+      }
+      case 'circle_feed': // only what was shared here: an empty one shows nothing, so the other specs see no section
+        return { alone: opts.members.length < 2, items: [...shared] }
+      case 'share_circle_note':
+        shared.unshift({
+          kind: 'note',
+          userId: opts.caller,
+          name: nameOf(opts.caller),
+          at: new Date().toISOString(),
+          noteId: args.p_id,
+          book: args.p_book,
+          chapter: args.p_chapter,
+          verses: args.p_verses,
+          body: args.p_body,
+        })
+        return { shared: true }
+      case 'delete_circle_note': {
+        const i = shared.findIndex((n) => n.noteId === args.p_note)
+        if (i >= 0) shared.splice(i, 1)
+        return { deleted: i >= 0 }
       }
       default:
         throw new FakeError(`unknown function ${fn}`)

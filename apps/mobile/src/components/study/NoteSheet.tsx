@@ -3,10 +3,17 @@ import { Pressable, TextInput, View } from 'react-native'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
+import { useCircleFeed, useShareNote } from '../../hooks/queries'
+import { clipShare } from '../../lib/circle-feed'
+import { newPostId, POST_MAX } from '../../lib/circle-wall'
 import { Txt, rubik } from '../quests/parts'
+import { Check } from './icons'
 import { GreenButton } from './parts'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
+
+/** The verses a note is on, for sharing it. */
+export type NotePlace = { book: string; chapter: number; verses: readonly number[] }
 
 /** What the server takes. */
 const LONGEST = 2000
@@ -19,12 +26,14 @@ const LONGEST = 2000
  */
 export function NoteSheet({
   title,
+  place,
   initial,
   onSave,
   onClose,
 }: {
   /** "Psalm 23:4", or null while closed. */
   title: string | null
+  place: NotePlace
   initial: string
   onSave: (text: string) => void
   onClose: () => void
@@ -85,25 +94,104 @@ export function NoteSheet({
               textAlignVertical: 'top',
             }}
           />
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-            <GreenButton
-              testID="note-save"
-              label={
-                over > 0
-                  ? `Too long by ${over}`
-                  : initial && !text.trim()
-                    ? 'Delete note'
-                    : 'Save note'
-              }
-              done={over > 0}
-              w={96}
-              h={32}
-              size={11}
-              onPress={() => onSave(text)}
-            />
-          </View>
+          <SaveRow
+            text={text}
+            place={place}
+            label={
+              over > 0
+                ? `Too long by ${over}`
+                : initial && !text.trim()
+                  ? 'Delete note'
+                  : 'Save note'
+            }
+            over={over > 0}
+            onSave={() => onSave(text)}
+          />
         </View>
       </KeyboardStickyView>
     </View>
+  )
+}
+
+/**
+ * Save, and beside it "Share with my circle": off each time, and only for someone with others in their circle. Its own
+ * component so the server is asked only while the sheet is open.
+ */
+function SaveRow({
+  text,
+  place,
+  label,
+  over,
+  onSave,
+}: {
+  text: string
+  place: NotePlace
+  label: string
+  over: boolean
+  onSave: () => void
+}) {
+  const u = useDesignScale()
+  const feed = useCircleFeed().data
+  const send = useShareNote()
+  const [share, setShare] = useState(false)
+  const can = !!feed && !feed.alone && !!text.trim() && !over
+  return (
+    <>
+      {can && share && text.trim().length > POST_MAX && (
+        <Txt size={9.5} weight={600} color={sc.dim}>
+          Only the first {POST_MAX} characters are shared.
+        </Txt>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {can && (
+          <Pressable
+            testID="note-share"
+            onPress={() => setShare((s) => !s)}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: share }}
+            accessibilityLabel="Share with my circle"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 7 * u, minHeight: 44 }}
+          >
+            <View
+              style={{
+                width: 16 * u,
+                height: 16 * u,
+                borderRadius: 5 * u,
+                borderWidth: 1.5 * u,
+                borderColor: qc.gold,
+                backgroundColor: share ? qc.gold : qc.white,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {share && <Check size={10 * u} />}
+            </View>
+            <Txt size={10} weight={600} color={qc.text}>
+              Share with my circle
+            </Txt>
+          </Pressable>
+        )}
+        <View style={{ marginLeft: 'auto' }}>
+          <GreenButton
+            testID="note-save"
+            label={label}
+            done={over}
+            w={96}
+            h={32}
+            size={11}
+            onPress={() => {
+              if (can && share)
+                send({
+                  id: newPostId(),
+                  ...place,
+                  verses: [...place.verses],
+                  body: clipShare(text),
+                })
+              onSave()
+            }}
+          />
+        </View>
+      </View>
+    </>
   )
 }

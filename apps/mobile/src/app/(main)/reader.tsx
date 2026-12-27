@@ -690,6 +690,7 @@ export default function Reader() {
       <NoteSheet
         key={noting?.join() ?? 'closed'}
         title={noting && selectionLabel(label, noting)}
+        place={{ book: bookId, chapter, verses: noting ?? [] }}
         initial={noteText}
         onClose={() => setNoting(null)}
         onSave={(text) => {

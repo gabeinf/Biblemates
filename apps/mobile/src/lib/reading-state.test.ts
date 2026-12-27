@@ -187,6 +187,8 @@ describe('the outbox', () => {
       chapters: 7,
       highlights: { 'GEN:1:1': '#D6F0C2' },
       notes: {},
+      hlAt: {},
+      noteAt: {},
     })
     const v = viewOf(pulled)
     expect(v.highlights).toEqual({ 'GEN:1:1': '#D6F0C2', 'JHN:3:16': '#FFE9A8' })

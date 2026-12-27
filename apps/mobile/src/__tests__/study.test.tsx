@@ -283,49 +283,33 @@ describe('Study: profile sheet', () => {
   const open = async () => {
     onDaySix()
     await render(<Study />)
-    await fireEvent.press(screen.getByLabelText('Open your profile'))
+    await fireEvent.press(screen.getByLabelText('Open your study'))
   }
 
-  it('opens from the avatar with your page, the four numbers and the rows', async () => {
+  it('opens from the sheep with the chapters read and four rows, and no others', async () => {
     await open()
-    expect(screen.getByTestId('profile-sheet')).toBeTruthy()
-    expect(screen.getByText('Your shepherd page')).toBeTruthy()
-    expect(screen.getByTestId('profile-streak-line')).toHaveTextContent('5 day streak')
     const sheet = within(screen.getByTestId('profile-sheet'))
-    expect(sheet.getByLabelText('5 streak')).toBeTruthy()
-    expect(sheet.getByLabelText('24 seeds')).toBeTruthy()
-    expect(sheet.getByLabelText('4 flock')).toBeTruthy()
-    expect(sheet.getByLabelText('0 chapters')).toBeTruthy()
-    for (const l of [
-      'Streak, 5 days',
-      'Gifts',
-      'Season',
-      'Reminders, 8:00 am',
-      'Translation, KJV',
-      'Settings',
-    ])
-      expect(screen.getByLabelText(l)).toBeTruthy()
+    expect(sheet.getByText('Your study')).toBeTruthy()
+    expect(sheet.getByTestId('profile-chapters-line')).toHaveTextContent('0 chapters read')
+    for (const l of ['Notes', 'Highlights', 'Find plans', 'Translation, KJV'])
+      expect(sheet.getByLabelText(l)).toBeTruthy()
+    for (const gone of ['streak', 'shop', 'season', 'reminders', 'settings'])
+      expect(screen.queryByTestId(`profile-${gone}`)).toBeNull()
   })
 
   it.each([
-    ['Streak, 5 days', '/streak'],
-    ['Gifts', '/seeds'],
-    ['Season', '/quests?tab=season'],
-    ['Reminders, 8:00 am', '/profile'],
-    ['Settings', '/profile'],
-  ])('the "%s" row opens %s', async (label, to) => {
+    ['Notes', '/notes'],
+    ['Highlights', { pathname: '/notes', params: { tab: 'highlights' } }],
+  ])('the "%s" row opens its page', async (label, to) => {
     await open()
     await fireEvent.press(screen.getByLabelText(label))
     expect(mockPush).toHaveBeenCalledWith(to)
   })
 
-  it('has no seeds and no gifts on a server that gives none', async () => {
-    setGiftsOn(false)
+  it('"Find plans" closes the sheet and then opens the plan browser', async () => {
     await open()
-    expect(screen.getByTestId('stat-chapters')).toBeTruthy()
-    expect(screen.queryByTestId('stat-seeds')).toBeNull()
-    expect(screen.queryByTestId('profile-shop')).toBeNull()
-    expect(screen.getByTestId('chips')).not.toHaveTextContent('24')
+    await fireEvent.press(screen.getByLabelText('Find plans'))
+    expect(await screen.findByTestId('browse-sheet')).toBeTruthy()
   })
 
   it('the Translation row opens the picker on top; a choice is kept, and the search uses it', async () => {

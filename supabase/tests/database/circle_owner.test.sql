@@ -120,7 +120,7 @@ select is(pg_temp.heads(90), 5, 'they are out');
 select is((public.streak_settle(pg_temp.id(90))).n, 6, 'the streak goes on, and no longer waits for them');
 select is((public.streak_of(pg_temp.id(4))).n, 5, 'they keep the count');
 select is(pg_temp.news(4), 'removed', 'and are told');
-select is((select count(*) from public.activity where circle_id = pg_temp.id(90) and kind <> 'joined'), 0::bigint, 'nothing that sends a push');
+select is((select count(*) from public.activity where circle_id = pg_temp.id(90) and kind not in ('joined', 'lit_day')), 0::bigint, 'nothing that sends a push');
 select set_config('test.new', pg_temp.code(90), true);
 select is((public.remove_member(pg_temp.id(4))).invite_code, current_setting('test.new'), 'asked again: the same answer, no other code');
 select pg_temp.act(4);

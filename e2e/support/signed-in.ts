@@ -453,7 +453,7 @@ export async function signIn(
     if (
       circleRpc &&
       rpcName &&
-      /^(circle_tonight|light_circle_fire|bleat_circle_member|pray_for_request|cheer_praise|circle_wall|post_circle_prayer)$/.test(
+      /^(circle_tonight|light_circle_fire|bleat_circle_member|pray_for_request|cheer_praise|circle_wall|post_circle_prayer|circle_feed|share_circle_note|delete_circle_note)$/.test(
         rpcName,
       )
     ) {
