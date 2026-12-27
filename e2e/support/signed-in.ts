@@ -550,7 +550,8 @@ export async function signIn(
       const now = new Date(),
         back = now.getDay() === 0 && now.getHours() < 18 ? 7 : now.getDay()
       const week = localIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back))
-      return json({ week, n: backend.weekly })
+      const more = backend.content && { gratitude: 0, verse: 0, question: 0 }
+      return json({ week, n: { ...more, ...backend.weekly } })
     }
     if (backend.gifts && rpcName === 'claim_quest_crate') {
       const a = route.request().postDataJSON() as { p_day: string; p_tier: number }

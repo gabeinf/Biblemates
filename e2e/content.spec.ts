@@ -89,11 +89,11 @@ for (const size of SIZES) {
     expect(pageErrors.get(page)).toEqual([])
   })
 
-  test(`a server without the tables and a player without a circle: evergreen, no fire at ${at}`, async ({
+  test(`nothing scheduled and no circle: evergreen quests, and no fire at ${at}`, async ({
     page,
   }) => {
     await page.setViewportSize(size)
-    await signIn(page, { content: null, noCircle: true })
+    await signIn(page, { content: { daily: [], weekly: [] }, noCircle: true })
     await open(page)
     await expect(page.locator('[data-testid^="card-"][data-testid$="-title"]')).toHaveCount(4)
     await expect(page.getByTestId('card-circle')).toHaveCount(0)
@@ -102,6 +102,19 @@ for (const size of SIZES) {
     await expect(page.locator('[data-testid^="weekly-"][data-testid$="-title"]')).toHaveCount(3)
     await expect(page.getByTestId('weekly-circle-fire')).toHaveCount(0)
     await shot(page, 'evergreen-week-solo')
+    expect(pageErrors.get(page)).toEqual([])
+  })
+
+  test(`a server without the tables: evergreen days, and the week it can pay for at ${at}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await signIn(page, { content: null })
+    await open(page)
+    await expect(page.locator('[data-testid^="card-"][data-testid$="-title"]')).toHaveCount(4)
+    await page.getByRole('tab', { name: 'Weekly' }).click()
+    await expect(page.getByText('Light the Circle fire 5 nights')).toBeVisible()
+    await expect(page.getByText('Pray 3 times')).toBeVisible()
     expect(pageErrors.get(page)).toEqual([])
   })
 }

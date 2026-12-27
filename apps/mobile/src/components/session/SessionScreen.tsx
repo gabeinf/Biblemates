@@ -19,6 +19,7 @@ import {
   useStreak,
 } from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
+import { useQuestState } from '../../hooks/use-quest-state'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
 import { goalsFor } from '../../lib/today-goals'
@@ -105,12 +106,14 @@ export function SessionScreen({ id }: { id: SessionId }) {
       friendOptions({ members: members.data ?? [], prayers: prayers.data ?? [], me: userId ?? '' }),
     [members.data, prayers.data, userId],
   )
-  // Before what was saved: the card may name someone else by now.
-  const [preset] = useState((): Ctx => {
-    if (id !== 'qc') return {}
-    const friend = getQuestState().circle
-    return friend ? { who: friend.who, whoId: friend.whoId } : { who: 'your friend' }
-  })
+  // The friend of the card, once known, for as long as the screen is open. Before what was saved: that may be someone else.
+  const asking = useQuestState().circle
+  const [friend, setFriend] = useState(asking)
+  if (!friend && asking) setFriend(asking)
+  const preset = useMemo(
+    (): Ctx => (id === 'qc' && friend ? { who: friend.who, whoId: friend.whoId } : {}),
+    [id, friend],
+  )
 
   // The Resume point is read once, when the screen opens; the run is local from then on.
   const [run, dispatch] = useReducer(runReducer, undefined, () =>
