@@ -25,6 +25,7 @@ import { CircleNews } from '../../components/circle/CircleNews'
 import { PushPrimingSheet } from '../../components/PushPrimingSheet'
 import { usePushPriming } from '../../hooks/use-push-priming'
 import { useAutoLightFire, useTonightEarly } from '../../hooks/use-circle-fire'
+import { rubik } from '../../components/quests/parts'
 import { OfflineNotice } from '../../components/OfflineNotice'
 import { checkOnline, useIsOnline, useOnlineProbe } from '../../lib/online'
 import { useQuestSync } from '../../hooks/use-quests'
@@ -222,7 +223,9 @@ export default function MainLayout() {
             title: 'Settings',
             headerBackButtonDisplayMode: 'minimal',
             headerStyle: { backgroundColor: cc.panel },
+            headerShadowVisible: false,
             headerTintColor: cc.name,
+            headerTitleStyle: { fontFamily: rubik[700] },
             contentStyle: { backgroundColor: cc.panel },
             ...(!navigation.canGoBack() && {
               headerLeft: () => (

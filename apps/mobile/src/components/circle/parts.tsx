@@ -53,7 +53,7 @@ export const GREEN = { face: cc.pray, edge: cc.prayEdge, color: cc.white } as co
 export const QUIET = { face: cc.prayDone, edge: cc.prayDoneEdge, color: cc.prayDoneText } as const
 
 /** The way to Settings, at the top left of the Circle tab, with a circle and without. */
-export function MenuButton() {
+export function MenuButton({ color }: { color?: string }) {
   const u = useDesignScale()
   const router = useRouter()
   return (
@@ -65,7 +65,7 @@ export function MenuButton() {
       accessibilityLabel="Menu"
       style={{ alignSelf: 'flex-start' }}
     >
-      <MenuBars width={23 * u} height={17 * u} />
+      <MenuBars width={23 * u} height={17 * u} color={color} />
     </Pressable>
   )
 }

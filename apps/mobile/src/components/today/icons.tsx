@@ -63,11 +63,11 @@ export function Hanger({ size, color }: { size: number; color: string }) {
   )
 }
 
-/** The three-bar menu icon (23 x 17). */
-export function MenuBars({ width, height }: { width: number; height: number }) {
+/** The three-bar menu icon (23 x 17). `color`: on a light ground, where the white bars are lost. */
+export function MenuBars({ width, height, color }: { width: number; height: number; color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 23 17">
-      <G fill={tc.menu} stroke={tc.menuEdge} strokeWidth={1}>
+      <G fill={color ?? tc.menu} stroke={color ?? tc.menuEdge} strokeWidth={1}>
         <Rect x={0.5} y={0.5} width={22} height={4} rx={2} />
         <Rect x={0.5} y={6.5} width={22} height={4} rx={2} />
         <Rect x={0.5} y={12.5} width={22} height={4} rx={2} />

@@ -178,6 +178,7 @@ export default function Settings() {
                 </Note>
                 <PlateButton
                   {...GREEN}
+                  style={{ marginBottom: 6 * u }}
                   label="Turn on in Settings"
                   onPress={() => Linking.openSettings().catch(() => {})}
                 />

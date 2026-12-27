@@ -28,7 +28,7 @@ export function NoCircle() {
   }, [asked, navigation])
   return (
     <SafeAreaView style={styles.screen} testID="no-circle">
-      <MenuButton />
+      <MenuButton color={colors.Ink} />
       {mode === 'choose' && <LambView view="front" look="default" size={120} style={{ alignSelf: 'center' }} />}
       <Text style={styles.title}>Walk with a circle</Text>
       <Muted>
