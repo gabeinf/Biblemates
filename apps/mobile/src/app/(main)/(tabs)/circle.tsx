@@ -27,8 +27,9 @@ import {
   type WriteFailure,
 } from '../../../hooks/use-circle-fire'
 import { useUserId } from '../../../hooks/use-auth-context'
-import { useMyCircle, useSharedStreak } from '../../../hooks/queries'
+import { useAppConfig, useMyCircle, useSharedStreak } from '../../../hooks/queries'
 import { RepairCard } from '../../../components/streak/RepairCard'
+import { NextStudy } from '../../../components/circle/NextStudy'
 import { NoCircle } from '../../../components/circle/NoCircle'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useQuestState } from '../../../hooks/use-quest-state'
@@ -82,6 +83,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const tonight = useCircleTonight(day, focused)
   const { mood, play } = useSheepMood('idle')
   const shared = useSharedStreak().data
+  const install = useAppConfig()?.install_url
 
   // Tonight of this very circle (a copy from one the player has left does not count), once everyone's sheep is known too.
   const found = tonight.data?.circleId === circle.data?.id ? tonight.data : undefined
@@ -170,7 +172,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const invite = () => {
     const c = circle.data
     if (c?.open === false) say(CIRCLE_CLOSED)
-    else if (c) void shareInvite(inviteText(c.name, c.invite_code))
+    else if (c) void shareInvite(inviteText(c.name, c.invite_code, install))
   }
 
   const onPray = useCallback(
@@ -321,6 +323,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
           </View>
         }
       >
+        {data && <NextStudy circleId={data.circleId} />}
         {data && shared?.repair && <RepairCard s={shared} />}
         {data && wall.data ? (
           <Wall

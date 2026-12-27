@@ -12,6 +12,9 @@ const mockSchedule = jest.fn<(d: Date) => Promise<void>>()
 const mockPrivacy = jest.fn<() => string | null>()
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }))
+const mockHelp = jest.fn<() => Promise<void>>()
+let mockHasHelp = true
+jest.mock('../hooks/use-help', () => ({ useHelp: () => (mockHasHelp ? mockHelp : null) }))
 jest.mock('../hooks/use-paywall', () => ({ usePaywallOffer: () => mockOffer() }))
 jest.mock('../lib/trial-reminder', () => ({
   canRemind: () => mockCanRemind(),
@@ -141,4 +144,15 @@ describe('paywall route', () => {
     expect(open).toHaveBeenCalledWith('https://t.example')
     expect(open).toHaveBeenCalledWith('https://p.example')
   })
+})
+
+it('offers "Get help" when there is an address to write to', async () => {
+  mockOffer.mockReturnValue(offer([pkg()]))
+  const view = await render(<PaywallScreen />)
+  await fireEvent.press(screen.getByText('Get help'))
+  expect(mockHelp).toHaveBeenCalledTimes(1)
+  mockHasHelp = false
+  await view.rerender(<PaywallScreen />)
+  expect(screen.queryByText('Get help')).toBeNull()
+  mockHasHelp = true
 })

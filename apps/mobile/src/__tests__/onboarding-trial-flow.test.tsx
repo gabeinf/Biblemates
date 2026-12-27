@@ -32,6 +32,7 @@ let mockCircle: { data?: { invite_code: string; name: string }; isError: boolean
 }
 const mockRefetch = jest.fn()
 jest.mock('../hooks/queries', () => ({
+  useAppConfig: () => ({ install_url: 'https://get.example', help_email: null }),
   useMyCircle: () => ({ ...mockCircle, refetch: mockRefetch }),
 }))
 const mockSetString = jest.fn<(s: string) => Promise<void>>()
@@ -110,7 +111,7 @@ describe('13 · Send your invites', () => {
     expect(await screen.findByText('COPIED!')).toBeTruthy()
   })
 
-  it('Send turns into "Sent ✓" per friend, with the circle name, code and link in the message', async () => {
+  it('Send turns into "Sent ✓" per friend, with the circle name, code and where to get the app in the message', async () => {
     updateDraft({ friends })
     await render(<SendInvites />)
     await fireEvent.press(screen.getByTestId('send-1'))
@@ -118,6 +119,7 @@ describe('13 · Send your invites', () => {
     const message = mockSend.mock.calls[0][1]
     expect(message).toContain('The Sunday Crew')
     expect(message).toContain('4F9K2A7C')
+    expect(message).toContain('https://get.example')
     expect(await screen.findByText('Sent ✓')).toBeTruthy()
     expect(screen.getByText('Send invites')).toBeTruthy() // one friend is still waiting
   })

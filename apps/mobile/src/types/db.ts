@@ -56,7 +56,12 @@ export type CircleStudy = {
   started_on: string;
   status: 'active' | 'completed';
   study: Study & { days: StudyDay[] };
+  /** Picked already, and not begun yet on this phone's calendar. */
+  next?: CircleStudy;
 };
+
+/** The one row the owner of the app edits (migration 20261228140000). Empty hides what needs it. */
+export type AppConfig = { install_url: string | null; help_email: string | null };
 
 export type DayCompletion = {
   user_id: string;

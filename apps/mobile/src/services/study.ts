@@ -1,19 +1,27 @@
 import { supabase } from '../lib/supabase';
+import { daysIn, todayIso } from '../lib/study-day';
 import type { CircleStudy, DayCompletion, Study } from '../types/db';
 
 export async function getActiveCircleStudy(circleId: string): Promise<CircleStudy | null> {
-  const { data, error } = await supabase
-    .from('circle_studies')
-    .select('*, study:studies(*, days:study_days(*))')
-    .eq('circle_id', circleId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const found = await readCircleStudy(circleId);
+  if (found && (found.next || daysIn(found) < found.study.total_days + 2)) return found;
+  // Nobody chose: the server begins the next one, once, when that day is over for everyone in the circle. A server without the
+  // function, or no answer: the last day stays, and the next look asks again.
+  const { data: began } = await supabase.rpc('keep_circle_study');
+  return began ? readCircleStudy(circleId) : found;
+}
+
+/** The newest study that has begun here (before the first has: that one), and the one that begins later, if there is one. */
+async function readCircleStudy(circleId: string): Promise<CircleStudy | null> {
+  const rows = () => supabase.from('circle_studies').select('*, study:studies(*, days:study_days(*))').eq('circle_id', circleId);
+  const newest = (q: ReturnType<typeof rows>) => q.order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const [begun, last] = await Promise.all([newest(rows().lte('started_on', todayIso())), newest(rows())]);
+  const error = begun.error ?? last.error;
   if (error) throw new Error(error.message);
-  if (!data) return null;
-  const cs = data as unknown as CircleStudy;
-  cs.study.days.sort((a, b) => a.day_number - b.day_number);
-  return cs;
+  const [now, later] = [begun.data ?? last.data, last.data] as unknown as (CircleStudy | null)[];
+  if (!now) return null;
+  for (const cs of [now, later]) cs?.study.days.sort((a, b) => a.day_number - b.day_number);
+  return later && later.id !== now.id ? { ...now, next: later } : now;
 }
 
 export async function listStudies(): Promise<Study[]> {

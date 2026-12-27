@@ -156,6 +156,13 @@ export default function SignIn() {
             returnKeyType="go"
             onSubmitEditing={signIn}
           />
+          <SwitchLink
+            prompt=""
+            action="Forgot password?"
+            onPress={() =>
+              router.navigate({ pathname: '/reset-password', params: { email: email.trim() } })
+            }
+          />
         </FadeIn>
       </AuthScreen>
     </SafeAreaView>

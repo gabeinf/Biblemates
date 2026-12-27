@@ -17,6 +17,7 @@ export default function AuthLayout() {
         options={{ animation: 'fade', animationMatchesGesture: true }}
       />
       <Stack.Screen name="sign-in" />
+      <Stack.Screen name="reset-password" />
       {/* Signed in already: there is nothing to swipe back to. */}
       <Stack.Screen name="welcome-back" options={{ animation: 'fade', gestureEnabled: false }} />
     </Stack>

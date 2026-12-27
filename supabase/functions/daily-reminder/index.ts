@@ -68,11 +68,11 @@ Deno.serve(async (req) => {
   const { data: memberships } = await admin.from("circle_members").select("user_id, circle_id").in("user_id", userIds);
   const circleIds = [...new Set((memberships ?? []).map((m) => m.circle_id))];
 
-  const { data: activeStudies } = await admin
+  const { data: studies } = await admin
     .from("circle_studies")
     .select("id, circle_id, started_on, study_id, studies(total_days, study_days(day_number, title))")
     .in("circle_id", circleIds.length ? circleIds : ["00000000-0000-0000-0000-000000000000"])
-    .eq("status", "active");
+    .order("created_at", { ascending: false });
 
   const { data: tokens } = await admin.from("push_tokens").select("token, user_id").in("user_id", userIds);
 
@@ -81,14 +81,16 @@ Deno.serve(async (req) => {
 
   for (const p of due) {
     const circleId = memberships?.find((m) => m.user_id === p.user_id)?.circle_id;
-    const cs = activeStudies?.find((s) => s.circle_id === circleId);
+    // as the app chooses it (services/study.ts): the newest that has begun where they are, or else the newest
+    const theirs = studies?.filter((s) => s.circle_id === circleId);
+    const cs = theirs?.find((s) => s.started_on <= p.local.date) ?? theirs?.[0];
     const study = cs?.studies as any;
 
     let body = "Today's reading is ready. Take 5 minutes in the Word.";
     let title: string | undefined;
     let url = "/study"; // no active study to open yet
-    if (cs && study) {
-      const day = Math.min(Math.max(daysBetween(cs.started_on, p.local.date) + 1, 1), study.total_days);
+    const day = cs ? Math.max(daysBetween(cs.started_on, p.local.date) + 1, 1) : 0;
+    if (cs && study && day <= study.total_days) { // over: the next one is about to begin
       const { count } = await admin
         .from("day_completions")
         .select("*", { count: "exact", head: true })

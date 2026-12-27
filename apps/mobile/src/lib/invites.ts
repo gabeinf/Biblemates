@@ -3,11 +3,10 @@ import { Share } from 'react-native'
 import * as SMS from 'expo-sms'
 import type { OnboardingFriend } from '@biblemates/shared'
 
-/** A link that opens the app on the code step; the code itself is in the message too, so it works without the app. */
-export const inviteLink = (code: string) => `biblemates://onboarding/11?code=${code}`
-
-export const inviteText = (circleName: string, code: string) =>
-  `Join my Biblemates circle “${circleName}”! Use invite code ${code}, or open ${inviteLink(code)}`
+/** `installUrl`: where to get the app. Not known: only the code. (Phones do not make a biblemates:// link tappable.) */
+export const inviteText = (circleName: string, code: string, installUrl?: string | null) =>
+  `Join my Biblemates circle “${circleName}”. ` +
+  (installUrl ? `1. Get the app: ${installUrl} 2. Enter code ${code}.` : `Enter code ${code}.`)
 
 export type SendResult = 'sent' | 'cancelled'
 

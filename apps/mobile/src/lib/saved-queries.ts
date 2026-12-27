@@ -14,7 +14,7 @@ const LONG_AGO = 1
 type Entry = { key: QueryKey; data: unknown }
 type Saved = { user: string; entries: Record<string, Entry> }
 
-const KEPT = ['circle', 'members', 'circleStudy', 'circleTonight', 'sheep-looks']
+const KEPT = ['circle', 'members', 'circleStudy', 'circleTonight', 'sheep-looks', 'appConfig']
 /** Where a query is kept, or null for one that is not. One place per kind: the newest wins. */
 function slot(key: QueryKey): string | null {
   const [kind, sub, part] = key

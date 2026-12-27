@@ -23,6 +23,7 @@ jest.mock('../hooks/use-auth-context', () => ({
 }))
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 jest.mock('../hooks/queries', () => ({
+  useAppConfig: () => undefined,
   usePrefs: () => ({ data: undefined }),
   useUpdatePrefs: () => ({ mutate: jest.fn() }),
 }))

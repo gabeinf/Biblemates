@@ -13,6 +13,7 @@ import {
 
 let mockParams: Record<string, string | undefined> = { id: 'psalms-30' }
 const mockNavigate = jest.fn()
+jest.mock('../hooks/queries', () => ({}))
 jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate }),
   useIsFocused: () => true,

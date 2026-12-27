@@ -14,7 +14,7 @@ Every variable the code reads, and where each one is set. `EXPO_PUBLIC_*` values
 | `EXPO_PUBLIC_REVENUECAT_API_KEY`                        | app                                  | EAS env, `.env.local`                                    | RevenueCat **iOS public** SDK key (`appl_…`). Without it purchases stay off                  |
 | `EXPO_PUBLIC_PRIVACY_URL`                               | app                                  | EAS env, `.env.local`                                    | Required: the paywall stays off until this is set (the store demands our own policy)         |
 | `EXPO_PUBLIC_TERMS_URL`                                 | app                                  | EAS env, `.env.local`                                    | Optional; defaults to Apple's standard EULA                                                  |
-| `EXPO_PUBLIC_SENTRY_DSN`                                | app                                  | EAS env, `.env.local`                                    | Optional Sentry DSN (it is public). Crash reporting stays off without it                     |
+| `EXPO_PUBLIC_SENTRY_DSN`                                | app                                  | EAS env, `.env.local`                                    | Sentry DSN (it is public). Without it there are no crash reports; the build guard only warns |
 | `SUPABASE_URL`                                          | chat server                          | Host secrets, `apps/server/.env`                         |                                                                                              |
 | `SUPABASE_SERVICE_ROLE_KEY`                             | chat server                          | Host secrets, `apps/server/.env`                         | Server-only secret                                                                           |
 | `OPENAI_API_KEY`                                        | chat server, `ingest`                | Host secrets, `apps/server/.env`                         | Embeddings for scripture search                                                              |
@@ -73,6 +73,21 @@ supabase db push --include-seed
 
 Run this again whenever `supabase/migrations/` changes, before shipping the app build that needs it.
 
+### What the app is told without a new build
+
+`app_config` has one row. Edit it in Supabase → Table Editor → `app_config`; phones pick it up the next time they look.
+
+- `install_url`: where someone without the app gets it (the TestFlight public link, later the App Store page). It goes into every invite. Empty: invites carry only the code.
+- `help_email`: where "Get help" writes to. Empty: "Get help" is hidden.
+
+### Password reset emails
+
+The app asks for the 6-digit code, so the email must show it. In Supabase → Authentication:
+
+1. **Emails → Templates → Reset password:** put `{{ .Token }}` in the text, for example `Your Biblemates code is {{ .Token }}. It works for one hour.`, and leave the link out.
+2. **Sign In / Providers → Email:** "Email OTP length" is 6.
+3. **Emails → SMTP settings:** use your own SMTP server. The built-in one sends a few emails an hour, and only to members of the Supabase project.
+
 ## 5. Push notifications
 
 ```sh
@@ -120,6 +135,8 @@ Pushes sent: a member joins your circle, a member finishes a reading plan, you g
 - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is set;
 - `EXPO_PUBLIC_REVENUECAT_API_KEY` starts with `appl_`;
 - `EXPO_PUBLIC_PRIVACY_URL` is `https://`.
+
+It only warns when `EXPO_PUBLIC_SENTRY_DSN` is missing.
 
 It prints variable names only, never values. Other profiles are not checked. To dry-run it locally: `EAS_BUILD_PROFILE=production node scripts/check-release-env.mjs` from the repo root (it will list whatever your shell is missing).
 

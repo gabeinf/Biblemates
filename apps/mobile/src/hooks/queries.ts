@@ -20,6 +20,8 @@ import { track } from '../lib/analytics'
 import type { Feed } from '../lib/circle-feed'
 import * as circles from '../services/circles'
 import * as study from '../services/study'
+import { getAppConfig } from '../services/app-config'
+import { studyNow } from '../lib/study-day'
 import * as refl from '../services/reflections'
 import * as notes from '../services/annotations'
 import * as notif from '../services/notifications'
@@ -41,6 +43,7 @@ export const qk = {
   activity: (circleId: string) => ['activity', circleId] as const,
   circleStudy: (circleId: string) => ['circleStudy', circleId] as const,
   studies: ['studies'] as const,
+  appConfig: ['appConfig'] as const,
   completions: (csId: string) => ['completions', csId] as const,
   prayers: (circleId: string) => ['prayers', circleId] as const,
   bookmarks: ['bookmarks'] as const,
@@ -179,7 +182,15 @@ export function useLeaveCircle() {
 
 /** Whatever says who is in the circle, or what it is called: asked again. */
 export function refreshCircle(qc: QueryClient) {
-  for (const kind of ['circle', 'members', 'circleTonight', 'circleWall', 'streak', 'activity'])
+  for (const kind of [
+    'circle',
+    'members',
+    'circleTonight',
+    'circleWall',
+    'streak',
+    'activity',
+    'circleStudy',
+  ])
     void qc.invalidateQueries({ queryKey: [kind] })
 }
 
@@ -331,6 +342,7 @@ export function useCircleStudy(circleId: string | undefined) {
     queryKey: qk.circleStudy(circleId ?? ''),
     queryFn: () => study.getActiveCircleStudy(circleId!),
     enabled: !!circleId,
+    select: (cs) => studyNow(cs), // a new function each time: the day may have turned since the last look
   })
 }
 
@@ -338,11 +350,12 @@ export function useStudies() {
   return useQuery({ queryKey: qk.studies, queryFn: study.listStudies })
 }
 
+/** The owner's pick. After an error too: it may have landed, or I may not be the owner any more. */
 export function useStartStudy(circleId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: study.startStudy,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.circleStudy(circleId) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.circleStudy(circleId) }),
   })
 }
 
@@ -370,6 +383,11 @@ export function useMarkDayComplete(csId: string) {
     },
   })
 }
+
+// ---------------------------------------------------------------- what the server says about the app
+
+/** Undefined while it is not known, and on a server without it: whatever needs it is hidden. */
+export const useAppConfig = () => useQuery({ queryKey: qk.appConfig, queryFn: getAppConfig }).data
 
 // ---------------------------------------------------------------- streak and gifts
 

@@ -16,7 +16,7 @@ import { DockButton, Plate, TextLink, WEB_NO_SELECT } from '../../../components/
 import { useAuthContext } from '../../../hooks/use-auth-context'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { useMyCircle } from '../../../hooks/queries'
+import { useAppConfig, useMyCircle } from '../../../hooks/queries'
 import { track } from '../../../lib/analytics'
 import { allSent, inviteButtonLabel, inviteText, markSent, sendInvite, shareInvite } from '../../../lib/invites'
 import { getDraft } from '../../../lib/onboarding-draft'
@@ -29,6 +29,7 @@ export default function SendInvites() {
   const { goNext } = useOnboardingNav()
   const { userId } = useAuthContext()
   const circle = useMyCircle()
+  const install = useAppConfig()?.install_url
   const friends: OnboardingFriend[] = getDraft().friends ?? []
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set())
   const [shared, setShared] = useState(false)
@@ -44,7 +45,7 @@ export default function SendInvites() {
 
   const code = circle.data?.invite_code
   const name = circle.data?.name ?? getDraft().circleName ?? 'Your circle'
-  const message = code ? inviteText(name, code) : null
+  const message = code ? inviteText(name, code, install) : null
   const done = friends.length === 0 ? shared : allSent(friends, sent)
 
   const sendOne = async (f: OnboardingFriend) => {

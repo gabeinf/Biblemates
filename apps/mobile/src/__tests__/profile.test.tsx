@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Alert, Linking } from 'react-native'
 import Settings from '../app/(main)/profile'
@@ -17,7 +17,13 @@ const mockPrefs = {
   quiet_start: null,
   quiet_end: null,
 }
-jest.mock('expo-constants', () => ({ expoConfig: { version: '1.0.0' } }))
+jest.mock('expo-constants', () => ({
+  expoConfig: { version: '1.0.0' },
+  platform: { ios: { buildNumber: '42' } },
+}))
+jest.mock('expo-device', () => ({ modelName: 'iPhone 15', osName: 'iOS', osVersion: '19.1' }))
+const mockCopy = jest.fn<(s: string) => Promise<boolean>>(async () => true)
+jest.mock('expo-clipboard', () => ({ setStringAsync: (s: string) => mockCopy(s) }))
 jest.mock('../lib/purchases', () => ({
   privacyUrl: () => null,
   restore: jest.fn(),
@@ -45,13 +51,16 @@ jest.mock('../services/profile', () => ({
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({
+    userId: 'me',
     profile: { display_name: 'Gabe', avatar_url: null },
     claims: { email: 'gabe@example.com' },
     refreshProfile: () => mockRefreshProfile(),
   }),
   useUserId: () => 'me',
 }))
+let mockHelpEmail: string | null = null
 jest.mock('../hooks/queries', () => ({
+  useAppConfig: () => ({ help_email: mockHelpEmail }),
   refreshCircle: () => mockRefreshCircle(),
   usePrefs: () => ({
     data: mockPerm === 'granted' || mockPrefsError ? undefined : mockPrefs,
@@ -250,5 +259,45 @@ describe('Settings: reading section', () => {
     expect(
       screen.getByLabelText('American Standard Version').props.accessibilityState,
     ).toMatchObject({ selected: true })
+  })
+})
+
+describe('Get help', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockHelpEmail = 'help@example.com'
+  })
+  afterEach(() => void (mockHelpEmail = null))
+
+  it('is not there without an address', async () => {
+    mockHelpEmail = ''
+    await render(<Settings />)
+    expect(screen.queryByText('Get help')).toBeNull()
+  })
+
+  it('opens an email with the app, the phone and the user id, and nothing else about the player', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    await render(<Settings />)
+    await fireEvent.press(screen.getByText('Get help'))
+    const [to, query] = String(open.mock.calls[0][0]).split('?')
+    expect(to).toBe('mailto:help@example.com')
+    expect(decodeURIComponent(query)).toBe(
+      'subject=Biblemates&body=\n\n\nApp 1.0.0 (42)\nPhone: iPhone 15\niOS 19.1\nUser: me',
+    )
+    expect(mockCopy).not.toHaveBeenCalled()
+  })
+
+  it('without a mail app copies the address and says so', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'))
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    await render(<Settings />)
+    await fireEvent.press(screen.getByText('Get help'))
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'No mail app found',
+        'We copied our address: help@example.com',
+      ),
+    )
+    expect(mockCopy).toHaveBeenCalledWith('help@example.com')
   })
 })

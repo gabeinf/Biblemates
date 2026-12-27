@@ -47,7 +47,14 @@ export function checkReleaseEnv(env) {
   )
 }
 
+/** What a build can do without, but should not by accident. */
+export const releaseWarnings = (env) =>
+  env.EAS_BUILD_PROFILE === 'production' && !env.EXPO_PUBLIC_SENTRY_DSN?.trim()
+    ? ['EXPO_PUBLIC_SENTRY_DSN is not set: this build sends no crash reports']
+    : []
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const w of releaseWarnings(process.env)) console.warn(`Warning: ${w}`)
   const problems = checkReleaseEnv(process.env)
   if (problems.length) {
     console.error('Release env check failed:\n' + problems.map((p) => `  - ${p}`).join('\n'))

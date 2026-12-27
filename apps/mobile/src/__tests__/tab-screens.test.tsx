@@ -81,6 +81,7 @@ jest.mock('../hooks/use-circle-wall', () => ({
   useWallWrites: () => ({ posting: false }),
 }))
 jest.mock('../hooks/queries', () => ({
+  useAppConfig: () => undefined,
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
   qk: { seeds: ['seeds'] },
   useMyCircle: () => ({ data: { id: 'c1' } }),
