@@ -52,8 +52,4 @@ export const cc = {
   cheerDoneEdge: '#EBD08A',
   cheerDoneText: '#9A6B00',
   toast: '#3B2A5E',
-  // tab bar on this screen
-  tabBar: '#EADCC0F2',
-  tabLabel: '#7A5C2E',
-  tabActive: '#ffffff38',
 } as const

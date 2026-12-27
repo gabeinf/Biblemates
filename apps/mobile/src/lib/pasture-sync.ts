@@ -175,6 +175,12 @@ export function createPastureSync(
       }
       timer ??= setTimeout(() => flush().catch(() => undefined), soon ? SEND_EVENTS_MS : SEND_MS)
     },
+    /** The same farm with a note in it that only this phone needs for now: it goes up with the next save. */
+    keep(state: string) {
+      if (!s || stopped) return
+      s.state = JSON.parse(state) as State
+      keep()
+    },
     flush,
     refresh,
     /**

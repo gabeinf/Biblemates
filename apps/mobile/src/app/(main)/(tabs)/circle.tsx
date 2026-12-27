@@ -46,7 +46,6 @@ import {
 import { circleNow, dayChip, type SeatOf } from '../../../lib/circle-people'
 import { inviteText, shareInvite } from '../../../lib/invites'
 import { checkOnline } from '../../../lib/online'
-import { setTabBarTint } from '../../../lib/tab-bar'
 import { getRewards } from '../../../lib/rewards'
 import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
 import { cc } from '../../../theme/circle'
@@ -128,12 +127,6 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
     say(TOAST.litNow(now.seats.find((s) => s.id === others[0].userId)?.label ?? ''))
     play(now.all ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
   }, [data, heard, now, userId, say, play])
-
-  useEffect(() => {
-    if (!focused) return
-    setTabBarTint({ bg: cc.tabBar, label: cc.tabLabel, active: cc.tabActive })
-    return () => setTabBarTint(null)
-  }, [focused])
 
   const onMember = useCallback(
     (seat: SeatOf) => {

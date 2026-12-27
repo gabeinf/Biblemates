@@ -11,6 +11,7 @@ import {
   dawn,
   dim,
   endScene,
+  endTest,
   farm,
   farmDay,
   farmNow,
@@ -19,8 +20,10 @@ import {
   giftWaits,
   hour,
   landGifts,
+  leave,
   light,
   lock,
+  lookOut,
   onFx,
   onTap,
   openCloset,
@@ -31,9 +34,12 @@ import {
   setClock,
   setUi,
   shut,
+  sweep,
   tapAt,
   tellOfGift,
+  testFarm,
   tick,
+  time,
   toDawn,
   travel,
   ui,
@@ -55,8 +61,14 @@ const played = (more: Partial<State> = {}, ago = 0): Partial<State> => ({
   ...more,
 })
 const saves: PastureSave[] = []
+const kept: string[] = []
 const open = (state?: Partial<State> | null, time = NOON) =>
-  openFarm({ state, clock: at(time), save: (s) => void saves.push(s) })
+  openFarm({
+    state,
+    clock: at(time),
+    save: (s) => void saves.push(s),
+    keep: (s) => void kept.push(s),
+  })
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -569,10 +581,124 @@ describe('the stage', () => {
   })
 })
 
+describe('what the player last saw', () => {
+  type Saved = Partial<State> & { saw?: number }
+  const last = () => JSON.parse(kept.at(-1)!) as Saved
+  beforeEach(() => void (kept.length = 0))
+  const hoursOf = (iso: string) => Date.parse(iso) / 3600e3
+  const NINE = '2026-12-23T21:00:00Z'
+
+  it('stays on the phone on leaving, and goes up with the next save', () => {
+    open(played(), NINE)
+    leave()
+    expect(saves).toHaveLength(0)
+    expect(last().saw).toBeCloseTo(hoursOf(NINE), 2)
+    run((f) => void f.st.coins++)
+    flush()
+    expect((JSON.parse(saves[0]!.state) as Saved).saw).toBeCloseTo(hoursOf(NINE), 2)
+  })
+
+  it('is not kept for a farm whose story has not been heard', () => {
+    open(null)
+    leave()
+    expect(kept).toHaveLength(0)
+  })
+
+  it('is where the next night begins, and the sky waits there', () => {
+    const saw = hoursOf(NINE)
+    open({ ...played(), saw } as Saved, '2026-12-24T21:00:00Z')
+    expect(ui().scene).toEqual({ k: 'night' })
+    expect(light.value).toBeCloseTo(21, 3)
+    expect(sweep()).toMatchObject({ from: saw, dawn: hoursOf('2026-12-24T06:00:00Z') })
+    expect(sweep().to - saw).toBeCloseTo(24, 2)
+    tick()
+    lookOut()
+    expect(light.value).toBeCloseTo(21, 3) // the night alone moves it
+    leave()
+    expect(last().saw).toBe(saw) // left halfway: the same night again
+    run((f) => f.turn())
+    endScene()
+    expect(light.value).toBeCloseTo(21, 2)
+    leave()
+    expect(last().saw! - saw).toBeCloseTo(24, 2)
+  })
+
+  it('waits behind a chapter that comes first', () => {
+    open({ ...played({ pend: 3 }), saw: hoursOf(NINE) } as Saved, '2026-12-24T11:00:00Z')
+    expect(ui().scene).toEqual({ k: 'chapter', n: 3 })
+    tick()
+    expect(light.value).toBeCloseTo(21, 3)
+    run((f) => f.closeChapter())
+    endScene()
+    expect(ui().scene).toEqual({ k: 'night' })
+    expect(sweep().from).toBe(hoursOf(NINE))
+  })
+
+  it('is an evening for a farm saved before this was, and at most a week away', () => {
+    open(played({}, 1))
+    expect(sweep().dawn - sweep().from).toBeCloseTo(9.7, 3)
+    const saw = hoursOf(NINE) - 24 * 30
+    open({ ...played({}, 30), saw } as Saved)
+    expect(sweep().from % 24).toBeCloseTo(21, 3)
+    expect(sweep().to - sweep().from).toBeLessThanOrEqual(168)
+    expect(sweep().to - sweep().from).toBeGreaterThan(144)
+  })
+})
+
+describe('a test farm', () => {
+  it('plays on a copy and puts the real farm back untouched', () => {
+    open(played({ coins: 70, box: { wheat: 3 } }))
+    run((f) => void (f.st.coins = 71))
+    const before = JSON.stringify(farm().st)
+    kept.length = 0
+    testFarm(time() + 24 * 3)
+    expect(saves).toHaveLength(1) // what was played before is safe
+    expect(ui()).toMatchObject({ scene: { k: 'night' }, test: 1 })
+    run((f) => f.turn())
+    endScene()
+    run((f) => f.collect())
+    leave()
+    jest.advanceTimersByTime(5000)
+    expect(farm().st.fd).toBe(TODAY + 3)
+    expect(saves).toHaveLength(1)
+    expect(kept).toHaveLength(0)
+    endTest()
+    expect(JSON.stringify({ ...farm().st, saw: 0 })).toBe(
+      JSON.stringify({ ...JSON.parse(before), saw: 0 }),
+    )
+    expect(hour()).toBeCloseTo(12, 1)
+    expect(ui()).toMatchObject({ scene: null, test: 0 })
+    run((f) => void (f.st.coins = 72))
+    flush()
+    expect(saves).toHaveLength(2) // and is saved again
+  })
+
+  it('keeps the server’s word for the real farm', () => {
+    open(played())
+    testFarm(time() + 5)
+    setClock({ ...at(NOON), goals: 2 })
+    expect(hour()).toBeCloseTo(17, 1)
+    open(played({ coins: 900 }))
+    expect(farm().st.coins).toBe(20)
+    endTest()
+    expect(farm().st.coins).toBe(900)
+  })
+
+  it('never opens the closet, which saves the real look', () => {
+    open(played())
+    testFarm(time())
+    setUi({ sheet: { k: 'closet' } })
+    expect(ui().sheet).toBeNull()
+    endTest()
+    setUi({ sheet: { k: 'closet' } })
+    expect(ui().sheet).toEqual({ k: 'closet' })
+  })
+})
+
 describe('scenes for checking', () => {
   const names = Object.keys(SCENES)
-  it('has all 40, the closet, the gifts, a season’s pieces and three of the clothes shop', () =>
-    expect(names).toHaveLength(46))
+  it('has all 40, the closet, the gifts, a season’s pieces, three of the clothes shop and a night', () =>
+    expect(names).toHaveLength(47))
 
   it.each(names)('%s opens', (name) => {
     expect(openScene(name)).toBe(true)

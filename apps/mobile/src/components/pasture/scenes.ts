@@ -1,5 +1,5 @@
 /**
- * The 40 named states of the design (lab-source/scenes.js), the closet, gifts landing and the clothes shop, for checking a slot beside its reference picture.
+ * The 40 named states of the design (lab-source/scenes.js), the closet, gifts landing, the clothes shop and a night, for checking a slot beside its reference picture.
  * Development builds only: /pasture?scene=<name>. No server, nothing saved. `make` shapes the farm, `go` opens the screen.
  */
 import { DAWN, fresh, PA, type Clothes, type Gift, type State } from '@biblemates/pasture'
@@ -197,6 +197,13 @@ export const SCENES: Record<string, Scene> = {
       st.t['76,5'] = { o: 'hay' }
     }),
   },
+  // seen at 9 PM yesterday, with a full box
+  night: {
+    h: 21,
+    make: all(ch2, (st) => {
+      Object.assign(st, { fd: st.fd - 1, saw: (st.fd - 1) * 24 + 21, box: { wheat: 6 } })
+    }),
+  },
   'good-morning': {
     h: 7,
     make: all(past(2), (st) => {
@@ -212,11 +219,11 @@ export const SCENES: Record<string, Scene> = {
 }
 
 const NOON = Date.UTC(2026, 11, 23)
-/** Opens scene `name`. False if there is none. */
-export function openScene(name: string): boolean {
+/** Opens scene `name`, at its own hour or another. False if there is none. */
+export function openScene(name: string, h = SCENES[name]?.h): boolean {
   const s = SCENES[name]
   if (!s) return false
-  const now = NOON + s.h * 3600e3
+  const now = NOON + h * 3600e3
   const state = fresh(Math.floor((now / 1000 - DAWN * 3600) / 86400))
   s.make?.(state)
   openFarm({

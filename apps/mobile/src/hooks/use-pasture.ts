@@ -3,7 +3,16 @@ import { AppState } from 'react-native'
 import { onlineManager } from '@tanstack/react-query'
 import { Farm, type State } from '@biblemates/pasture'
 import { noteClothes, withFirst } from '../lib/closet'
-import { farmDay, farmNow, flush, openFarm, setClock, tick } from '../components/pasture/store'
+import {
+  endTest,
+  farmDay,
+  farmNow,
+  flush,
+  leave,
+  openFarm,
+  setClock,
+  tick,
+} from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
 import { noteFarm } from '../lib/rewards'
@@ -47,11 +56,14 @@ export async function payRepair(userId: string, day: string) {
   const mine = live?.userId === userId ? live.sync : null
   if (mine) flush()
   const sync = mine ?? createPastureSync(io(userId), () => undefined, noteClothes)
-  await sync.buy(({ state }) => {
-    const farm = new Farm(farmDay(), state as Partial<State> | null)
-    if (!farm.repair(day).ok) throw new Error('bad coins')
-    return { state: JSON.stringify(farm.st), ev: farm.events }
-  }, mine ? flush : undefined)
+  await sync.buy(
+    ({ state }) => {
+      const farm = new Farm(farmDay(), state as Partial<State> | null)
+      if (!farm.repair(day).ok) throw new Error('bad coins')
+      return { state: JSON.stringify(farm.st), ev: farm.events }
+    },
+    mine ? flush : undefined,
+  )
 }
 
 /**
@@ -72,7 +84,13 @@ export function usePasture(userId: string, focused: boolean) {
     if (!mine || !f?.clock.now) return
     const again = started.current
     started.current = true
-    openFarm({ state: f.state as Partial<State> | null, clock: f.clock, save: mine.push, again })
+    openFarm({
+      state: f.state as Partial<State> | null,
+      clock: f.clock,
+      save: mine.push,
+      keep: mine.keep,
+      again,
+    })
     setReady(true)
   }, [])
 
@@ -106,6 +124,7 @@ export function usePasture(userId: string, focused: boolean) {
     live = { userId, sync: mine }
     return () => {
       if (live?.sync === mine) live = null
+      endTest()
       if (started.current) flush()
       started.current = false
       sync.current = null
@@ -125,9 +144,11 @@ export function usePasture(userId: string, focused: boolean) {
     heard.current = false
     const send = () => {
       if (started.current) {
+        endTest()
         flush()
         // the phone's copy alone may be older than what the other tabs show
         if (heard.current || sync.current?.waiting()) noteFarm(farmNow())
+        leave()
       }
       sync.current?.flush().catch(() => undefined)
     }

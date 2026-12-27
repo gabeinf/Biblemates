@@ -7,7 +7,7 @@ import { Bubbles } from './hud/Bubbles'
 import { Energy } from './hud/Energy'
 import { Label } from './hud/shared'
 import { TabArrow } from './hud/TabArrow'
-import { PutAway, Rail, Tip, ToolButton } from './hud/Tools'
+import { PutAway, Rail, Tip, ToolButton, useRailTurn } from './hud/Tools'
 import { ChapterBar, Coins, DayChip, GuideCard, Travel } from './hud/Top'
 import { GUIDE_TOWN, useStage } from './stage'
 import { setUi, useFarm, useUi } from './store'
@@ -53,6 +53,7 @@ function Floating({ focused }: { focused: boolean }) {
       (s.scene?.k === 'morning' && !!s.scene.paid),
   )
   const shows = useUi((s) => s.bar)
+  const turn = useRailTurn(place === 'farm' && rail)
   // the menu does not wait behind a sheet, a room or a scene
   useEffect(() => {
     if (under || gone) setUi({ rail: false })
@@ -82,11 +83,11 @@ function Floating({ focused }: { focused: boolean }) {
         <>
           <Travel farm={f} guide={!!step} />
           {farm && <Tip farm={f} guide={!!step} bottom={inset} />}
-          <ToolButton farm={f} nudge={step?.tool} />
-          {held && !open && <PutAway />}
+          <ToolButton farm={f} nudge={step?.tool} turn={turn.at} />
+          {held && !open && <PutAway turn={turn.at} />}
           <Energy farm={f} show={farm && !open && (held || (st.en < 2 && !!st.barn))} />
           <TabArrow farm={f} />
-          {open && <Rail farm={f} nudge={step?.tool} />}
+          {turn.there && <Rail farm={f} nudge={step?.tool} turn={turn.at} open={open} />}
         </>
       )}
     </View>

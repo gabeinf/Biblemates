@@ -1,7 +1,9 @@
 // The Pasture tab end to end on the web export: the real game, the real sync, a fake server.
 // Reduced motion is on (playwright.config.ts), so rides and nights are cuts.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { at, fakePasture, grownFarm } from './support/pasture-backend'
+import { at, fakePasture, farmDay, grownFarm } from './support/pasture-backend'
 import { pageErrors, signIn } from './support/signed-in'
 
 const NOON = at('2026-12-23T11:00:00Z')
@@ -130,6 +132,70 @@ test('late at night the shops are shut and the bar is dark', async ({ page }) =>
   await barBack(page)
   await expect(bar(page)).toHaveCSS('background-color', 'rgba(46, 71, 64, 0.95)')
   await shot(page, 'pasture-late')
+})
+
+test('a night seen from the evening into the next one ends in the evening', async ({ page }) => {
+  await signIn(page)
+  const now = at('2026-12-24T21:00:00Z')
+  await fakePasture(page, {
+    rev: 1,
+    state: grownFarm(now, { fd: farmDay(now) - 1, saw: now / 3600_000 - 24, box: { wheat: 6 } }),
+    now,
+  })
+  await open(page)
+  await expect(page.getByRole('heading', { name: 'GOOD EVENING!' })).toBeVisible()
+  await shot(page, 'pasture-good-evening')
+  await page.getByRole('button', { name: 'Collect coins' }).click()
+  await expect(page.getByLabel(/^Spring 4,/)).toBeVisible()
+  expect(await brightness(page)).toBeLessThan(150)
+})
+
+test('from Today to the pasture at night the bar only ever darkens', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const now = new Date()
+  now.setHours(23, 0, 0, 0)
+  await page.clock.install({ time: now }) // before the farm is open there is only the phone's clock
+  await signIn(page)
+  await fakePasture(page, {
+    rev: 1,
+    state: grownFarm(now.getTime()),
+    now: at('2026-12-23T23:00:00Z'),
+  })
+  await page.goto('/today')
+  await expect(page.getByTestId('path-card')).toBeVisible({ timeout: 20_000 })
+  await page.evaluate(() => {
+    const seen: number[] = []
+    ;(window as unknown as { seen: number[] }).seen = seen
+    const note = () => {
+      const bar = document.querySelector('[data-testid="tab-bar"]')
+      if (bar) {
+        const [r, g, b] = getComputedStyle(bar)
+          .backgroundColor.match(/[\d.]+/g)!
+          .map(Number)
+        seen.push(r! + g! + b!)
+      }
+      requestAnimationFrame(note)
+    }
+    requestAnimationFrame(note)
+  })
+  await page.getByRole('tab', { name: 'Pasture' }).click()
+  await expect(bar(page)).toHaveCSS('background-color', 'rgba(46, 71, 64, 0.95)', {
+    timeout: 20_000,
+  })
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+  expect(seen[0]).toBe(143 + 184 + 115)
+  seen.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(seen[i]!))
+})
+
+test('the test panel is not in a release', () => {
+  const dir = 'artifacts/web/_expo/static/js/web'
+  const code = readdirSync(dir)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => readFileSync(join(dir, f), 'utf8'))
+    .join()
+  expect(code).toContain('OFF TO TOWN') // the pasture is
+  expect(code).not.toContain('TEST FARM')
+  expect(code).not.toContain('Back to real time')
 })
 
 /** How light the middle of the screen is, 0 to 255. */

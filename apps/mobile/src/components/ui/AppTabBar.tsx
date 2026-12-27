@@ -1,9 +1,19 @@
+import { useEffect } from 'react'
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated'
-import { control, useTheme } from '../../theme'
-import { useTabBarHidden, useTabBarTint } from '../../lib/tab-bar'
-import { TAB, TAB_BADGE_FONT, TAB_LABEL_FONT, TAB_SKINS, tabScale } from '../../theme/tab-bar'
+import { control } from '../../theme'
+import { useTabBarHidden } from '../../lib/tab-bar'
+import {
+  PASTURE_NIGHT,
+  TAB,
+  TAB_BADGE_FONT,
+  TAB_LABEL_FONT,
+  TAB_SKINS,
+  tabScale,
+  type TabBarTint,
+} from '../../theme/tab-bar'
+import { lookOut, useUi } from '../pasture/store'
 import { useQuestBadge } from '../../hooks/use-quest-state'
 import { AppText } from './AppText'
 import { haptic } from './haptics'
@@ -20,19 +30,31 @@ const ITEMS: { name: TabIconName; label: string }[] = [
 
 const DT_CAP = 1.2
 const SLIDE = Easing.bezier(0.23, 1, 0.32, 1)
+/** One tab's colors turn into the next one's. */
+const BLEND = { duration: 200 }
+const LOOK_MS = 30_000
+const Label = Animated.createAnimatedComponent(AppText)
 
-/** Opaque 5-tab bar (Pasture, Quests, Today, Circle, Study), tinted by the active screen. */
+/** Opaque 5-tab bar (Pasture, Quests, Today, Circle, Study), tinted by the active tab. Every tint is known before its tab opens. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  const theme = useTheme()
   const hidden = useTabBarHidden()
-  const override = useTabBarTint()
+  const phase = useUi((s) => s.phase)
   const left = useQuestBadge()
   const k = tabScale(useWindowDimensions().width)
   const reduce = useReducedMotion()
   // Plan detail is a hidden tab that lives under Study: keep Study lit and its tint.
   const route0 = state.routes[state.index]?.name
   const current = route0 === 'plan' ? 'study' : route0
-  const skin = override ?? TAB_SKINS[current ?? ''] ?? null
+  const skin =
+    (current === 'pasture' && PASTURE_NIGHT[phase]) ||
+    (TAB_SKINS[current as keyof typeof TAB_SKINS] ?? TAB_SKINS.today)
+  // From the other tabs, too: the pasture's hour is right before anyone goes there.
+  useEffect(() => {
+    lookOut()
+    if (current === 'pasture') return
+    const t = setInterval(lookOut, LOOK_MS)
+    return () => clearInterval(t)
+  }, [current])
   // The pasture runs behind the bar, so there it floats and slides away; everywhere else it takes its own room.
   const floats = current === 'pasture'
   const height = TAB.content * k + insets.bottom
@@ -40,6 +62,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: withTiming(away ? height + 8 : 0, { duration: reduce ? 0 : 340, easing: SLIDE }) }],
   }))
+  const paint = useAnimatedStyle(() => ({ backgroundColor: withTiming(skin.bg, BLEND) }))
   if (hidden && !floats) return null
 
   return (
@@ -56,12 +79,10 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           height,
           paddingTop: TAB.padTop * k,
           paddingHorizontal: TAB.padSide * k,
-          borderTopWidth: skin ? 0 : 1,
-          backgroundColor: skin?.bg ?? theme.surface,
-          borderTopColor: skin ? 'transparent' : theme.border,
           paddingBottom: insets.bottom,
         },
         slide,
+        paint,
       ]}
     >
       {ITEMS.map(({ name, label }) => {
@@ -78,71 +99,102 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           }
         }
         return (
-          <Pressable
+          <Tab
             key={name}
+            name={name}
+            label={label}
+            selected={selected}
+            left={badge ? left : 0}
+            skin={skin}
+            k={k}
             onPress={press}
-            accessibilityRole="tab"
-            accessibilityLabel={badge ? `${label}, ${left} daily ${left === 1 ? 'quest' : 'quests'} left` : label}
-            accessibilityState={{ selected }}
-            style={[
-              styles.item,
-              {
-                height: TAB.button * k,
-                borderRadius: TAB.radius * k,
-                gap: TAB.gap * k,
-              },
-              selected && { backgroundColor: skin?.active ?? theme.primaryTint },
-            ]}
-          >
-            <TabIcon name={name} width={TAB.iconW * k} height={TAB.iconH * k} />
-            {badge && (
-              <View
-                testID="quests-badge"
-                style={{
-                  position: 'absolute',
-                  top: TAB.badgeTop * k,
-                  right: TAB.badgeRight * k,
-                  width: TAB.badge * k,
-                  height: TAB.badge * k,
-                  borderRadius: TAB.badgeRadius * k,
-                  backgroundColor: qc.red,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <AppText
-                  variant="tab"
-                  style={{
-                    fontFamily: TAB_BADGE_FONT,
-                    fontSize: TAB.badgeText * k,
-                    lineHeight: TAB.badgeTextLine * k,
-                    letterSpacing: 0,
-                    color: qc.white,
-                  }}
-                  maxFontSizeMultiplier={1}
-                >
-                  {left > 9 ? '9+' : left}
-                </AppText>
-              </View>
-            )}
-            <AppText
-              variant="tab"
-              style={[
-                styles.label,
-                {
-                  fontSize: TAB.label * k,
-                  lineHeight: TAB.labelLine * k,
-                  color: skin?.label ?? (selected ? theme.primary : theme.textSecondary),
-                },
-              ]}
-              maxFontSizeMultiplier={DT_CAP}
-            >
-              {label}
-            </AppText>
-          </Pressable>
+          />
         )
       })}
     </Animated.View>
+  )
+}
+
+function Tab({
+  name,
+  label,
+  selected,
+  left,
+  skin,
+  k,
+  onPress,
+}: {
+  name: TabIconName
+  label: string
+  selected: boolean
+  /** Quests not done yet, 0 for no badge. */
+  left: number
+  skin: TabBarTint
+  k: number
+  onPress: () => void
+}) {
+  const pill = useAnimatedStyle(() => ({
+    opacity: withTiming(selected ? 1 : 0, BLEND),
+    backgroundColor: withTiming(skin.active, BLEND),
+  }))
+  const ink = useAnimatedStyle(() => ({ color: withTiming(skin.label, BLEND) }))
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityLabel={
+        left ? `${label}, ${left} daily ${left === 1 ? 'quest' : 'quests'} left` : label
+      }
+      accessibilityState={{ selected }}
+      style={[
+        styles.item,
+        { height: TAB.button * k, borderRadius: TAB.radius * k, gap: TAB.gap * k },
+      ]}
+    >
+      <Animated.View
+        testID={`pill-${name}`}
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { borderRadius: TAB.radius * k }, pill]}
+      />
+      <TabIcon name={name} width={TAB.iconW * k} height={TAB.iconH * k} />
+      {!!left && (
+        <View
+          testID="quests-badge"
+          style={{
+            position: 'absolute',
+            top: TAB.badgeTop * k,
+            right: TAB.badgeRight * k,
+            width: TAB.badge * k,
+            height: TAB.badge * k,
+            borderRadius: TAB.badgeRadius * k,
+            backgroundColor: qc.red,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <AppText
+            variant="tab"
+            style={{
+              fontFamily: TAB_BADGE_FONT,
+              fontSize: TAB.badgeText * k,
+              lineHeight: TAB.badgeTextLine * k,
+              letterSpacing: 0,
+              color: qc.white,
+            }}
+            maxFontSizeMultiplier={1}
+          >
+            {left > 9 ? '9+' : left}
+          </AppText>
+        </View>
+      )}
+      <Label
+        variant="tab"
+        style={[styles.label, { fontSize: TAB.label * k, lineHeight: TAB.labelLine * k }, ink]}
+        maxFontSizeMultiplier={DT_CAP}
+      >
+        {label}
+      </Label>
+    </Pressable>
   )
 }
 

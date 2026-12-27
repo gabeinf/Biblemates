@@ -1,7 +1,17 @@
 /** The one tool button, its rail, the x that puts a tool away, and the line or seeds under them. */
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, View, type GestureResponderEvent } from 'react-native'
-import Animated, { FadeIn, FadeOut, SlideInRight } from 'react-native-reanimated'
+import { Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native'
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { PA, type Farm, type Tool } from '@biblemates/pasture'
 import { hudColors as c, hudIcons } from '../../../theme/pasture/hud'
 import { ArtImage } from '../parts/ArtImage'
@@ -67,8 +77,41 @@ function Badge({ n, size = 19, ring = c.white }: { n: number; size?: number; rin
   )
 }
 
+const TURN = {
+  duration: 300,
+  easing: Easing.bezier(0.23, 1, 0.32, 1),
+  reduceMotion: ReduceMotion.System,
+}
+/** The button at rest, and the rail's edge that it turns into, in design px. */
+const BUTTON = { x: 229, w: 62, h: 66, r: 22 }
+const EDGE = { x: RAIL.x - 22, w: 23, h: 52, r: 15 }
+
+/**
+ * One movement for the button and the rail: `at` goes from 0, the button, to 1, the open rail, and turns round wherever it is.
+ * `there`: the rail is on the screen, if only to leave it.
+ */
+export function useRailTurn(open: boolean) {
+  const at = useSharedValue(open ? 1 : 0)
+  const [there, setThere] = useState(open)
+  if (open && !there) setThere(true)
+  useEffect(() => {
+    at.value = withTiming(open ? 1 : 0, TURN, (done) => {
+      if (done && !open) scheduleOnRN(setThere, false)
+    })
+  }, [open, at])
+  return { at, there }
+}
+
 /** Tap to open, or press, slide to a tool and let go. In town it is the bag. */
-export function ToolButton({ farm: f, nudge }: { farm: Farm; nudge?: Tool }) {
+export function ToolButton({
+  farm: f,
+  nudge,
+  turn,
+}: {
+  farm: Farm
+  nudge?: Tool
+  turn: SharedValue<number>
+}) {
   const stage = useStage(),
     { u, height } = stage
   const town = useUi((s) => s.place) === 'town'
@@ -81,26 +124,50 @@ export function ToolButton({ farm: f, nudge }: { farm: Farm; nudge?: Tool }) {
   const label = held
     ? `${name} in hand${k === 'water' ? `, ${f.st.water} of ${f.cap()} left` : ''}. Open tools`
     : `${town ? 'Bag' : 'Open tools'}${n ? `, ${n} in the bag` : ''}`
-  useEffect(() => mark('tool', { x: 229, y: height / 2 - 33, w: 62, h: 66 }), [height])
+  useEffect(() => mark('tool', { x: BUTTON.x, y: height / 2 - 33, w: 62, h: 66 }), [height])
 
   const open = () => setUi(town ? { sheet: { k: 'bag' } } : { rail: true })
   const at = (e: GestureResponderEvent) => ({
     x: e.nativeEvent.pageX / u,
     y: e.nativeEvent.pageY / u,
   })
+  const place = useAnimatedStyle(() => {
+    const t = turn.value,
+      h = BUTTON.h + (EDGE.h - BUTTON.h) * t
+    return {
+      left: (BUTTON.x + (EDGE.x - BUTTON.x) * t) * u,
+      top: (height / 2 - h / 2) * u,
+      width: (BUTTON.w + (EDGE.w - BUTTON.w) * t) * u,
+      height: h * u,
+    }
+  })
+  const shape = useAnimatedStyle(() => {
+    const left = (BUTTON.r + (EDGE.r - BUTTON.r) * turn.value) * u,
+      right = BUTTON.r * (1 - turn.value) * u
+    return {
+      borderTopLeftRadius: left,
+      borderBottomLeftRadius: left,
+      borderTopRightRadius: right,
+      borderBottomRightRadius: right,
+    }
+  })
+  const skin = useAnimatedStyle(() => ({ opacity: 1 - turn.value }))
+  const words = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 1 - 2 * turn.value),
+    transform: [{ scale: 1 - 0.5 * turn.value }],
+  }))
+  const edge = useAnimatedStyle(() => ({ opacity: turn.value > 0 ? 1 : 0 }))
+  const arrow = useAnimatedStyle(() => ({ opacity: Math.max(0, 2 * turn.value - 1) }))
+  const fill = StyleSheet.absoluteFill
+  const middle = { alignItems: 'center', justifyContent: 'center' } as const
   return (
-    <View
+    <Animated.View
       pointerEvents={rail ? 'none' : 'box-none'}
       accessibilityElementsHidden={rail}
       importantForAccessibility={rail ? 'no-hide-descendants' : 'auto'}
-      style={{
-        position: 'absolute',
-        right: 8 * u,
-        top: (height / 2 - 33) * u,
-        opacity: rail ? 0 : 1,
-      }}
+      style={[{ position: 'absolute' }, place]}
     >
-      <Bob on={!held && !rail && !!nudge}>
+      <Bob on={!held && !rail && !!nudge} style={fill}>
         <View
           testID="tool-button"
           accessible
@@ -132,77 +199,116 @@ export function ToolButton({ farm: f, nudge }: { farm: Farm; nudge?: Tool }) {
               picked = toolAt(railKeys(f), stage, p.x, p.y)
             if (picked) pickTool(picked)
           }}
-          style={{
-            width: 62 * u,
-            height: 66 * u,
-            borderRadius: 22 * u,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 4 * u,
-            backgroundColor: held ? c.held : c.cream,
-            boxShadow: `0 ${4 * u}px 0 ${held ? c.heldEdge : c.creamEdge}, 0 ${10 * u}px ${20 * u}px ${-8 * u}px ${c.drop}`,
-          }}
+          style={fill}
         >
-          <Icon k={k} farm={f} h={32} />
-          <Label size={10.5} line={11} color={held ? c.white : c.tool}>
-            {held ? name : town ? 'Bag' : 'Tools'}
-          </Label>
-          {!held && !!n && <Badge n={n} />}
+          <Animated.View style={[fill, { backgroundColor: c.cream }, shape, edge]} />
+          <Animated.View
+            style={[
+              fill,
+              {
+                backgroundColor: held ? c.held : c.cream,
+                boxShadow: `0 ${4 * u}px 0 ${held ? c.heldEdge : c.creamEdge}, 0 ${10 * u}px ${20 * u}px ${-8 * u}px ${c.drop}`,
+              },
+              shape,
+              skin,
+            ]}
+          />
+          <View pointerEvents="none" style={[fill, middle]}>
+            <Animated.View
+              style={[
+                { width: BUTTON.w * u, height: BUTTON.h * u, flexShrink: 0, gap: 4 * u },
+                middle,
+                words,
+              ]}
+            >
+              <Icon k={k} farm={f} h={32} />
+              <Label size={10.5} line={11} color={held ? c.white : c.tool}>
+                {held ? name : town ? 'Bag' : 'Tools'}
+              </Label>
+              {!held && !!n && <Badge n={n} />}
+            </Animated.View>
+          </View>
+          <Animated.View pointerEvents="none" style={[fill, middle, arrow]}>
+            <ArtImage svg={hudIcons.railTab} />
+          </Animated.View>
         </View>
       </Bob>
-    </View>
+    </Animated.View>
   )
 }
 
 /** The x beside the button while a tool is in hand. */
-export function PutAway() {
+export function PutAway({ turn }: { turn: SharedValue<number> }) {
   const { u, height } = useStage()
+  // it waits for the button to be back
+  const back = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - 4 * turn.value) }))
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Put it away"
-      onPress={() => hold('hand')}
-      hitSlop={9 * u}
-      style={{
-        position: 'absolute',
-        right: 58 * u,
-        top: (height / 2 - 41) * u,
-        width: 26 * u,
-        height: 26 * u,
-        borderRadius: 13 * u,
-        backgroundColor: c.white,
-        boxShadow: `0 ${2 * u}px 0 ${c.closeShade}`,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+    <Animated.View
+      style={[{ position: 'absolute', right: 58 * u, top: (height / 2 - 41) * u }, back]}
     >
-      <ArtImage svg={hudIcons.close} />
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Put it away"
+        onPress={() => hold('hand')}
+        hitSlop={9 * u}
+        style={{
+          width: 26 * u,
+          height: 26 * u,
+          borderRadius: 13 * u,
+          backgroundColor: c.white,
+          boxShadow: `0 ${2 * u}px 0 ${c.closeShade}`,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ArtImage svg={hudIcons.close} />
+      </Pressable>
+    </Animated.View>
   )
 }
 
-export function Rail({ farm: f, nudge }: { farm: Farm; nudge?: Tool }) {
+/** Comes in from the side of the screen while the button lands on its edge. `open` false: on its way out, nothing to touch. */
+export function Rail({
+  farm: f,
+  nudge,
+  turn,
+  open,
+}: {
+  farm: Farm
+  nudge?: Tool
+  turn: SharedValue<number>
+  open: boolean
+}) {
   const stage = useStage(),
     { u } = stage
   const keys = railKeys(f),
     box = railBox(keys, stage),
     n = bagCount(f)
+  const out = (stage.width - box.x + 4) * u
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - turn.value) * out }] }))
   return (
     <Animated.View
-      entering={SlideInRight.duration(300)}
-      style={{
-        position: 'absolute',
-        left: box.x * u,
-        top: box.y * u,
-        width: box.w * u,
-        height: box.h * u,
-        padding: RAIL.pad * u,
-        gap: RAIL.gap * u,
-        borderRadius: 24 * u,
-        backgroundColor: c.cream,
-        boxShadow: `0 ${4 * u}px 0 ${c.creamEdge}, 0 ${10 * u}px ${22 * u}px ${-8 * u}px ${c.drop}`,
-      }}
+      testID="rail"
+      pointerEvents={open ? 'auto' : 'none'}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      style={[
+        {
+          position: 'absolute',
+          left: box.x * u,
+          top: box.y * u,
+          width: box.w * u,
+          height: box.h * u,
+          padding: RAIL.pad * u,
+          gap: RAIL.gap * u,
+          borderRadius: 24 * u,
+          backgroundColor: c.cream,
+          boxShadow: `0 ${4 * u}px 0 ${c.creamEdge}, 0 ${10 * u}px ${22 * u}px ${-8 * u}px ${c.drop}`,
+        },
+        slide,
+      ]}
     >
+      {/* what is seen here is the button, turned into this edge */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Close tools"
@@ -210,19 +316,12 @@ export function Rail({ farm: f, nudge }: { farm: Farm; nudge?: Tool }) {
         hitSlop={10 * u}
         style={{
           position: 'absolute',
-          left: -22 * u,
-          top: (box.h / 2 - 26) * u,
-          width: 23 * u,
-          height: 52 * u,
-          borderTopLeftRadius: 15 * u,
-          borderBottomLeftRadius: 15 * u,
-          backgroundColor: c.cream,
-          alignItems: 'center',
-          justifyContent: 'center',
+          left: (EDGE.x - RAIL.x) * u,
+          top: (box.h / 2 - EDGE.h / 2) * u,
+          width: EDGE.w * u,
+          height: EDGE.h * u,
         }}
-      >
-        <ArtImage svg={hudIcons.railTab} />
-      </Pressable>
+      />
       {keys.map((k: RailKey) => {
         const on = f.st.tool === k,
           name = NAMES[k]!,
