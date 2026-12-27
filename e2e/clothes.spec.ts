@@ -152,8 +152,17 @@ test('the other phone was first: the gift is not given twice, and it is said', a
   await enter(page)
   me.clothes!.push({ kind: 'neck', id: 'bow', source: 'gift' })
   db.rev++
+  // the refusal closes the shop: hold it back until the hat is on
+  let answer = () => {}
+  const wearing = new Promise<void>((ok) => (answer = ok))
+  await page.route('**/rest/v1/rpc/pasture_commit', async (route) => {
+    await wearing
+    await route.fallback()
+  })
   await button(page, 'Take Beanie, on the house').click()
   await button(page, 'Wear it now').click()
+  await expect.poll(() => worn(page)).toBe('beanie')
+  answer()
   await expect(page.getByText('That did not go through. Tabitha still has it.')).toBeVisible()
   expect(await worn(page)).toBe('none')
   expect(db.events).toEqual([])
