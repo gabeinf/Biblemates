@@ -488,10 +488,12 @@ export const hasCloset = () => !real && !!current.st.intro && !!current.st.barn 
 /** Takes the player to the closet from wherever they are. A dawn, a story or a chapter that is due plays first. */
 export function visitCloset(still = false) {
   if (!hasCloset() || state.way || state.sheet?.k === 'closet') return
-  wish = true
   calm = still
-  if (state.sheet || state.room === 'coop')
-    setUi({ sheet: null, room: state.room === 'house' ? 'house' : null })
+  const inside = state.room === 'house'
+  setUi({ sheet: null, room: null })
+  look() // what is due plays first, also for a player in the house
+  if (inside && free()) setUi({ room: 'house' })
+  wish = true
   look()
 }
 function toCloset() {
@@ -627,7 +629,7 @@ function start(o: Opening) {
   keep = o.keep ?? null
   const inHouse = state.way === 'room' || state.way === 'wardrobe'
   const dressing = o.again && (state.sheet?.k === 'closet' || inHouse)
-  const going = o.again && !dressing && (wish || !!state.way)
+  const going = o.again && (wish || !!state.way)
   endWay()
   wish = false
   state = {
@@ -638,11 +640,11 @@ function start(o: Opening) {
     dim: dim(),
     test: real ? ++tests : 0,
   }
-  if (dressing) openCloset()
+  const dressed = dressing && openCloset()
   light.value = due() ? sweep().from % 24 : hour()
   camera.x.value = camStart(state.place)
   changed()
-  wish = !!going && hasCloset()
+  wish = !!going && !dressed && hasCloset()
   look()
   saw()
   // bought here, and refused, or the other phone's farm came first

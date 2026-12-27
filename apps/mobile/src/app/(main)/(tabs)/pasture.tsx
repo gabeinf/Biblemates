@@ -27,7 +27,11 @@ function Played({ userId }: { userId: string }) {
   if (ready && focused && !alone && !drawn) setDrawn(true)
   usePastureBar(focused && ready)
   if (ready)
-    return drawn ? <Game focused={focused} asked={asked} onTaken={used} /> : <PastureWait />
+    return drawn ? (
+      <Game focused={focused} asked={asked && !alone} onTaken={used} />
+    ) : (
+      <PastureWait />
+    )
   return failed ? <TabError onRetry={retry} /> : <PastureWait />
 }
 

@@ -626,6 +626,29 @@ describe('the way to the closet', () => {
     expect(ui()).toMatchObject({ way: null, room: null })
   })
 
+  it('lets a chapter play first for a player who is in the house, too', () => {
+    open(played())
+    setUi({ room: 'house' })
+    farm().st.pend = 3
+    visitCloset()
+    expect(ui()).toMatchObject({ scene: { k: 'chapter', n: 3 }, way: null, room: null })
+    farm().st.pend = 0
+    endScene()
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
+  it('starts again when the farm that comes back is in town', () => {
+    open(played())
+    visitCloset()
+    jest.advanceTimersByTime(WAY_MS.farm) // in the room
+    openFarm({ state: played(town), clock: at(NOON), again: true })
+    expect(ui()).toMatchObject({ way: 'ride', ride: { to: 'farm' } })
+    arrive('farm')
+    jest.advanceTimersByTime(HOME)
+    expect(ui()).toMatchObject(OPEN)
+  })
+
   it.each([0, WAY_MS.farm, WAY_MS.farm + WAY_MS.room])(
     'arrives when the same farm comes back from the server after %d ms',
     (ms) => {

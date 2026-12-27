@@ -137,6 +137,8 @@ describe('the house', () => {
     jest.useFakeTimers()
     await press('Your wardrobe')
     await press('The bookshelf') // nothing else answers meanwhile
+    await press('Outside')
+    await act(() => jest.advanceTimersByTime(0))
     expect(screen.queryByText('Psalm 119:105, KJV')).toBeNull()
     expect(ui()).toMatchObject({ way: 'wardrobe', locked: true, sheet: null })
     await act(() => jest.advanceTimersByTime(400))

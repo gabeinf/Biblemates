@@ -427,6 +427,25 @@ describe('?open=closet', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(2)
   })
 
+  it('opens by itself for a ruin that has been on the screen before', async () => {
+    mockParams = {}
+    mockOpen.mockResolvedValue(server({ barn: 0, g: 2 }))
+    const { rerender } = await render(<Tab />)
+    await settle()
+    expect(screen.getByTestId('pasture-world')).toBeTruthy()
+    mockFocused = false
+    await rerender(<Tab />)
+    mockFocused = true
+    mockParams = { open: 'closet' }
+    await rerender(<Tab />)
+    await rerender(<Tab />)
+    await settle()
+    expect(mockNavigate.mock.calls).toEqual(byItself)
+    mockFocused = false
+    await rerender(<Tab />)
+    expect(mockParams.open).toBeUndefined()
+  })
+
   it('rides home from town, over a short ride', async () => {
     mockOpen.mockResolvedValue(server({ place: 'town' }))
     await render(<Tab />)

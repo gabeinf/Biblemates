@@ -29,7 +29,7 @@ import { BigButton } from '../parts/BigButton'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { announce } from '../sheets/common'
 import { useStage } from '../stage'
-import { close, farm, hour, setUi, useUi } from '../store'
+import { close, farm, hour, setUi, ui, useUi } from '../store'
 import { skyAt } from '../world/ground/sky'
 
 const IN_MS = 480
@@ -176,7 +176,7 @@ export function Room({
     top: open.value * R - (ay + (by - ay) * open.value),
   }))
   const leave = () => {
-    if (leaving.current !== undefined) return
+    if (leaving.current !== undefined || ui().way) return
     if (reduce) return close('room')
     open.set(withTiming(0, { duration: OUT_MS, easing: Easing.bezier(0.5, 0, 0.3, 1) }))
     leaving.current = setTimeout(() => close('room'), OUT_MS)
