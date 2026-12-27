@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, render, screen } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import { failure, loading, riveViews, vmValues } from '../../jest.rive'
-import { DEFAULT_LOOK, parseLook, ringColor } from '../lib/sheepLook'
+import { DEFAULT_LOOK, parseLook } from '../lib/sheepLook'
+import { sheepColors } from '../theme/sheep'
 import { SheepPfp, warmSheep } from './SheepPfp.native'
 
 beforeEach(() => {
@@ -13,7 +14,7 @@ beforeEach(() => {
 
 describe('SheepPfp', () => {
   it('draws the still Pfp artboard with the look’s accessories on its ring', async () => {
-    const look = { ...DEFAULT_LOOK, hat: 'crown', neck: 'bow', lashes: true, ring: 'iris' } as const
+    const look = { ...DEFAULT_LOOK, hat: 'crown', neck: 'bow', lashes: true } as const
     await render(<SheepPfp look={look} size={36} />)
     expect(riveViews[0]).toMatchObject({ artboardName: 'Pfp', autoPlay: false })
     expect(vmValues).toMatchObject({
@@ -21,15 +22,15 @@ describe('SheepPfp', () => {
       'enum:neck': 'bow',
       'boolean:lashes': true,
     })
-    expect(screen.getByTestId('sheep-pfp')).toHaveStyle({ backgroundColor: ringColor('iris') })
+    expect(screen.getByTestId('sheep-pfp')).toHaveStyle({ backgroundColor: sheepColors.sun })
     expect(screen.queryByTestId('pfp-initial')).toBeNull()
   })
 
   it('is the plain ring until the sheep is ready: no letter, not for a frame', async () => {
     let open: (v: unknown) => void = () => undefined
     loading.gate = new Promise((ok) => (open = ok))
-    await render(<SheepPfp look={{ ...DEFAULT_LOOK, hat: 'halo', ring: 'iris' }} size={36} />)
-    expect(screen.getByTestId('sheep-pfp')).toHaveStyle({ backgroundColor: ringColor('iris') })
+    await render(<SheepPfp look={{ ...DEFAULT_LOOK, hat: 'halo' }} size={36} />)
+    expect(screen.getByTestId('sheep-pfp')).toHaveStyle({ backgroundColor: sheepColors.sun })
     expect(screen.queryByTestId('pfp-initial')).toBeNull()
     expect(screen.queryByTestId('rive-view')).toBeNull()
     await act(async () => open(null))
@@ -46,7 +47,7 @@ describe('SheepPfp', () => {
     loading.gate = new Promise(() => undefined) // nothing new can load from here on
     await render(
       <>
-        <SheepPfp look={{ ...straw, name: 'Pip', ring: 'iris' }} size={36} />
+        <SheepPfp look={{ ...straw, name: 'Pip' }} size={36} />
         <SheepPfp look={flowers} size={26} />
       </>,
     )

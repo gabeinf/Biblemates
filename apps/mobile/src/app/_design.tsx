@@ -23,16 +23,7 @@ import {
 } from '../components/ui'
 import { SheepPfp } from '../components/SheepPfp'
 import { useDesignScale } from '../hooks/use-design-scale'
-import {
-  DEFAULT_LOOK,
-  GLASSES,
-  HATS,
-  NECKS,
-  RINGS,
-  SKINS,
-  WOOLS,
-  type SheepLook,
-} from '../lib/sheepLook'
+import { DEFAULT_LOOK, GLASSES, HATS, NECKS, SKINS, WOOLS, type SheepLook } from '../lib/sheepLook'
 
 const WEEK: DayState[] = ['done', 'done', 'done', 'done', 'today', 'future', 'future']
 
@@ -43,7 +34,6 @@ const LOOKS: SheepLook[] = [
     ...DEFAULT_LOOK,
     wool: w.id,
     skin: SKINS[i % SKINS.length].id,
-    ring: RINGS[i % RINGS.length].id,
     hat: HATS[i % HATS.length],
     glasses: GLASSES[(i + 1) % GLASSES.length],
     neck: NECKS[(i + 2) % NECKS.length],

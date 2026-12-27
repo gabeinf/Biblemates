@@ -3,10 +3,10 @@
  * Rive side: assets/rive/sheep.riv view model `Sheep` (enums hat/glasses/neck, boolean lashes, colour props `tint_<hex>`).
  * Unknown ids always fall back to the default, so an old client never breaks on a newer look.
  */
-import { RINGS, SKINS, WOOLS } from '../theme/sheep'
+import { SKINS, WOOLS } from '../theme/sheep'
 import { TINT_HEXES } from './sheep-tint'
 
-export { WOOLS, SKINS, RINGS }
+export { WOOLS, SKINS }
 export const BLUSHES = ['none', 'pink', 'coral'] as const
 export const HATS = [
   'none',
@@ -32,7 +32,6 @@ export type SheepLook = {
   hat: (typeof HATS)[number]
   glasses: (typeof GLASSES)[number]
   neck: (typeof NECKS)[number]
-  ring: (typeof RINGS)[number]['id']
   /** true = the girl variant: lashes, shorter proportions, rosy cheeks. */
   lashes: boolean
 }
@@ -45,11 +44,8 @@ export const DEFAULT_LOOK: SheepLook = {
   hat: 'none',
   glasses: 'none',
   neck: 'none',
-  ring: 'sun',
   lashes: false,
 }
-/** Backdrop colour of a look's ring. */
-export const ringColor = (id: SheepLook['ring']) => RINGS.find((r) => r.id === id)!.hex
 export const NAME_MAX = 14
 
 const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T =>
@@ -76,11 +72,6 @@ export function parseLook(raw: unknown): SheepLook {
     hat: pick(HATS, o.hat, d.hat),
     glasses: pick(GLASSES, o.glasses, d.glasses),
     neck: pick(NECKS, o.neck, d.neck),
-    ring: pick(
-      RINGS.map((r) => r.id),
-      o.ring,
-      d.ring,
-    ),
     lashes: o.lashes === true,
   }
 }
@@ -91,7 +82,7 @@ export function setLashes(look: SheepLook, lashes: boolean): SheepLook {
 }
 
 const NAMES = ['Woolly', 'Clover', 'Biscuit', 'Nibbles', 'Daisy', 'Pip', 'Maple', 'Cotton']
-/** Surprise me: wool, skin, blush, hat, glasses, neck, backdrop and a name. `rnd` is injectable for tests. */
+/** Surprise me: wool, skin, blush, hat, glasses, neck and a name. `rnd` is injectable for tests. */
 export function randomLook(look: SheepLook, rnd: () => number = Math.random): SheepLook {
   const one = <T>(l: readonly T[]) => l[Math.floor(rnd() * l.length)]
   return setLashes(
@@ -104,13 +95,12 @@ export function randomLook(look: SheepLook, rnd: () => number = Math.random): Sh
       hat: one(HATS),
       glasses: rnd() < 0.5 ? 'none' : one(GLASSES),
       neck: rnd() < 0.4 ? 'none' : one(NECKS),
-      ring: one(RINGS).id,
     },
     look.lashes,
   )
 }
 
-/** The onboarding creator's Surprise me: only wool, face (the four onboarding skins) and cheeks change. Hat, glasses, neck, ring and the typed name stay. */
+/** The onboarding creator's Surprise me: only wool, face (the four onboarding skins) and cheeks change. Hat, glasses, neck and the typed name stay. */
 export function randomOnboardingLook(look: SheepLook, rnd: () => number = Math.random): SheepLook {
   const one = <T>(l: readonly T[]) => l[Math.floor(rnd() * l.length)]
   const blush = one(BLUSHES)

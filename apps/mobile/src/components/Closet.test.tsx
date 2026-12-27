@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { BackHandler, Platform } from 'react-native'
 import ClosetScreen from '../app/(main)/sheep-creator'
 import { noteClothes } from '../lib/closet'
@@ -28,6 +28,11 @@ jest.mock('./ui/LambView', () => ({
     }),
 }))
 
+/** These and no others: an answer by itself only ever adds. */
+const only = (clothes: Parameters<typeof noteClothes>[0]) => {
+  noteClothes(null)
+  noteClothes(clothes)
+}
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
 const wears = () =>
   JSON.parse(screen.getByTestId('sheep').props.accessibilityValue.text as string) as object
@@ -35,21 +40,26 @@ const crown = async () => {
   await fireEvent.press(screen.getByRole('tab', { name: 'Hats' }))
   await press('Crown')
 }
+const tabs = () =>
+  screen.getAllByRole('tab').map((t) => within(t).getByText(/./).props.children as string)
+const tiles = () =>
+  within(screen.getByTestId('creator-tiles'))
+    .getAllByRole('button')
+    .map((t) => t.props.accessibilityLabel as string)
 const question = () => screen.queryByRole('header', { name: 'Keep your new look?' })
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockHistory = mockFocused = true
-  noteClothes(null) // a server without the shop
+  only({ have: ['wool:cream', 'hat:crown'], free: false })
   setMyLook(DEFAULT_LOOK)
   markLookSynced(getMyLook())
 })
 
 describe('the closet', () => {
-  it('has every category; a pick shows at once and is kept only by Save', async () => {
+  it('has a category for every kind that is there, and no backdrop; a pick shows at once and is kept only by Save', async () => {
     await render(<ClosetScreen />)
-    for (const name of ['Wool', 'Face', 'Cheeks', 'Hats', 'Glasses', 'Neck', 'Backdrop'])
-      expect(screen.getByRole('tab', { name })).toBeTruthy()
+    expect(tabs()).toEqual(['Wool', 'Face', 'Cheeks', 'Hats'])
     await crown()
     expect(wears()).toMatchObject({ hat: 'crown' })
     expect(getMyLook().hat).toBe('none')
@@ -124,10 +134,10 @@ describe('the closet', () => {
 
   it('shows a look that arrives from the server late, and is not in its way', async () => {
     await render(<ClosetScreen />)
-    await act(async () => adoptRemoteLook({ ...DEFAULT_LOOK, neck: 'bell' }))
-    expect(wears()).toMatchObject({ neck: 'bell' })
+    await act(async () => adoptRemoteLook({ ...DEFAULT_LOOK, hat: 'crown' }))
+    expect(wears()).toMatchObject({ hat: 'crown' })
     await press('Save')
-    expect(getMyLook().neck).toBe('bell')
+    expect(getMyLook().hat).toBe('crown')
   })
 
   it('answers Android’s back like Close, and lets go of it when it is gone', async () => {
@@ -150,96 +160,76 @@ describe('the closet', () => {
   })
 })
 
-describe('a tile that is not yours', () => {
-  const card = (name: string) => screen.queryByRole('header', { name })
-  beforeEach(() => noteClothes({ have: ['wool:cream', 'neck:bow'], free: false }))
-
-  it('shows a lock and its price; a tap says who has it, and picks nothing', async () => {
+describe('what is not yours', () => {
+  it('is not shown to a new player: only the maker’s choices are', async () => {
+    only({ have: ['wool:cream'], free: false })
     await render(<ClosetScreen />)
+    expect(tabs()).toEqual(['Wool', 'Face', 'Cheeks'])
+    expect(tiles()).toEqual(['Cream'])
+    expect(screen.queryByText('Tabitha sells clothes in town.')).toBeNull() // no way there from here
+  })
+
+  it('nor while the server has not answered; what the sheep wears stays on, and shows', async () => {
+    noteClothes(null)
+    setMyLook({ ...DEFAULT_LOOK, hat: 'crown' })
+    await render(<ClosetScreen />)
+    expect(tabs()).toEqual(['Wool', 'Face', 'Cheeks', 'Hats'])
     await fireEvent.press(screen.getByRole('tab', { name: 'Hats' }))
-    const tile = screen.getByRole('button', { name: 'Crown, locked, 10,000 coins' })
-    expect(screen.getByText('10,000')).toBeTruthy()
-    await fireEvent.press(tile)
-    await fireEvent.press(tile)
-    expect(wears()).toMatchObject({ hat: 'none' })
-    expect(card('Tabitha has the gold crown.')).toBeTruthy()
-    expect(screen.getByText('Her clothes shop is in town.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Ride to town' })).toBeNull() // the cart is not here
-    jest.useFakeTimers()
-    await press('OK')
-    await act(async () => void jest.advanceTimersByTime(300))
-    jest.useRealTimers()
-    expect(card('Tabitha has the gold crown.')).toBeNull()
-    await press('Halo, locked')
-    expect(card('Nobody sells the halo.')).toBeTruthy()
-    await press('OK')
-    await press('Close')
-    expect(mockBack).toHaveBeenCalledTimes(1) // nothing was picked, so nothing is asked
+    expect(tiles()).toEqual(['None', 'Crown'])
+    expect(wears()).toMatchObject({ hat: 'crown' })
+    await press('None')
+    await press('Crown') // and back again
+    await press('Save')
+    expect(getMyLook().hat).toBe('crown')
   })
 
   it('is no surprise either', async () => {
+    only({ have: ['wool:cream', 'neck:bow'], free: false })
     await render(<ClosetScreen />)
-    await press('Surprise me')
-    const { wool } = DEFAULT_LOOK
-    expect(wears()).toMatchObject({ wool, hat: 'none', glasses: 'none' })
+    for (let i = 0; i < 12; i++) await press('Surprise me')
+    expect(wears()).toMatchObject({ wool: DEFAULT_LOOK.wool, hat: 'none', glasses: 'none' })
     expect(['none', 'bow']).toContain((wears() as { neck: string }).neck)
   })
 
-  it('becomes yours in the open closet when the server says so', async () => {
+  it('appears in the open closet when the server says it is yours', async () => {
+    only({ have: ['wool:cream'], free: false })
     await render(<ClosetScreen />)
+    await act(async () => noteClothes({ have: ['wool:cream', 'neck:scarf'], free: false }))
     await fireEvent.press(screen.getByRole('tab', { name: 'Neck' }))
-    expect(screen.getByRole('button', { name: 'Scarf, locked, 650 coins' })).toBeTruthy()
-    await act(async () => noteClothes({ have: ['neck:scarf'], free: false }))
+    expect(tiles()).toEqual(['None', 'Scarf'])
     await press('Scarf')
     expect(wears()).toMatchObject({ neck: 'scarf' })
   })
 
-  it('comes off what is being tried on too, and cannot be saved', async () => {
-    noteClothes(null)
+  it('comes off what is being tried on, its category goes, and it cannot be saved', async () => {
+    only({ have: ['wool:cream', 'hat:crown'], free: false, due: ['hat:crown'] })
     await render(<ClosetScreen />)
     await crown()
-    await act(async () => noteClothes({ have: ['wool:cream'], free: false })) // the shop opens just now
+    await act(async () => noteClothes({ have: ['wool:cream'], free: false, due: [] })) // refused
     expect(wears()).toMatchObject({ hat: 'none' })
+    expect(tabs()).toEqual(['Wool', 'Face', 'Cheeks'])
+    expect(tiles()).toEqual(['Cream'])
     await press('Save')
     expect(getMyLook().hat).toBe('none')
   })
 
-  it('does not exist before the shop does: everything is yours', async () => {
-    noteClothes(null)
-    await render(<ClosetScreen />)
-    await crown()
-    expect(screen.queryAllByTestId('tile-lock')).toHaveLength(0)
-    expect(wears()).toMatchObject({ hat: 'crown' })
-  })
-
-  it('takes the player to town after the question about a new look, never before', async () => {
+  it('is at Tabitha’s: the visit comes after the question about a new look, never before', async () => {
     const ride = jest.fn()
     const leave = jest.fn()
     const Home = () => <Closet closet={useCloset(leave)} inSheet ride={ride} />
     await render(<Home />)
-    await fireEvent.press(screen.getByRole('tab', { name: 'Neck' }))
-    await press('Bow')
-    await press('Bell, locked, 2,500 coins')
-    await press('Ride to town')
+    expect(screen.getByText('Tabitha sells clothes in town.')).toBeTruthy()
+    await crown()
+    await press('Visit')
     expect(question()).toBeTruthy()
     expect(ride).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByLabelText('Close', { exact: true, hidden: true } as never))
     expect(ride).not.toHaveBeenCalled() // stayed after all
-    await press('Bell, locked, 2,500 coins')
-    await press('Ride to town')
+    await press('Visit')
     await press('Keep it')
-    expect(getMyLook().neck).toBe('bow')
+    expect(getMyLook().hat).toBe('crown')
     expect(leave).toHaveBeenCalledTimes(1)
     expect(ride).toHaveBeenCalledTimes(1)
-  })
-
-  it('says when her shop is closed for the night', async () => {
-    const Home = () => <Closet closet={useCloset(jest.fn())} inSheet shut />
-    await render(<Home />)
-    await fireEvent.press(screen.getByRole('tab', { name: 'Glasses' }))
-    await press('Round, locked, 220 coins')
-    expect(screen.getByText('Her clothes shop is in town. It opens at 6 AM.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Ride to town' })).toBeNull()
   })
 })
 

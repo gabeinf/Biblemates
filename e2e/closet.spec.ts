@@ -5,6 +5,7 @@ import { at, fakePasture, grownFarm } from './support/pasture-backend'
 import { pageErrors, signIn } from './support/signed-in'
 
 const NOON = at('2026-12-23T11:00:00Z')
+const MINE = ['wool:cream:first', 'wool:choc:shop', 'hat:crown:shop']
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `artifacts/screenshots/${name}.png`, animations: 'disabled' })
 /** Screens stay mounted (inert) behind the one in front. */
@@ -38,8 +39,8 @@ for (const size of [
   const name = `${size.width}x${size.height}`
   test(`from Today into the closet at home and back, at ${name}`, async ({ page }) => {
     await page.setViewportSize(size)
-    await signIn(page)
-    await fakePasture(page, { rev: 1, state: grownFarm(NOON), now: NOON })
+    const me = await signIn(page, { clothes: MINE })
+    await fakePasture(page, { rev: 1, state: grownFarm(NOON), now: NOON, clothes: me.clothes })
     await today(page)
     const hanger = (await button(page, 'Closet').boundingBox())!
     const menu = (await button(page, 'Menu').boundingBox())!
@@ -58,14 +59,19 @@ for (const size of [
     await page.waitForTimeout(500)
     await shot(page, `closet-home-${name}`)
 
-    // the tiles are under the tabs, two rows show, and the last one clears the button
+    // the tiles are under the tabs, and what is under them clears the button
     const tabs = (await page.getByRole('tab', { name: 'Wool' }).boundingBox())!
     const first = (await button(page, 'Cream').boundingBox())!
     const foot = (await save(page).boundingBox())!
     expect(first.y).toBeLessThan(tabs.y + tabs.height + 40)
     expect(first.y + first.height * 1.5).toBeLessThan(foot.y)
-    await button(page, 'Chocolate').scrollIntoViewIfNeeded()
-    const last = (await button(page, 'Chocolate').boundingBox())!
+    await expect(button(page, 'Butter')).toHaveCount(0) // only what is yours
+    for (const tab of ['Glasses', 'Neck', 'Backdrop'])
+      await expect(page.getByRole('tab', { name: tab, exact: true })).toHaveCount(0)
+    await expect(page.getByText('Tabitha sells clothes in town.')).toBeVisible()
+    await button(page, 'Visit').scrollIntoViewIfNeeded()
+    const last = (await button(page, 'Visit').boundingBox())!
+    expect(last.height).toBeGreaterThanOrEqual(43.9)
     expect(last.y + last.height).toBeLessThanOrEqual(foot.y)
     // nothing lies under the sheet's own close button
     const x = (await button(page, 'Close').boundingBox())!
@@ -104,12 +110,16 @@ for (const size of [
 for (const [name, state, waits] of [
   ['a new player', null, 'GENESIS 8:22'],
   ['a ruin', grownFarm(NOON, { barn: 0, g: 2 }), null],
-  ['the town', grownFarm(NOON, { place: 'town', cam: 0 }), null],
 ] as const) {
   test(`by itself, over Today, for ${name}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 })
-    await signIn(page)
-    const db = await fakePasture(page, { rev: state ? 1 : 0, state, now: NOON })
+    const me = await signIn(page, { clothes: MINE })
+    const db = await fakePasture(page, {
+      rev: state ? 1 : 0,
+      state,
+      now: NOON,
+      clothes: me.clothes,
+    })
     await today(page)
     await button(page, 'Closet').dblclick()
     await expect(save(page)).toBeVisible({ timeout: 20_000 })
@@ -127,6 +137,43 @@ for (const [name, state, waits] of [
     await expect(save(page)).toHaveCount(0)
   })
 }
+
+test('from town: home, and then into the closet', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  const me = await signIn(page, { clothes: ['wool:cream:first'] })
+  const state = grownFarm(NOON, { place: 'town', cam: 0 })
+  await fakePasture(page, { rev: 1, state, now: NOON, clothes: me.clothes })
+  await today(page)
+  await button(page, 'Closet').dblclick()
+  await expect(save(page)).toBeVisible({ timeout: 20_000 })
+  await expect(page).toHaveURL(/\/pasture$/)
+  await expect(page.getByRole('tab', { name: 'Hats', exact: true })).toHaveCount(0) // a new player
+  await page.waitForTimeout(500)
+  await shot(page, 'closet-new-player-375x667')
+  await button(page, 'Close').click()
+  await button(page, 'Outside').click()
+  await expect(button(page, 'Your house')).toBeAttached() // at the farm
+})
+
+test('the whole way with motion, and nothing left behind it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 393, height: 852 })
+  const me = await signIn(page, { clothes: MINE })
+  const state = grownFarm(NOON, { place: 'town', cam: 0 })
+  await fakePasture(page, { rev: 1, state, now: NOON, clothes: me.clothes })
+  await today(page)
+  await button(page, 'Closet').click()
+  await expect(page.getByTestId('ride')).toBeAttached({ timeout: 20_000 })
+  await expect(room(page)).toBeVisible({ timeout: 20_000 })
+  await expect(save(page)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('closet-way')).toHaveCount(0)
+  await page.waitForTimeout(600)
+  await shot(page, 'closet-way-393x852')
+  await button(page, 'Close').click()
+  await expect(save(page)).toHaveCount(0)
+  await button(page, 'Outside').click()
+  await expect(page.getByTestId('tab-bar').and(front(page))).not.toHaveCSS('pointer-events', 'none')
+})
 
 test('by itself when the farm cannot load, and from Profile', async ({ page }) => {
   await signIn(page)

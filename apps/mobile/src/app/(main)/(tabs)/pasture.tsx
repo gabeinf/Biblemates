@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { Pasture as Game } from '../../../components/pasture/load'
-import { openCloset, useUi } from '../../../components/pasture/store'
+import { hasCloset, useUi } from '../../../components/pasture/store'
 import { PastureWait } from '../../../components/pasture/Wait'
 import { TabError, TabErrorBoundary } from '../../../components/TabError'
 import { useUserId } from '../../../hooks/use-auth-context'
@@ -21,36 +21,43 @@ export default function PastureTab() {
 function Played({ userId }: { userId: string }) {
   const focused = useIsFocused()
   const { ready, failed, retry } = usePasture(userId, focused)
-  const asked = useClosetRequest(focused, ready, failed)
-  // While the closet is on its way the farm waits undrawn: a night or a story starts when the player comes to see it.
+  const { asked, alone, used } = useClosetRequest(focused, ready, failed)
+  // While the closet opens by itself the farm waits undrawn: a night or a story starts when the player comes to see it.
   const [drawn, setDrawn] = useState(false)
-  if (ready && focused && !asked && !drawn) setDrawn(true)
+  if (ready && focused && !alone && !drawn) setDrawn(true)
   usePastureBar(focused && ready)
-  if (ready) return drawn ? <Game focused={focused} /> : <PastureWait />
+  if (ready)
+    return drawn ? (
+      <Game focused={focused} asked={asked && !alone} onTaken={used} />
+    ) : (
+      <PastureWait />
+    )
   return failed ? <TabError onRetry={retry} /> : <PastureWait />
 }
 
 /**
- * `/pasture?open=closet`, used once: opens the closet at home when the farm is there, or by itself, over Today, when there is
- * no farm or no going into the house. Leaving the tab before that takes it back. True until it is settled.
+ * `/pasture?open=closet`, used once: the farm takes the player to the closet at home (`asked`, until it has begun), or it opens
+ * by itself, over Today, when there is no farm or no house to go into (`alone`). Leaving the tab before that takes it back.
  */
 function useClosetRequest(focused: boolean, ready: boolean, failed: boolean) {
   const router = useRouter()
   const navigation = useNavigation()
   const asked = useLocalSearchParams<{ open?: string }>().open === 'closet'
+  const home = useUi(hasCloset)
+  const alone = asked && !(ready && home)
+  const used = useCallback(() => navigation.setParams({ open: undefined } as never), [navigation])
   useEffect(() => {
     if (!asked) return
-    const used = () => navigation.setParams({ open: undefined } as never)
-    if (!focused || (ready && openCloset())) return used()
-    if (!ready && !failed) return
+    if (!focused) return used()
+    if (!alone || (!ready && !failed)) return
     // a farm saved on the device opens a moment after the server has failed
     const t = setTimeout(() => {
       router.navigate('/today')
       router.navigate('/sheep-creator')
     })
     return () => clearTimeout(t)
-  }, [asked, focused, ready, failed, navigation, router])
-  return asked
+  }, [asked, alone, focused, ready, failed, used, router])
+  return { asked, alone, used }
 }
 
 /** A named state of the design, for checking beside its reference picture. */

@@ -66,10 +66,13 @@ export function tipFor(f: Farm, to: Place, h = hour()) {
  */
 export function CartRide({
   to,
+  ms = RIDE_MS,
   there,
   onGone,
 }: {
   to: Place
+  /** How long it is on its way. */
+  ms?: number
   there?: boolean
   onGone?: () => void
 }) {
@@ -100,9 +103,9 @@ export function CartRide({
   useEffect(() => {
     since.current = Date.now()
     open.set(reduce ? REACH : withTiming(REACH, { duration: WIPE_MS, easing: WIPE }))
-    const t = setTimeout(finish, reduce ? STILL_MS : RIDE_MS)
+    const t = setTimeout(finish, reduce ? STILL_MS : ms)
     return () => clearTimeout(t)
-  }, [finish, open, reduce])
+  }, [finish, open, reduce, ms])
   // Barnaby is on this cart until its circle has closed
   useEffect(() => {
     setUi({ cart: true })
@@ -148,7 +151,7 @@ export function CartRide({
             accessibilityViewIsModal={!there}
             onPress={() => Date.now() - since.current >= SKIP_AFTER && finish()}
           >
-            <Trip to={to} {...trip} />
+            <Trip to={to} ms={ms} {...trip} />
           </Pressable>
         </Animated.View>
       </Animated.View>
@@ -184,12 +187,14 @@ const dim = (svg: string) =>
 /** Everything inside the circle: nothing here takes a touch. */
 function Trip({
   to,
+  ms,
   h,
   tip,
   season,
   house,
 }: {
   to: Place
+  ms: number
   h: number
   tip: string
   season: number
@@ -214,10 +219,10 @@ function Trip({
       -1,
     )
     along.value = withTiming(town ? 0 : 1, {
-      duration: RIDE_MS,
+      duration: ms,
       easing: Easing.bezier(0.45, 0, 0.4, 1),
     })
-  }, [reduce, bounce, along, town])
+  }, [reduce, bounce, along, town, ms])
   const sheep = useAnimatedStyle(() => ({ transform: [{ translateY: bounce.value * u }] }))
   const marker = useAnimatedStyle(() => ({
     transform: [{ translateX: (52 + along.value * 151 - 13) * u }],

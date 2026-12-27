@@ -61,18 +61,18 @@ describe('SheepCreator', () => {
 
   it('onboarding: Surprise me changes only wool, face and cheeks', async () => {
     const onDone = jest.fn()
-    const initial = { ...WOOLLY, name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow', ring: 'berry' } as typeof DEFAULT_LOOK
+    const initial = { ...WOOLLY, name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow' } as typeof DEFAULT_LOOK
     await render(<SheepCreator initial={initial} onDone={onDone} />)
     for (let i = 0; i < 12; i++) await fireEvent.press(screen.getByLabelText('Surprise me'))
     await fireEvent.press(screen.getByText('That’s me!'))
     expect(onDone).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow', ring: 'berry', lashes: false }),
+      expect.objectContaining({ name: 'Pip', hat: 'crown', glasses: 'round', neck: 'bow', lashes: false }),
     )
   })
 
   it('randomOnboardingLook only touches wool, skin (the four onboarding skins) and blush', () => {
     for (let i = 0; i < 40; i++) {
-      const base = { ...DEFAULT_LOOK, name: 'Pip', hat: 'crown', glasses: 'sun', neck: 'scarf', ring: 'berry', lashes: i % 2 === 0 } as typeof DEFAULT_LOOK
+      const base = { ...DEFAULT_LOOK, name: 'Pip', hat: 'crown', glasses: 'sun', neck: 'scarf', lashes: i % 2 === 0 } as typeof DEFAULT_LOOK
       const next = randomOnboardingLook(base)
       expect({ ...next, wool: 0, skin: 0, blush: 0 }).toEqual({ ...base, wool: 0, skin: 0, blush: 0 })
       expect(['tan', 'caramel', 'cocoa', 'rose']).toContain(next.skin)

@@ -59,12 +59,12 @@ describe('the clothes of a player', () => {
   })
 
   it.each(['PGRST205', '42P01', 'PGRST202', 'PGRST204', '42703', '42883'])(
-    'are everything while the migration is missing (%s)',
+    'are the maker’s while the migration is missing, and what is worn stays on (%s)',
     async (code) => {
       setMyLook({ ...DEFAULT_LOOK, hat: 'crown' })
       mockTables.sheep_clothes = { error: { code, message: 'Could not find the table' } }
       await sync()
-      expect(owns('hat', 'halo')).toBe(true)
+      expect([owns('hat', 'halo'), owns('wool', 'mint')]).toEqual([false, true])
       expect(getMyLook().hat).toBe('crown')
       expect(isLookDirty()).toBe(false) // saved, as before
     },

@@ -53,6 +53,10 @@ describe('parseLook', () => {
     expect(look.name).toBe('A very long sh')
   })
 
+  it('ignores the backdrop an old look was saved with', () => {
+    expect(parseLook({ ...DEFAULT_LOOK, ring: 'iris' })).toEqual(DEFAULT_LOOK)
+  })
+
   it('keeps a valid look as is', () => {
     const look = {
       ...DEFAULT_LOOK,

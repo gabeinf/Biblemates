@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { BackHandler, Keyboard, Platform, View } from 'react-native'
 import { useIsFocused } from 'expo-router'
-import { clothesName, notOwned, priceOf, useClothes, type ClothesKind } from '../lib/closet'
+import { notOwned, useClothes } from '../lib/closet'
 import { setMyLook, useMyLook } from '../lib/look-store'
 import type { SheepLook } from '../lib/sheepLook'
 import { ss } from '../theme/session'
@@ -80,7 +80,6 @@ export function useCloset(leave: () => void, open = true) {
     putBack,
     close,
     closeFor,
-    focused,
     // never over another screen, if something takes the player there
     asking: asking && focused,
     stay: useCallback(() => {
@@ -90,43 +89,16 @@ export function useCloset(leave: () => void, open = true) {
   }
 }
 
-const KEEP: Card = { title: 'Keep your new look?', ask: true }
-type Card = { title: string; text?: string; ask?: boolean }
-
 /** `inSheet`: on a sheet with a handle and a close button of its own. `ride`: takes the player to Tabitha, if that can be now. */
 export function Closet({
-  closet: { look, setLook, save, putBack, close, closeFor, focused, asking, stay },
+  closet: { look, setLook, save, putBack, close, closeFor, asking, stay },
   inSheet,
   ride,
-  shut,
 }: {
   closet: ReturnType<typeof useCloset>
   inSheet?: boolean
   ride?: () => void
-  /** Her shop is closed for the night. */
-  shut?: boolean
 }) {
-  const [locked, setLocked] = useState<Card | null>(null)
-  const onLocked = (kind: ClothesKind, id: string) => {
-    const name = clothesName(kind, id)
-    setLocked(
-      priceOf(kind, id)
-        ? {
-            title: `Tabitha has the ${name}.`,
-            text: `Her clothes shop is in town.${shut ? ' It opens at 6 AM.' : ''}`,
-          }
-        : { title: `Nobody sells the ${name}.` },
-    )
-  }
-  const card = asking ? KEEP : focused ? locked : null
-  // the words stay while the sheet slides away
-  const [shown, setShown] = useState<Card>(KEEP)
-  if (card && card !== shown) setShown(card)
-  const dismiss = () => {
-    setLocked(null)
-    stay()
-  }
-  const go = ride && shown.text ? ride : undefined
   return (
     <>
       <Screen
@@ -140,12 +112,12 @@ export function Closet({
           look={look}
           setLook={setLook}
           onClose={inSheet ? undefined : close}
-          onLocked={onLocked}
+          onVisit={ride && (() => closeFor(ride))}
         />
       </Screen>
-      <BottomSheet visible={!!card} onClose={dismiss} height={168} label={shown.title}>
+      <BottomSheet visible={asking} onClose={stay} height={168} label="Keep your new look?">
         <View style={{ flex: 1 }}>
-          <Box x={16} y={shown.text ? 14 : 22} w={267}>
+          <Box x={16} y={22} w={267}>
             <Txt
               size={15}
               weight={700}
@@ -153,41 +125,21 @@ export function Closet({
               style={{ textAlign: 'center' }}
               accessibilityRole="header"
             >
-              {shown.title}
+              Keep your new look?
             </Txt>
-            {shown.text ? (
-              <Txt size={11} color={ss.ink} style={{ textAlign: 'center' }}>
-                {shown.text}
-              </Txt>
-            ) : null}
           </Box>
           <Box x={16} y={54} w={267}>
-            <DockButton
-              label={shown.ask ? 'Keep it' : go ? 'Ride to town' : 'OK'}
-              ready
-              onPress={
-                shown.ask
-                  ? save
-                  : go
-                    ? () => {
-                        setLocked(null)
-                        closeFor(go)
-                      }
-                    : dismiss
-              }
+            <DockButton label="Keep it" ready onPress={save} />
+          </Box>
+          <Box x={16} y={112} w={267} style={{ alignItems: 'center' }}>
+            <TextLink
+              label="Put it back"
+              size={12}
+              color={ss.leave}
+              underline={false}
+              onPress={putBack}
             />
           </Box>
-          {shown.ask || go ? (
-            <Box x={16} y={112} w={267} style={{ alignItems: 'center' }}>
-              <TextLink
-                label={shown.ask ? 'Put it back' : 'Not now'}
-                size={12}
-                color={ss.leave}
-                underline={false}
-                onPress={shown.ask ? putBack : dismiss}
-              />
-            </Box>
-          ) : null}
         </View>
       </BottomSheet>
     </>
