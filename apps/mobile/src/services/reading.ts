@@ -30,18 +30,36 @@ export async function completeReadingRpc(
 }
 
 /** Highlights live in the existing `highlights` table; clearing one deletes the row. RLS scopes both to the signed-in user. */
-async function saveHighlight(book: string, chapter: number, verse: number, color: string | null) {
+async function saveHighlight(
+  book: string,
+  chapter: number,
+  verse: number,
+  color: string | null,
+  at?: number,
+) {
   const { error } = color
-    ? await supabase.from('highlights').upsert({ book_id: book, chapter, verse, color })
+    ? await supabase.from('highlights').upsert({
+        book_id: book,
+        chapter,
+        verse,
+        color,
+        ...(at ? { created_at: new Date(at).toISOString() } : {}),
+      })
     : await supabase.from('highlights').delete().match({ book_id: book, chapter, verse })
   if (error) throw new Error(error.message)
 }
 
-async function saveNote(book: string, chapter: number, verse: number, body: string) {
+async function saveNote(
+  book: string,
+  chapter: number,
+  verse: number,
+  body: string,
+  at = Date.now(),
+) {
   const { error } = body
     ? await supabase
         .from('verse_notes')
-        .upsert({ book_id: book, chapter, verse, body, updated_at: new Date().toISOString() })
+        .upsert({ book_id: book, chapter, verse, body, updated_at: new Date(at).toISOString() })
     : await supabase.from('verse_notes').delete().match({ book_id: book, chapter, verse })
   if (error) throw new Error(error.message)
 }
@@ -53,8 +71,8 @@ export async function sendOp(op: Op): Promise<void> {
     await completeReadingRpc(op.day, op.book, op.chapter, op.plan, op.planDay)
     return
   }
-  if (op.t === 'hl') return saveHighlight(op.book, op.chapter, op.verse, op.color)
-  return saveNote(op.book, op.chapter, op.verse, op.body)
+  if (op.t === 'hl') return saveHighlight(op.book, op.chapter, op.verse, op.color, op.at)
+  return saveNote(op.book, op.chapter, op.verse, op.body, op.at)
 }
 
 const LOG_DAYS = 14
@@ -71,8 +89,8 @@ export async function fetchReadingServer(now = new Date()): Promise<Base> {
       .select('day, book_id, chapter, plan_id, plan_day')
       .gte('day', since),
     supabase.from('reading_log').select('*', { count: 'exact', head: true }),
-    supabase.from('highlights').select('book_id, chapter, verse, color').limit(5000),
-    supabase.from('verse_notes').select('book_id, chapter, verse, body').limit(5000),
+    supabase.from('highlights').select('book_id, chapter, verse, color, created_at').limit(5000),
+    supabase.from('verse_notes').select('book_id, chapter, verse, body, updated_at').limit(5000),
   ])
   const noLog = !!log.error && absent(log.error) // a HEAD answer has no body, so `count` cannot say why it failed
   const error = [plans, log, noLog ? log : count, hl, notes]
@@ -94,8 +112,16 @@ export async function fetchReadingServer(now = new Date()): Promise<Base> {
     planDay: r.plan_day ?? undefined,
   }))
   base.chapters = count.count ?? 0
-  for (const h of hl.data ?? []) base.highlights[verseKey(h.book_id, h.chapter, h.verse)] = h.color
-  for (const n of notes.data ?? []) base.notes[verseKey(n.book_id, n.chapter, n.verse)] = n.body
+  for (const h of hl.data ?? []) {
+    const k = verseKey(h.book_id, h.chapter, h.verse)
+    base.highlights[k] = h.color
+    base.hlAt[k] = Date.parse(h.created_at) || 0
+  }
+  for (const n of notes.data ?? []) {
+    const k = verseKey(n.book_id, n.chapter, n.verse)
+    base.notes[k] = n.body
+    base.noteAt[k] = Date.parse(n.updated_at) || 0
+  }
   return base
 }
 

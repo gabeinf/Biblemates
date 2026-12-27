@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
-import type { Activity, Circle, CircleMember, Profile } from '../types/db';
+import type { Circle, CircleMember, Profile } from '../types/db';
+import type { Feed } from '../lib/circle-feed';
 import { isMissing } from './rewards';
 
 function unwrap<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
@@ -78,17 +79,33 @@ export async function getMembers(circleId: string): Promise<CircleMember[]> {
   return members.map((m) => ({ ...m, profile: profiles.find((p) => p.id === m.user_id) ?? null }));
 }
 
-export async function getActivity(circleId: string, limit = 20): Promise<Activity[]> {
-  return unwrap(
-    await supabase
-      .from('activity')
-      .select('*')
-      .eq('circle_id', circleId)
-      .order('created_at', { ascending: false })
-      .limit(limit),
+/** The last 14 days of my circle (SQL `circle_feed`). Null on a server that does not have it yet. */
+export async function getActivity(): Promise<Feed | null> {
+  const { data, error } = await supabase.rpc('circle_feed');
+  if (isMissing(error)) return null;
+  if (error) throw new Error(error.message);
+  if (!Array.isArray((data as Feed | null)?.items)) throw new Error('bad circle_feed answer');
+  return data as Feed;
+}
+
+/** A copy of one of my notes, for the circle to read. `id` is made by the caller, so a retry shares it once. */
+export type NoteShare = { id: string; book: string; chapter: number; verses: number[]; body: string };
+
+export async function shareNote(n: NoteShare): Promise<void> {
+  unwrap(
+    await supabase.rpc('share_circle_note', {
+      p_id: n.id,
+      p_book: n.book,
+      p_chapter: n.chapter,
+      p_verses: n.verses,
+      p_body: n.body,
+    }),
   );
 }
 
+export async function changeNote({ action, id }: { action: 'delete' | 'report'; id: string }): Promise<void> {
+  unwrap(await supabase.rpc(`${action}_circle_note`, { p_note: id }));
+}
 
 /** What a joiner sees before signing up: the circle behind an invite code. `null` when no circle has it. Throws CIRCLE_CLOSED and CODE_REPLACED. Read-only; works signed out. */
 export async function previewCircle(code: string): Promise<{ name: string; members: number } | null> {

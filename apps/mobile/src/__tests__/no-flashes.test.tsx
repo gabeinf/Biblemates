@@ -65,7 +65,7 @@ const mockAsk = (what: string) => mockServer[what]()
 jest.mock('../services/circles', () => ({
   getMyCircle: () => mockAsk('circle'),
   getMembers: async () => [{}, {}],
-  getActivity: async () => [],
+  getActivity: async () => null,
 }))
 jest.mock('../services/study', () => ({
   getActiveCircleStudy: () => mockAsk('study'),
@@ -163,7 +163,7 @@ describe('nothing saved, and the server is slow', () => {
     expect(screen.queryByText('START A PLAN')).toBeNull()
     expect(screen.queryByText('New')).toBeNull()
     expect(screen.getByTestId('week-count')).not.toHaveTextContent(/\d/)
-    await fireEvent.press(screen.getByLabelText('Open your profile'))
+    await fireEvent.press(screen.getByLabelText('Open your study'))
     expect(screen.getByTestId('profile-sheet')).not.toHaveTextContent(/\d/)
   })
 

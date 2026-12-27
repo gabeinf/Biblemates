@@ -95,13 +95,15 @@ export const highlightVerse = (
   chapter: number,
   verses: number | readonly number[],
   color: string | null,
-) => commit([verses].flat().reduce((s, v) => setHighlight(s, book, chapter, v, color), state))
+  at?: number,
+) => commit([verses].flat().reduce((s, v) => setHighlight(s, book, chapter, v, color, at), state))
 export const noteVerse = (
   book: string,
   chapter: number,
   verses: number | readonly number[],
   body: string,
-) => commit([verses].flat().reduce((s, v) => setNote(s, book, chapter, v, body), state))
+  at?: number,
+) => commit([verses].flat().reduce((s, v) => setNote(s, book, chapter, v, body, at), state))
 export const chooseTextSize = (size: TextSize) => commit(setTextSize(state, size))
 
 let settledCount = 0

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
 import { TabErrorBoundary } from '../../../components/TabError'
@@ -9,8 +9,6 @@ import { PlansBody } from '../../../components/study/PlansBody'
 import { StudyHeader, StudySheep } from '../../../components/study/StudyHeader'
 import { BrowseSheet, ChapterSheet, ProfileSheet } from '../../../components/study/Sheets'
 import { SegmentedControl } from '../../../components/quests/SegmentedControl'
-import { useCircleNow } from '../../../hooks/use-circle-now'
-import { usePrefs } from '../../../hooks/queries'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingState, useReadingStatus, useReadingView } from '../../../hooks/use-reading-state'
@@ -23,8 +21,6 @@ import { getReadingState, retryReading } from '../../../lib/reading-store'
 import { sc } from '../../../theme/study'
 
 export { TabErrorBoundary as ErrorBoundary }
-
-const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'am' : 'pm'}`
 
 export default function Study() {
   const router = useRouter()
@@ -41,8 +37,8 @@ export default function Study() {
   const status = useReadingStatus()
   const stats = useStudyStats()
   const starter = usePlanStarter()
-  const flock = useCircleNow()?.seats.length
-  const prefs = usePrefs().data
+  const plansLater = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(plansLater.current), [])
   const now = new Date() // read each render: the day rolls over with the next state change or tab switch
 
   const open = useCallback(
@@ -141,12 +137,14 @@ export default function Study() {
       <ProfileSheet
         visible={profile}
         onClose={() => setProfile(false)}
-        streak={stats.streak}
-        seeds={stats.seeds}
-        flock={flock}
         chapters={status === 'known' ? view.chapters : undefined}
-        reminder={prefs ? (prefs.daily_reminder ? hourLabel(prefs.reminder_hour) : 'Off') : ''}
-        onGo={(to) => router.navigate(to)}
+        onNotes={() => router.navigate('/notes')}
+        onHighlights={() => router.navigate({ pathname: '/notes', params: { tab: 'highlights' } })}
+        // after this sheet has gone: iOS will not open one Modal over another that is leaving
+        onPlans={() => {
+          clearTimeout(plansLater.current)
+          plansLater.current = setTimeout(() => setBrowse(true), 300)
+        }}
       />
       <BrowseSheet
         visible={browse}

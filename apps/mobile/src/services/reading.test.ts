@@ -111,11 +111,27 @@ describe('reading service', () => {
       count: 12,
     }
     rows.highlights = {
-      data: [{ book_id: 'PSA', chapter: 23, verse: 1, color: '#FFE9A8' }],
+      data: [
+        {
+          book_id: 'PSA',
+          chapter: 23,
+          verse: 1,
+          color: '#FFE9A8',
+          created_at: '2026-12-01T10:00:00Z',
+        },
+      ],
       error: null,
     }
     rows.verse_notes = {
-      data: [{ book_id: 'PSA', chapter: 23, verse: 1, body: 'Shepherd.' }],
+      data: [
+        {
+          book_id: 'PSA',
+          chapter: 23,
+          verse: 1,
+          body: 'Shepherd.',
+          updated_at: '2026-12-02T10:00:00Z',
+        },
+      ],
       error: null,
     }
     await expect(fetchReadingServer(new Date(2026, 11, 14))).resolves.toEqual({
@@ -124,6 +140,8 @@ describe('reading service', () => {
       chapters: 12,
       highlights: { 'PSA:23:1': '#FFE9A8' },
       notes: { 'PSA:23:1': 'Shepherd.' },
+      hlAt: { 'PSA:23:1': Date.parse('2026-12-01T10:00:00Z') },
+      noteAt: { 'PSA:23:1': Date.parse('2026-12-02T10:00:00Z') },
     })
     rows.verse_notes = { data: null, error: { message: 'verse_notes timed out' } }
     await expect(fetchReadingServer()).rejects.toThrow('verse_notes')

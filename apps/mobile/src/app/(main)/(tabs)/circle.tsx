@@ -14,6 +14,7 @@ import { CircleStatus, CircleToast, MenuButton, WallPlace } from '../../../compo
 import { CheerCard, PrayerWallCard } from '../../../components/circle/WallCards'
 import { PostSheet } from '../../../components/circle/PostSheet'
 import { Wall, type WallActions } from '../../../components/circle/Wall'
+import { CircleToday } from '../../../components/circle/Today'
 import { useCircleWall, useWallWrites, type NewPost } from '../../../hooks/use-circle-wall'
 import { newPostId } from '../../../lib/circle-wall'
 import { haptic } from '../../../components/ui/haptics'
@@ -352,6 +353,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
         ) : (
           !failed && <WallPlace />
         )}
+        {data && <CircleToday youId={userId} focused={focused} />}
       </TabScreen>
       {draft && (
         <PostSheet

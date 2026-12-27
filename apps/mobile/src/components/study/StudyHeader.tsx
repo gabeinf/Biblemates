@@ -52,7 +52,7 @@ export function StudyHeader({
           edge={sc.edge26}
           lift={2}
           onPress={onProfile}
-          label="Open your profile"
+          label="Open your study"
         >
           <SheepPfp look={look} size={26 * u} />
         </Slab>

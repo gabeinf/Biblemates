@@ -3,14 +3,11 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { getBook } from '../../constants/books'
 import { PLANS, planSubtitle, type Plan } from '../../lib/plans'
-import { SeedIcon } from '../ui/SeedIcon'
-import { Book, Flame, Spark } from '../quests/icons'
+import { Book, Spark } from '../quests/icons'
 import { useMyLook } from '../../lib/look-store'
-import { days } from '../../lib/circle-people'
-import { useRewardState } from '../../lib/rewards'
 import { Box, Slab, Txt } from '../quests/parts'
 import { SheepPfp } from '../SheepPfp'
-import { Bell, Chev, Gear, PlanGlyph } from './icons'
+import { Chev, PlanGlyph } from './icons'
 import { BottomSheet, GreenButton } from './parts'
 import { TranslationSheet } from './TranslationSheet'
 import { useTranslation } from '../../lib/reader-prefs'
@@ -26,70 +23,52 @@ type Row = {
   onPress?: () => void
 }
 
-/** The profile sheet (replaces the Me tab): your page, four numbers, and the rows that open the other screens. */
+/** "Your study", behind the sheep at the top right: what you have read, and the ways to what you kept. */
 export function ProfileSheet({
   visible,
   onClose,
-  streak,
-  seeds,
-  flock,
   chapters,
-  reminder,
-  onGo,
+  onNotes,
+  onHighlights,
+  onPlans,
 }: {
   visible: boolean
   onClose: () => void
-  /** A number left out is not known yet: its place stays blank. */
-  streak?: number | null
-  seeds?: number | null
-  flock?: number
+  /** Left out while it is not known yet: its place stays blank. */
   chapters?: number
-  reminder: string
-  onGo: (to: '/streak' | '/seeds' | '/quests?tab=season' | '/profile') => void
+  onNotes: () => void
+  onHighlights: () => void
+  onPlans: () => void
 }) {
   const u = useDesignScale()
   const look = useMyLook()
-  const { on: gifts } = useRewardState()
   const translation = useTranslation()
   const [picking, setPicking] = useState(false)
-  const go = (to: Parameters<typeof onGo>[0]) => () => {
+  const go = (to: () => void) => () => {
     onClose()
-    onGo(to)
+    to()
   }
   const rows: Row[] = [
     {
-      id: 'streak',
+      id: 'notes',
       tile: qc.tileBook,
-      icon: <Flame size={15 * u} />,
-      label: 'Streak',
-      value: streak == null ? undefined : days(streak),
-      onPress: go('/streak'),
+      icon: <Book size={15 * u} />,
+      label: 'Notes',
+      onPress: go(onNotes),
     },
-    ...(gifts
-      ? [
-          {
-            id: 'shop',
-            tile: sc.tileSeed,
-            icon: <SeedIcon size={15 * u} />,
-            label: 'Gifts',
-            onPress: go('/seeds'),
-          },
-        ]
-      : []),
     {
-      id: 'season',
-      tile: qc.tileAnswer,
+      id: 'highlights',
+      tile: sc.tileSeed,
       icon: <Spark size={15 * u} />,
-      label: 'Season',
-      onPress: go('/quests?tab=season'),
+      label: 'Highlights',
+      onPress: go(onHighlights),
     },
     {
-      id: 'reminders',
-      tile: sc.close,
-      icon: <Bell size={15 * u} />,
-      label: 'Reminders',
-      value: reminder,
-      onPress: go('/profile'),
+      id: 'plans',
+      tile: qc.tileAnswer,
+      icon: <PlanGlyph kind={PLANS[0].icon} size={17 * u} />,
+      label: 'Find plans',
+      onPress: go(onPlans),
     },
     {
       id: 'translation',
@@ -103,26 +82,13 @@ export function ProfileSheet({
       value: translation.toUpperCase(),
       onPress: () => setPicking(true),
     },
-    {
-      id: 'settings',
-      tile: sc.close,
-      icon: <Gear size={15 * u} />,
-      label: 'Settings',
-      onPress: go('/profile'),
-    },
-  ]
-  const stats = [
-    { id: 'streak', icon: <Flame size={16 * u} />, n: streak, label: 'STREAK' },
-    ...(gifts ? [{ id: 'seeds', icon: <SeedIcon size={16 * u} />, n: seeds, label: 'SEEDS' }] : []),
-    { id: 'flock', icon: <SheepPfp look={look} size={16 * u} />, n: flock, label: 'FLOCK' },
-    { id: 'chapters', icon: <Book size={16 * u} />, n: chapters, label: 'CHAPTERS' },
   ]
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      height={410}
-      label="Your profile"
+      height={274}
+      label="Your study"
       testID="profile-sheet"
     >
       <Box x={16} y={22} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
@@ -131,10 +97,12 @@ export function ProfileSheet({
         </View>
         <View>
           <Txt size={13} weight={700} color={qc.text}>
-            Your shepherd page
+            Your study
           </Txt>
-          <Txt testID="profile-streak-line" size={9.5} weight={600} color={sc.orange}>
-            {streak == null ? ' ' : `${streak} day streak`}
+          <Txt testID="profile-chapters-line" size={9.5} weight={600} color={sc.orange}>
+            {chapters === undefined
+              ? ' '
+              : `${chapters} ${chapters === 1 ? 'chapter' : 'chapters'} read`}
           </Txt>
         </View>
       </Box>
@@ -158,37 +126,7 @@ export function ProfileSheet({
           </Txt>
         </Pressable>
       </Box>
-      <Box x={16} y={80} w={267} style={{ flexDirection: 'row', gap: 7 * u }}>
-        {stats.map((s) => (
-          <View
-            key={s.id}
-            testID={`stat-${s.id}`}
-            accessible
-            accessibilityLabel={`${s.n ?? ''} ${s.label.toLowerCase()}`.trim()}
-            style={{ flex: 1 }}
-          >
-            <Slab
-              w={(267 - 7 * (stats.length - 1)) / stats.length}
-              h={52}
-              radius={12}
-              bg={qc.white}
-              edge={qc.cardEdge}
-              lift={2}
-            >
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 * u }}>
-                {s.icon}
-                <Txt size={12} weight={700} color={qc.text} lineHeight={14}>
-                  {s.n === null ? '–' : (s.n ?? ' ')}
-                </Txt>
-                <Txt size={7.5} weight={700} color={sc.statLabel}>
-                  {s.label}
-                </Txt>
-              </View>
-            </Slab>
-          </View>
-        ))}
-      </Box>
-      <Box x={16} y={146} w={267}>
+      <Box x={16} y={84} w={267}>
         <Slab w={267} h={rows.length * 40} radius={14} bg={qc.white} edge={qc.cardEdge} lift={2}>
           {rows.map((r, i) => (
             <Fragment key={r.id}>

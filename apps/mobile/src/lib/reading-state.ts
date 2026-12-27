@@ -27,13 +27,16 @@ export type Base = {
   highlights: Record<string, string>
   /** `BOOK:chapter:verse` → note text. */
   notes: Record<string, string>
+  /** When each highlight was made and each note last changed, in ms, under the same keys. */
+  hlAt: Record<string, number>
+  noteAt: Record<string, number>
 }
 
 type OpBody =
   | { t: 'start'; plan: string; day: string }
   | { t: 'read'; day: string; book: string; chapter: number; plan?: string; planDay?: number }
-  | { t: 'hl'; book: string; chapter: number; verse: number; color: string | null }
-  | { t: 'note'; book: string; chapter: number; verse: number; body: string }
+  | { t: 'hl'; book: string; chapter: number; verse: number; color: string | null; at?: number }
+  | { t: 'note'; book: string; chapter: number; verse: number; body: string; at?: number }
 export type Op = OpBody & { id: string }
 
 export type TextSize = 0 | 1 | 2
@@ -52,6 +55,8 @@ export const emptyBase = (): Base => ({
   chapters: 0,
   highlights: {},
   notes: {},
+  hlAt: {},
+  noteAt: {},
 })
 export const emptyReading = (): ReadingState => ({
   base: emptyBase(),
@@ -110,17 +115,29 @@ export function applyOp(b: Base, op: Op): Base {
     }
     case 'hl': {
       const highlights = { ...b.highlights }
+      const hlAt = { ...b.hlAt }
       const k = verseKey(op.book, op.chapter, op.verse)
-      if (op.color) highlights[k] = op.color
-      else delete highlights[k]
-      return { ...b, highlights }
+      if (op.color) {
+        highlights[k] = op.color
+        if (op.at) hlAt[k] = op.at
+      } else {
+        delete highlights[k]
+        delete hlAt[k]
+      }
+      return { ...b, highlights, hlAt }
     }
     case 'note': {
       const notes = { ...b.notes }
+      const noteAt = { ...b.noteAt }
       const k = verseKey(op.book, op.chapter, op.verse)
-      if (op.body.trim()) notes[k] = op.body
-      else delete notes[k]
-      return { ...b, notes }
+      if (op.body.trim()) {
+        notes[k] = op.body
+        if (op.at) noteAt[k] = op.at
+      } else {
+        delete notes[k]
+        delete noteAt[k]
+      }
+      return { ...b, notes, noteAt }
     }
   }
 }
@@ -281,17 +298,22 @@ export const setHighlight = (
   chapter: number,
   verse: number,
   color: string | null,
-): ReadingState =>
-  (viewOf(s).highlights[verseKey(book, chapter, verse)] ?? null) === color
-    ? s
-    : withOp(s, { t: 'hl', book, chapter, verse, color })
+  at?: number,
+): ReadingState => {
+  const v = viewOf(s)
+  const k = verseKey(book, chapter, verse)
+  if ((v.highlights[k] ?? null) === color) return s
+  // another color keeps the day it was made
+  return withOp(s, { t: 'hl', book, chapter, verse, color, at: at ?? v.hlAt[k] ?? Date.now() })
+}
 export const setNote = (
   s: ReadingState,
   book: string,
   chapter: number,
   verse: number,
   body: string,
-): ReadingState => withOp(s, { t: 'note', book, chapter, verse, body: body.trim() })
+  at = Date.now(),
+): ReadingState => withOp(s, { t: 'note', book, chapter, verse, body: body.trim(), at })
 
 // ---- saved copy
 
@@ -315,6 +337,8 @@ export function parseReading(raw: string | null): ReadingState {
       chapters: Number.isInteger(b.chapters) ? (b.chapters as number) : 0,
       highlights: isObj(b.highlights) ? (b.highlights as Record<string, string>) : {},
       notes: isObj(b.notes) ? (b.notes as Record<string, string>) : {},
+      hlAt: isObj(b.hlAt) ? (b.hlAt as Record<string, number>) : {},
+      noteAt: isObj(b.noteAt) ? (b.noteAt as Record<string, number>) : {},
     }
     const outbox = (p.outbox as unknown[]).filter(
       (o): o is Op =>

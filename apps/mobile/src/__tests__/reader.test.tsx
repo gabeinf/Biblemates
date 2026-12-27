@@ -40,6 +40,12 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../components/TabError', () => ({ TabErrorBoundary: () => null }))
+let mockFeed: { alone: boolean; items: [] } | null = null // a server without the circle's news
+const mockShare = jest.fn()
+jest.mock('../hooks/queries', () => ({
+  useCircleFeed: () => ({ data: mockFeed }),
+  useShareNote: () => mockShare,
+}))
 const mockSuccess = jest.fn()
 jest.mock('../components/ui/haptics', () => ({
   haptic: { tap: () => undefined, success: () => mockSuccess() },
@@ -73,6 +79,7 @@ beforeEach(() => {
     bind('u1')
   }
   mockFocused = true
+  mockFeed = null
   mockCopy.mockResolvedValue(true)
   setLastTranslation('kjv')
 })
@@ -306,6 +313,47 @@ describe('Reader: highlights, notes, share, size', () => {
     await fireEvent.changeText(screen.getByTestId('note-input'), '')
     await fireEvent.press(screen.getByTestId('note-save'))
     expect(view().notes).toEqual({})
+  })
+
+  it('shares a note with the circle only when asked, each time anew, and never more than 280 letters', async () => {
+    mockFeed = { alone: false, items: [] }
+    await render(<Reader />)
+    await fireEvent.press(screen.getByTestId('verse-4'))
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    await fireEvent.changeText(screen.getByTestId('note-input'), 'Mine alone.')
+    await fireEvent.press(screen.getByTestId('note-save'))
+    expect(mockShare).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    await fireEvent.changeText(screen.getByTestId('note-input'), 'a'.repeat(300))
+    await fireEvent.press(screen.getByLabelText('Share with my circle'))
+    expect(screen.getByText('Only the first 280 characters are shared.')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('note-save'))
+    expect(mockShare).toHaveBeenCalledWith({
+      id: expect.any(String),
+      book: 'PSA',
+      chapter: 23,
+      verses: [4],
+      body: `${'a'.repeat(279)}…`,
+    })
+    expect(view().notes['PSA:23:4']).toHaveLength(300) // my own stays whole
+
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    expect(screen.getByLabelText('Share with my circle').props.accessibilityState.checked).toBe(
+      false,
+    )
+  })
+
+  it.each([
+    ['a server without the news', null],
+    ['someone alone', { alone: true, items: [] as [] }],
+  ])('offers no sharing to %s', async (_who, feed) => {
+    mockFeed = feed
+    await render(<Reader />)
+    await fireEvent.press(screen.getByTestId('verse-4'))
+    await fireEvent.press(screen.getByTestId('verse-note'))
+    await fireEvent.changeText(screen.getByTestId('note-input'), 'Hello')
+    expect(screen.queryByTestId('note-share')).toBeNull()
   })
 
   it('one note for several verses; different notes already there are all kept in it', async () => {
