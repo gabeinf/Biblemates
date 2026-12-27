@@ -13,7 +13,7 @@ import {
   setReadingFailed,
   settleReadingOp,
 } from '../lib/reading-store'
-import { setPlans } from '../lib/plans'
+import { getPlan, setPlans } from '../lib/plans'
 import { fetchPlans } from '../services/content'
 import { fetchReadingServer, isPermanentReadingError, sendOp } from '../services/reading'
 import { qk } from './queries'
@@ -72,10 +72,15 @@ export function useReadingSync(userId: string | null) {
     if (!userId) return
     try {
       const settled = getSettledCount()
-      const [base, plans] = await Promise.all([fetchReadingServer(), fetchPlans()])
+      const [base, plans] = await Promise.all([
+        fetchReadingServer(),
+        fetchPlans().catch(() => undefined),
+      ])
       // An op that settled while the request was in flight may be missing from these rows: the next pull has it.
       if (getBoundReadingUser() !== userId) return
-      setPlans(plans) // first: progress in a plan nobody here has heard of would look like none
+      // Plans first, and never without them if I am in one this phone has not heard of: it would look like none.
+      if (plans !== undefined) setPlans(plans)
+      else if (Object.keys(base.plans).some((id) => !getPlan(id))) throw new Error('no plans')
       setReadingFailed(false)
       if (getSettledCount() === settled) applyServerReading(base)
     } catch {

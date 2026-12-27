@@ -85,7 +85,7 @@ other step types (`multi`, `hold`, `fill`, `confirm`) are in `apps/mobile/src/da
 ## A season: `seasons`
 
 One at a time, also among drafts. A player walks one stop a day. `rewards` has one for each stop; `levels` are the goals of everyone
-together. A reward the app has no picture of is refused, with the list of those it has. `look` is `night` or `meadow`. Once players are
+together. A reward the app has no picture of is refused, with the list of those it has. Who already owns a thing to wear gets 100 coins in its place. `look` is `night` or `meadow`. Once players are
 on the road, change only a goal's `need`, or add a goal at the end.
 
 ```sql

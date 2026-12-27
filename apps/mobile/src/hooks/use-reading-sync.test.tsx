@@ -131,6 +131,21 @@ describe('useReadingSync', () => {
     expect(todaysReading(getReadingState().base, NOW)?.passage?.bookId).toBe('RUT')
   })
 
+  it('takes my progress without an answer about the plans, unless it is in one this phone does not know', async () => {
+    const plans = (id: string) => ({
+      [id]: { active: true, startedOn: '2026-12-14', completed: [1] },
+    })
+    mockPlans.mockRejectedValue(new Error('Network request failed'))
+    mockFetch.mockResolvedValue({ ...emptyBase(), plans: plans('psalms-30') })
+    const { unmount } = await renderHook(() => useReadingSync('u1'))
+    await waitFor(() => expect(getReadingState().base.plans).toEqual(plans('psalms-30')))
+    await unmount()
+    mockFetch.mockResolvedValue({ ...emptyBase(), plans: plans('unheard-of') })
+    await renderHook(() => useReadingSync('u1'))
+    await act(async () => {})
+    expect(getReadingState().base.plans).toEqual(plans('psalms-30'))
+  })
+
   it('does nothing without a signed-in user', async () => {
     bindReadingStore(null)
     await renderHook(() => useReadingSync(null))

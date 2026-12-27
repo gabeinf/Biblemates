@@ -82,6 +82,12 @@ select throws_like($$update public.study_days set verse_start = 5 where study_id
 select throws_like($$update public.study_days set verse_start = 5, verse_end = 4 where study_id = pg_temp.sid('two')$$, 'verse_start and verse_end:%', 'backwards');
 select throws_like($$update public.study_days set question = ' ' where study_id = pg_temp.sid('two')$$, 'question:%', 'no question');
 
+savepoint alone;
+select pg_temp.study('later', 1);
+update public.studies set status = 'published', from_date = current_date + 9 where slug = 'later';
+delete from public.studies where slug = 'one';
+select lives_ok($$update public.studies set title = 'Later on' where slug = 'later'$$, 'one that is still to come can be edited, also as the only one');
+rollback to alone;
 delete from public.circle_members;
 insert into public.circles (id, name, created_by) values (pg_temp.uid(9), 'C', pg_temp.uid(2));
 insert into public.circle_members (circle_id, user_id, role) values (pg_temp.uid(9), pg_temp.uid(2), 'owner');

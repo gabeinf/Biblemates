@@ -187,7 +187,7 @@ begin
       raise exception 'status: this study is not complete. Save it as a draft, add its days 1 to % to study_days, then publish it', new.total_days;
     end if;
   end if;
-  if tg_op = 'UPDATE' and old.status = 'published' and (new.status = 'draft' or new.from_date > current_date)
+  if tg_op = 'UPDATE' and study_open(old) and (new.status = 'draft' or new.from_date > current_date)
      and not exists (select 1 from studies s where s.id <> new.id and study_open(s)) then
     raise exception 'status: this is the only study there is. Publish another one first, or new circles have nothing to read';
   end if;
