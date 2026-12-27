@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -11,7 +11,7 @@ import { useRewards } from '../../lib/rewards'
 import { goalsLeftCopy, type Goal } from '../../lib/today-goals'
 import { resumeLabel, type Progress } from '../../lib/session-state'
 import { tc } from '../../theme/today'
-import { Slab, Txt } from '../quests/parts'
+import { MAX_TEXT_SCALE, Slab, Txt } from '../quests/parts'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Book, Pray } from '../quests/icons'
 import { CalendarIcon, Check, Heart } from './icons'
@@ -112,6 +112,8 @@ export function GoalCard({
 }) {
   const u = useDesignScale()
   const reward = useRewards()?.goal
+  // Txt and the phone both scale a line's height. Once is enough here: two lines and the tag just fit the card at 130%.
+  const k = Math.min(useWindowDimensions().fontScale, MAX_TEXT_SCALE)
   const reduce = useReducedMotion()
   const o = useSharedValue(done ? 0.7 : 1)
   useEffect(() => {
@@ -172,7 +174,7 @@ export function GoalCard({
               <Txt
                 size={11.5}
                 weight={600}
-                lineHeight={13}
+                lineHeight={13 / k}
                 color={tc.title}
                 numberOfLines={2} // a scheduled one has up to 36 characters
                 fit
@@ -184,7 +186,7 @@ export function GoalCard({
                 testID={`goal-${goal.key}-tag`}
                 size={8.5}
                 weight={part && !done ? 600 : 500}
-                lineHeight={10}
+                lineHeight={10 / k}
                 color={part && !done ? tc.resume : tc.tag}
                 numberOfLines={1}
                 fit
