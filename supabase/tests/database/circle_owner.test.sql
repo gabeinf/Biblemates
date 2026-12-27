@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db`. What the owner of a circle can do and nobody else, one owner always, and the way in once a code is
 -- replaced or the circle closed. Everyone leaving at once: supabase/tests/concurrency.sh.
 begin;
-select plan(74);
+select plan(76);
 
 create function pg_temp.id(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000080' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.id(n)::text, true) $$;
@@ -35,7 +35,7 @@ select throws_ok($$ select public.remove_member(pg_temp.id(3)) $$, 'P0001', 'Onl
 select ok(not has_function_privilege('anon', f, 'execute'), f || ' is not for the signed out')
   from unnest(array['public.rename_circle(text)', 'public.refresh_invite_code()', 'public.set_circle_open(boolean)', 'public.remove_member(uuid)']) f;
 select ok(not has_function_privilege('authenticated', f, 'execute'), f || ' is not for the app')
-  from unnest(array['public.owned_circle()', 'public.replace_invite_code(uuid)', 'public.circle_member_gone()', 'public.circle_seat()']) f;
+  from unnest(array['public.owned_circle()', 'public.replace_invite_code(uuid)', 'public.circle_member_gone()', 'public.circle_member_named()', 'public.circle_seat()']) f;
 
 -- The tables themselves, as the app reaches them.
 insert into public.circle_news values (pg_temp.id(1), 'owner', true), (pg_temp.id(2), 'removed', false);
@@ -67,6 +67,11 @@ select is((select name from public.preview_circle(pg_temp.code(90))), 'Sunday Fl
 select pg_temp.act(20);
 select throws_ok($$ select public.join_circle('BBBB000001') $$, 'P0001', 'This code no longer works. Ask for a new one.', 'joining with the old one says the same');
 select is((select count(*) from public.join_failures where user_id = pg_temp.id(20)), 0::bigint, 'and is not a wrong guess');
+
+-- The other phones hear of a changed row: a new one of this circle's is written.
+create temp table row_was as select id, ctid as at from public.circles;
+update public.profiles set display_name = 'Ruthie' where id = pg_temp.id(2);
+select is((select array_agg(c.id) from public.circles c join row_was w using (id) where c.ctid <> w.at), array[pg_temp.id(90)], 'a new name of a member touches their circle, and no other');
 
 -- ---------------------------------------------------------------- closed
 select pg_temp.act(1);

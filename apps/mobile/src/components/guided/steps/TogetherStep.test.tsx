@@ -8,9 +8,10 @@ const mockEncourage = jest.fn((_v: unknown, opts?: { onSuccess?: () => void }) =
 )
 let mockDone: { user_id: string; day_number: number }[] = []
 let mockReflections: Partial<Reflection>[] = []
+let mockOpen: boolean | undefined
 let mockPeople: { id: string; counts: boolean; rest: boolean }[] | null = null
 jest.mock('../../../hooks/queries', () => ({
-  useCircle: () => ({ id: 'c1', invite_code: 'ABC123' }),
+  useCircle: () => ({ id: 'c1', invite_code: 'ABC123', open: mockOpen }),
   useCompletions: () => ({ data: mockDone }),
   useDayReflections: () => ({ data: mockReflections }),
   useSharedStreak: () => ({ data: mockPeople && { people: mockPeople } }),
@@ -60,6 +61,13 @@ describe('TogetherStep', () => {
     expect(screen.getByText('ABC123')).toBeTruthy()
     expect(screen.getByText('chibi:idle:encouraging')).toBeTruthy()
     expect(screen.queryByText(/Pray for/)).toBeNull()
+  })
+
+  it('a closed one shows no code: nobody could use it', async () => {
+    mockOpen = false
+    await show([ME])
+    expect(screen.queryByText('ABC123')).toBeNull()
+    mockOpen = undefined
   })
 
   it('shows only circle-visible partner answers, thinks while waiting, and nudges on tap', async () => {

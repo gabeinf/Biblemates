@@ -80,6 +80,18 @@ revoke all on function public.circle_member_gone() from public, anon, authentica
 drop trigger if exists circle_member_gone on public.circle_members;
 create trigger circle_member_gone after delete on public.circle_members for each row execute function public.circle_member_gone();
 
+-- A new name of someone in it reaches the other phones the same way.
+create or replace function public.circle_member_named() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  update circles set name = name where id = (select circle_id from circle_members where user_id = new.id);
+  return null;
+end $$;
+revoke all on function public.circle_member_named() from public, anon, authenticated;
+drop trigger if exists circle_member_named on public.profiles;
+create trigger circle_member_named after update of display_name on public.profiles
+  for each row when (old.display_name is distinct from new.display_name) execute function public.circle_member_named();
+
 create or replace function public.leave_circle() returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
