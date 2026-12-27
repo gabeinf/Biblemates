@@ -65,7 +65,7 @@ export default function LessonRead() {
   })
 
   return (
-    <Screen
+    <Screen haveAccount
       header={<LessonHeader n={1} onClose={() => router.dismissTo(lessonExitHref())} />}
       gap={14}
       footer={<DockButton testID="read" label="I read it" ready={ready} onPress={() => goNext()} />}

@@ -168,7 +168,7 @@ export default function InviteFriends() {
   )
 
   return (
-    <Screen header={<BackChevron onPress={goBack} />} scroll={false} footer={footer}>
+    <Screen haveAccount header={<BackChevron onPress={goBack} />} scroll={false} footer={footer}>
       {phase === 'list' ? (
         <FlatList
           style={{ flex: 1 }}

@@ -58,7 +58,7 @@ export default function LessonDone() {
   })
 
   return (
-    <Screen
+    <Screen haveAccount
       bg={
         <>
           <Meadow />

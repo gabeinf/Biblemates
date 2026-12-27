@@ -64,6 +64,7 @@ export function storedUserId(): string | null {
 export const createScratchClient = () =>
   createClient(supabaseUrl, supabasePublishableKey, {
     global: { fetch: (input, init) => fetchInTime(input, init) },
+    db: { retry: false },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 

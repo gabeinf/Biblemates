@@ -312,6 +312,7 @@ describe('Sign in', () => {
     await waitFor(() =>
       expect(mockSignIn).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret' }),
     )
+    expect(mockReplace).toHaveBeenCalledWith('/welcome-back')
   })
   it('validates before calling the server', async () => {
     await render(<SignIn />)

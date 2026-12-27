@@ -81,7 +81,7 @@ export default function JoinWithCode() {
           : null
 
   return (
-    <Screen
+    <Screen haveAccount
       keyboard
       gap={14}
       header={<BackChevron onPress={goBack} />}

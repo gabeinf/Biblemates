@@ -21,12 +21,37 @@ beforeEach(() => {
 })
 
 describe('whose sheep it is', () => {
-  it('a sheep made in onboarding goes along to the new account, still waiting to be sent', () => {
+  it('a sheep made in onboarding is never given to the account that signs in', () => {
     s.setMyLook(crown())
     s.bindLook(null)
     s.bindLook('u1')
+    expect(s.getMyLook().hat).toBe('none')
+    expect(s.isLookDirty()).toBe(false)
+  })
+
+  it('is theirs when the account was just made with it, whichever of the two hears of the account first', () => {
+    s.setMyLook(crown())
+    s.bindLook('u1')
+    s.claimLook('u1')
     expect(s.getMyLook().hat).toBe('crown')
-    expect(s.isLookDirty()).toBe(true)
+    expect(s.isLookDirty()).toBe(false) // the sign-up call wrote it
+    start()
+    s.bindLook(null)
+    s.setMyLook(crown())
+    s.claimLook('u2')
+    expect(s.getMyLook().hat).toBe('crown')
+  })
+
+  it('comes back on sign-out, also after a closed app, until the player is in the app', () => {
+    s.setMyLook(crown())
+    s.bindLook('u1')
+    start()
+    s.bindLook(null)
+    expect(s.getMyLook().hat).toBe('crown')
+    s.bindLook('u1')
+    s.forgetDraftLook()
+    s.bindLook(null)
+    expect(s.getMyLook().hat).toBe('none')
   })
 
   it('is plain Woolly again after sign-out, and nothing of it is sent for the next account', () => {

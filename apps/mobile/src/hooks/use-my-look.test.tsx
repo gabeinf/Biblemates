@@ -99,3 +99,13 @@ describe('a look with something new on', () => {
     expect(isLookDirty()).toBe(false)
   })
 })
+
+describe('logging in with a sheep from onboarding on the device', () => {
+  it('never pushes it, also when the sync runs before the root layout has bound the account', async () => {
+    bindLook(null)
+    setMyLook({ ...DEFAULT_LOOK, name: 'Draft' })
+    await sync()
+    expect(mockSaved).not.toHaveBeenCalled()
+    expect(getMyLook().name).not.toBe('Draft')
+  })
+})

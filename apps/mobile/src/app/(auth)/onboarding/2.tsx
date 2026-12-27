@@ -66,7 +66,7 @@ export default function SneakPeek() {
   }
 
   return (
-    <Screen
+    <Screen haveAccount
       bg={<Meadow />}
       gap={12}
       footer={<DockButton testID="try" label="Try one with me" ready onPress={() => goNext()} />}

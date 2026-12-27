@@ -27,6 +27,7 @@ jest.mock('../lib/supabase', () => ({
   },
   createScratchClient: () => ({
     auth: { signInWithIdToken: (a: any) => mockIdToken(a), signOut: jest.fn() },
+    from: () => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) }),
     rpc: (fn: string, a: any) => mockRpc(fn, a),
   }),
 }))
@@ -64,7 +65,7 @@ beforeEach(() => {
   mockReplace.mockReset()
   mockCircle.mockReset().mockResolvedValue({ id: 'c1' })
   mockIdToken.mockReset().mockResolvedValue({
-    data: { session: { access_token: 'a', refresh_token: 'r' } },
+    data: { session: { access_token: 'a', refresh_token: 'r', user: { id: 'u1' } } },
     error: null,
   })
   mockRpc.mockReset().mockResolvedValue({ error: null })
@@ -189,10 +190,12 @@ describe('12 · Save your progress', () => {
     await fireEvent.changeText(screen.getByLabelText(NAME), 'Ruth')
     await fillEmail()
     await fireEvent.press(screen.getByTestId('submit'))
-    expect(await screen.findByText('User already registered')).toBeTruthy()
+    expect(await screen.findByText('You already have an account.')).toBeTruthy()
     expect(mockReplace).not.toHaveBeenCalled()
     expect(getDraft().circleName).toBe('The Flock')
     expect(mockTail).toBe(false)
+    await fireEvent.press(screen.getByTestId('taken-log-in'))
+    expect(screen.getByText('Welcome back')).toBeTruthy()
   })
 
   it('goes on when the account was made and only the answer was lost', async () => {
@@ -232,7 +235,7 @@ describe('12 · Save your progress', () => {
     expect(await screen.findByText(NO_ANSWER)).toBeTruthy()
     await fireEvent.changeText(screen.getByLabelText('Email'), 'old@b.co')
     await fireEvent.press(screen.getByTestId('submit'))
-    expect(await screen.findByText('User already registered')).toBeTruthy()
+    expect(await screen.findByText('You already have an account.')).toBeTruthy()
     expect(mockSignIn).not.toHaveBeenCalled()
   })
 
@@ -248,7 +251,7 @@ describe('12 · Save your progress', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
-  it('log in: an existing account skips the draft write and goes to the trial, which lets a subscriber straight in', async () => {
+  it('log in: an existing account skips the draft write and is welcomed back', async () => {
     updateDraft({ path: 'create', circleName: 'The Flock' })
     mockSignIn.mockResolvedValue({ data: {}, error: null })
     await render(<SaveProgress />)
@@ -256,7 +259,7 @@ describe('12 · Save your progress', () => {
     expect(screen.queryByLabelText(NAME)).toBeNull()
     await fillEmail('a@b.co', 'secret1')
     await fireEvent.press(screen.getByTestId('submit'))
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding/14'))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome-back'))
     expect(mockSignIn).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret1' })
     expect(mockSignUp).not.toHaveBeenCalled()
     expect(mockRpc).not.toHaveBeenCalled()
