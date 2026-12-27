@@ -273,7 +273,7 @@ describe('Today screen with a reading plan', () => {
     await render(<Today />)
     expect(goal(/Read Psalm 23, Morning · 3 min, not done/)).toBeTruthy()
     await act(async () => {
-      expect(finishReading('PSA', 23).finished).toMatchObject({ day: 6 }) // what the Reader does on "Done reading"
+      expect(finishReading('PSA', 23).finished).toMatchObject({ day: 6 }) // what the Reader does once it counts as read
       completeTodayGoal('read')
       jest.advanceTimersByTime(700)
     })

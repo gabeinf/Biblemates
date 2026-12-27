@@ -86,16 +86,22 @@ for (const size of [
         await expect.poll(() => backend.study.secs).toBeGreaterThan(before)
       }
     }
-    await readUntil(60)
-    await page.getByRole('button', { name: 'Done reading' }).dblclick()
-    await expect(page.getByTestId('toast')).toHaveText('John 3 read') // the chapter gives nothing by itself
-    expect(backend.gifts!.size).toBe(0)
     await readUntil(110)
     expect(backend.gifts!.size).toBe(0)
     await page.getByLabel('Next: John 4').click()
-    await readUntil(185)
+    await readUntil(170)
+    // a second at a time: he leaves again after five
+    const woolly = page.getByText('Here is a gift for reading.')
+    await expect
+      .poll(() => page.clock.runFor(1000).then(() => woolly.isVisible()), {
+        intervals: [50],
+        timeout: 30_000,
+      })
+      .toBe(true)
     await shot(page, `gifts-reader-${name}`)
     await expect.poll(() => backend.gifts!.size).toBe(1)
+    await page.clock.runFor(6000)
+    await expect(woolly).toBeHidden()
 
     await page.goto('/pasture', { waitUntil: 'networkidle' })
     await expect(page.getByText('From your reading: 1 mixed seed.')).toBeVisible({

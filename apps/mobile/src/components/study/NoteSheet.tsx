@@ -8,6 +8,9 @@ import { GreenButton } from './parts'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
 
+/** What the server takes. */
+const LONGEST = 2000
+
 /**
  * The verse note sheet. It has a text field and a button at the bottom, so it follows the keyboard-aware layout rules
  * (CLAUDE.md): it is an overlay inside the screen, not a Modal, and its panel rides the keyboard in a KeyboardStickyView,
@@ -30,6 +33,7 @@ export function NoteSheet({
   const insets = useSafeAreaInsets()
   const [text, setText] = useState(initial)
   if (!title) return null
+  const over = text.trim().length - LONGEST // the notes of several verses together may be longer than one can be
   return (
     <View
       style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20 }}
@@ -65,7 +69,7 @@ export function NoteSheet({
             onChangeText={setText}
             multiline
             autoFocus
-            maxLength={2000}
+            maxLength={Math.max(LONGEST, initial.length)}
             placeholder="What stands out to you?"
             placeholderTextColor={sc.muted}
             accessibilityLabel="Note"
@@ -84,7 +88,14 @@ export function NoteSheet({
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
             <GreenButton
               testID="note-save"
-              label={initial && !text.trim() ? 'Delete note' : 'Save note'}
+              label={
+                over > 0
+                  ? `Too long by ${over}`
+                  : initial && !text.trim()
+                    ? 'Delete note'
+                    : 'Save note'
+              }
+              done={over > 0}
               w={96}
               h={32}
               size={11}

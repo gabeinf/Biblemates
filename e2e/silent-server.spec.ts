@@ -22,7 +22,7 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/reader?book=JHN&chapter=3', 'Nicodemus'],
   ['/session?id=q3', '1 / '],
   ['/together', RETRY], // nothing to show: Today
-  ['/bible', RETRY],
+  ['/bible', RETRY, 'In the beginning was the Word'],
   ['/guided', RETRY],
   ['/chat', RETRY, 'How are you feeling?'],
   ['/chat-history', RETRY],
@@ -124,9 +124,6 @@ for (const [name, answer] of [
         [JSON.stringify(SESSION), saved],
       )
       await context.route(`${SUPABASE}/**`, (route) => (answer ? route.abort(answer) : undefined))
-      await context.route('https://bible-api.com/**', (route) =>
-        answer ? route.abort(answer) : undefined,
-      )
       // a few at a time: most of it is waiting
       for (let i = 0; i < SCREENS.length; i += 4)
         await Promise.all(

@@ -1,4 +1,4 @@
-export type TranslationId = 'web' | 'kjv' | 'asv' | 'bbe' | 'ylt';
+export type TranslationId = 'kjv' | 'web' | 'asv';
 
 export interface BibleBook {
   /** USFM code, e.g. 'JHN'. This is what we store in the database. */
@@ -28,10 +28,4 @@ export interface PassageRef {
   chapter: number;
   verseStart?: number | null;
   verseEnd?: number | null;
-}
-
-/** Raw shape returned by https://bible-api.com/data/{translation}/{BOOK}/{chapter} */
-export interface BibleApiResponse {
-  translation: { identifier: string; name: string; license: string };
-  verses: { book_id: string; book: string; chapter: number; verse: number; text: string }[];
 }

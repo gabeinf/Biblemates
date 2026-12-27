@@ -1,43 +1,45 @@
 /**
- * On-device reader state (last chapter + translation) so the Bible tab can open
- * instantly on launch without waiting for the network. The server copy in
- * `reading_positions` is the cross-device fallback. Native uses expo-secure-store's
- * sync API; web has no keychain, so it falls back to localStorage.
+ * On-device reader state (last chapter + translation) so the Bible opens instantly on launch without waiting for the
+ * network. The server copy in `reading_positions` is the cross-device fallback.
  */
-import { Platform } from 'react-native'
-import { getItem, setItem } from 'expo-secure-store'
+import { useSyncExternalStore } from 'react'
+import { TRANSLATIONS } from '../constants/books'
 import type { PassageRef, TranslationId } from '../types/bible'
+import { readSaved, writeSaved } from './quest-store'
 
 const POSITION_KEY = 'bible:lastPosition'
 const TRANSLATION_KEY = 'bible:translation'
 
-function read(key: string) {
-  try {
-    return (Platform.OS === 'web' ? globalThis.localStorage?.getItem(key) : getItem(key)) ?? null
-  } catch {
-    return null
-  }
-}
+let translation: TranslationId | undefined
+const listeners = new Set<() => void>()
 
-function write(key: string, value: string) {
-  try {
-    if (Platform.OS === 'web') globalThis.localStorage?.setItem(key, value)
-    else setItem(key, value)
-  } catch {
-    // best-effort
-  }
-}
-
+/** The KJV until the player picks another one, also when the saved one is no longer offered. */
 export function getLastTranslation(): TranslationId {
-  return (read(TRANSLATION_KEY) as TranslationId) || 'web'
+  if (!translation) {
+    const saved = readSaved(TRANSLATION_KEY)
+    translation = TRANSLATIONS.find((t) => t.id === saved)?.id ?? 'kjv'
+  }
+  return translation
 }
 
 export function setLastTranslation(t: TranslationId) {
-  write(TRANSLATION_KEY, t)
+  translation = t
+  writeSaved(TRANSLATION_KEY, t)
+  listeners.forEach((l) => l())
 }
 
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+/** The chosen translation, the same on every screen that shows Bible text. */
+export const useTranslation = () =>
+  useSyncExternalStore(subscribe, getLastTranslation, getLastTranslation)
+
 export function getLastPosition(): PassageRef | null {
-  const raw = read(POSITION_KEY)
+  const raw = readSaved(POSITION_KEY)
   if (!raw) return null
   try {
     const { bookId, chapter } = JSON.parse(raw)
@@ -48,5 +50,5 @@ export function getLastPosition(): PassageRef | null {
 }
 
 export function setLastPosition(bookId: string, chapter: number) {
-  write(POSITION_KEY, JSON.stringify({ bookId, chapter }))
+  writeSaved(POSITION_KEY, JSON.stringify({ bookId, chapter }))
 }

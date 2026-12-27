@@ -28,6 +28,7 @@ still saving for the crown at day 270, as before.
 
 `lib/reading-minutes.ts` and `hooks/use-reading-minutes.ts` tick every 30 seconds while `/reader` is in front, until 2 minutes
 after the last touch or turned page (`readerMoved`). Ticks are kept on the device by local day until `reading_tick` has them.
+When it gave something, Woolly brings the packet in the reader (`components/study/ReadingGift.tsx`).
 The server stores the moments (`reading_days.spans`), not a sum, so no moment counts twice: not from two phones, not from a
 repeat, not for two days. What is older than 40 seconds came from a phone without a connection: at most 60 minutes a day.
 

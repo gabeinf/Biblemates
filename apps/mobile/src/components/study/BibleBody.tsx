@@ -4,6 +4,7 @@ import { useDesignScale } from '../../hooks/use-design-scale'
 import { BOOKS, formatRef, getBook, parseReference } from '../../constants/books'
 import { BOOK_META, CATEGORY_COLOR } from '../../constants/book-meta'
 import { searchVerses } from '../../lib/bible-text'
+import { useTranslation } from '../../lib/reader-prefs'
 import { SegmentedControl } from '../quests/SegmentedControl'
 import { Box, Rise, Slab, Txt, rubik } from '../quests/parts'
 import { SearchIcon } from './icons'
@@ -50,7 +51,11 @@ export function BibleBody({
   const u = useDesignScale()
   const { testament, all, query } = list
   const q = query.trim()
-  const hits = useMemo(() => (q.length >= 2 ? searchVerses(q) : []), [q])
+  const translation = useTranslation()
+  const hits = useMemo(
+    () => (q.length >= 2 ? searchVerses(q, 50, translation) : []),
+    [q, translation],
+  )
   const jump = useMemo(() => (q ? parseReference(q) : null), [q])
   const books = BOOK_META.filter((b) => b.testament === testament)
   const shown = all ? books : books.filter((b) => FEATURED.has(b.id))

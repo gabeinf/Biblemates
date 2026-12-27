@@ -345,7 +345,7 @@ async function shoot(page: Page, name: string, ready: () => Promise<unknown>) {
 
 const GUIDED = [
   { name: 'guided-intro', text: /Day 3/ },
-  { name: 'guided-read', text: /Verse 1:/ },
+  { name: 'guided-read', text: /There was a man of the Pharisees/ },
   { name: 'guided-reflect', text: /What stands out/ },
   { name: 'guided-together', text: /Caleb/ },
 ]

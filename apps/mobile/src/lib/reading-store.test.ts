@@ -25,6 +25,7 @@ import {
   noteVerse,
   openedChapter,
   settleReadingOp,
+  subscribeReading,
   startReadingPlan,
 } from './reading-store'
 
@@ -84,5 +85,19 @@ describe('reading store', () => {
     bindReadingStore('user-1')
     expect(getReadingState().outbox).toEqual([])
     expect(getReadingState().base.chapters).toBe(1)
+  })
+
+  it('colors and notes several verses in one go', () => {
+    bindReadingStore('several')
+    const heard = jest.fn()
+    const off = subscribeReading(heard)
+    highlightVerse('JHN', 3, [16, 17], '#FFE9A8')
+    noteVerse('JHN', 3, [16, 17], 'So loved.')
+    off()
+    expect(heard).toHaveBeenCalledTimes(2)
+    expect(viewOf(getReadingState())).toMatchObject({
+      highlights: { 'JHN:3:16': '#FFE9A8', 'JHN:3:17': '#FFE9A8' },
+      notes: { 'JHN:3:16': 'So loved.', 'JHN:3:17': 'So loved.' },
+    })
   })
 })

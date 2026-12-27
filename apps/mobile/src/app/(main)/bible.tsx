@@ -41,8 +41,8 @@ import { showCelebration } from '../../lib/celebrations'
 import { questEvents } from '../../lib/quest-events'
 import { errorText } from '../../lib/time-limit'
 import { todayEvents } from '../../lib/today-events'
-import { getLastPosition, getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
-import type { BibleVerse, PassageRef, TranslationId } from '../../types/bible'
+import { getLastPosition, setLastTranslation, useTranslation } from '../../lib/reader-prefs'
+import type { BibleVerse, PassageRef } from '../../types/bible'
 import {
   colors,
   highlightColors,
@@ -60,7 +60,7 @@ export default function Bible() {
   const savedPosition = useReadingPosition()
   const shared = useSharedStreak().data
 
-  const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)
+  const translation = useTranslation()
   // Open instantly on the on-device last position (its chapter was prefetched
   // during the splash); fall back to the server copy on a new device.
   const [picked, setPos] = useState<PassageRef | null>(getLastPosition)
@@ -195,11 +195,6 @@ export default function Bible() {
     listRef.current?.scrollToOffset({ offset: 0, animated: false })
   }
 
-  const changeTranslation = (t: TranslationId) => {
-    setTranslation(t)
-    setLastTranslation(t)
-  }
-
   const openReflect = (visibility: 'private' | 'circle') => {
     if (!selected) return
     const v = selected
@@ -221,13 +216,21 @@ export default function Bible() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.toolbar}>
-        <Pressable onPress={() => setPickerOpen(true)} style={styles.refButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPickerOpen(true)}
+          style={styles.refButton}
+        >
           <Text style={styles.refText}>
             {getBook(bookId).name} {chapterNum}
           </Text>
           <Ionicons name="chevron-down" size={16} color={colors.Ink} />
         </Pressable>
-        <Pressable onPress={() => setPickerOpen(true)} style={styles.translationPill}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPickerOpen(true)}
+          style={styles.translationPill}
+        >
           <Text style={styles.translationText}>{translation.toUpperCase()}</Text>
         </Pressable>
       </View>
@@ -348,7 +351,7 @@ export default function Bible() {
         translation={translation}
         onClose={() => setPickerOpen(false)}
         onSelect={go}
-        onTranslation={changeTranslation}
+        onTranslation={setLastTranslation}
       />
 
       <VerseActionSheet
