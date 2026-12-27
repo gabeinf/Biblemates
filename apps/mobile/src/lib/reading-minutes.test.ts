@@ -45,11 +45,11 @@ describe('time in the reader', () => {
 
   it('stops two minutes after the last touch, scroll or page', async () => {
     readerMoved(NOON)
-    addReading(NOON + 90 * S, NOON + 120 * S)
-    addReading(NOON + 120 * S, NOON + 150 * S)
-    jest.setSystemTime(NOON + 150 * S)
+    addReading(NOON + 100 * S, NOON + 130 * S)
+    addReading(NOON + 130 * S, NOON + 160 * S)
+    jest.setSystemTime(NOON + 160 * S)
     await sendMinutes(ok)
-    expect(sent).toEqual([['2026-12-24', [[60, 30]]]])
+    expect(sent).toEqual([['2026-12-24', [[60, 40]]]])
   })
 
   it('counts 40 seconds at most for one tick: the phone may have slept', async () => {

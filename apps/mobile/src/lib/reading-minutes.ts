@@ -51,13 +51,14 @@ export const readerMoved = (now = Date.now()) => {
   moved = now
 }
 
-/** The reader was in front from `from` until now: kept if it was in use. */
+/** The reader was in front from `from` until now: what lies within two minutes of the last touch is kept. */
 export function addReading(from: number, now = Date.now()) {
-  const start = Math.max(from, now - LONGEST_MS)
-  if (!user || now - moved > IDLE_MS || now - start < 1000) return
+  const start = Math.max(from, now - LONGEST_MS),
+    end = Math.min(now, moved + IDLE_MS)
+  if (!user || end - start < 1000) return
   const day = dayKey(new Date(now)),
     spans = kept[day] ?? []
-  if (spans.length < MAX_SPANS) keep(day, [...spans, [start, now]])
+  if (spans.length < MAX_SPANS) keep(day, [...spans, [start, end]])
 }
 
 /** Spans that touch are one. In seconds before `now`, so the phone's clock need not be right. */
