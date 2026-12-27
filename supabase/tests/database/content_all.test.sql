@@ -153,7 +153,7 @@ reset role;
 select is((select string_agg(verse_start || '-' || verse_end, ' ' order by day_number) from public.reading_plan_days where plan_id = 'sermon-5'), '1-26 27-48 1-18 19-34 1-29', 'the verses came along');
 
 -- ---------------------------------------------------------------- the rows to copy from docs/content.md are taken as they are
-\set doc `sed -n '/^```sql/,/^```$/p' docs/content.md | sed '/^```/d'`
+\set doc `sed -n '/^...sql$/,/^...$/p' docs/content.md | sed '/^...sql$/d; /^...$/d'`
 :doc
 update public.studies set status = 'published' where slug = 'kindness';
 update public.reading_plans set status = 'published' where id = 'ruth-2';
