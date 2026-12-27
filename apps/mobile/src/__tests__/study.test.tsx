@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import Study from '../app/(main)/(tabs)/study'
+import { setLastTranslation } from '../lib/reader-prefs'
 import { emptyBase } from '../lib/reading-state'
 import { bindRewards, setBag, setGiftsOn } from '../lib/rewards'
 import {
@@ -327,9 +328,17 @@ describe('Study: profile sheet', () => {
     expect(screen.getByTestId('chips')).not.toHaveTextContent('24')
   })
 
-  it('shows the translation read-only', async () => {
+  it('the Translation row opens the picker on top; a choice is kept, and the search uses it', async () => {
     await open()
     await fireEvent.press(screen.getByLabelText('Translation, KJV'))
     expect(mockPush).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByLabelText('WEB, World English Bible'))
+    expect(screen.getByLabelText('Translation, WEB')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('seg-1'))
+    await fireEvent.changeText(screen.getByLabelText('Search a verse or word'), 'lack nothing')
+    expect(
+      screen.getByLabelText('Psalms 23:1. The LORD is my shepherd; I shall lack nothing.'),
+    ).toBeTruthy()
+    await act(async () => setLastTranslation('kjv'))
   })
 })

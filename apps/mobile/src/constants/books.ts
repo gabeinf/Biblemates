@@ -1,11 +1,10 @@
 import type { BibleBook, PassageRef, TranslationId } from '../types/bible';
 
+/** All public domain and in the app: lib/bible-text.ts. */
 export const TRANSLATIONS: { id: TranslationId; name: string }[] = [
-  { id: 'web', name: 'World English Bible' },
   { id: 'kjv', name: 'King James Version' },
+  { id: 'web', name: 'World English Bible' },
   { id: 'asv', name: 'American Standard Version' },
-  { id: 'bbe', name: 'Bible in Basic English' },
-  { id: 'ylt', name: "Young's Literal Translation" },
 ];
 
 const OT: [string, string, number][] = [

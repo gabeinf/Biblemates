@@ -80,7 +80,7 @@ export function subscribeReading(listener: () => void) {
 export const startReadingPlan = (planId: string, now = new Date()) =>
   commit(startPlan(state, planId, now))
 
-/** The user finished a chapter ("Done reading"). Returns what happened so the screen can react (toast, sheep, Today goal). */
+/** The user finished a chapter (hooks/use-passage-read.ts says when). Returns what happened so the screen can react (Today goal, quests). */
 export function finishReading(book: string, chapter: number, now = new Date()): ReadResult {
   const r = readChapter(state, book, chapter, now)
   commit(r.state)
@@ -89,14 +89,19 @@ export function finishReading(book: string, chapter: number, now = new Date()): 
 
 export const openedChapter = (book: string, chapter: number) =>
   commit(pushRecent(state, book, chapter))
+/** One verse or several: saved and told once. */
 export const highlightVerse = (
   book: string,
   chapter: number,
-  verse: number,
+  verses: number | readonly number[],
   color: string | null,
-) => commit(setHighlight(state, book, chapter, verse, color))
-export const noteVerse = (book: string, chapter: number, verse: number, body: string) =>
-  commit(setNote(state, book, chapter, verse, body))
+) => commit([verses].flat().reduce((s, v) => setHighlight(s, book, chapter, v, color), state))
+export const noteVerse = (
+  book: string,
+  chapter: number,
+  verses: number | readonly number[],
+  body: string,
+) => commit([verses].flat().reduce((s, v) => setNote(s, book, chapter, v, body), state))
 export const chooseTextSize = (size: TextSize) => commit(setTextSize(state, size))
 
 let settledCount = 0

@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { highlightColors, colors, radii, spacing, typography, type HighlightColor } from '../../theme/tokens';
 import { formatRef } from '../../constants/books';
+import { useTranslation } from '../../lib/reader-prefs';
 import type { BibleVerse } from '../../types/bible';
 
 type Props = {
@@ -65,6 +66,7 @@ export default function VerseActionSheet(p: Props) {
 
 function Footer(p: ShownProps & { open: boolean; onExited: () => void }) {
   const ref = formatRef({ bookId: p.verse.bookId, chapter: p.verse.chapter, verseStart: p.verse.verse });
+  const quote = `“${p.verse.text.trim()}” — ${ref} (${useTranslation().toUpperCase()})`;
   const verseKey = `${p.verse.bookId}-${p.verse.chapter}-${p.verse.verse}`;
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -159,13 +161,13 @@ function Footer(p: ShownProps & { open: boolean; onExited: () => void }) {
   }));
 
   const copy = async () => {
-    await Clipboard.setStringAsync(`“${p.verse.text.trim()}” — ${ref}`);
+    await Clipboard.setStringAsync(quote);
     setCopied(true);
     setTimeout(p.onClose, 700);
   };
 
   const shareExternally = () => {
-    Share.share({ message: `“${p.verse.text.trim()}” — ${ref}` });
+    Share.share({ message: quote });
   };
 
   const pickHighlight = (c: HighlightColor | null) => {
