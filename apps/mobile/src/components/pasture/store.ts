@@ -8,13 +8,14 @@
  *          `run(f => f.act(c, r))` does it, plays its `fx`, shows its `say`, ticks, saves.
  *          `onFx(play)` world/Effects listens here.
  * TIME     Server clock and home time zone only: `hour()` 0 to 24, `phase()`, `farmDay()`, `toDawn()`, `isNight()`, `shut()`.
- *          `ui.phase`, `ui.shut` and `ui.dim` redraw React when they turn.
+ *          `ui.phase`, `ui.shut` and `ui.dim` redraw React when they turn. `lookOut()` sets them, and the sky, to now.
  * SCREEN   `useUi(u => u.sheet)` reads, `setUi({ sheet: { k: 'box' } })` opens, `ui()` peeks.
  *          place    where the player is               line    the one message, drawn by Hud
  *          sheet    box bag eat rebuild shop closet    rail    the tool menu is open
  *          room     house coop (a sheet may cover it)  locked  a talk or a milestone owns every touch
  *          scene    a story, talk, chapter, night…     build   placing, moving, putting away, or the coop
  *          ride     the cart is on its way to `to`     bar     the tab bar shows
+ *          cart     Barnaby is on the screen with his cart: overnight, or on a ride until its circle has closed
  *          `close('sheet' | 'room' | 'build')` and `endScene()` when done: they also open whatever has been waiting (a dawn,
  *          a chapter, the sale), and so does `lock(false)`. Close nothing any other way.
  *          `busy()` anything but the plain farm has the screen: the rest of the app waits with its own (hooks/use-moments.ts).
@@ -39,8 +40,10 @@
  *          kind into the bag and says so. Drawn by hud/Gifts.
  * CLOTHES  `farm().clothes` what Tabitha has sold (null: no shop here), `useUi(canRide)` can the closet take the player to her,
  *          `giftWaits()` and `tellOfGift()` Barnaby's one word about her present.
- * NIGHT    `dawn()` settles missed days and opens the night. Night calls `run(f => f.turn())` at 60 %, then `endScene()`.
- * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), and ?scene=art for the art kit.
+ * NIGHT    `dawn()` settles missed days and opens the night. Night sweeps `light` along `sweep()`, from the hour the player last
+ *          saw to now, calls `run(f => f.turn())` at the dawn on the way, then `endScene()`.
+ * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), ?scene=art for the art kit, and dev/Panel.tsx, which plays
+ *          on `testFarm(time)`: a copy of the farm with a clock of its own. The real one waits untouched until `endTest()`.
  */
 import { useSyncExternalStore } from 'react'
 import { Easing, makeMutable, ReduceMotion, withTiming } from 'react-native-reanimated'
@@ -119,6 +122,9 @@ export type Ui = {
   shut: boolean
   dim: Dim
   bar: boolean
+  cart: boolean
+  /** Which test farm this is; 0 for the player's own. */
+  test: number
 }
 export type Clock = {
   now: number
@@ -145,10 +151,27 @@ const START: Ui = {
   shut: false,
   dim: 'day',
   bar: true,
+  cart: false,
+  test: 0,
 }
 const SAVE_MS = 500
+/** Without a last look, the night begins this long before its dawn: at 8:18 PM. */
+const EVENING = 9.7
+/** The longest sweep shows a week, or the days would flicker. */
+const WEEK = 168
 /** `g` once the guided first days are over. */
 const GUIDE_DONE = 99
+
+/** `saw`: when the player last looked at the farm, in hours since 1970 at home. Saved with the farm, which keeps fields it does not know. */
+type Seen = State & { saw?: number }
+type Opening = {
+  state?: Partial<State> | null
+  clock: Clock
+  save?: (save: PastureSave) => void
+  /** Keeps the farm on this phone only. */
+  keep?: (state: string) => void
+  again?: boolean
+}
 
 let current = new Farm(0)
 let state: Ui = START
@@ -156,9 +179,13 @@ let version = 0
 let at: Clock = { now: 0, offset: 0, goals: 0, at: 0 }
 let goalsDay = 0
 let sink: ((save: PastureSave) => void) | null = null
+let keep: ((state: string) => void) | null = null
 let saving: ReturnType<typeof setTimeout> | undefined
 let quiet: ReturnType<typeof setTimeout> | undefined
 let lines = 0
+/** How to open the real farm again, while a test farm is on. */
+let real: Opening | null = null
+let tests = 0
 const listeners = new Set<() => void>()
 const players = new Set<(fx: Fx[]) => void>()
 const taps = new Set<{ z: number; hit: (x: number, y: number) => boolean }>()
@@ -230,8 +257,23 @@ export function flush() {
   sink?.({ state: JSON.stringify(current.st), ev })
 }
 
+/**
+ * On leaving the tab or the app, once everything played is handed over: what was seen last stays on this phone, and goes up
+ * with the next save. Never a save of its own: a look must not outrun what another phone has played and not sent yet.
+ */
+export function leave() {
+  saw()
+  if (current.st.intro && !current.held?.from) keep?.(JSON.stringify(current.st))
+}
+
 // ------------------------------------------------------------------ time
-const seconds = () => (at.now + Date.now() - at.at) / 1000 + at.offset
+/** Before the first farm is open there is only the phone's own clock. */
+const seconds = () =>
+  at.now
+    ? (at.now + Date.now() - at.at) / 1000 + at.offset
+    : Date.now() / 1000 - new Date().getTimezoneOffset() * 60
+/** Hours since 1970 at home. */
+export const time = () => seconds() / 3600
 export const hour = () => (((seconds() / 3600) % 24) + 24) % 24
 export const farmDay = () => Math.floor((seconds() - DAWN * 3600) / 86400)
 export const phase = (h = hour()): Phase =>
@@ -249,6 +291,7 @@ export function toDawn() {
 
 /** Every answer of the server lands here: its clock, and how many Today goals are done. */
 export function setClock(next: Clock) {
+  if (real) return void (real = { ...real, clock: next })
   hear(next)
   goalsDay = farmDay()
   tick()
@@ -260,9 +303,29 @@ function hear(next: Clock) {
 }
 /** Every 15 seconds and after every answer: light, opening hours, and the dawn if one has passed. */
 export function tick() {
-  if (state.scene?.k !== 'night') light.value = hour()
-  setUi({ phase: phase(), shut: shut(), dim: dim() })
   if (!dawn()) goals()
+  lookOut()
+  saw()
+}
+/** A dawn has passed and its night has not played: until then the sky stays as the player last saw it. */
+const due = () => !!at.now && current.st.fd < farmDay()
+/** The sky, the tab bar and the doors as they are now. The farm itself does not move. */
+export function lookOut() {
+  if (state.scene?.k !== 'night') light.value = due() ? sweep().from % 24 : hour()
+  setUi({ phase: phase(), shut: shut(), dim: dim() })
+}
+/** Notes the hour on the screen. */
+function saw() {
+  if (at.now && !due() && state.scene?.k !== 'night') (current.st as Seen).saw = time()
+}
+/** The way of the night, in hours since 1970: from what the player last saw, past the dawn it plays, to now. */
+export function sweep() {
+  const to = time(),
+    dawn = farmDay() * 24 + DAWN,
+    last = (current.st as Seen).saw ?? to
+  let from = last < to ? last : dawn - EVENING
+  if (to - from > WEEK) from += 24 * Math.ceil((to - from - WEEK) / 24)
+  return { from, dawn, to }
 }
 /** Goals belong to one farm day: they wait until the night before it has played. */
 function goals() {
@@ -281,20 +344,19 @@ function goals() {
 /** Gifts wait for the guided first days to end, and for whatever has the screen, the message included. */
 export const giftsReady = () =>
   !!at.gifts?.length && free() && !state.line && !!current.st.intro && current.st.g >= GUIDE_DONE
-const together = (g: Gift) => (g.from === 'quest' ? 'session' : g.from)
-/** The oldest gift and all of its kind go into the bag. Answers what to show, or null when none can land now. */
+/** The oldest gift and all from the same place go into the bag. Answers what to show, or null when none can land now. */
 export function landGifts(): Pack[] | null {
   if (!giftsReady()) return null
   const all = at.gifts!,
-    kind = together(all[0]),
-    now = all.filter((g) => together(g) === kind)
-  at = { ...at, gifts: all.filter((g) => together(g) !== kind) } // first, so nothing can land twice
+    from = all[0].from,
+    now = all.filter((g) => g.from === from)
+  at = { ...at, gifts: all.filter((g) => g.from !== from) } // first, so nothing can land twice
   let packs: Pack[] = []
   run((f) => {
     packs = sumPacks(now.flatMap((g) => f.gift(g)))
   })
   const coins = now.reduce((n, g) => n + (g.c.coins ?? 0), 0)
-  say(giftLine(kind, packs, coins, current.st.day), 4600)
+  say(giftLine(from, packs, coins, current.st.day), 4600)
   return packs
 }
 
@@ -323,6 +385,8 @@ export const ui = () => state
 export const useUi = <T>(pick: (u: Ui) => T): T =>
   useSyncExternalStore(subscribe, () => pick(state))
 export function setUi(next: Partial<Omit<Ui, 'bar'>>) {
+  // the closet saves the player's real look
+  if (real && next.sheet?.k === 'closet') return say('The closet stays shut on the test farm.')
   if (Object.entries(next).every(([k, v]) => state[k as keyof Ui] === v)) return
   state = { ...state, ...next }
   state = { ...state, bar: barShows() }
@@ -417,7 +481,10 @@ export function endScene() {
   const was = state.scene
   if (!was) return
   setUi({ scene: null })
-  if (was.k === 'night') light.value = hour()
+  if (was.k === 'night') {
+    light.value = hour()
+    saw()
+  }
   if (was.k === 'story') was.done?.()
   look(was)
 }
@@ -466,12 +533,12 @@ export const spot = (name: SpotName) => spots[name]
  * Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for checking. `again`: the same
  * player's farm, played elsewhere meanwhile. An open closet stays open over it, with the clothes being tried on.
  */
-export function openFarm(o: {
-  state?: Partial<State> | null
-  clock: Clock
-  save?: (save: PastureSave) => void
-  again?: boolean
-}) {
+export function openFarm(o: Opening) {
+  if (real)
+    real = o // it waits for the end of the test
+  else start(o)
+}
+function start(o: Opening) {
   clearTimeout(saving)
   clearTimeout(quiet)
   saving = undefined
@@ -481,14 +548,56 @@ export function openFarm(o: {
   current = new Farm(farmDay(), o.state)
   hear(o.clock)
   sink = o.save ?? null
+  keep = o.keep ?? null
   const dressing = o.again && state.sheet?.k === 'closet'
-  state = { ...START, place: current.st.place, phase: phase(), shut: shut(), dim: dim() }
+  state = {
+    ...START,
+    place: current.st.place,
+    phase: phase(),
+    shut: shut(),
+    dim: dim(),
+    test: real ? ++tests : 0,
+  }
   if (dressing) openCloset()
-  light.value = hour()
+  light.value = due() ? sweep().from % 24 : hour()
   camera.x.value = camStart(state.place)
   changed()
   look()
+  saw()
   // bought here, and refused, or the other phone's farm came first
   if (!state.scene && current.clothes && had.some((k) => !current.clothes!.have.includes(k)))
     say('That did not go through. Tabitha still has it.', 4600)
+}
+
+// ------------------------------------------------------------------ a test farm (dev/Panel.tsx)
+/** Goes on with a copy of the farm at `t`, in hours since 1970 at home. Nothing of it is saved or sent. */
+export function testFarm(t: number) {
+  if (!real) {
+    if (current.held?.from) return say('Put that down first.')
+    flush()
+    real = {
+      state: current.st,
+      clock: { ...at, clothes: current.clothes ?? undefined },
+      save: sink ?? undefined,
+      keep: keep ?? undefined,
+    }
+  }
+  saw()
+  start({
+    state: JSON.parse(JSON.stringify(current.st)) as State,
+    clock: {
+      ...at,
+      now: (t * 3600 - at.offset) * 1000,
+      at: Date.now(),
+      gifts: undefined,
+      clothes: undefined,
+    },
+  })
+}
+/** Puts the real farm back as it was, or as the server has sent it meanwhile. */
+export function endTest() {
+  if (!real) return
+  const o = real
+  real = null
+  start({ ...o, again: false }) // nothing bought in the test was ever the player's
 }

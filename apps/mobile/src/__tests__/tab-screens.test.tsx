@@ -86,7 +86,6 @@ jest.mock('../hooks/queries', () => ({
   useCircleStudy: () => ({ data: undefined, isPending: false, isError: false }),
   useMembers: () => ({ data: [{}] }),
   usePrefs: () => ({ data: undefined }),
-  useSeedBalance: () => ({ data: 0 }),
   useStreakHistory: () => ({ data: { completedAt: [], frozen: [] } }),
 }))
 

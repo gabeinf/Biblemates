@@ -5,6 +5,7 @@ export const sceneColors = {
   sunGlow: '#FFF0A859',
   sun: '#FFE07A',
   star: '#FFFFFF',
+  dark: '#141B45',
   grassTop: '#A5C868',
   grassLow: '#86AC4C',
   lamp: ['#FFD98Acc', '#FFB84D44', '#FFB84D00'],

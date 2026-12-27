@@ -6,7 +6,7 @@ export type CompleteResult = { inserted: boolean; seeds: number }
 /**
  * Finishes one session on the server (SQL `complete_guided_session`). Idempotent per user, session and local day:
  * a repeat (double tap, retry, second device) pays nothing and returns `inserted: false`. `day` is the user's local
- * day (YYYY-MM-DD). The server pays the 5 seeds, credits the streak and, for a prayer, posts it to the Circle.
+ * day (YYYY-MM-DD). The server gives the mixed seed, credits the streak and, for a prayer, posts it to the Circle.
  */
 export async function completeGuidedSession(
   day: string,

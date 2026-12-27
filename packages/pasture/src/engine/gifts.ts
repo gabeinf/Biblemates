@@ -87,7 +87,8 @@ export const laterWords = (k: string, day: number) =>
 const FROM: Record<string, string> = {
   goal: 'From your goals',
   session: 'From your quests',
-  quest: 'From your quests',
+  quest: 'From your crates',
+  lesson: 'From your first lesson',
   reading: 'From your reading',
   reflection: 'From your reflections',
   weekly: 'From your week',

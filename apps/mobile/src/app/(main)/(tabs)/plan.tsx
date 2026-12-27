@@ -8,14 +8,13 @@ import { TabErrorBoundary } from '../../../components/TabError'
 import { Book } from '../../../components/quests/icons'
 import { Box, OutlinedTitle, Slab, Txt } from '../../../components/quests/parts'
 import { Back, Check, DoneMark, PlanScene } from '../../../components/study/icons'
-import { GreenButton, RewardPill, Toast, useToast } from '../../../components/study/parts'
+import { GreenButton, Toast, useToast } from '../../../components/study/parts'
 import { LambView } from '../../../components/ui/LambView'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { usePlanStarter } from '../../../hooks/use-plan-starter'
 import { useReadingView } from '../../../hooks/use-reading-state'
 import { getPlan, nextPlanDay, passageLabel, planDay } from '../../../lib/plans'
 import { activePlanId, todaysReading } from '../../../lib/reading-state'
-import { readingPays, useRewards, useRewardState } from '../../../lib/rewards'
 import { qc } from '../../../theme/quests'
 import { sc } from '../../../theme/study'
 
@@ -50,9 +49,6 @@ export default function PlanDetail() {
     },
     [plan, router],
   )
-
-  const { reading } = useRewards()
-  const pays = readingPays(useRewardState(), view, now)
 
   if (!plan)
     return (
@@ -234,11 +230,6 @@ export default function PlanDetail() {
               </Box>
               {!doneCard && (
                 <>
-                  {pays && (
-                    <Box x={56} y={56}>
-                      <RewardPill text={`+${reading.words}`} />
-                    </Box>
-                  )}
                   <Box x={201} y={44}>
                     <GreenButton
                       testID="today-read"

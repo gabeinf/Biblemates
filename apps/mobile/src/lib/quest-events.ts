@@ -3,6 +3,9 @@
  */
 import { haptic } from '../components/ui/haptics'
 import { completeDaily, lightFireNight, readChapter } from './quest-store'
+import type { DailyQuestId } from './quests'
+import { SESSION_FOR_QUEST } from './session-scripts'
+import { completeSession } from './session-store'
 
 /** A quest just finished: one success haptic, wherever the user is when it happens. */
 const finished = (completed: boolean) => {
@@ -10,12 +13,22 @@ const finished = (completed: boolean) => {
   return completed
 }
 
+/**
+ * A quest finished outside its session: the session is done too. It is what the server hears of, and gives the quest's seed for,
+ * once a day. Nothing changes when the session itself finished the quest.
+ */
+const outside = (id: DailyQuestId, completed: boolean) => {
+  if (completed) completeSession(SESSION_FOR_QUEST[id], {})
+  return finished(completed)
+}
+
 export const questEvents = {
   /** Real. The Bible reader showed a chapter (finishes "Read Luke 2" on LUK 2). Called from app/(main)/bible.tsx, and from the Study reader on "Done reading". */
-  chapterRead: (bookId: string, chapter: number) => finished(readChapter(bookId, chapter)),
+  chapterRead: (bookId: string, chapter: number) =>
+    outside('read-luke-2', readChapter(bookId, chapter)),
 
   /** Real. A day question was answered. Called from useCreateReflection (guided ReflectStep and /reflect?mode=day). */
-  questionAnswered: () => finished(completeDaily('answer-question')),
+  questionAnswered: () => outside('answer-question', completeDaily('answer-question')),
 
   /** Real. The "Memorize a verse" guided session was finished (lib/session-events.ts). */
   verseMemorized: () => finished(completeDaily('memorize-verse')),

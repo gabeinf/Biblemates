@@ -46,7 +46,6 @@ import {
 import { circleNow, dayChip, type SeatOf } from '../../../lib/circle-people'
 import { inviteText, shareInvite } from '../../../lib/invites'
 import { checkOnline } from '../../../lib/online'
-import { setTabBarTint } from '../../../lib/tab-bar'
 import { getRewards } from '../../../lib/rewards'
 import { DEFAULT_LOOK, type SheepLook } from '../../../lib/sheepLook'
 import { cc } from '../../../theme/circle'
@@ -129,12 +128,6 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
     play(now.all ? CIRCLE_PLAYS.bonfire : CIRCLE_PLAYS.happy)
   }, [data, heard, now, userId, say, play])
 
-  useEffect(() => {
-    if (!focused) return
-    setTabBarTint({ bg: cc.tabBar, label: cc.tabLabel, active: cc.tabActive })
-    return () => setTabBarTint(null)
-  }, [focused])
-
   const onMember = useCallback(
     (seat: SeatOf) => {
       const m = data?.members.find((x) => x.userId === seat.id)
@@ -171,7 +164,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const onPray = useCallback(
     (card: PrayerCard) => {
       haptic.success()
-      const seeds = quests.done.includes('circle-prayed') ? 0 : getRewards().quest.n
+      const seeds = quests.done.includes('circle-prayed') ? 0 : (getRewards()?.quest.n ?? 0)
       setPinned({
         card: {
           ...card,
@@ -217,7 +210,7 @@ function CircleScreen({ circle }: { circle: ReturnType<typeof useMyCircle> }) {
   const wallActions: WallActions = {
     onPray: (post) => {
       haptic.success()
-      const seeds = quests.done.includes('circle-prayed') ? 0 : getRewards().quest.n
+      const seeds = quests.done.includes('circle-prayed') ? 0 : (getRewards()?.quest.n ?? 0)
       setWallSeeds((s) => ({ ...s, [post.id]: seeds }))
       fire.pray(post.id)
       say(TOAST.prayed(firstName(post.authorName)))

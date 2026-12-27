@@ -15,7 +15,7 @@ import { TabErrorBoundary } from '../../components/TabError'
 import { Box, Slab, Txt, rubik } from '../../components/quests/parts'
 import { Back } from '../../components/study/icons'
 import { NoteSheet } from '../../components/study/NoteSheet'
-import { BottomSheet, GreenButton, RewardPill, Toast, useToast } from '../../components/study/parts'
+import { BottomSheet, GreenButton, Toast, useToast } from '../../components/study/parts'
 import { haptic } from '../../components/ui/haptics'
 import { LambView } from '../../components/ui/LambView'
 import { useDesignScale } from '../../hooks/use-design-scale'
@@ -33,15 +33,7 @@ import {
   openedChapter,
 } from '../../lib/reading-store'
 import { questEvents } from '../../lib/quest-events'
-import {
-  getRewards,
-  getRewardState,
-  IN_BAG,
-  readingPays,
-  seedWords,
-  useRewards,
-  useRewardState,
-} from '../../lib/rewards'
+import { getRewards, IN_BAG } from '../../lib/rewards'
 import { readFinishedInStudy } from '../../lib/session-events'
 import { todayEvents } from '../../lib/today-events'
 import { completeTodayGoal } from '../../lib/today-store'
@@ -119,8 +111,6 @@ export default function Reader() {
     [params.verse, verses, u],
   )
 
-  const { reading } = useRewards()
-  const pays = readingPays(useRewardState(), view, now)
   const t = todaysReading(view, now)
   const planChip =
     t?.day && t.passage?.bookId === bookId && t.passage.chapter === chapter
@@ -168,7 +158,7 @@ export default function Reader() {
 
   const onDone = () => {
     const r = finishReading(bookId, chapter)
-    if (!r.paid && !r.finished) return // a double tap, a reopen: nothing more to pay
+    if (!r.logged && !r.finished) return // a double tap, a reopen: nothing more to do
     haptic.success()
     questEvents.chapterRead(bookId, chapter)
     // Finishing today's reading finishes the Read goal, and with it the Read guided session.
@@ -179,14 +169,8 @@ export default function Reader() {
     const what = r.finished
       ? `${planShortName(r.finished.plan)} day ${r.finished.day} is done`
       : `${chapterLabel(bookId, chapter)} read`
-    const { on } = getRewardState(),
-      { goal } = getRewards()
-    const gave = (r.first && pays ? reading.n : 0) + (goalDone ? goal.n : 0)
-    toast.show(
-      on
-        ? `${what}${gave ? `\n${seedWords(on, gave)}. ${IN_BAG}` : ''}`
-        : `${r.paid ? `+${reading.words}. ` : ''}${what}`,
-    )
+    const goal = goalDone && getRewards()?.goal
+    toast.show(goal ? `${what}\n${goal.words}. ${IN_BAG}` : what)
     play([
       { mood: 'celebrate', ms: 2700 },
       { mood: 'proud', ms: 2700 },
@@ -490,7 +474,6 @@ export default function Reader() {
                   <Txt size={11} weight={600} color={qc.white}>
                     Done reading
                   </Txt>
-                  {pays && <RewardPill text={`+${reading.n}`} iconAfter />}
                 </View>
               )}
             </GreenButton>

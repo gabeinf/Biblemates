@@ -33,7 +33,7 @@ $$;
 select pg_temp.as_user(1);
 select is(public.light_circle_fire(current_date), '{"lit": false, "inserted": false, "count": 0}', 'an older app that lights on opening lights nothing');
 select is((select count(*) from public.circle_fire_lights), 0::bigint, 'and writes nothing');
-select is(public.complete_reading(current_date, 'JHN', 3), 1, 'a chapter');
+select is(public.complete_reading(current_date, 'JHN', 3), 0, 'a chapter');
 select is(public.light_circle_fire(current_date), '{"lit": true, "inserted": false, "count": 1}', 'lights the fire');
 select public.complete_reading(current_date, 'JHN', 4);
 select is((select count(*) from public.circle_fire_lights where user_id = pg_temp.uid(1) and day = current_date), 1::bigint, 'once a day');

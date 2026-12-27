@@ -6,8 +6,6 @@ export const sc = {
   panel: '#D6E7F3',
   cream: '#FBF4E4',
   sheet: '#FFFBF2',
-  tabBar: '#BFD8EBF2',
-  tabLabel: '#3A5F80',
   indigo: '#6C7BD9',
   heading: '#2F4F6B',
   link: '#3B7FB5',

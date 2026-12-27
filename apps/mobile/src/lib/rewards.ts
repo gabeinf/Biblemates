@@ -1,7 +1,8 @@
 /**
- * What the app gives for goals, quests and reading, the same on every screen: packets for the farm, or, until the server has
- * the pasture_gifts migration, the old seeds. Amounts mirror supabase/migrations/20261225130000_pasture_gifts.sql (a Jest
- * test keeps them in sync). Screens read `useRewards()`; hooks/use-rewards.ts keeps the store in step with the server.
+ * What the app gives for goals and quests, the same on every screen: packets for the farm. Null until the server has said that
+ * it gives them, and then a screen shows no reward. Amounts mirror supabase/migrations/20261227120000_reward_amounts.sql (a
+ * Jest test keeps them in sync). Screens read `useRewards()`; hooks/use-rewards.ts keeps the store in step with the server.
+ * Reading gives by the time spent, not by the chapter: lib/reading-minutes.ts.
  */
 import { useSyncExternalStore } from 'react'
 import {
@@ -13,21 +14,15 @@ import {
   type FarmAt,
   type Gift,
 } from '@biblemates/pasture'
-import { LESSON_SEEDS } from './onboarding-lesson'
 import { readSaved, writeSaved } from './quest-store'
 import {
-  CRATES,
   dayKey,
-  SEEDS_PER_QUEST,
   WEEKLY_QUESTS,
   weekKey,
   weeklyProgress,
   type QuestState,
   type WeeklyId,
 } from './quests'
-import { readOn, SEEDS_PER_READING, type Base } from './reading-state'
-import { SEEDS_PER_DAY, SEEDS_PER_REFLECTION } from './seeds'
-import { GOAL_SEEDS } from './today-goals'
 
 export const IN_BAG = 'In your bag at the pasture'
 
@@ -35,16 +30,11 @@ export const IN_BAG = 'In your bag at the pasture'
 export type Bag = {
   mixed: number
   farm: { day: number; fd: number; ch: number } | null
-  /** The last day whose reading seed was given: by a chapter or by a finished study day. */
-  read?: string | null
-  /** `tree`: all three of this week give a sapling (the first six do). */
-  week: { week: string; n: Record<WeeklyId, number>; tree: boolean } | null
+  week: { week: string; n: Record<WeeklyId, number> } | null
 }
 /** `on`: the server gives gifts. Off until it has said so once. */
 export type RewardState = {
   on: boolean
-  /** The server has said which: until then no balance is shown, since the old one may be spent. */
-  known?: boolean
   bag: Bag | null
 }
 
@@ -53,40 +43,21 @@ export type Reward = { n: number; k: string; words: string; name: string }
 export type Rewards = {
   goal: Reward
   quest: Reward
-  /** By crate tier. */
-  crates: Reward[]
+  crate: Reward
   weekly: Record<WeeklyId, Reward>
-  /** For all three weekly quests. Null: nothing. */
-  allWeekly: Reward | null
-  /** A chapter: every one of the day before gifts, now only the first. */
-  reading: Reward
   reflection: Reward
-  day: Reward
   lesson: Reward
 }
 
-const GOAL = { mixed: 1 },
-  RICH = { rich: 5 }
-export const CRATE_GIFTS: readonly Gift['c'][] = [{ mixed: 1 }, { mixed: 2 }, { good: 1 }]
-
-/** `n` mixed seeds, or `n` of the old ones. */
-export const seedWords = (on: boolean, n: number) =>
-  on ? packWords({ k: 'mixed', n }) : `${n} seeds`
-
-const seeds = (n: number): Reward => ({ n, k: 'mixed', words: seedWords(false, n), name: '' })
-const weeklyOf = (make: (id: WeeklyId) => Reward) =>
-  Object.fromEntries(WEEKLY_QUESTS.map((w) => [w.id, make(w.id)])) as Record<WeeklyId, Reward>
-const OLD: Rewards = {
-  goal: seeds(GOAL_SEEDS),
-  quest: seeds(SEEDS_PER_QUEST),
-  crates: CRATES.map((c) => seeds(c.seeds)),
-  weekly: weeklyOf((id) => seeds(WEEKLY_QUESTS.find((w) => w.id === id)!.seeds)),
-  allWeekly: null,
-  reading: seeds(SEEDS_PER_READING),
-  reflection: seeds(SEEDS_PER_REFLECTION),
-  day: seeds(SEEDS_PER_DAY),
-  lesson: seeds(LESSON_SEEDS),
+const ONE: Gift['c'] = { mixed: 1 }
+/** A rich packet is one of the chapter's best crops. */
+export const WEEKLY_GIFTS: Record<WeeklyId, Gift['c']> = {
+  'read-word': { rich: 1 },
+  pray: { mixed: 5 },
+  'circle-fire': { mixed: 5 },
 }
+
+export const seedWords = (n: number) => packWords({ k: 'mixed', n })
 
 /** Farm days since 1970 on this phone's clock, turning at 6 AM. The server's home zone may differ by a few hours. */
 const localFarmDay = (now: Date) =>
@@ -103,24 +74,23 @@ const plain = (n: number, k: string): Reward => ({
   words: packWords({ k, n }),
   name: k === 'mixed' ? '' : PA.C[k].name,
 })
-export function rewardsOf(s: RewardState, now: Date): Rewards {
-  if (!s.on) return OLD
+export function rewardsOf(s: RewardState, now: Date): Rewards | null {
+  if (!s.on) return null
   const at = farmAt(s.bag, now)
   const gift = (id: string, c: Gift['c']) => {
     const [p] = giftPacks({ id, c }, at)
     return plain(p.n, p.k)
   }
-  const mixed = gift('', GOAL),
+  const mixed = gift('', ONE),
     week = `weekly:${s.bag?.week?.week ?? weekKey(now)}`
   return {
     goal: mixed,
     quest: mixed,
-    crates: CRATE_GIFTS.map((c, i) => gift(`crate:${dayKey(now)}:${i}`, c)),
-    weekly: weeklyOf((id) => gift(`${week}:${id}`, RICH)),
-    allWeekly: gift(`${week}:all`, s.bag?.week?.tree === false ? RICH : { tree: 1 }),
-    reading: mixed,
+    crate: mixed,
+    weekly: Object.fromEntries(
+      WEEKLY_QUESTS.map((w) => [w.id, gift(`${week}:${w.id}`, WEEKLY_GIFTS[w.id])]),
+    ) as Record<WeeklyId, Reward>,
     reflection: mixed,
-    day: mixed,
     lesson: mixed,
   }
 }
@@ -131,12 +101,6 @@ export function weeklyCount(s: RewardState, quests: QuestState, id: WeeklyId, no
   if (!s.on || w?.week !== weekKey(now)) return weeklyProgress(quests, id)
   return Math.min(w.n[id] ?? 0, WEEKLY_QUESTS.find((q) => q.id === id)!.target)
 }
-
-/** Did the server already give today's one reading seed? */
-export const readingGiven = (s: RewardState, now: Date) => s.on && s.bag?.read === dayKey(now)
-/** Does finishing a chapter now still give something? Before gifts every chapter did, now the first of the day. */
-export const readingPays = (s: RewardState, view: Base, now: Date) =>
-  !s.on || !(readingGiven(s, now) || readOn(view, dayKey(now)))
 
 /** One gift as the server has it. `claimed_at`: when the farm collected it. */
 export type GiftRow = {
@@ -151,9 +115,9 @@ export type GiftDay = { day: string; gifts: { id: string; from: string; words: s
 /** Collected packets go by their kind: which crop it was depended on the farm's season then. */
 export const kindWords = (c: Gift['c']) =>
   [
-    c.mixed && seedWords(true, c.mixed),
+    c.mixed && seedWords(c.mixed),
     c.good && `${c.good} good packet${c.good === 1 ? '' : 's'}`,
-    c.rich && `${c.rich} rich packets`,
+    c.rich && `${c.rich} rich packet${c.rich === 1 ? '' : 's'}`,
     c.tree && 'A tree sapling',
     c.coins && `${c.coins} coins`,
     c.repair && (c.repair === 1 ? 'A streak repair' : `${c.repair} streak repairs`),
@@ -186,8 +150,7 @@ const ON = 'rewards:gifts'
 const bagKey = (userId: string) => `rewards:bag:${userId}`
 
 let user: string | null = null
-const saved = readSaved(ON)
-let state: RewardState = { on: saved === '1', known: saved !== null, bag: null }
+let state: RewardState = { on: readSaved(ON) === '1', bag: null }
 const listeners = new Set<() => void>()
 const commit = (next: RewardState) => {
   state = next
@@ -209,11 +172,11 @@ export function bindRewards(userId: string | null) {
   }
   state = { ...state, bag }
 }
-/** Which rewards the server gives. */
+/** Does the server give gifts? */
 export function setGiftsOn(on: boolean) {
-  if (state.known && on === state.on) return
+  if (on === state.on) return
   writeSaved(ON, on ? '1' : '0')
-  commit({ ...state, on, known: true })
+  commit({ ...state, on })
 }
 /** The server's answer for `userId`. */
 export function setBag(userId: string, bag: Bag) {
@@ -234,4 +197,4 @@ const subscribe = (l: () => void) => {
   }
 }
 export const useRewardState = () => useSyncExternalStore(subscribe, getRewardState, getRewardState)
-export const useRewards = (now = new Date()): Rewards => rewardsOf(useRewardState(), now)
+export const useRewards = (now = new Date()): Rewards | null => rewardsOf(useRewardState(), now)

@@ -22,7 +22,7 @@ import { Coin } from '../parts/Coin'
 import { OutlinedTitle } from '../parts/OutlinedTitle'
 import { Flights, type Flight } from '../shops/Flights'
 import { useStage } from '../stage'
-import { clock, endScene, run, say, setUi, spot, ui, useFarm, useUi } from '../store'
+import { clock, endScene, hour, run, say, setUi, spot, ui, useFarm, useUi } from '../store'
 
 const COUNT_STEPS = 18
 /** Coins start at the total and land in the chip; the chapter waits for the last. */
@@ -35,6 +35,10 @@ export function saleLines(f: Farm) {
     .sort((a, b) => PA.C[a[0]].price - PA.C[b[0]].price)
     .map(([k, n]) => ({ k, n, coins: n * PA.C[k].sell, name: PA.C[k].name }))
 }
+
+/** The greeting of the hour. */
+export const goodDay = (h = hour()) =>
+  h < 5 || h >= 17 ? 'Good evening' : h < 12 ? 'Good morning' : 'Good afternoon'
 
 /** On to whatever waits; with nothing waiting, a word. */
 function done() {
@@ -57,6 +61,7 @@ function Report() {
   const lines = saleLines(f)
   const sum = f.st.report?.sum ?? 0
   const top = stage.top * 0.6
+  const [title] = useState(() => `${goodDay().toUpperCase()}!`)
   const [counted, setShown] = useState(0)
   const shown = reduce ? sum : counted
 
@@ -91,8 +96,9 @@ function Report() {
     <View style={[StyleSheet.absoluteFill, styles.back]} accessibilityViewIsModal>
       <Backdrop />
       <View style={{ position: 'absolute', left: 0, right: 0, top: (62 + top) * u }}>
-        <OutlinedTitle size={30} style={{ alignSelf: 'center' }}>
-          GOOD MORNING!
+        {/* the afternoon is a long word */}
+        <OutlinedTitle size={title.length > 13 ? 26 : 30} style={{ alignSelf: 'center' }}>
+          {title}
         </OutlinedTitle>
       </View>
       <Text

@@ -6,21 +6,17 @@ import { useUserId } from '../../../hooks/use-auth-context'
 import { firstName } from '../../../lib/format'
 import { slippedYesterday } from '../../../lib/missed-day'
 import type { SheepMood } from '../../../lib/rive-contract'
-import { readingPays, useRewards, useRewardState } from '../../../lib/rewards'
-import { useReadingView } from '../../../hooks/use-reading-state'
 import { isDayDone } from '../../../lib/study-day'
 import { space } from '../../../theme'
-import { AppText, Card, Chibi, SeedIcon } from '../../ui'
+import { AppText, Card, Chibi } from '../../ui'
 import type { StepProps } from './types'
 
 /** The sheep peeks in, then turns curious. */
 export const PEEK_MS = 1500
 
-/** Opening beat: greeting, today's passage, the seeds on offer and who already finished. */
+/** Opening beat: greeting, today's passage and who already finished. */
 export function IntroStep({ day, circleStudy, members, onReady }: StepProps) {
   const userId = useUserId()
-  const { words } = useRewards().day
-  const pays = readingPays(useRewardState(), useReadingView(), new Date())
   const circle = useCircle()
   const completions = useCompletions(circleStudy.id)
 
@@ -66,12 +62,6 @@ export function IntroStep({ day, circleStudy, members, onReady }: StepProps) {
         <AppText variant="body">{ref}</AppText>
         <AppText variant="caption" color="textSecondary">{`${day.read_minutes} min read`}</AppText>
       </Card>
-      {pays && (
-        <View style={styles.row}>
-          <SeedIcon size={24} />
-          <AppText variant="label">{`${words} for finishing today`}</AppText>
-        </View>
-      )}
       {finished.length > 0 ? (
         <AppText variant="body" color="textSecondary">
           {`${finished.join(', ')} already finished today`}
@@ -88,5 +78,4 @@ export function IntroStep({ day, circleStudy, members, onReady }: StepProps) {
 
 const styles = StyleSheet.create({
   root: { gap: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 })

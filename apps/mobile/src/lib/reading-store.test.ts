@@ -60,10 +60,10 @@ describe('reading store', () => {
 
   it('does not pay twice across a relaunch', () => {
     bindReadingStore('user-1')
-    expect(finishReading('JHN', 3, NOW).paid).toBe(true)
+    expect(finishReading('JHN', 3, NOW).logged).toBe(true)
     bindReadingStore(null)
     bindReadingStore('user-1')
-    expect(finishReading('JHN', 3, NOW).paid).toBe(false)
+    expect(finishReading('JHN', 3, NOW).logged).toBe(false)
     expect(getReadingState().outbox).toHaveLength(1)
   })
 

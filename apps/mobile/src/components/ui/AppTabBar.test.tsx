@@ -2,11 +2,19 @@ import type { ComponentProps } from 'react'
 import { Dimensions, StyleSheet } from 'react-native'
 import { afterEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { setTabBarHidden, setTabBarTint } from '../../lib/tab-bar'
-import { TAB, tabScale } from '../../theme/tab-bar'
+import { setTabBarHidden } from '../../lib/tab-bar'
+import { PASTURE_NIGHT, TAB, TAB_SKINS, tabScale } from '../../theme/tab-bar'
+import { setUi, ui } from '../pasture/store'
 import { AppTabBar } from './AppTabBar'
 
 let mockLeft = 0
+// the colors live in animated styles
+jest.mock('react-native-reanimated', () => {
+  const { reanimatedStub } = jest.requireActual<{ reanimatedStub: () => object }>(
+    '../../../jest.reanimated',
+  )
+  return { ...reanimatedStub(), useAnimatedStyle: (style: () => object) => style() }
+})
 jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockLeft }))
 
 const NAMES = ['pasture', 'quests', 'today', 'circle', 'study']
@@ -27,7 +35,7 @@ describe('AppTabBar', () => {
   afterEach(async () => {
     await act(async () => {
       setTabBarHidden(false)
-      setTabBarTint(null)
+      setUi({ phase: 'day' })
     })
     mockLeft = 0
     jest.restoreAllMocks()
@@ -68,8 +76,9 @@ describe('AppTabBar', () => {
     [3, '#EADCC0F2'],
     [4, '#BFD8EBF2'],
   ])('tab %i tints the bar %s', async (index, bg) => {
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 23, 12).getTime())
     await render(setup(index).ui)
-    expect(barStyle()).toMatchObject({ backgroundColor: bg, borderTopColor: 'transparent' })
+    expect(barStyle()).toMatchObject({ backgroundColor: bg })
   })
 
   it('keeps Study lit and tinted on the hidden plan detail tab', async () => {
@@ -91,10 +100,44 @@ describe('AppTabBar', () => {
     expect(navigate).toHaveBeenCalledWith('study-k')
   })
 
-  it('a screen override beats the default tint', async () => {
-    setTabBarTint({ bg: '#123456', label: '#000', active: '#fff' })
-    await render(setup(0).ui)
-    expect(barStyle()).toMatchObject({ backgroundColor: '#123456' })
+  it.each([
+    [12, 'day', '#A9B66EF2'],
+    [20, 'eve', '#59674BF2'],
+    [23, 'late', '#2E4740F2'],
+  ])('knows the pasture’s tint at %i:00 before anyone goes there', async (hour, phase, bg) => {
+    const now = new Date(2026, 11, 23, hour).getTime()
+    jest.spyOn(Date, 'now').mockReturnValue(now)
+    const { rerender } = await render(setup(2).ui)
+    expect(ui().phase).toBe(phase)
+    expect(barStyle()).toMatchObject({ backgroundColor: '#8FB873F2' })
+    await rerender(setup(0).ui)
+    expect(barStyle()).toMatchObject({ backgroundColor: bg })
+  })
+
+  it('shows one pill, as strong on every bar by day and night', async () => {
+    await render(setup(3).ui)
+    const pill = (name: string) =>
+      StyleSheet.flatten(screen.getByTestId(`pill-${name}`).props.style)
+    expect(NAMES.map((n) => pill(n).opacity)).toEqual([0, 0, 0, 1, 0])
+    expect(pill('circle').backgroundColor).toBe(TAB_SKINS.circle.active)
+    // CIE L*: equal steps look equal
+    const lightness = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) =>
+        v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+      )
+      return 116 * Math.cbrt(0.2126 * r! + 0.7152 * g! + 0.0722 * b!) - 16
+    }
+    for (const { bg, active } of [
+      ...Object.values(TAB_SKINS),
+      PASTURE_NIGHT.eve!,
+      PASTURE_NIGHT.late!,
+    ]) {
+      const bar = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16)),
+        a = parseInt(active.slice(7), 16) / 255
+      expect(active.slice(0, 7)).toBe('#ffffff')
+      const lift = lightness(bar.map((v) => v + (255 - v) * a)) - lightness(bar)
+      expect(Math.abs(lift - 6)).toBeLessThan(0.3)
+    }
   })
 
   it('shows the Quests badge only while Quests is not active, with the count in its label', async () => {
@@ -130,9 +173,17 @@ describe('AppTabBar', () => {
     mockLeft = 2
     await render(setup(2).ui)
     expect(tabScale(width)).toBeCloseTo(k)
-    expect(barStyle()).toMatchObject({ height: TAB.content * k, paddingTop: TAB.padTop * k, paddingHorizontal: TAB.padSide * k })
+    expect(barStyle()).toMatchObject({
+      height: TAB.content * k,
+      paddingTop: TAB.padTop * k,
+      paddingHorizontal: TAB.padSide * k,
+    })
     const item = StyleSheet.flatten(screen.getByLabelText('Today').props.style)
-    expect(item).toMatchObject({ height: TAB.button * k, borderRadius: TAB.radius * k, gap: TAB.gap * k })
+    expect(item).toMatchObject({
+      height: TAB.button * k,
+      borderRadius: TAB.radius * k,
+      gap: TAB.gap * k,
+    })
     expect(item.height).toBeGreaterThanOrEqual(44)
     const label = StyleSheet.flatten(screen.getByText('Today').props.style)
     expect(label).toMatchObject({ fontSize: TAB.label * k, fontFamily: 'Rubik_500Medium' })

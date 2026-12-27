@@ -18,6 +18,7 @@ import {
 import { bindSessionStore, getSessionState } from './session-store'
 import { emptyBase, viewOf } from './reading-state'
 import { finishGuided, heardSessions, readFinishedInStudy } from './session-events'
+import { questEvents } from './quest-events'
 import { todayEvents } from './today-events'
 import { DEFAULT_PASSAGE } from './session-scripts'
 
@@ -103,6 +104,24 @@ describe('what another phone finished', () => {
   })
 })
 
+describe('a quest finished outside its session', () => {
+  it.each([
+    ['Luke 2 in the reader', 'q0', () => questEvents.chapterRead('LUK', 2)],
+    ['the question of a study day', 'q1', () => questEvents.questionAnswered()],
+  ] as const)('%s tells the server too, once, so its seed arrives', (_, id, finish) => {
+    expect(finish()).toBe(true)
+    expect(finish()).toBe(false)
+    expect(getSessionState().pending.map((p) => p.id)).toEqual([id])
+    finishGuided(id, {}, DEFAULT_PASSAGE, noon)
+    expect(getSessionState().pending).toHaveLength(1)
+  })
+
+  it('another chapter sends none', () => {
+    questEvents.chapterRead('LUK', 3)
+    expect(getSessionState().pending).toEqual([])
+  })
+})
+
 describe('the read session and the Study plan day', () => {
   const planDay6 = () => {
     startReadingPlan('psalms-30', noon)
@@ -112,7 +131,7 @@ describe('the read session and the Study plan day', () => {
     })
   }
 
-  it('finishing `read` checks off today’s plan day, pays the chapter and finishes the Read goal', () => {
+  it('finishing `read` checks off today’s plan day, logs the chapter and finishes the Read goal', () => {
     planDay6()
     const r = finishGuided(
       'read',
@@ -120,7 +139,7 @@ describe('the read session and the Study plan day', () => {
       { book: 'PSA', chapter: 23 },
       noon,
     )
-    expect(r.readPaid).toBe(true)
+    expect(viewOf(getReadingState()).log).toHaveLength(1)
     expect(r.plan).toMatchObject({ day: 6 })
     expect(viewOf(getReadingState()).plans['psalms-30'].completed).toContain(6)
     expect(getTodayState().done).toEqual(['read'])
@@ -131,7 +150,7 @@ describe('the read session and the Study plan day', () => {
     planDay6()
     const r = finishGuided('read', {}, { book: 'JHN', chapter: 3 }, noon)
     expect(r.plan).toBeNull()
-    expect(r.readPaid).toBe(true)
+    expect(viewOf(getReadingState()).log).toHaveLength(1)
     expect(viewOf(getReadingState()).plans['psalms-30'].completed).toEqual([1, 2, 3, 4, 5])
   })
 

@@ -12,7 +12,6 @@ import {
   useMembers,
   useMyCircle,
   usePrefs,
-  useSeedBalance,
   useStreak,
   useStreakHistory,
   useSharedStreak,
@@ -204,8 +203,7 @@ export default function Profile() {
   const shared = useSharedStreak()
   const completedAt = history.data?.completedAt ?? []
   const streak = useStreak(completedAt)
-  const { on, known, bag } = useRewardState()
-  const seeds = useSeedBalance(!!known && !on)
+  const { on, bag } = useRewardState()
 
   // Same on-device preference the Bible screen reads when it opens.
   const [translation, setTranslation] = useState<TranslationId>(getLastTranslation)
@@ -330,14 +328,16 @@ export default function Profile() {
             icon={<Ionicons name="flame" size={icon.lg} color={theme.streak} />}
             onPress={() => router.navigate('/streak')}
           />
-          <StatTile
-            kind="seed"
-            label={on ? 'Mixed seeds' : 'Seeds'}
-            value={(on ? bag?.mixed : seeds.data) ?? missing({ isError: seeds.isError || history.isError }, 2)}
-            icon={<SeedIcon />}
-            index={1}
-            onPress={() => router.navigate('/seeds')}
-          />
+          {on && (
+            <StatTile
+              kind="seed"
+              label="Mixed seeds"
+              value={bag?.mixed ?? missing(history, 2)}
+              icon={<SeedIcon />}
+              index={1}
+              onPress={() => router.navigate('/seeds')}
+            />
+          )}
           <StatTile
             kind="friends"
             label="Days read"

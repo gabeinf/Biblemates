@@ -1,5 +1,5 @@
 /**
- * 6 · Lesson done. +5 seeds (or the farm's 1 mixed seed, lib/rewards.ts), the first sprout planted, confetti. The seeds wait in the draft until sign-up writes them.
+ * 6 · Lesson done. The farm's 1 mixed seed (lib/rewards.ts), given at sign-up, the first sprout planted, confetti.
  * See docs/specs/onboarding.md → "6 · Lesson done".
  */
 import { useEffect, useState } from 'react'
@@ -23,8 +23,6 @@ import { haptic } from '../../../components/ui/haptics'
 import { SeedIcon } from '../../../components/ui/SeedIcon'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useOnboardingNav } from '../../../hooks/use-onboarding'
-import { updateDraft } from '../../../lib/onboarding-draft'
-import { LESSON_SEEDS } from '../../../lib/onboarding-lesson'
 import { useRewards } from '../../../lib/rewards'
 import type { SheepMood } from '../../../lib/rive-contract'
 import { feedback } from '../../../lib/session-feedback'
@@ -35,7 +33,7 @@ export default function LessonDone() {
   const u = useDesignScale()
   const v = useVScale()
   const reduce = useReducedMotion()
-  const { lesson } = useRewards()
+  const lesson = useRewards()?.lesson
   const { goNext } = useOnboardingNav()
   const [mood, setMood] = useState<SheepMood>('celebrate')
   const grow = useSharedValue(reduce ? 1 : 0)
@@ -44,7 +42,6 @@ export default function LessonDone() {
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }))
 
   useEffect(() => {
-    updateDraft({ seeds: LESSON_SEEDS })
     feedback('done')
     haptic.success()
     if (reduce) return
@@ -68,34 +65,44 @@ export default function LessonDone() {
       footer={<DockButton testID="make" label="Make my sheep" ready onPress={() => goNext()} />}
     >
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly', gap: 8 * u }}>
-        <OutlinedTitle size={28} center>LESSON DONE!</OutlinedTitle>
-        <Animated.View
-          testID="seeds-pill"
-          accessible
-          accessibilityLabel={`Plus ${lesson.words}`}
-          style={[
-            popStyle,
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5 * u,
-              backgroundColor: ss.white,
-              borderRadius: 99,
-              paddingVertical: 6 * u,
-              paddingHorizontal: 14 * u,
-            },
-          ]}
-        >
-          <Txt size={14} weight={700} color={oc.pillInk}>
-            +{lesson.n}
-          </Txt>
-          <SeedIcon size={16 * u} />
-        </Animated.View>
+        <OutlinedTitle size={28} center>
+          LESSON DONE!
+        </OutlinedTitle>
+        {lesson && (
+          <Animated.View
+            testID="seeds-pill"
+            accessible
+            accessibilityLabel={`Plus ${lesson.words}`}
+            style={[
+              popStyle,
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5 * u,
+                backgroundColor: ss.white,
+                borderRadius: 99,
+                paddingVertical: 6 * u,
+                paddingHorizontal: 14 * u,
+              },
+            ]}
+          >
+            <Txt size={14} weight={700} color={oc.pillInk}>
+              +{lesson.n}
+            </Txt>
+            <SeedIcon size={16 * u} />
+          </Animated.View>
+        )}
         <Sheep size={180 * v} mood={mood} />
         <View style={{ width: 70 * u, height: 58 * u }}>
           <Svg width={70 * u} height={58 * u} viewBox="0 0 70 58" style={{ overflow: 'visible' }}>
             <Ellipse cx={35} cy={54} rx={26} ry={5} fill={oc.shadow} />
-            <Path d="M12 40h46l-5 14H17z" fill={oc.pot} stroke={oc.potEdge} strokeWidth={3} strokeLinejoin="round" />
+            <Path
+              d="M12 40h46l-5 14H17z"
+              fill={oc.pot}
+              stroke={oc.potEdge}
+              strokeWidth={3}
+              strokeLinejoin="round"
+            />
           </Svg>
           <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, growStyle]}>
             <Svg width={70 * u} height={58 * u} viewBox="0 0 70 58" style={{ overflow: 'visible' }}>

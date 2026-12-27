@@ -27,7 +27,6 @@ import * as notes from '../services/annotations'
 import * as notif from '../services/notifications'
 import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
-import * as seeds from '../services/seeds'
 import { getGifts, getMixedToday } from '../services/rewards'
 import { questEvents } from '../lib/quest-events'
 import { getStreak, getStreakHistory, openStreak } from '../services/streak'
@@ -275,16 +274,7 @@ export function useMarkDayComplete(csId: string) {
   })
 }
 
-// ---------------------------------------------------------------- seeds (server-awarded ledger)
-// Only until the server gives gifts for the pasture instead (lib/rewards.ts): `on` is false from then.
-
-export const seedBalanceQuery = (userId: string) =>
-  queryOptions({ queryKey: [...qk.seeds, 'balance', userId], queryFn: seeds.getSeedBalance })
-
-export function useSeedBalance(on = true) {
-  const userId = useUserId()
-  return useQuery({ ...seedBalanceQuery(userId), enabled: !!userId && on })
-}
+// ---------------------------------------------------------------- streak and gifts
 
 /** The circle's streak, the only one there is. Null: a server without it. Under ['streak', …] so whatever counts refreshes it. */
 export const sharedStreakQuery = (userId: string) =>
@@ -327,24 +317,6 @@ export const streakHistoryQuery = (userId: string) =>
 
 export function useStreakHistory() {
   return useQuery(streakHistoryQuery(useUserId()))
-}
-
-export function useSeedHistory() {
-  const userId = useUserId()
-  return useQuery({
-    queryKey: [...qk.seeds, 'history', userId],
-    queryFn: seeds.getSeedHistory,
-    enabled: !!userId,
-  })
-}
-
-export function useSeedsEarnedToday(on = true) {
-  const userId = useUserId()
-  return useQuery({
-    queryKey: [...qk.seeds, 'today', userId],
-    queryFn: seeds.getSeedsEarnedToday,
-    enabled: !!userId && on,
-  })
 }
 
 /** The newest gifts for the pasture (lib/rewards.ts). */
@@ -631,7 +603,10 @@ export function useDeleteConversation() {
     mutationFn: chat.deleteConversation,
     onMutate: (id) => {
       const before = qc.getQueryData<chat.ConversationSummary[]>(qk.conversations)
-      qc.setQueryData(qk.conversations, before?.filter((c) => c.id !== id))
+      qc.setQueryData(
+        qk.conversations,
+        before?.filter((c) => c.id !== id),
+      )
       return { before }
     },
     onError: (e, _id, ctx) => {

@@ -1,5 +1,5 @@
 // The Today tab end to end on the web export with the fake backend: check a goal, pick a weather, relaunch,
-// finish the rest, then confirm the seeds in the ledger. Reduced motion is on (playwright.config.ts), so the
+// finish the rest, then find the seeds on the page of gifts. Reduced motion is on (playwright.config.ts), so the
 // marker and the pulse are at rest when we read them.
 import { expect, test, type Page } from '@playwright/test'
 import { pageErrors, signIn } from './support/signed-in'
@@ -63,12 +63,13 @@ test('Today: check goals, pick a weather, relaunch, finish the day and see the s
   await expect.poll(() => [...backend.goals]).toHaveLength(3)
   await shot(page, 'today-3of3')
 
-  // The seeds went to the single ledger: 10 for the day, 5 per goal and 15 for the chapter the Read session finished
-  // (the same 15 the Study reader pays for "Done reading"), on the Seeds screen...
+  // One mixed seed for each goal is on its way to the pasture...
   await page.goto('/seeds', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel('40 seeds')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Finished a daily goal').first()).toBeVisible()
-  // ...and Quests (which pays crates from the same ledger) still opens next to it.
+  await expect(page.getByLabel('3 mixed seeds. In your bag at the pasture')).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(page.getByLabel('From your goals, 1 mixed seed').first()).toBeVisible()
+  // ...and Quests still opens next to it.
   await page.goto('/quests', { waitUntil: 'networkidle' })
   await expect(page.getByText('Today’s Harvest')).toBeVisible({ timeout: 15_000 })
   expect(pageErrors.get(page)).toEqual([])
@@ -96,5 +97,5 @@ test('Today: goals finished offline are kept and sent once the server is back', 
   await expect(done(page, /Pray for a friend/)).toBeVisible()
   await expect.poll(() => [...backend.goals], { timeout: 15_000 }).toHaveLength(1)
   await expect.poll(() => [...backend.sessions.done], { timeout: 15_000 }).toHaveLength(1)
-  expect(backend.sessions.seeds).toEqual([]) // a goal session pays through the goal, once
+  expect(backend.gifts!.size).toBe(1)
 })

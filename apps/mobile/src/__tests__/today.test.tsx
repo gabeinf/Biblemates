@@ -272,13 +272,13 @@ describe('Today screen with a reading plan', () => {
 
   it('ticks when the plan day is finished and keeps showing that reading, not tomorrow’s', async () => {
     await render(<Today />)
-    expect(goal(/Read Psalm 23, Morning · 3 min, 5 seeds, not done/)).toBeTruthy()
+    expect(goal(/Read Psalm 23, Morning · 3 min, not done/)).toBeTruthy()
     await act(async () => {
       expect(finishReading('PSA', 23).finished).toMatchObject({ day: 6 }) // what the Reader does on "Done reading"
       completeTodayGoal('read')
       jest.advanceTimersByTime(700)
     })
-    expect(goal(/Read Psalm 23, .*5 seeds, done/)).toBeTruthy()
+    expect(goal(/Read Psalm 23, .*, done/)).toBeTruthy()
     expect(screen.queryByText('Read Psalm 24')).toBeNull()
   })
 
@@ -298,7 +298,7 @@ describe('Today after onboarding', () => {
     expect(screen.getByLabelText(/Day 1, Ana\. Welcome to the flock!/)).toBeTruthy()
     await act(async () => void jest.advanceTimersByTime(700))
     expect(getTodayState().done).toEqual(['read'])
-    expect(getTodayState().pending).toEqual([]) // the lesson's 5 seeds were written at sign-up
+    expect(getTodayState().pending).toEqual([]) // the lesson's seed was given at sign-up
     expect(screen.getByText('2 goals left for today!')).toBeTruthy()
     await act(async () => void jest.advanceTimersByTime(9000))
     expect(getWelcome()).toBeNull()

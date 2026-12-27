@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Concurrency check for the Circle writes and the gifts for the farm (run by scripts/db-test.sh, which sets PSQL_Q to a psql on the test database).
-# Many sessions race: two members study 10 times each, in several ways, and 10 sessions pray for the same request.
+# Many sessions race: two members study 10 times each and send the same minutes of reading from ten phones, and 10 sessions pray for the same request.
 # Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once. Last, ten people take the one free seat of a circle.
 set -euo pipefail
 Q="${PSQL_Q:?run through scripts/db-test.sh}"
@@ -33,7 +33,7 @@ call() { # call <user suffix> <sql>
 }
 OUT="$(mktemp -d)"
 for i in $(seq 1 10); do
-  for u in 1 2; do call $u "select public.complete_reading(current_date, 'JHN', 3)" > "$OUT/read-$u-$i" & done
+  for u in 1 2; do call $u "select public.reading_tick((now() at time zone 'UTC')::date, '[[600, 400]]') ->> 'gave'" > "$OUT/read-$u-$i" & done
   for u in 1 2; do call $u "select public.complete_guided_session(current_date, 'q1') ->> 'seeds'" > "$OUT/sess-$u-$i" & done
   call 3 "select public.pasture_commit(0, jsonb_build_object('day', 1, 'fd', public.pasture_day('UTC'), 'ch', 1, 'coins', 70, 'earned', 0),
     '[{\"t\": \"gift\", \"d\": 1, \"id\": \"purse\", \"c\": 50}]') ->> 'ok'" > "$OUT/gift-$i" &
@@ -90,11 +90,12 @@ worn="$($Q -t -A -c "select count(*) from public.sheep_clothes where source = 'g
 took="$(cat "$OUT"/wear-* | grep -c true || true)"
 weekly="$($Q -t -A -c "select string_agg(contents::text, ' ' order by ref) from public.pasture_gifts where source = 'weekly'")"
 echo "season: $season (want 2 stops, then for each of the two one stop and one level)"
-echo "gift collected by $collected of 10 phones (want 1), coins=$coins (want 70), weekly gifts: $weekly (want one sapling, three rich)"
+echo "gift collected by $collected of 10 phones (want 1), coins=$coins (want 70), weekly gifts: $weekly (want five mixed twice and one rich)"
 echo "free clothes=$worn, taken by $took of 10 phones (want 1 / 1)"
 echo "session rows=$sess_rows (want 2), gifts=$sess_paid (want 2), calls that paid: $sess_calls (want 2)"
-echo "reading payments=$paid (want 2), calls that paid: $read_paid (want 2)"
+read_secs="$($Q -t -A -c "select sum(public.span_secs(spans))::int from public.reading_days")"
+echo "reading payments=$paid (want 2), calls that paid: $read_paid (want 2), seconds: $read_secs (want about 200 each)"
 echo "streak: $streak (want 6, a repaired and a complete day, and one of two purses lighter), saves that paid: $mended (want 1)"
 echo "the last seat: $seats members (want 6), taken by $sat of 10 (want 1), told it is full: $refused (want 9)"
 echo "fire rows=$rows (want 2), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
-[ "$seats $sat $refused" = "6 1 9" ] && [ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"tree": 1} {"rich": 5} {"rich": 5} {"rich": 5}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ]
+[ "$seats $sat $refused" = "6 1 9" ] && [ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"mixed": 5} {"mixed": 5} {"rich": 1}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ] && [ "$read_secs" -ge 400 ] && [ "$read_secs" -le 440 ]

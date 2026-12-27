@@ -8,7 +8,6 @@ import {
   useCompletions,
   useMembers,
   useMixedToday,
-  useSeedsEarnedToday,
   useStreak,
 } from '../../hooks/queries'
 import { useUserId } from '../../hooks/use-auth-context'
@@ -48,15 +47,14 @@ function useSeedCount(target: number) {
 }
 
 function SeedsPhase({ seeds, onContinue }: { seeds: number; onContinue: () => void }) {
-  const { on } = useRewardState()
   const count = useSeedCount(seeds)
   return (
     <CelebrationScaffold
       silent
       lamb={<LambView view="front" look="default" size={140} mood={celebrationMood('seeds')} />}
-      eyebrow={on ? 'Mixed seeds earned' : 'Seeds earned'}
+      eyebrow="Mixed seeds earned"
       headline={`+${count}`}
-      body={on ? `${IN_BAG}.` : 'For showing up today.'}
+      body={`${IN_BAG}.`}
       primary={{ label: 'Continue', onPress: onContinue }}
     />
   )
@@ -75,10 +73,7 @@ export default function Celebrate() {
   const cs = useCircleStudy(circle.id)
   const completions = useCompletions(cs.data?.id)
 
-  const { on } = useRewardState()
-  const mixed = useMixedToday(on).data
-  const old = useSeedsEarnedToday(!on).data
-  const seeds = (on ? mixed : old) ?? 0
+  const seeds = useMixedToday(useRewardState().on).data ?? 0
   const memberList = members.data ?? []
   const done = completions.data ?? []
   const day = cs.data ? currentDay(cs.data) : undefined

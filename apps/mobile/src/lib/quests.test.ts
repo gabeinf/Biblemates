@@ -64,7 +64,7 @@ describe('daily reset (local midnight)', () => {
   })
 
   it('keeps a crate that was opened before midnight pending, so it still pays', () => {
-    const opened = claimCrate(withDone(2), 0, FRI)!.state
+    const opened = claimCrate(withDone(2), 0, FRI)!
     const next = rollover(opened, new Date(2026, 11, 19, 8, 0))
     expect(next.claimed).toEqual([])
     expect(next.pending).toEqual([{ day: '2026-12-18', tier: 0, done: 2 }])
@@ -115,12 +115,8 @@ describe('next reset', () => {
 })
 
 describe('crate thresholds', () => {
-  it('opens at 2, 4 and 5 quests for +10, +20 and +40', () => {
-    expect(CRATES.map((c) => [c.need, c.seeds])).toEqual([
-      [2, 10],
-      [4, 20],
-      [5, 40],
-    ])
+  it('opens at 2, 4 and 5 quests', () => {
+    expect(CRATES.map((c) => c.need)).toEqual([2, 4, 5])
   })
 
   it.each([
@@ -152,13 +148,12 @@ describe('crate thresholds', () => {
     expect(harvestMessage(5)).toBe('Every crate is yours today!')
   })
 
-  it('matches the amounts and thresholds in the claim_quest_crate SQL', () => {
+  it('matches the thresholds in the claim_quest_crate SQL', () => {
     const sql: string = require('fs').readFileSync(
-      '../../supabase/migrations/20261218120000_quest_crates.sql',
+      '../../supabase/migrations/20261227120000_reward_amounts.sql',
       'utf8',
     )
-    for (const c of CRATES)
-      expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need}; amount := ${c.seeds}`)
+    for (const c of CRATES) expect(sql).toContain(`p_tier = ${c.tier} then need := ${c.need};`)
   })
 })
 
@@ -191,10 +186,9 @@ describe('finishing quests', () => {
 describe('double claim', () => {
   it('pays a ready crate once; the second tap is refused', () => {
     const first = claimCrate(withDone(2), 0, FRI)!
-    expect(first.seeds).toBe(10)
-    expect(first.state.claimed).toEqual([0])
-    expect(first.state.pending).toEqual([{ day: '2026-12-18', tier: 0, done: 2 }])
-    expect(claimCrate(first.state, 0, FRI)).toBeNull()
+    expect(first.claimed).toEqual([0])
+    expect(first.pending).toEqual([{ day: '2026-12-18', tier: 0, done: 2 }])
+    expect(claimCrate(first, 0, FRI)).toBeNull()
   })
 
   it('refuses a locked crate and an unknown tier', () => {
@@ -205,7 +199,7 @@ describe('double claim', () => {
 
   it('opens each tier on its own, and every tier again the next day', () => {
     let s = withDone(5)
-    for (const c of CRATES) s = claimCrate(s, c.tier, FRI)!.state
+    for (const c of CRATES) s = claimCrate(s, c.tier, FRI)!
     expect(CRATES.map((c) => crateStatus(s, c.tier))).toEqual(['claimed', 'claimed', 'claimed'])
     expect(s.pending).toHaveLength(3)
     const tomorrow = new Date(2026, 11, 19, 7, 0)
@@ -214,13 +208,13 @@ describe('double claim', () => {
       'answer-question',
       tomorrow,
     ).state
-    expect(claimCrate(fresh, 0, tomorrow)?.seeds).toBe(10)
+    expect(claimCrate(fresh, 0, tomorrow)?.claimed).toEqual([0])
   })
 
   it('settling removes only the matching pending claim', () => {
     let s = withDone(4)
-    s = claimCrate(s, 0, FRI)!.state
-    s = claimCrate(s, 1, FRI)!.state
+    s = claimCrate(s, 0, FRI)!
+    s = claimCrate(s, 1, FRI)!
     const settled = settleClaim(s, { day: '2026-12-18', tier: 0 })
     expect(settled.pending).toEqual([{ day: '2026-12-18', tier: 1, done: 4 }])
     expect(settled.claimed).toEqual([0, 1]) // still opened: it must not be claimable again

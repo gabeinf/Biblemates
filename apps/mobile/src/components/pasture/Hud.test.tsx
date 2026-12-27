@@ -13,7 +13,7 @@ jest.mock('react-native-reanimated', () => {
     '../../../jest.reanimated',
   )
   const enter = { duration: () => undefined }
-  return { ...reanimatedStub(), FadeIn: enter, FadeOut: enter, SlideInRight: enter }
+  return { ...reanimatedStub(), FadeIn: enter, FadeOut: enter }
 })
 const mockSetOptions = jest.fn()
 jest.mock('expo-router', () => {
@@ -82,6 +82,24 @@ describe('the tool button', () => {
       expect(ui().rail).toBe(true)
       await screen.unmount()
     }
+  })
+
+  it('turns into the rail and back: one of the two can be touched, the other is on its way', async () => {
+    await open('farm-day')
+    const button = () => screen.queryByRole('button', { name: /Open tools/ })
+    expect(screen.queryByTestId('rail', { includeHiddenElements: true })).toBeNull()
+    await fireEvent(screen.getByTestId('tool-button'), 'accessibilityTap')
+    expect(screen.getByTestId('rail').props.pointerEvents).toBe('auto')
+    expect(button()).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Close tools' }))
+    // still drawn while it slides away
+    const rail = screen.getByTestId('rail', { includeHiddenElements: true })
+    expect(rail.props.pointerEvents).toBe('none')
+    expect(screen.queryByRole('button', { name: 'Hoe' })).toBeNull()
+    expect(button()).toBeTruthy()
+    // turned round halfway
+    await fireEvent(screen.getByTestId('tool-button'), 'accessibilityTap')
+    expect(screen.getByTestId('rail').props.pointerEvents).toBe('auto')
   })
 
   it('offers only what the player owns', async () => {

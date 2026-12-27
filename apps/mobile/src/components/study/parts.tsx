@@ -69,32 +69,6 @@ export function GreenButton({
   )
 }
 
-/** "+15 seeds": the gold pill with the seed packet. */
-export function RewardPill({ text, iconAfter }: { text: string; iconAfter?: boolean }) {
-  const u = useDesignScale()
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 3 * u,
-        borderRadius: 99,
-        backgroundColor: sc.reward,
-        paddingVertical: 1 * u,
-        paddingRight: 7 * u,
-        paddingLeft: 6 * u,
-        alignSelf: 'flex-start',
-      }}
-    >
-      {!iconAfter && <SeedIcon size={10 * u} />}
-      <Txt size={8.5} weight={700} color={sc.rewardText}>
-        {text}
-      </Txt>
-      {iconAfter && <SeedIcon size={10 * u} />}
-    </View>
-  )
-}
-
 /** The progress bar: a pale track with the green to gold fill. `pct` is 0 to 100. */
 export function Progress({
   w,
@@ -231,7 +205,13 @@ export function Toast({
           anim,
         ]}
       >
-        <Txt size={10} weight={600} color={qc.white} numberOfLines={2} style={{ textAlign: 'center' }}>
+        <Txt
+          size={10}
+          weight={600}
+          color={qc.white}
+          numberOfLines={2}
+          style={{ textAlign: 'center' }}
+        >
           {text}
         </Txt>
       </Animated.View>

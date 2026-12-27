@@ -11,7 +11,13 @@ import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useLeave } from '../../hooks/use-leave'
-import { useMembers, useMyCircle, usePrayerRequests, useSharedStreak, useStreak } from '../../hooks/queries'
+import {
+  useMembers,
+  useMyCircle,
+  usePrayerRequests,
+  useSharedStreak,
+  useStreak,
+} from '../../hooks/queries'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
@@ -24,16 +30,10 @@ import { getTodayState } from '../../lib/today-store'
 import { getQuestState } from '../../lib/quest-store'
 import { finishGuided, type FinishInfo } from '../../lib/session-events'
 import { planShortName } from '../../lib/plans'
-import { getRewards, getRewardState, IN_BAG, readingGiven, seedWords } from '../../lib/rewards'
+import { getRewards } from '../../lib/rewards'
 import { circleQuestTarget, friendOptions } from '../../lib/session-friends'
 import { peopleNow, streakWords } from '../../lib/shared-streak'
-import {
-  needsLeaveSheet,
-  runReducer,
-  startRun,
-  stepSay,
-  whatsLeft,
-} from '../../lib/session-engine'
+import { needsLeaveSheet, runReducer, startRun, stepSay, whatsLeft } from '../../lib/session-engine'
 import {
   DEFAULT_PASSAGE,
   fill,
@@ -185,7 +185,6 @@ export function SessionScreen({ id }: { id: SessionId }) {
   }, [done, onClose])
 
   const finish = useCallback(() => {
-    const given = readingGiven(getRewardState(), new Date())
     const info = finishGuided(id, ctxRef.current, passage)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
@@ -202,8 +201,6 @@ export function SessionScreen({ id }: { id: SessionId }) {
       : ''
     // The server counts today only once the completion is synced: until then the words add me.
     const words = streakWords(shared, info.first, Number(streak) || 0)
-    const { on } = getRewardState(),
-      { goal, reading } = getRewards()
     const d: DoneInfo = {
       headline: allGoals && script.from === 'today' ? 'Day complete' : fill(headline, vars),
       line:
@@ -216,11 +213,7 @@ export function SessionScreen({ id }: { id: SessionId }) {
               ? 'He heard you.'
               : fill(lineText, vars),
       sprouts: sd.sprouts,
-      reward: seedWords(
-        on,
-        goal.n + ((on ? info.readFirst && !given : info.readPaid) ? reading.n : 0),
-      ),
-      pouch: on ? IN_BAG : 'Added to your pouch',
+      reward: getRewards()?.[script.goal ? 'goal' : 'quest'].words ?? null,
       streak: words.title,
       streakDays: words.sub,
       left: whatsLeft(script.from, {

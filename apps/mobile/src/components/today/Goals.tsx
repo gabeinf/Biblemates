@@ -135,7 +135,7 @@ export function GoalCard({
   onPress: () => void
 }) {
   const u = useDesignScale()
-  const reward = useRewards().goal
+  const reward = useRewards()?.goal
   const reduce = useReducedMotion()
   const o = useSharedValue(done ? 0.7 : 1)
   useEffect(() => {
@@ -147,7 +147,7 @@ export function GoalCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${goal.title}, ${part && !done ? resumeLabel(part, steps) : goal.tag}, ${reward.words}, ${done ? 'done' : 'not done'}`}
+      accessibilityLabel={`${goal.title}, ${part && !done ? resumeLabel(part, steps) : goal.tag}, ${reward ? `${reward.words}, ` : ''}${done ? 'done' : 'not done'}`}
       accessibilityHint={
         done
           ? undefined
@@ -217,14 +217,21 @@ export function GoalCard({
                 {part && !done ? resumeLabel(part, steps) : goal.tag}
               </Txt>
             </View>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u, marginRight: 7 * u }}
-            >
-              <Txt size={10} weight={400} color={tc.reward}>
-                {reward.n}
-              </Txt>
-              <SeedIcon size={13 * u} />
-            </View>
+            {reward && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 2 * u,
+                  marginRight: 7 * u,
+                }}
+              >
+                <Txt size={10} weight={400} color={tc.reward}>
+                  {reward.n}
+                </Txt>
+                <SeedIcon size={13 * u} />
+              </View>
+            )}
             <Slab
               testID={`goal-${goal.key}-check`}
               w={34}

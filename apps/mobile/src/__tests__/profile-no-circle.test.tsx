@@ -26,7 +26,6 @@ jest.mock('../hooks/queries', () => ({
   useStreakHistory: () => ({ data: { completedAt: [], frozen: [] } }),
   useStreak: () => 0,
   useSharedStreak: () => ({ data: null }), // a server without the shared streak
-  useSeedBalance: () => ({ data: 0 }),
 }))
 const mockReplace = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: mockReplace }) }))

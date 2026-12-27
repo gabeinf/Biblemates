@@ -37,7 +37,7 @@ apps/mobile/src
                             private notes, circle reflections per verse, "mark today read"
     (main)/(tabs)/study     Study: Plans | Bible (search, book grid), profile sheet; plan data in lib/plans.ts
     (main)/(tabs)/plan      plan detail (a tab route so the bar stays up with Study lit; AppTabBar has no button for it)
-    (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (the first one a day gives a mixed seed)
+    (main)/reader           Study reader: bundled KJV, tap-verse highlight/note/share, "Done reading" (the time spent gives mixed seeds: lib/reading-minutes.ts)
     (main)/session          guided session (`/session?id=pray`): every Today goal and Daily quest opens one; no tab bar
     (main)/reflect          modal: answer the day's question or reflect on a verse (private/circle)
     (main)/prayer           modal: new prayer request

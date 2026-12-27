@@ -24,9 +24,9 @@ beforeEach(() => {
 
 describe('mergeDraft', () => {
   it('adds fields without touching the others', () => {
-    expect(mergeDraft({ displayName: 'Ana' }, { seeds: 5 })).toEqual({
+    expect(mergeDraft({ displayName: 'Ana' }, { daysPerWeek: 5 })).toEqual({
       displayName: 'Ana',
-      seeds: 5,
+      daysPerWeek: 5,
     })
   })
 

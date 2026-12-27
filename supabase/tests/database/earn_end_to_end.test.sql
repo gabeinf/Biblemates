@@ -23,16 +23,16 @@ begin
   return paid;
 end $$;
 create function pg_temp.waiting() returns text language sql as $$
-  select sum((contents->>'mixed')::int) || ' mixed, ' || sum((contents->>'good')::int) || ' good' from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000c9'
+  select sum((contents->>'mixed')::int) || ' mixed in ' || count(*) from public.pasture_gifts where user_id = '00000000-0000-0000-0000-0000000000c9'
 $$;
 
 set local role authenticated;
 select pg_temp.as_user();
 
 select is(public.light_circle_fire(current_date) ->> 'lit', 'false', 'opening the app lights nothing');
--- 3 goals + 4 quest sessions + the first chapter + crates 1 + 2 + a good packet
-select is(pg_temp.earn(), 12, 'the day gives 12 packets');
-select is(pg_temp.waiting(), '11 mixed, 1 good', 'the gifts hold exactly that');
+-- 3 goals + 4 quest sessions + 3 crates; the chapter itself gives nothing (its time does: reward_amounts.test.sql)
+select is(pg_temp.earn(), 10, 'the day gives 10 seeds');
+select is(pg_temp.waiting(), '10 mixed in 10', 'the gifts hold exactly that');
 select is(public.current_streak(), 1, 'the day is a streak of 1');
 select is((public.circle_tonight(current_date) -> 'members' -> 0 ->> 'lit'), 'true', 'Circle shows you lit');
 select is((select count(*) from public.guided_session_completions), 7::bigint, 'seven sessions are recorded');
@@ -42,7 +42,7 @@ select is((select count(*) from public.quest_crate_claims), 3::bigint, 'the thre
 
 -- a replay of everything
 select is(pg_temp.earn(), 0, 'replaying every call pays nothing');
-select is(pg_temp.waiting(), '11 mixed, 1 good', 'the gifts are unchanged');
+select is(pg_temp.waiting(), '10 mixed in 10', 'the gifts are unchanged');
 select is(public.current_streak(), 1, 'the streak is unchanged');
 select is((select count(*) from public.guided_session_completions), 7::bigint, 'no session is recorded twice');
 
