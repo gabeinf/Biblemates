@@ -15,6 +15,8 @@ const GUIDE = 'docs/release.md'
 
 // ---------------------------------------------------------------- what the answers mean (tested without any service)
 
+/** Not the same as "missing": setting a secret again would break what uses the old one. */
+const NO_ANSWER = 'Supabase did not answer this one: run this again'
 const check = (name, ok, next) => ({ name, ok: !!ok, next })
 
 /** `eas env:list`: NAME=value lines. A hidden value is all stars: it exists, and that is all there is to know. */
@@ -54,6 +56,7 @@ export function migrationCheck(files, applied) {
 /** `changed`: when the function's code last changed, in ms. `updated_at` is ms in some versions of the tool and a date in others. */
 export function functionCheck(name, deployed, changed) {
   const next = `npx supabase@latest functions deploy ${name} --no-verify-jwt`
+  if (!deployed) return check(`Function ${name}`, false, NO_ANSWER)
   const f = deployed.find((d) => (d.slug ?? d.name) === name)
   if (!f) return check(`Function ${name}`, false, `not deployed: ${next}`)
   if (f.verify_jwt === true)
@@ -65,8 +68,8 @@ export function functionCheck(name, deployed, changed) {
 export const secretCheck = (name, there) =>
   check(
     `Secret ${name}`,
-    there.some((s) => s.name === name),
-    `not set: ${GUIDE}, section 1`,
+    there?.some((s) => s.name === name),
+    there ? `not set: ${GUIDE}, section 1` : NO_ANSWER,
   )
 
 /** The ids that must be the same in the paywall, in the app and in the guide that says what to type into the dashboards. */
@@ -191,7 +194,7 @@ async function easChecks() {
       check('EAS production variables', false, 'EAS did not answer: run this again'),
     ]
   const env = readEnv(out)
-  const server = env.EXPO_PUBLIC_SERVER_URL
+  const server = env.EXPO_PUBLIC_SERVER_URL?.replace(/\/+$/, '')
   const healthy = await fetch(`${server}/health`, { signal: AbortSignal.timeout(20_000) })
     .then((r) => r.json())
     .then(
@@ -221,7 +224,7 @@ function supabaseChecks() {
         'it did not answer: npx supabase@latest login, then npx supabase@latest link, then run this again',
       ),
     ]
-  const list = (what) => readRows(run('npx', [...SUPABASE, what, 'list', '-o', 'json']) ?? '') ?? []
+  const list = (what) => readRows(run('npx', [...SUPABASE, what, 'list', '-o', 'json']) ?? '')
   const functions = list('functions')
   const secrets = list('secrets')
   const migrations = migrationCheck(

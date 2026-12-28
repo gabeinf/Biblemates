@@ -48,7 +48,7 @@ Each step needs an id from the one before it.
 1. **App Store Connect:** create the app (bundle id `com.gabeinf.Biblemates`), then a subscription group with two auto-renewing products: `com.gabeinf.biblemates.pro.annual` and `com.gabeinf.biblemates.pro.monthly` (these ids are in `superwall/paywalls/pro/config.ts`). Add the intro offer (trial) to the product that should carry it. Fill in the privacy policy URL, which must match `EXPO_PUBLIC_PRIVACY_URL`.
 2. **App Store Connect → Users and Access → Integrations:** create an In-App Purchase key (for RevenueCat) and an App Store Connect API key (for RevenueCat's product import).
 3. **RevenueCat:** add an iOS app with the same bundle id and upload the keys. Import both products. Create the entitlement `pro` and attach both products. Create an offering, make it **Current**, and add both products as packages (the app buys by product id and does not read it; RevenueCat's own tools do). Copy the **public iOS SDK key** into `EXPO_PUBLIC_REVENUECAT_API_KEY`.
-4. **RevenueCat webhook:** generate a long random string, then `npx supabase@latest secrets set REVENUECAT_WEBHOOK_AUTH=<string>` and `npx supabase@latest functions deploy revenuecat --no-verify-jwt` (right after the migrations of section 4: it needs the functions of migration `20261227163000`, and until it is deployed gifts and moved subscriptions are not heard). In RevenueCat → Integrations → Webhooks add `https://<project-ref>.supabase.co/functions/v1/revenuecat` with the same string as the Authorization header. Send a test event; the function must answer `200`.
+4. **RevenueCat webhook:** generate a long random string, then `npx supabase@latest secrets set REVENUECAT_WEBHOOK_AUTH=<string>`. The function itself goes out with the others, after the database (section 5). In RevenueCat → Integrations → Webhooks add `https://<project-ref>.supabase.co/functions/v1/revenuecat` with the same string as the Authorization header. Once the function is out, send a test event; it must answer `200`.
 5. **Superwall products:** Superwall → Products. Both ids must be there, each with the entitlement `pro`. If one is missing, add it with the same id as in App Store Connect.
 6. **Superwall paywall:** from a developer machine, `cd superwall && pnpm install --ignore-workspace && pnpm exec superwall login`, then `pnpm ship`. It pushes `superwall/paywalls/pro` and makes it the live version of "Biblemates Pro" (paywall 294951).
 7. **Superwall campaign:** one is all there is. Campaigns → New campaign → Add placement `pro_gate` (exactly this name) → Audience: everyone, with no filter, no limit and no holdout → Paywall "Biblemates Pro" at 100% → make sure the campaign is not paused. Whoever the campaign shows nothing cannot buy, and so cannot get in: they see "We could not reach the store. Try again." The app itself only asks for people without a subscription.
@@ -98,12 +98,13 @@ The app asks for the 6-digit code, so the email must show it. In Supabase → Au
 2. **Sign In / Providers → Email:** "Email OTP length" is 6.
 3. **Emails → SMTP settings:** use your own SMTP server. The built-in one sends a few emails an hour, and only to members of the Supabase project.
 
-## 5. Push notifications
+## 5. Functions and push notifications
 
 ```sh
 npx supabase@latest secrets set FUNCTION_SECRET=$(openssl rand -hex 32)   # note the value, you need it below
 npx supabase@latest functions deploy push --no-verify-jwt
 npx supabase@latest functions deploy daily-reminder --no-verify-jwt
+npx supabase@latest functions deploy revenuecat --no-verify-jwt   # purchases: until then gifts and moved subscriptions are not heard
 ```
 
 Then open `supabase/setup-notifications.sql` in the Supabase SQL editor, replace `<PROJECT_REF>` and `<FUNCTION_SECRET>`, and run it once (it is safe to re-run). Do not commit the filled-in copy.

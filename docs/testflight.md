@@ -11,7 +11,7 @@ Once, or when it changed. Each line is a section of release.md:
 2. App Store Connect, RevenueCat, Superwall ([2](release.md#2-store-and-purchase-setup-order-matters)). The Paid Apps Agreement has to
    be Active, and one Superwall campaign has to listen to `pro_gate`: without it nobody gets in.
 3. The chat server ([3](release.md#3-deploy-the-chat-server)).
-4. The database ([4](release.md#4-database)), and right after it the three functions with their secrets ([5](release.md#5-push-notifications)).
+4. The database ([4](release.md#4-database)), and right after it the three functions with their secrets ([5](release.md#5-functions-and-push-notifications)).
 5. The reset email and your own SMTP ([4](release.md#password-reset-emails)).
 6. Content: [content.md](content.md), "A month, in this order".
 
@@ -87,7 +87,7 @@ again, it is free while testing." Farm, streak and circle are as they were.
 | The purchase fails at once                             | the RevenueCat key in EAS; the products in RevenueCat                                                   |
 | They have bought and the app stays shut                | RevenueCat: the products are attached to the entitlement `pro`. Then Restore purchases                  |
 | The app opens, the chat refuses                        | the webhook: its secret, and that it sends sandbox events (`revenuecat` function logs, 401)             |
-| No push                                                | release.md, [5](release.md#5-push-notifications): the checklist                                         |
+| No push                                                | release.md, [5](release.md#5-functions-and-push-notifications): the checklist                           |
 | "This build is missing its settings."                  | the variables in EAS, then a new build                                                                  |
 
 ## 7. Feedback

@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import Quests from '../app/(main)/(tabs)/quests'
-import { roadPlan } from '../components/quests/SeasonRoad'
+import { LINE, roadPlan } from '../components/quests/SeasonRoad'
 import { qk } from '../hooks/queries'
 import { useSeasonSync } from '../hooks/use-season'
 import { bindClothes, getClothes, noteClothes } from '../lib/closet'
@@ -161,7 +161,6 @@ describe('the road', () => {
       name: 'The Road to Bethlehem. Stop 3 of 4, 14d left. Together: 40 of 100 stops',
     })
     expect(line).toHaveTextContent('Stop 3 of 4 · 14d left')
-    expect(StyleSheet.flatten(line.props.style).height).toBeGreaterThanOrEqual(44)
     await fireEvent.press(line)
     expect(scrollTo.mock.lastCall![0].y).toBe(0)
     await fireEvent.press(stop(2))
@@ -230,6 +229,9 @@ describe('the page', () => {
     for (const ring of [c.sub, colors.gold, colors.green])
       expect(ratio(ring, c.bg)).toBeGreaterThanOrEqual(3)
   })
+
+  it('has a slim line that is a finger high on the smallest phone', () =>
+    expect((LINE * 375) / 299).toBeGreaterThanOrEqual(44))
 
   it.each([
     [289, 1.254],

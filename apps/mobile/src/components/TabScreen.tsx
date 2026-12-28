@@ -190,18 +190,26 @@ export function TabScreen({
   )
 }
 
-/** The panel's color over the first (`up`) or last rows, from solid to nothing. */
+/** The panel's color over the first (`up`) or last rows, from solid to nothing. It comes once the panel has that color. */
 function Fade({ color, up }: { color: string; up?: boolean }) {
   const clear = `${color}00`
+  const reduce = useReducedMotion()
   return (
-    <LinearGradient
+    <Animated.View
       testID={up ? 'fade-top' : 'fade-bottom'}
       pointerEvents="none"
-      colors={up ? [color, clear] : [clear, color]}
       style={[
         { position: 'absolute', left: 0, right: 0, height: FADE },
         up ? { top: 0 } : { bottom: 0 },
+        !reduce && {
+          animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
+          animationDuration: BLEND_MS,
+          animationDelay: BLEND_MS,
+          animationFillMode: 'backwards',
+        },
       ]}
-    />
+    >
+      <LinearGradient colors={up ? [color, clear] : [clear, color]} style={{ flex: 1 }} />
+    </Animated.View>
   )
 }

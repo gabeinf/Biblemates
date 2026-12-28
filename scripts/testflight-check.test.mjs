@@ -65,6 +65,12 @@ test('the ids in this repo agree, and a changed one is noticed', () => {
   )
   assert.equal(tf.idCheck({ ...now, gate: '' }).ok, false)
 })
+test('no answer is not "missing": nobody is told to set a secret again', () => {
+  for (const c of [tf.secretCheck('A', null), tf.functionCheck('push', null, 0)]) {
+    assert.equal(c.ok, false)
+    assert.match(c.next, /did not answer/)
+  }
+})
 test('content: gaps are counted, with the first', () => {
   const full = { install_url: true, help_email: true, gaps: [], season: true, study: true }
   assert.ok(tf.contentChecks(full).every((c) => c.ok))
