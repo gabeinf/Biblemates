@@ -9,6 +9,9 @@ export const LINK = 31
 export const FOOT_MIN = 12
 /** The step's card fills what is left under `top`; on a screen shorter than `least` the page scrolls. */
 export const WORK = { top: 158, least: 200 }
+/** What a short phone (375x667) saves at work: the sheep and its words stand closer to the bar, the card closer to them. */
+export const isShort = (screen: number, u: number) => screen / u < 600
+export const TIGHT = { sheep: 12, card: 23 }
 /** The sheep at work and when done, with the room above it. */
 export const SHEEP = { work: 86, done: 129, top: 44 }
 /** A done screen without its two texts: the sheep, the title, the strip, the tiles and the gaps between them. */

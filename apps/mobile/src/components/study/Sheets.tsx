@@ -24,6 +24,8 @@ import { sc } from '../../theme/study'
 
 /** Where a sheet's list begins, under its two lines of heading. It runs to the screen's edge. */
 const LIST = 62
+/** Six chapters in a row with 7 between them, and a hair less: rounded up on some phones, the sixth would wrap. */
+const CHAPTER = (267 - 5 * 7) / 6 - 0.2
 
 type Row = {
   id: string
@@ -243,6 +245,7 @@ export function ChapterSheet({
       </Box>
       <Box x={0} y={LIST} w={299} style={{ bottom: 0 }}>
         <SoftScroll
+          testID="chapter-list"
           color={sc.sheet}
           contentContainerStyle={{
             paddingHorizontal: 16 * u,
@@ -260,7 +263,7 @@ export function ChapterSheet({
               accessibilityRole="button"
               accessibilityLabel={`Chapter ${n}`}
             >
-              <Slab w={(267 - 35) / 6} h={34} radius={10} bg={qc.white} edge={qc.cardEdge} lift={2}>
+              <Slab w={CHAPTER} h={34} radius={10} bg={qc.white} edge={qc.cardEdge} lift={2}>
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <Txt size={11} weight={700} color={qc.text}>
                     {n}

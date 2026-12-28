@@ -52,6 +52,7 @@ import { Pray } from '../quests/icons'
 import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { sup } from '../../lib/reader-verses'
+import { isShort } from './layout'
 import { TextLink, WEB_NO_SELECT } from './parts'
 
 export type StepApi = {
@@ -111,7 +112,7 @@ export function CardsView({
           backgroundColor: ss.cream,
           paddingVertical: 12 * u,
           paddingHorizontal: 13 * u,
-          minHeight: (height / u < 600 ? 0 : 178) * u, // a short phone has no room for empty paper
+          minHeight: (isShort(height, u) ? 0 : 178) * u, // a short phone has no room for empty paper
         }}
       >
         <Txt

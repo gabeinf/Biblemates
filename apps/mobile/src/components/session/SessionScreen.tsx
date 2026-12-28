@@ -57,7 +57,19 @@ import { Box, EASE_OUT, Txt } from '../quests/parts'
 import { BottomSheet, Toast, useToast } from '../study/parts'
 import { SoftScroll } from '../ui/SoftScroll'
 import { DoneView, type DoneInfo } from './DoneView'
-import { bodyHeight, DOCK, FOOT_MIN, GAP, LINK, SHEEP, squeeze, WORK, type Less } from './layout'
+import {
+  bodyHeight,
+  DOCK,
+  FOOT_MIN,
+  GAP,
+  LINK,
+  SHEEP,
+  squeeze,
+  WORK,
+  type Less,
+  isShort,
+  TIGHT,
+} from './layout'
 import { ss } from '../../theme/session'
 import { DockButton, Pips, Plate, Pop, TextLink, WEB_NO_SELECT } from './parts'
 import {
@@ -282,7 +294,9 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const width = 299 * u
   const link = !!done || !!dock.later
   // known before anything is measured, and corrected by what is measured
-  const guess = bodyHeight(useWindowDimensions().height, insets, u, link)
+  const { height } = useWindowDimensions()
+  const guess = bodyHeight(height, insets, u, link)
+  const tight = isShort(height, u) ? TIGHT : { sheep: 0, card: 0 }
   const [measured, setMeasured] = useState<number | null>(null)
   const body = measured ?? guess
   const [words, setWords] = useState(0)
@@ -312,7 +326,9 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
         onLayout={(e) => setMeasured(e.nativeEvent.layout.height)}
         style={{ flexBasis: 0 }}
         contentContainerStyle={
-          done ? { minHeight: body } : { height: Math.max(body, (WORK.top + WORK.least) * u) }
+          done
+            ? { minHeight: body }
+            : { height: Math.max(body, (WORK.top - tight.card + WORK.least) * u) }
         }
       >
         {!done && (
@@ -354,11 +370,11 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
           </>
         )}
 
-        <SheepBox done={!!done} mood={mood} reduce={reduce} less={less} />
+        <SheepBox done={!!done} mood={mood} reduce={reduce} less={less} up={tight.sheep} />
 
         {!done && (
           <>
-            <Box x={104} y={66} w={182}>
+            <Box x={104} y={66 - tight.sheep} w={182}>
               <Pop token={line}>
                 <Plate radius={14} lift={2} style={{ minHeight: 44 * u }}>
                   <View
@@ -397,7 +413,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
                 />
               </Pop>
             </Box>
-            <Box x={12} y={WORK.top} w={275} style={{ bottom: 3 * u }}>
+            <Box x={12} y={WORK.top - tight.card} w={275} style={{ bottom: 3 * u }}>
               <Plate radius={18} lift={3} fill>
                 <View
                   style={{
@@ -543,11 +559,14 @@ function SheepBox({
   mood,
   reduce,
   less,
+  up,
 }: {
   done: boolean
   mood: SheepMood
   reduce: boolean
   less: Less
+  /** How much higher than usual it stands at work. */
+  up: number
 }) {
   const u = useDesignScale()
   const p = useSharedValue(done ? 1 : 0)
@@ -557,10 +576,11 @@ function SheepBox({
   // Drawn at the work size and scaled up for Done, so the Rive sheep never resizes mid-flight.
   const big = (SHEEP.done - less.sheep) / SHEEP.work,
     left = (299 - SHEEP.done + less.sheep) / 2 - 1, // where 84 centers it at full size
-    top = SHEEP.top - less.above
+    top = SHEEP.top - less.above,
+    work = 58 - up
   const anim = useAnimatedStyle(() => ({
     left: (8 + (left - 8) * p.get()) * u,
-    top: (58 + (top - 58) * p.get()) * u,
+    top: (work + (top - work) * p.get()) * u,
     transform: [{ scale: 1 + (big - 1) * p.get() }],
   }))
   return (
