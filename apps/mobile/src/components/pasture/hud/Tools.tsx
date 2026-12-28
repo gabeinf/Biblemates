@@ -385,7 +385,7 @@ export function Rail({
 
 const TIPS: Record<string, string> = {
   hoe: 'Drag to dig. Tap Hoe again to put it away.',
-  water: 'Drag over your crops. Tap Water again to put it away.',
+  water: 'Drag over crops or turned soil. Tap Water again to put it away.',
   axe: 'Drag over stumps to chop them. Tap Axe again to put it away.',
   pick: 'Drag over stones to break them. Tap Pickaxe again to put it away.',
 }
@@ -447,11 +447,13 @@ function Seeds({ farm: f, bottom }: { farm: Farm; bottom: number }) {
   }, [])
   useEffect(() => show(sel, !still), [sel, still, show])
   return (
-    <View style={[tipBox(u, bottom), { height: 42 * u, overflow: 'hidden' }]}>
+    <View
+      style={[tipBox(u, bottom), { height: 42 * u, overflow: 'hidden', backgroundColor: c.strip }]}
+    >
       <SoftScroll
         ref={scroll}
         testID="seed-strip"
-        color={c.tip}
+        color={c.strip}
         onLayout={(e) => {
           at.current.view = e.nativeEvent.layout.width
           show(sel, false)

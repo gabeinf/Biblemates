@@ -21,6 +21,15 @@ describe('a session on every phone', () => {
   it.each(PHONES)('%ix%i: a step has room for its card', (...phone) => {
     expect(body(phone)).toBeGreaterThan(WORK.top + WORK.least)
   })
+  it('a done screen fits with 130% text too, even with a line more; three more scroll on the shortest', () => {
+    const big = (lines: number) => lines * 14 * 1.3
+    for (const phone of PHONES) {
+      const room = body(phone)
+      expect(414 + big(4) - given(squeeze(room, big(4)))).toBeLessThanOrEqual(room)
+    }
+    const room = body(PHONES[0])
+    expect(414 + big(6) - given(squeeze(room, big(6)))).toBeGreaterThan(room)
+  })
   it('gives up nothing with room, then the room above the sheep first', () => {
     expect(squeeze(500, WORDS)).toEqual({ above: 0, sheep: 0, strip: 0 })
     expect(squeeze(440, WORDS)).toEqual({ above: 16, sheep: 0, strip: 0 })

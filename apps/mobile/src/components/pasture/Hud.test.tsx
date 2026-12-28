@@ -157,7 +157,7 @@ describe('what floats over the world', () => {
   it('drops a text hint after four seconds, and shows energy with a held tool', async () => {
     jest.useFakeTimers()
     await open('tool-water')
-    const hint = 'Drag over your crops. Tap Water again to put it away.'
+    const hint = 'Drag over crops or turned soil. Tap Water again to put it away.'
     expect(screen.getByLabelText(hint)).toBeTruthy()
     await act(() => jest.advanceTimersByTime(4100))
     expect(screen.queryByLabelText(hint)).toBeNull()

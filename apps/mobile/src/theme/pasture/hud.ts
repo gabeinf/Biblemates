@@ -30,6 +30,7 @@ export const hudColors = {
   divider: '#EADBB9',
   arrow: '#A07C4C',
   tip: '#2E3A1Fe0',
+  strip: '#2E3A1F',
   seed: '#FFF7E4',
   seedOn: '#F6C443',
   seedRule: '#ffffff55',
