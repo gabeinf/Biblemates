@@ -159,17 +159,5 @@ Needs `superwall login` first. `superwall.lock` binds the paywall to its dashboa
 
 ## Shipping to TestFlight
 
-Full runbook (env vars, RevenueCat/Superwall/App Store Connect order, server deploy, sandbox test): [docs/release.md](docs/release.md).
-
-```sh
-cd apps/mobile
-# one time: make the env vars available to cloud builds (.env.local is not uploaded)
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value <url> --visibility plaintext
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value <key> --visibility plaintext
-
-eas build -p ios --profile production      # creates certs + push key on first run
-eas submit -p ios --latest                 # uploads to App Store Connect -> TestFlight
-```
-
-Push notifications only work on a physical device in a real build (not Expo Go / the simulator).
-Build numbers auto-increment (`eas.json` → `appVersionSource: remote`).
+`pnpm testflight:check` says what is missing; [docs/testflight.md](docs/testflight.md) is the order from there to an invited tester, and
+[docs/release.md](docs/release.md) what it stands on (variables, stores, server, database).

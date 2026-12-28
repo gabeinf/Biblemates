@@ -1,7 +1,7 @@
 -- pgTAP, run by `supabase test db`. The circle's next study: who may pick it, when it begins, and what the server does when nobody
 -- picks; and app_config. Two phones asking at once: supabase/tests/concurrency.sh.
 begin;
-select plan(46);
+select plan(48);
 
 create function pg_temp.id(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000090' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.id(n)::text, true) $$;
@@ -105,6 +105,16 @@ select pg_temp.at('2027-03-09', 12);
 select is(public.keep_circle_study(), true, 'the 10th and the 9th');
 select is(pg_temp.reads(92, '2027-03-10'), 'Abide 1', 'who is ahead begins at day 1');
 select is(pg_temp.reads(92, '2027-03-09'), 'Fear 7', 'and who is behind has a reading until they are there');
+
+-- ---------------------------------------------------------------- a new circle, in an American evening
+select pg_temp.at('2027-03-09', 4); -- 8 PM on the 8th in Los Angeles, 11 PM in New York
+update public.notification_prefs set timezone = 'America/Los_Angeles' where user_id = pg_temp.id(9);
+select pg_temp.act(9);
+select public.create_circle('Evening');
+select is((select c.started_on from public.circles g join public.circle_studies c on c.circle_id = g.id where g.name = 'Evening'), '2027-03-08'::date, 'its first day is the player''s today');
+select set_config('request.jwt.claim.sub', '', true);
+insert into auth.users (id, email, raw_user_meta_data) values (pg_temp.id(10), 's10@example.com', '{"onboarding": {"path": "create", "circleName": "Signed up"}}');
+select is((select c.started_on from public.circles g join public.circle_studies c on c.circle_id = g.id where g.created_by = pg_temp.id(10)), '2027-03-08'::date, 'also at sign-up');
 
 -- ---------------------------------------------------------------- app_config
 select is((select count(*)::int from public.app_config), 1, 'one row');

@@ -13,6 +13,7 @@ export function SegmentedControl({
   seasonDot = false,
   names = SEGMENTS,
   colors = { off: qc.segText, on: qc.segTextOn },
+  track = qc.segTrack,
   y = 172,
   h = 30,
   size = 11,
@@ -24,6 +25,7 @@ export function SegmentedControl({
   seasonDot?: boolean
   names?: readonly string[]
   colors?: { off: string; on: string }
+  track?: string
   y?: number
   h?: number
   size?: number
@@ -43,7 +45,7 @@ export function SegmentedControl({
       rise={rise}
       style={{
         borderRadius: 99,
-        backgroundColor: qc.segTrack,
+        backgroundColor: track,
         padding: 3 * u,
         flexDirection: 'row',
         gap: 3 * u,

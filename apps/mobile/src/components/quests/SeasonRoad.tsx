@@ -1,4 +1,5 @@
-/** The Season tab while a season runs: the shared goal (stays still) and your road, one stop a day, in the look of the season. */
+/** The Season tab while a season runs: a slim line that stays still, then the shared goal and your road, one stop a day. The page itself has
+ * the season's color (quests.tsx), so nothing here has a box or an edge but the goal's card. */
 import { Pressable, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Path, SvgXml } from 'react-native-svg'
 import { PA, giftPacks } from '@biblemates/pasture'
@@ -21,8 +22,9 @@ import { qc } from '../../theme/quests'
 import { ClothesArt } from '../ClothesArt'
 import { SheepPfp } from '../SheepPfp'
 import { SeedIcon } from '../ui/SeedIcon'
+import { TAB_SCREEN_GAP } from '../TabScreen'
 import { CheckBadge } from './icons'
-import { Box, Rise, Slab, Txt } from './parts'
+import { Box, Slab, Txt } from './parts'
 
 type Props = { season: Season; state: SeasonState }
 
@@ -45,30 +47,90 @@ function GiftArt({ gift, id, size }: { gift: SeasonGift; id: string; size: numbe
   return <SeedIcon crop={k} size={w * 0.95} />
 }
 
-const BAR_W = 222
+/** "Together: 40 of 100 stops", and the goal it is of. */
+function shared({ season, state }: Props) {
+  const next = season.levels.find((l) => state.total < l.need)
+  return next
+    ? `Together: ${state.total} of ${next.need} stops`
+    : `Together: ${state.total} stops. Every goal reached!`
+}
 
-/** Title, time left and what everyone walks toward. `note`: said for a moment in place of the count. */
-export function SeasonGoal({
+/** The slim line, reference px. */
+export const LINE = 36
+
+/** Where you are and how far everyone is, always in view. `note`: said for a moment in place of it. A tap goes to the goal's card. */
+export function SeasonLine({
   season,
   state,
   now,
   note,
-}: Props & { now: Date; note?: string | null }) {
+  onPress,
+}: Props & { now: Date; note?: string | null; onPress: () => void }) {
+  const u = useDesignScale()
+  const { levels } = season
+  const left = timeLeft(season.ends, now)
+  // "7d left": the hours are on the card
+  const text = `Stop ${state.days} of ${season.stops} · ${left.replace(/^(\d+d) \d+h/, '$1')}`
+  return (
+    <Pressable
+      testID="season-line"
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${season.title}. ${text.replace(' ·', ',')}. ${levels.length ? shared({ season, state }) : ''}`}
+      accessibilityHint="Shows the goal"
+      style={{ height: LINE * u, paddingHorizontal: 14 * u, justifyContent: 'center', gap: 5 * u }}
+    >
+      <Txt size={10} weight={600} color={qc.white} numberOfLines={1} fit testID="season-line-text">
+        {note ?? text}
+      </Txt>
+      {levels.length > 0 && (
+        <View
+          testID="season-line-bar"
+          style={{
+            height: 4 * u,
+            borderRadius: 2 * u,
+            backgroundColor: qc.seasonTrack,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={[
+              { backgroundColor: qc.yellow },
+              barFill(goalFraction(state.total, levels), 4 * u),
+            ]}
+          />
+        </View>
+      )}
+    </Pressable>
+  )
+}
+
+const BAR_W = 222
+
+/** Title, time left and what everyone walks toward. */
+export function SeasonGoal({ season, state, now }: Props & { now: Date }) {
   const u = useDesignScale()
   const c = roadLook(season)
   const { levels } = season,
     { total } = state
-  const next = levels.find((l) => total < l.need)
-  const together = next
-    ? `Together: ${total} of ${next.need} stops`
-    : `Together: ${total} stops. Every goal reached!`
+  const together = shared({ season, state })
   return (
-    <Rise
+    <View
       testID="season-goal"
-      index={0}
-      style={{ marginTop: 4 * u, marginBottom: 10 * u, marginHorizontal: 12 * u }}
+      style={{
+        height: goalHeight(season) * u,
+        paddingTop: GOAL_TOP * u,
+        marginHorizontal: 12 * u,
+      }}
     >
-      <Slab w={275} h={levels.length ? 104 : 46} radius={14} bg={c.bg} edge={qc.cardEdge} lift={2}>
+      <Slab
+        w={275}
+        h={goalHeight(season) - GOAL_TOP}
+        radius={14}
+        bg={c.bed}
+        edge={qc.cardEdge}
+        lift={2}
+      >
         <Box x={14} y={9} style={{ right: 14 * u }}>
           <Txt
             testID="season-title"
@@ -98,7 +160,7 @@ export function SeasonGoal({
                 numberOfLines={1}
                 fit
               >
-                {note ?? together}
+                {together}
               </Txt>
             </Box>
             <Box
@@ -147,7 +209,7 @@ export function SeasonGoal({
                         borderRadius: 13 * u,
                         borderWidth: 2 * u,
                         borderColor: done ? qc.yellow : c.sub,
-                        backgroundColor: done ? qc.doneBg : c.bed,
+                        backgroundColor: done ? qc.doneBg : c.bg,
                       },
                     ]}
                   >
@@ -162,29 +224,58 @@ export function SeasonGoal({
           </>
         )}
       </Slab>
-    </Rise>
+    </View>
   )
 }
+/** Below the fade of the pinned part. */
+const GOAL_TOP = 14
+const goalHeight = (season: Season) => GOAL_TOP + (season.levels.length ? 104 : 46)
 
-/** The road, in reference px: it swings between two sides, `STEP` down for each stop, from the place where you set out. */
-const STEP = 78,
-  START = 62,
+/** The road, in reference px: it swings between two sides, one step down for each stop, from the place where you set out. */
+const STEP = 76,
+  START = 56,
   LEFT = 84,
   RIGHT = 191,
   NODE = 46
 const xOf = (stop: number) => (stop === 0 ? 137.5 : stop % 2 ? LEFT : RIGHT)
-const yOf = (stop: number) => START + stop * STEP
-/** Where the body starts so that your sheep is in view, with the stop before it. */
-export const roadStart = (days: number) => Math.max(0, yOf(days) - 74)
+
+/**
+ * How the road is laid for a body `height` pt high, so that nothing is half hidden where it opens: a whole number of stops fits, each
+ * end between two of them. It opens (`top`, pt) with your sheep near the middle and the next stop below.
+ */
+export function roadPlan(season: Season, days: number, height: number, u: number) {
+  const h = height / u,
+    goal = goalHeight(season)
+  const rows = Math.max(1, Math.floor(h / STEP)),
+    step = h / rows
+  // from the very top of the page the body also ends between two stops
+  const start = START + ((((h - goal - START + step / 2) % step) + step) % step)
+  const at = Math.min(days, season.stops)
+  const y = (stop: number) => goal + start + stop * step
+  // one row is left below the last stop, for what comes next
+  const first = Math.min(at - Math.floor((rows - 1) / 2), season.stops + 2 - rows)
+  const fromTop = first < 0 && y(at + 1) < h
+  return {
+    step,
+    start,
+    top: fromTop ? 0 : (y(Math.max(0, first)) - step / 2) * u,
+    /** The room below the last stop, pt. */
+    end: step * u - TAB_SCREEN_GAP,
+  }
+}
+export type RoadPlan = ReturnType<typeof roadPlan>
 
 export function SeasonRoad({
   season,
   state,
+  plan,
   onCollect,
-}: Props & { onCollect: (stop: number) => unknown }) {
+}: Props & { plan: RoadPlan; onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
   const look = useMyLook()
   const c = roadLook(season)
+  const { step, start } = plan
+  const yOf = (stop: number) => start + stop * step
   const { days } = state,
     at = Math.min(days, season.stops)
   const stops = Array.from({ length: season.stops }, (_, i) => i + 1)
@@ -194,10 +285,7 @@ export function SeasonRoad({
       testID="season-road"
       style={{
         marginHorizontal: 12 * u,
-        height: (yOf(season.stops) + 52) * u,
-        borderRadius: 14 * u,
-        backgroundColor: c.bg,
-        overflow: 'hidden',
+        height: (yOf(season.stops) + step / 2) * u,
       }}
     >
       <Box x={14} y={12} style={{ right: 14 * u }}>
@@ -226,14 +314,30 @@ export function SeasonRoad({
           from={xOf(n - 1)}
           to={xOf(n)}
           y={yOf(n - 1)}
+          step={step}
           walked={n <= days}
           odd={n % 2 === 1}
         />
       ))}
       {stops.map((n) => (
-        <Stop key={n} n={n} season={season} state={state} onCollect={onCollect} />
+        <Stop
+          key={n}
+          n={n}
+          y={yOf(n)}
+          step={step}
+          season={season}
+          state={state}
+          onCollect={onCollect}
+        />
       ))}
-      <Box testID="season-sheep" x={sheepX} y={yOf(at) - 21} pointerEvents="none">
+      <Box
+        testID="season-sheep"
+        x={sheepX}
+        y={yOf(at) - 21}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <SheepPfp look={look} size={42 * u} />
       </Box>
     </View>
@@ -246,6 +350,7 @@ function Piece({
   from,
   to,
   y,
+  step,
   walked,
   odd,
 }: {
@@ -253,11 +358,12 @@ function Piece({
   from: number
   to: number
   y: number
+  step: number
   walked: boolean
   odd: boolean
 }) {
   const u = useDesignScale()
-  const d = `M${from} 0C${from} 44 ${to} 34 ${to} ${STEP}`
+  const d = `M${from} 0C${from} ${step * 0.56} ${to} ${step * 0.44} ${to} ${step}`
   return (
     <Box
       x={0}
@@ -266,7 +372,7 @@ function Piece({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width={275 * u} height={STEP * u} viewBox={`0 0 275 ${STEP}`}>
+      <Svg width={275 * u} height={step * u} viewBox={`0 0 275 ${step}`}>
         <Beside c={c} x={odd ? 236 : 34} y={16} r={1.8} />
         <Beside c={c} x={odd ? 22 : 255} y={30} r={1.3} />
         <Path d={d} stroke={c.bed} strokeWidth={20} fill="none" />
@@ -316,10 +422,12 @@ const WORD = { ahead: 'not reached yet', ready: 'ready to collect', got: 'collec
 
 function Stop({
   n,
+  y,
+  step,
   season,
   state,
   onCollect,
-}: Props & { n: number; onCollect: (stop: number) => unknown }) {
+}: Props & { n: number; y: number; step: number; onCollect: (stop: number) => unknown }) {
   const u = useDesignScale()
   const c = roadLook(season)
   const is = stopState(state, n)
@@ -328,7 +436,7 @@ function Stop({
   const left = n % 2 === 1
   const x = xOf(n) - NODE / 2
   return (
-    <Box x={0} y={yOf(n) - STEP / 2} w={275} h={STEP}>
+    <Box x={0} y={y - step / 2} w={275} h={step}>
       <Pressable
         testID={`road-stop-${n}`}
         disabled={is !== 'ready'}
@@ -338,9 +446,23 @@ function Stop({
         accessibilityState={{ disabled: is !== 'ready' }}
         style={StyleSheet.absoluteFill}
       >
+        {/* told apart by shape too: a second ring to collect, a check when collected, a broken ring ahead */}
+        {is === 'ready' && (
+          <Box
+            x={x - 5}
+            y={(step - NODE) / 2 - 5}
+            w={NODE + 10}
+            h={NODE + 10}
+            style={{
+              borderRadius: (NODE / 2 + 5) * u,
+              borderWidth: 2 * u,
+              borderColor: qc.gold,
+            }}
+          />
+        )}
         <Box
           x={x}
-          y={(STEP - NODE) / 2}
+          y={(step - NODE) / 2}
           w={NODE}
           h={NODE}
           style={[
@@ -348,6 +470,7 @@ function Stop({
             {
               borderRadius: (NODE / 2) * u,
               borderWidth: 3 * u,
+              borderStyle: is === 'ahead' ? 'dashed' : 'solid',
               borderColor: is === 'ready' ? qc.gold : is === 'got' ? qc.green : c.sub,
               backgroundColor:
                 is === 'ready' ? qc.crateReady : is === 'got' ? qc.doneBg : qc.tileAnswer,
@@ -359,7 +482,7 @@ function Stop({
           </View>
         </Box>
         {is === 'got' && (
-          <Box x={x + NODE - 15} y={(STEP - NODE) / 2 - 3}>
+          <Box x={x + NODE - 15} y={(step - NODE) / 2 - 3}>
             <CheckBadge size={18 * u} />
           </Box>
         )}
@@ -367,7 +490,7 @@ function Stop({
           x={left ? x + NODE + 9 : 14}
           y={0}
           w={left ? 275 - 14 - (x + NODE + 9) : x - 9 - 14}
-          h={STEP}
+          h={step}
           style={{ justifyContent: 'center', gap: 1 * u }}
         >
           <Txt size={8.5} weight={600} color={c.sub} style={!left && styles.right}>

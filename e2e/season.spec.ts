@@ -41,11 +41,11 @@ for (const size of [
     await page.waitForTimeout(400)
     await shot(page, `season-road-${name}`)
 
-    // it opens at the sheep: my stop is wholly between the still part and the tab bar
+    // it opens at the sheep: my stop is wholly between the slim line and the tab bar
     const box = async (id: string) => (await page.getByTestId(id).and(front(page)).boundingBox())!
     const view = await box('tab-scroll'),
       mine = await box('season-sheep'),
-      still = await box('season-goal')
+      still = await box('season-line')
     expect(mine.y).toBeGreaterThanOrEqual(view.y)
     expect(mine.y + mine.height).toBeLessThanOrEqual(view.y + view.height)
     expect(view.height).toBeGreaterThanOrEqual(149.5)
@@ -62,7 +62,7 @@ for (const size of [
       await expect(page.getByLabel(new RegExp(`^Stop ${n}, .*, collected$`))).toBeVisible()
     }
     await expect(page.getByTestId('season-dot')).toHaveCount(0)
-    expect(await box('season-goal')).toEqual(still) // only the road moved
+    expect(await box('season-line')).toEqual(still) // only the road moved
     const scroll = page.getByTestId('tab-scroll').and(front(page))
     await scroll.evaluate((el) => void (el.scrollTop = 0))
     await page.waitForTimeout(200)

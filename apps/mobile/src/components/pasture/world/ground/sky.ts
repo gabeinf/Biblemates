@@ -10,7 +10,7 @@ const HOURS = SKY_HOURS.map(([h, top, low, tint, star, glow]) => ({
   glow,
 }))
 
-/** The sky at an hour. `top` and `low` are divided by the tint, which is multiplied over them later. */
+/** The sky at an hour. `top` and `low` are divided by the tint, for a view that multiplies it over them later; `skyTop` and `skyLow` are not. */
 export function skyAt(hour: number) {
   'worklet'
   const h = ((hour % 24) + 24) % 24
@@ -23,6 +23,8 @@ export function skyAt(hour: number) {
   const tint = mix(a.tint, b.tint)
   const under = (c: number[]) => cssColor(c.map((v, k) => Math.min(255, (v / tint[k]) * 255)))
   return {
+    skyTop: cssColor(mix(a.top, b.top)),
+    skyLow: cssColor(mix(a.low, b.low)),
     top: under(mix(a.top, b.top)),
     low: under(mix(a.low, b.low)),
     tint: cssColor(tint),
@@ -41,12 +43,13 @@ export function sunAt(h: number) {
     up: a > 0 && a < 1,
   }
 }
+/** Left and top of the 44 px moon. It comes up from behind the hills (their tops are at 88 to 132) and stands as high as the sun. */
 export function moonAt(h: number) {
   'worklet'
   const m = ((h - 18.5 + 24) % 24) / 12.5
   return {
     x: -10 + m * 280,
-    y: 140 - Math.sin(Math.max(0, Math.min(1, m)) * Math.PI) * 66,
+    y: 140 - Math.sin(Math.max(0, Math.min(1, m)) * Math.PI) * 110,
     up: m > 0 && m < 1,
   }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the pgTAP tests in supabase/tests/database against a THROWAWAY local Postgres (no Docker, no remote database).
 #   Needs Postgres 15+ binaries (PGBIN, default: brew's postgresql@17) and a pgTAP checkout built with `make`
-#   (PGTAP_DIR, default $PGTAP_DIR or ../pgtap). Applies every migration, then each *.test.sql, then a concurrency check.
+#   (PGTAP_DIR, default $PGTAP_DIR or ../pgtap). The server runs in UTC, like Supabase's. Applies every migration, then each *.test.sql, then a concurrency check.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PGBIN="${PGBIN:-/opt/homebrew/opt/postgresql@17/bin}"
@@ -11,7 +11,7 @@ DATA="$(mktemp -d)"
 PORT="${PGPORT:-54329}"
 trap 'pg_ctl -D "$DATA" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DATA"' EXIT
 initdb -D "$DATA" -U postgres -A trust >/dev/null
-pg_ctl -D "$DATA" -o "-p $PORT -k $DATA -c listen_addresses=''" -l "$DATA/log" -w start >/dev/null
+pg_ctl -D "$DATA" -o "-p $PORT -k $DATA -c listen_addresses='' -c timezone=UTC" -l "$DATA/log" -w start >/dev/null
 Q() { psql -h "$DATA" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 Q -d postgres -c 'create database test' >/dev/null
 Q -d test -f supabase/tests/bootstrap.sql >/dev/null

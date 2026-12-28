@@ -10,7 +10,9 @@ import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useAuthContext } from '../hooks/use-auth-context'
 import AuthProvider from '../providers/auth-provider'
 import AnimatedSplash from '../components/AnimatedSplash'
+import { MissingSettings } from '../components/MissingSettings'
 import { markAppReady } from '../lib/splash'
+import { missingSettings } from '../lib/supabase'
 import { SuperwallRoot } from '../lib/superwall'
 import { initAnalytics } from '../lib/analytics'
 import { useOnboardingTail } from '../lib/onboarding-tail'
@@ -95,6 +97,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  if (missingSettings.length) return <MissingSettings names={missingSettings} />
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* Keyboard-aware layouts (sticky footers, scroll-to-input) need this at the root. See CLAUDE.md. */}

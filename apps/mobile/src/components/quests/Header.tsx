@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { now as clockNow } from '../../lib/clock'
 import type { SheepMood } from '../../lib/rive-contract'
@@ -21,6 +22,7 @@ export function QuestsHeader({
   note?: string
 }) {
   const u = useDesignScale()
+  const { top } = useSafeAreaInsets()
   const [now, setNow] = useState(clockNow)
   useEffect(() => {
     const t = setInterval(() => setNow(clockNow()), 30_000)
@@ -30,8 +32,9 @@ export function QuestsHeader({
 
   return (
     <>
-      <Box x={0} y={0}>
-        <NightSky width={299 * u} height={190 * u} />
+      {/* up to the top edge of the screen, behind the status bar */}
+      <Box x={0} y={-top / u}>
+        <NightSky u={u} above={top / u} />
       </Box>
       <Box testID="sheep-friend" x={96} y={100} w={84} h={82}>
         <LambView view="front" look="default" size={84 * u} mood="happy" />

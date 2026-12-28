@@ -61,9 +61,11 @@ export function startsIn(s: SeasonState | null | undefined, now: Date): string |
   return `${s.next.title} starts ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`
 }
 
-/** The colors of a season's road; the night for a look from a newer server. */
-export const roadLook = (s: Season) =>
-  Object.hasOwn(qc.roads, s.look ?? '') ? qc.roads[s.look as keyof typeof qc.roads] : qc.roads.night
+/** The colors of a season's road; the night for a look from a newer server, or while none is known. */
+export const roadLook = (s: Season | null | undefined) =>
+  Object.hasOwn(qc.roads, s?.look ?? '')
+    ? qc.roads[s!.look as keyof typeof qc.roads]
+    : qc.roads.night
 
 /** How many stops wait to be collected: the red dot. */
 export function collectable(s: SeasonState | null | undefined, now: Date) {

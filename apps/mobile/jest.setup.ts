@@ -19,11 +19,9 @@ jest.mock('./src/hooks/use-sheep-file', () => ({
 jest.mock('@sentry/react-native', () => ({ init: () => {}, addBreadcrumb: () => {} }))
 // Contacts and texting are native. Tests that care mock them themselves; the rest see a device without either.
 jest.mock('expo-contacts', () => ({
-  isAvailableAsync: async () => false,
-  requestPermissionsAsync: async () => ({ status: 'denied' }),
-  getContactsAsync: async () => ({ data: [] }),
-  PermissionStatus: { GRANTED: 'granted' },
-  Fields: { Name: 'name', PhoneNumbers: 'phoneNumbers' },
+  requestPermissionsAsync: async () => ({ granted: false }),
+  Contact: { getAllDetails: async () => [] },
+  ContactField: { FULL_NAME: 'fullName', PHONES: 'phones' },
 }))
 jest.mock('expo-sms', () => ({
   isAvailableAsync: async () => false,

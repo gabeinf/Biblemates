@@ -34,6 +34,8 @@ const town = () => townOf(farm())
 describe('the sky', () => {
   it('has the hour of the design and divides the sky by the tint', () => {
     expect(skyAt(12)).toEqual({
+      skyTop: 'rgb(120,194,236)',
+      skyLow: 'rgb(221,241,242)',
       top: 'rgb(120,194,236)',
       low: 'rgb(221,241,242)',
       tint: 'rgb(255,255,255)',

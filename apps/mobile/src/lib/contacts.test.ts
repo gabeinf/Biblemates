@@ -1,17 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { MAX_FRIENDS, loadContacts, toFriends, toggleFriend } from './contacts'
 
+// Only what the package's current API has: its old functions are still exported, and throw.
 jest.mock('expo-contacts', () => ({
-  isAvailableAsync: jest.fn(async () => true),
-  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
-  getContactsAsync: jest.fn(async (_o: unknown) => ({ data: [] as unknown[] })),
-  PermissionStatus: { GRANTED: 'granted' },
-  Fields: { Name: 'name', PhoneNumbers: 'phoneNumbers' },
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  Contact: { getAllDetails: jest.fn(async () => []) },
+  ContactField: { FULL_NAME: 'fullName', PHONES: 'phones' },
 }))
 const mockContacts = jest.requireMock('expo-contacts') as {
-  isAvailableAsync: jest.Mock<() => Promise<boolean>>
-  requestPermissionsAsync: jest.Mock<() => Promise<{ status: string }>>
-  getContactsAsync: jest.Mock<(o: unknown) => Promise<{ data: unknown[] }>>
+  requestPermissionsAsync: jest.Mock<() => Promise<{ granted: boolean }>>
+  Contact: { getAllDetails: jest.Mock<(fields: string[]) => Promise<unknown[]>> }
 }
 
 beforeEach(() => {
@@ -23,12 +21,12 @@ describe('toFriends', () => {
     const friends = toFriends([
       {
         id: '2',
-        name: 'Sam Okafor',
-        phoneNumbers: [{ number: '555-0102' }, { number: '555-0103' }],
+        fullName: 'Sam Okafor',
+        phones: [{ number: '555-0102' }, { number: '555-0103' }],
       },
-      { id: '1', name: 'Ruth Ames' },
-      { id: '3', name: '  ' },
-      { id: '', name: 'No id' },
+      { id: '1', fullName: 'Ruth Ames' },
+      { id: '3', fullName: '  ' },
+      { id: '', fullName: 'No id' },
     ])
     expect(friends).toEqual([
       { id: '1', name: 'Ruth Ames', phone: undefined },
@@ -55,27 +53,26 @@ describe('toggleFriend', () => {
 
 describe('loadContacts', () => {
   it('asks the OS only when called, then reads names and phones', async () => {
-    mockContacts.getContactsAsync.mockResolvedValueOnce({
-      data: [{ id: '1', name: 'Ruth Ames', phoneNumbers: [{ number: '555' }] }],
-    })
+    mockContacts.Contact.getAllDetails.mockResolvedValueOnce([
+      { id: '1', fullName: 'Ruth Ames', phones: [{ number: '555' }] },
+    ])
     expect(mockContacts.requestPermissionsAsync).not.toHaveBeenCalled()
     expect(await loadContacts()).toEqual({
       status: 'granted',
       friends: [{ id: '1', name: 'Ruth Ames', phone: '555' }],
     })
     expect(mockContacts.requestPermissionsAsync).toHaveBeenCalledTimes(1)
+    expect(mockContacts.Contact.getAllDetails).toHaveBeenCalledWith(['fullName', 'phones'])
   })
 
   it('denied: no contacts are read', async () => {
-    mockContacts.requestPermissionsAsync.mockResolvedValueOnce({ status: 'denied' })
+    mockContacts.requestPermissionsAsync.mockResolvedValueOnce({ granted: false })
     expect(await loadContacts()).toEqual({ status: 'denied' })
-    expect(mockContacts.getContactsAsync).not.toHaveBeenCalled()
+    expect(mockContacts.Contact.getAllDetails).not.toHaveBeenCalled()
   })
 
-  it('unavailable (web, a failure): never throws', async () => {
-    mockContacts.isAvailableAsync.mockResolvedValueOnce(false)
-    expect(await loadContacts()).toEqual({ status: 'unavailable' })
-    mockContacts.getContactsAsync.mockRejectedValueOnce(new Error('boom'))
+  it('a failure: never throws', async () => {
+    mockContacts.Contact.getAllDetails.mockRejectedValueOnce(new Error('boom'))
     expect(await loadContacts()).toEqual({ status: 'unavailable' })
   })
 })

@@ -15,6 +15,7 @@
     "contrast": "tsx scripts/check-contrast.ts",
     "test": "node scripts/verify.mjs test",
     "screenshots": "node scripts/verify.mjs screenshots",
+    "testflight:check": "node scripts/testflight-check.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {

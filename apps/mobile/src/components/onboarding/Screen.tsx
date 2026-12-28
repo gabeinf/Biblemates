@@ -93,6 +93,8 @@ export function Screen({
         paddingTop: FOOTER_TOP,
         paddingBottom: bottom,
         gap: 8 * u,
+        // over a keyboard the fields scroll behind it
+        backgroundColor: keyboard ? color : undefined,
       }}
     >
       {footer}

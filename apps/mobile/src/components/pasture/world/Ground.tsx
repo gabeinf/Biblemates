@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useDerivedValue, useReducedMotion } from 'react-native-reanimated'
 import {
+  BlendMode,
   BlurMask,
   Circle,
   createPicture,
@@ -8,8 +9,8 @@ import {
   LinearGradient,
   Picture,
   Rect,
-  Skia,
   vec,
+  type SkPaint,
 } from '@shopify/react-native-skia'
 import { air as colors, HILL_FAR, HILL_NEAR, MOON, SUN } from '../../../theme/pasture/ground'
 import { still } from '../art'
@@ -38,19 +39,22 @@ import { tapGround } from './ground/taps'
 import { chimneys, glows, spots, things, under } from './ground/town'
 import { useTown } from './ground/useTown'
 
+const behind = (paint: SkPaint) => {
+  paint.setBlendMode(BlendMode.DstOver)
+  return paint
+}
 const SCREEN = { x: 0, y: -40, width: 299, height: 760 }
 
-/** Behind the world and not moved by the camera: sky, sun, stars, hills (which follow `camera.x` at 0.16 and 0.36). Card 3. */
+/**
+ * Behind the world and not moved by the camera: sun and hills (which follow `camera.x` at 0.16 and 0.36). The sky itself, with the
+ * moon and stars, comes last and goes under everything: see `Light`. Card 3.
+ */
 export function Sky({ stage }: { stage: Stage }) {
   const barn = useFarm((f) => f.st.barn),
     season = useFarm((f) => f.sea()),
     phase = useUi((s) => s.phase)
   const warm = phase === 'dawn' || phase === 'gold',
     drop = -stage.pan.min
-  const gradient = useDerivedValue(() => {
-    const s = skyAt(light.value)
-    return [s.top, s.low]
-  })
   // moved off screen when down: an opacity layer would cost a full screen every frame
   const sun = useDerivedValue(() => {
     const at = sunAt(light.value)
@@ -62,9 +66,6 @@ export function Sky({ stage }: { stage: Stage }) {
   }, [barn, season])
   return (
     <Group>
-      <Rect x={0} y={0} width={stage.width} height={stage.height}>
-        <LinearGradient start={vec(0, 0)} end={vec(0, 200)} colors={gradient} />
-      </Rect>
       <Group transform={sun}>
         <Group origin={vec(35, 35)} transform={[{ scale: warm ? 1.25 : 1 }]}>
           {warm && (
@@ -161,7 +162,11 @@ export function Ground({ stage }: { stage: Stage }) {
   )
 }
 
-/** Over the world and not moved by the camera: the tint of the hour, lamp glows, weather. Card 3. */
+/**
+ * Over the world and not moved by the camera: the tint of the hour, lamp glows, weather. Then the sky, under everything there is:
+ * until now the canvas is empty where it shows, so the tint (`modulate`: a multiply that keeps what is empty empty) leaves it out, and
+ * the moon and stars are white and behind the hills, with no layer. World.tsx gives the canvas a surface that can be empty. Card 3.
+ */
 export function Light({ stage }: { stage: Stage }) {
   const town = useTown(),
     phase = useUi((s) => s.phase),
@@ -174,6 +179,10 @@ export function Light({ stage }: { stage: Stage }) {
   useEffect(() => hello(phase), [phase, day])
 
   const tint = useDerivedValue(() => skyAt(light.value).tint)
+  const sky = useDerivedValue(() => {
+    const s = skyAt(light.value)
+    return [s.skyTop, s.skyLow]
+  })
   const moved = useDerivedValue(() => [
     { translateX: -camera.x.value },
     { translateY: -camera.y.value },
@@ -228,8 +237,8 @@ export function Light({ stage }: { stage: Stage }) {
       { x: from - 20, y: 260, width: 340, height: 360 },
     )
   })
-  const dot = useMemo(() => fill(colors.white), [])
-  const moonFade = useMemo(() => fill(colors.white), [])
+  const dot = useMemo(() => behind(fill(colors.white)), [])
+  const moonFade = useMemo(() => behind(fill(colors.white)), [])
   const moon = still(MOON)
   const night = useDerivedValue(() => {
     const star = skyAt(light.value).star,
@@ -238,19 +247,23 @@ export function Light({ stage }: { stage: Stage }) {
       (c) => {
         'worklet'
         if (star <= 0) return
+        // what comes first is in front
+        if (at.up) {
+          moonFade.setAlphaf(star)
+          c.save()
+          c.translate(at.x, at.y + drop)
+          c.clipRect({ x: 0, y: 0, width: 44, height: 44 }, 1, false)
+          c.saveLayer(moonFade)
+          c.drawPicture(moon)
+          c.restore()
+          c.restore()
+        }
         for (const s of STARS) {
           dot.setAlphaf(s.a * star)
           c.drawCircle(s.x + s.r, s.y + s.r, s.r, dot)
         }
-        if (!at.up) return
-        moonFade.setAlphaf(star)
-        c.translate(at.x, at.y + drop)
-        c.clipRect({ x: 0, y: 0, width: 44, height: 44 }, 1, false)
-        c.saveLayer(moonFade)
-        c.drawPicture(moon)
-        c.restore()
       },
-      { x: 0, y: 0, width: 299, height: 200 },
+      { x: 0, y: 0, width: 299, height: 200 + drop },
     )
   })
 
@@ -262,17 +275,18 @@ export function Light({ stage }: { stage: Stage }) {
         y={0}
         width={stage.width}
         height={stage.height}
-        blendMode="multiply"
+        blendMode="modulate"
         color={tint}
       />
       <Picture picture={falling} />
-      <Group clip={Skia.XYWHRect(0, 0, 299, 200)}>
-        <Picture picture={night} />
-      </Group>
       <Group transform={moved}>
         <Picture picture={glowing} />
         <Picture picture={fireflies} />
       </Group>
+      <Picture picture={night} />
+      <Rect x={0} y={0} width={stage.width} height={stage.height} blendMode="dstOver">
+        <LinearGradient start={vec(0, 0)} end={vec(0, 200)} colors={sky} />
+      </Rect>
     </Group>
   )
 }

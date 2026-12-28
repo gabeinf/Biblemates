@@ -5,8 +5,15 @@ import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store'
 import { isPreview } from './clock';
 import { fetchInTime, GIVE_UP_MS, NO_ANSWER } from './time-limit';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+/** What this build was made without. The client below throws without them, before anything is drawn: the root layout says it instead. */
+export const missingSettings = [
+  !(url && URL.canParse(url)) && 'EXPO_PUBLIC_SUPABASE_URL',
+  !key && 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+].filter((name) => name !== false);
+const supabaseUrl = missingSettings.length ? 'https://missing.invalid' : url!;
+const supabasePublishableKey = key || 'missing';
 
 /** The library's own default, named here so the saved session can be read without it (`storedUserId`). */
 const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
