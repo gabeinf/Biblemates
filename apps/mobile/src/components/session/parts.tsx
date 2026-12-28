@@ -21,6 +21,7 @@ export function Plate({
   bg = ss.white,
   edge = ss.shadow,
   lift,
+  fill,
   style,
   children,
   ...rest
@@ -29,13 +30,15 @@ export function Plate({
   bg?: string
   edge?: string
   lift: number
+  /** As high as its parent. */
+  fill?: boolean
   style?: StyleProp<ViewStyle>
   children?: ReactNode
   testID?: string
 }) {
   const u = useDesignScale()
   return (
-    <View style={style} {...rest}>
+    <View style={[fill && { flex: 1 }, style]} {...rest}>
       <View
         pointerEvents="none"
         style={{
@@ -48,7 +51,12 @@ export function Plate({
           backgroundColor: edge,
         }}
       />
-      <View style={{ borderRadius: radius * u, backgroundColor: bg, overflow: 'hidden' }}>
+      <View
+        style={[
+          { borderRadius: radius * u, backgroundColor: bg, overflow: 'hidden' },
+          fill && { flex: 1 },
+        ]}
+      >
         {children}
       </View>
     </View>

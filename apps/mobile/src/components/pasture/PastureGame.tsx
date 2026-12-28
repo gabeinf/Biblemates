@@ -85,11 +85,12 @@ export function PastureGame({
       {build && <BuildMode build={build} />}
       {room === 'house' && <HouseRoom />}
       {room === 'coop' && <CoopRoom />}
+      {/* sheets lie over it; it lifts itself over scenes and rides */}
+      {DevPanel && <DevPanel focused={focused} />}
       <Sheets />
       {scene && <Scene scene={scene} />}
       <Ride />
       <ClosetWay focused={focused} asked={asked} onTaken={onTaken} />
-      {DevPanel && <DevPanel focused={focused} />}
     </View>
   )
 }

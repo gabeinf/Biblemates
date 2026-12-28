@@ -1,7 +1,9 @@
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { PA } from '@biblemates/pasture'
 import { barFill } from '../../../lib/bar-fill'
 import { MOON, sheetColors as c } from '../../../theme/pasture/sheets'
+import { SoftScroll } from '../../ui/SoftScroll'
+import { stageColors as sc } from '../../../theme/pasture/stage'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
 import { Sheet } from '../parts/Sheet'
@@ -72,7 +74,8 @@ export function EatSheet({ open }: { open: boolean }) {
           {`${en} of ${max}`}
         </T>
       </View>
-      <ScrollView
+      <SoftScroll
+        color={sc.sheet}
         style={{ marginTop: 9 * u, marginBottom: 88 * u }}
         contentContainerStyle={{ paddingHorizontal: 14 * u, gap: 7 * u }}
         showsVerticalScrollIndicator={false}
@@ -138,7 +141,7 @@ export function EatSheet({ open }: { open: boolean }) {
             }
           </T>
         )}
-      </ScrollView>
+      </SoftScroll>
       <BigButton
         alt
         label="Rest until morning"

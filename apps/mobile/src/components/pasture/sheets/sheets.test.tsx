@@ -11,7 +11,7 @@ import { BoxSheet } from './BoxSheet'
 import { EatSheet } from './EatSheet'
 import { RebuildSheet } from './RebuildSheet'
 
-jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }),
 }))
@@ -102,6 +102,41 @@ describe('bag', () => {
     await show(<BagSheet open tab={3} />)
     await press('Take out to place')
     expect(ui().build).toMatchObject({ mode: 'place', k: 'flowers' })
+  })
+})
+
+describe('what is new in the bag', () => {
+  const names = () =>
+    screen
+      .getAllByRole('button')
+      .map((b) => b.props.accessibilityLabel as string)
+      .filter((n) => /, \d+/.test(n))
+
+  it('comes first, marked until the bag is closed, and opening clears the number', async () => {
+    open({ seeds: { wheat: 3, carrot: 1 }, bag: { radish: 1 }, news: { 'crop:radish': 1 } })
+    setUi({ sheet: { k: 'bag' } })
+    const { rerender } = await render(<BagSheet open />)
+    expect(names()[0]).toBe('Radish, 1, new')
+    expect(names()).toHaveLength(3)
+    expect(screen.getAllByText('New')).toHaveLength(1)
+    expect(farm().newCount()).toBe(0)
+    await press('Sort: Type')
+    expect(names()[0]).toBe('Radish, 1, new')
+    await rerender(<BagSheet open={false} />)
+    await rerender(<BagSheet open />)
+    expect(screen.queryByText('New')).toBeNull()
+  })
+
+  it('is never behind the tab the bag was left on', async () => {
+    open({ seeds: { wheat: 3 } })
+    setUi({ sheet: { k: 'bag' } })
+    const { rerender } = await render(<BagSheet open />)
+    await press('Tools', 'tab')
+    await rerender(<BagSheet open={false} />)
+    await act(async () => void (farm().st.news = { 'seed:wheat': 3 }))
+    await rerender(<BagSheet open />)
+    expect(screen.getByRole('tab', { name: 'All' })).toBeSelected()
+    expect(names()).toEqual(['Wheat seeds, 3, new'])
   })
 })
 

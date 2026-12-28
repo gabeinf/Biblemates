@@ -32,7 +32,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }),
 }))
-jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 jest.mock('../../ui/LambView', () => ({ LambView: () => null }))
 
 const DAY = Math.floor((Date.UTC(2026, 11, 23, 7) / 1000 - 6 * 3600) / 86400)

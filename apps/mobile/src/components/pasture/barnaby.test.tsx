@@ -30,7 +30,7 @@ jest.mock('react-native-gesture-handler', () => ({
 }))
 jest.mock('../../hooks/use-auth-context', () => ({ useUserId: () => 'u1' }))
 jest.mock('../ui/LambView', () => ({ LambView: () => null }))
-jest.mock('./parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 // a drawing says what it draws
 jest.mock('./parts/ArtImage', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native')

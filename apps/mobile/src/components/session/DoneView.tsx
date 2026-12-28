@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -13,8 +13,10 @@ import { IN_BAG } from '../../lib/rewards'
 import { sproutCaption, sproutStrip } from '../../lib/session-engine'
 import { SeedIcon } from '../ui/SeedIcon'
 import { Flame } from '../quests/icons'
-import { Box, EASE_OUT, OutlinedTitle, Txt } from '../quests/parts'
+import { Box, EASE_OUT, Txt } from '../quests/parts'
+import { OutlinedTitle } from '../ui/OutlinedTitle'
 import { ss } from '../../theme/session'
+import { SHEEP, type Less } from './layout'
 import { Plate } from './parts'
 
 export type DoneInfo = {
@@ -29,6 +31,9 @@ export type DoneInfo = {
   left: string
 }
 
+/** The strip's card, and the picture in it. */
+const STRIP = 122
+const SKY = 86
 const PLOT = (k: number) => 22 + k * 34
 
 /** One sprout: stem, two leaves and (on the newest) a gold bud. The newest grows in from its base. */
@@ -62,22 +67,43 @@ function Sprout({ k, h, isNew }: { k: number; h: number; isNew: boolean }) {
   )
 }
 
-/** The Done screen's body (the sheep is drawn by the screen): headline, line, the sprout strip, the two tiles and what is left. */
-export function DoneView({ d }: { d: DoneInfo }) {
+/**
+ * The Done screen's body (the sheep is drawn by the screen): headline, line, the sprout strip, the two tiles and what is left.
+ * One under the other, so larger text makes room for itself. `less`: what it gives up on a short phone; `onWords` hears how
+ * high its two texts are, in reference px.
+ */
+export function DoneView({
+  d,
+  less,
+  onWords,
+}: {
+  d: DoneInfo
+  less: Less
+  onWords: (high: number) => void
+}) {
   const u = useDesignScale()
   const strip = sproutStrip(d.sprouts)
+  const high = STRIP - less.strip,
+    sky = SKY - less.strip
+  const texts = useRef({ line: 0, left: 0 })
+  const note = (k: 'line' | 'left') => (e: LayoutChangeEvent) => {
+    texts.current[k] = e.nativeEvent.layout.height / u
+    const { line, left } = texts.current
+    if (line && left) onWords(line + left)
+  }
   return (
-    <>
-      <Box
+    <View style={{ alignItems: 'center', gap: 10 * u }}>
+      <View
         testID="done-headline"
-        x={0}
-        y={176}
-        w={299}
-        style={{ flexDirection: 'row', justifyContent: 'center' }}
+        style={{
+          height: 36 * u,
+          marginTop: (SHEEP.top - less.above + SHEEP.done - less.sheep + 3) * u,
+          marginBottom: -10 * u,
+        }}
       >
         <OutlinedTitle size={21}>{d.headline.toUpperCase()}</OutlinedTitle>
-      </Box>
-      <Box x={24} y={212} w={251}>
+      </View>
+      <View style={{ width: 251 * u }} onLayout={note('line')}>
         <Txt
           testID="done-line"
           size={11}
@@ -88,18 +114,14 @@ export function DoneView({ d }: { d: DoneInfo }) {
         >
           {d.line}
         </Txt>
-      </Box>
-      <Box
+      </View>
+      <View
         testID="pasture-strip"
-        x={12}
-        y={250}
-        w={275}
-        h={122}
         accessible
         accessibilityLabel={`Your pasture grew, ${sproutCaption(d.sprouts)}`}
       >
-        <Plate radius={16} lift={2} style={{ width: 275 * u, height: 122 * u }}>
-          <View style={{ width: 275 * u, height: 122 * u }} />
+        <Plate radius={16} lift={2} style={{ width: 275 * u, height: high * u }}>
+          <View style={{ width: 275 * u, height: high * u }} />
         </Plate>
         <Box x={14} y={10}>
           <Txt size={11.5} weight={700} color={ss.ink}>
@@ -111,8 +133,9 @@ export function DoneView({ d }: { d: DoneInfo }) {
             {sproutCaption(d.sprouts)}
           </Txt>
         </Box>
-        <Box x={12} y={30} w={251} h={86}>
-          <Svg width={251 * u} height={86 * u} viewBox="0 0 251 86">
+        {/* what is cut away is sky */}
+        <Box x={12} y={30} w={251} h={sky}>
+          <Svg width={251 * u} height={sky * u} viewBox={`0 ${less.strip} 251 ${sky}`}>
             <Path d="M0 78Q60 70 125 76T251 74V86H0Z" fill={ss.ground} />
             {strip.map((s) =>
               s.grown ? (
@@ -122,38 +145,42 @@ export function DoneView({ d }: { d: DoneInfo }) {
               ),
             )}
           </Svg>
-          {strip
-            .filter((s) => s.grown)
-            .map((s) => (
-              <Sprout key={s.k} k={s.k} h={s.h} isNew={s.isNew} />
-            ))}
+          <Box x={0} y={-less.strip}>
+            {strip
+              .filter((s) => s.grown)
+              .map((s) => (
+                <Sprout key={s.k} k={s.k} h={s.h} isNew={s.isNew} />
+              ))}
+          </Box>
         </Box>
-      </Box>
-      {d.reward && (
-        <Tile x={12} testID="tile-seeds" label={`${d.reward} earned. ${IN_BAG}`}>
-          <SeedIcon size={22 * u} />
-          <View style={{ flex: 1 }}>
-            <Txt size={11} weight={700} color={ss.ink} numberOfLines={1} fit>
-              {`+${d.reward}`}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 5 * u }}>
+        {d.reward && (
+          <Tile testID="tile-seeds" label={`${d.reward} earned. ${IN_BAG}`}>
+            <SeedIcon size={22 * u} />
+            <View style={{ flex: 1 }}>
+              <Txt size={11} weight={700} color={ss.ink} numberOfLines={1} fit>
+                {`+${d.reward}`}
+              </Txt>
+              <Txt size={8.5} weight={500} lineHeight={10} color={ss.muted} numberOfLines={2} fit>
+                {IN_BAG}
+              </Txt>
+            </View>
+          </Tile>
+        )}
+        <Tile testID="tile-streak" label={`${d.streak}, ${d.streakDays}`}>
+          <Flame size={22 * u} />
+          <View>
+            <Txt testID="streak-title" size={11} weight={700} color={ss.ink}>
+              {d.streak}
             </Txt>
-            <Txt size={8.5} weight={500} lineHeight={10} color={ss.muted} numberOfLines={2} fit>
-              {IN_BAG}
+            <Txt size={8.5} weight={500} color={ss.muted}>
+              {d.streakDays}
             </Txt>
           </View>
         </Tile>
-      )}
-      <Tile x={d.reward ? 152 : 82} testID="tile-streak" label={`${d.streak}, ${d.streakDays}`}>
-        <Flame size={22 * u} />
-        <View>
-          <Txt testID="streak-title" size={11} weight={700} color={ss.ink}>
-            {d.streak}
-          </Txt>
-          <Txt size={8.5} weight={500} color={ss.muted}>
-            {d.streakDays}
-          </Txt>
-        </View>
-      </Tile>
-      <Box x={24} y={442} w={251}>
+      </View>
+      <View style={{ width: 251 * u, marginTop: 4 * u }} onLayout={note('left')}>
         <Txt
           testID="done-left"
           size={10.5}
@@ -164,40 +191,36 @@ export function DoneView({ d }: { d: DoneInfo }) {
         >
           {d.left}
         </Txt>
-      </Box>
-    </>
+      </View>
+    </View>
   )
 }
 
 function Tile({
-  x,
   testID,
   label,
   children,
 }: {
-  x: number
   testID: string
   label: string
   children: React.ReactNode
 }) {
   const u = useDesignScale()
   return (
-    <Box x={x} y={382} w={135} h={46}>
-      <Plate radius={14} lift={2} testID={testID} style={{ width: 135 * u, height: 46 * u }}>
-        <View
-          accessible
-          accessibilityLabel={label}
-          style={{
-            height: 46 * u,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 7 * u,
-            paddingHorizontal: 12 * u,
-          }}
-        >
-          {children}
-        </View>
-      </Plate>
-    </Box>
+    <Plate radius={14} lift={2} testID={testID} style={{ width: 135 * u, height: 46 * u }}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        style={{
+          height: 46 * u,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 7 * u,
+          paddingHorizontal: 12 * u,
+        }}
+      >
+        {children}
+      </View>
+    </Plate>
   )
 }

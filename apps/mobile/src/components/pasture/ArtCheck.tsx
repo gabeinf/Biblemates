@@ -8,7 +8,7 @@ import { ArtImage } from './parts/ArtImage'
 import { ArtView } from './parts/ArtView'
 import { BigButton } from './parts/BigButton'
 import { Coin } from './parts/Coin'
-import { OutlinedTitle } from './parts/OutlinedTitle'
+import { OutlinedTitle } from '../ui/OutlinedTitle'
 import { useStage } from './stage'
 import { clock } from './store'
 

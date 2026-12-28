@@ -1,5 +1,5 @@
 /** The rules of the tool button: what is on the rail, where, and what picking one does. */
-import { total, type Farm, type Tool } from '@biblemates/pasture'
+import { type Farm, type Tool } from '@biblemates/pasture'
 import type { Stage } from '../stage'
 import { farm, run, setUi } from '../store'
 
@@ -43,8 +43,6 @@ export const hold = (tool: Tool) => void run((f) => void (f.st.tool = tool))
 export const TAP_MS = 220
 export const SLIDE = 10
 
-export const bagCount = (f: Farm) => total(f.st.bag)
-
 /** Mixed first, then what is owned, plantable before the rest. */
 export const seedKeys = (f: Farm, order: string[]) => [
   'mixed',
@@ -52,6 +50,12 @@ export const seedKeys = (f: Farm, order: string[]) => [
     .filter((k) => f.st.seeds[k])
     .sort((a, b) => Number(f.canPlant(b)) - Number(f.canPlant(a))),
 ]
+
+/** Where a strip `view` wide, now at `x`, must stand to show a packet whole, `edge` away from its ends. */
+export function intoView(p: { x: number; w: number }, x: number, view: number, edge: number) {
+  if (p.x - edge < x) return Math.max(0, p.x - edge)
+  return Math.max(x, p.x + p.w + edge - view)
+}
 
 const SHORT: Record<string, string> = {
   Pomegranate: 'Pomegr.',

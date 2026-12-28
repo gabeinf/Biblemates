@@ -19,7 +19,8 @@ import { useCircleWall, useWallWrites, type NewPost } from '../../../hooks/use-c
 import { newPostId } from '../../../lib/circle-wall'
 import { haptic } from '../../../components/ui/haptics'
 import { Clock } from '../../../components/quests/icons'
-import { Box, OutlinedTitle, Txt } from '../../../components/quests/parts'
+import { Box, Txt } from '../../../components/quests/parts'
+import { OutlinedTitle } from '../../../components/ui/OutlinedTitle'
 import {
   useCircleFire,
   useCircleTonight,

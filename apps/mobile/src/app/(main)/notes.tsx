@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, TextInput, View } from 'react-native'
+import { Pressable, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,6 +10,7 @@ import { Back } from '../../components/study/icons'
 import { NoteSheet } from '../../components/study/NoteSheet'
 import { GreenButton } from '../../components/study/parts'
 import { Reflections } from '../../components/study/Reflections'
+import { SoftScroll } from '../../components/ui/SoftScroll'
 import { BOOKS, getBook } from '../../constants/books'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useBookmarks, useReflections, useToggleBookmark } from '../../hooks/queries'
@@ -244,7 +245,8 @@ export default function Notes() {
           </Pressable>
         </View>
       )}
-      <ScrollView
+      <SoftScroll
+        color={sc.cream}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{
@@ -371,7 +373,7 @@ export default function Notes() {
               ))}
           </View>
         ))}
-      </ScrollView>
+      </SoftScroll>
       <NoteSheet
         key={noting?.key ?? 'closed'}
         title={noting?.ref ?? null}

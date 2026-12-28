@@ -1,13 +1,14 @@
 /** Tabitha: your own sheep tries things on, before and after they are yours. */
 import { useEffect, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PA } from '@biblemates/pasture'
 import { clothesName, type WearKind } from '../../../lib/closet'
 import { getMyLook, setMyLook, useMyLook } from '../../../lib/look-store'
-import { shopColors as c, shopIcons } from '../../../theme/pasture/shops'
+import { shopColors as c, shopIcons, shopLook } from '../../../theme/pasture/shops'
 import { clothesSvg, ClothesArt } from '../../ClothesArt'
 import { LambView } from '../../ui/LambView'
+import { SoftScroll } from '../../ui/SoftScroll'
 import { Label } from '../hud/shared'
 import { ArtImage } from '../parts/ArtImage'
 import { useStage } from '../stage'
@@ -81,9 +82,9 @@ export function Tailor() {
       <View style={{ paddingHorizontal: 12 * u }}>
         <Tabs tabs={TABS} on={tab} pick={setTab} />
       </View>
-      <ScrollView
+      <SoftScroll
         key={tab} // each shelf starts at its top
-        style={{ flex: 1 }}
+        color={shopLook('tailor', false).p}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12 * u, paddingBottom: 40 * u + bottom }}
       >
@@ -145,7 +146,7 @@ export function Tailor() {
             )
           })}
         </Grid>
-      </ScrollView>
+      </SoftScroll>
     </>
   )
 }

@@ -6,11 +6,11 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../hooks/use-design-scale'
+import { SoftEnds, useSoftEnds } from './ui/SoftScroll'
 import { TAB, tabScale } from '../theme/tab-bar'
 
 /** How far the panel's rounded top sits over the header art (reference px). */
@@ -19,8 +19,6 @@ const RADIUS = 16
 const BOTTOM_GAP = 24
 /** The least a tab leaves to scroll, in pt. */
 const MIN_SCROLL = 150
-/** How far rows fade out at the ends of a body with `fade`, in pt. */
-const FADE = 16
 /** One panel color into the next, when the page changes. */
 const BLEND_MS = 220
 
@@ -105,6 +103,7 @@ export function TabScreen({
   useImperativeHandle(toTop, () => () => scroll.current?.scrollTo({ y: 0, animated: !reduce }), [
     reduce,
   ])
+  const { follow, ends } = useSoftEnds()
   const offsets = useRef<Record<number, number>>({})
   const shown = useRef(page)
   useLayoutEffect(() => {
@@ -167,15 +166,24 @@ export function TabScreen({
             showsVerticalScrollIndicator={false}
             overScrollMode="never"
             keyboardShouldPersistTaps="handled"
-            scrollEventThrottle={16}
+            {...follow}
             onScroll={(e) => {
+              follow.onScroll(e)
               offsets.current[shown.current] = e.nativeEvent.contentOffset.y
             }}
           >
             {children}
           </Scroll>
-          {fade && <Fade color={panelColor} up />}
-          {fade && <Fade color={panelColor} />}
+          {fade && (
+            // once the panel has the new color
+            <Animated.View
+              testID="fade"
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, !reduce && styles.fadesIn]}
+            >
+              <SoftEnds ends={ends} color={panelColor} />
+            </Animated.View>
+          )}
         </View>
       </Animated.View>
       {front && (
@@ -190,26 +198,11 @@ export function TabScreen({
   )
 }
 
-/** The panel's color over the first (`up`) or last rows, from solid to nothing. It comes once the panel has that color. */
-function Fade({ color, up }: { color: string; up?: boolean }) {
-  const clear = `${color}00`
-  const reduce = useReducedMotion()
-  return (
-    <Animated.View
-      testID={up ? 'fade-top' : 'fade-bottom'}
-      pointerEvents="none"
-      style={[
-        { position: 'absolute', left: 0, right: 0, height: FADE },
-        up ? { top: 0 } : { bottom: 0 },
-        !reduce && {
-          animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
-          animationDuration: BLEND_MS,
-          animationDelay: BLEND_MS,
-          animationFillMode: 'backwards',
-        },
-      ]}
-    >
-      <LinearGradient colors={up ? [color, clear] : [clear, color]} style={{ flex: 1 }} />
-    </Animated.View>
-  )
-}
+const styles = StyleSheet.create({
+  fadesIn: {
+    animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
+    animationDuration: BLEND_MS,
+    animationDelay: BLEND_MS,
+    animationFillMode: 'backwards',
+  } as object,
+})

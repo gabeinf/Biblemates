@@ -13,7 +13,7 @@ jest.mock('react-native-reanimated', () => {
   const entering = { duration: () => undefined }
   return { ...stub.reanimatedStub(), FadeInDown: entering, FadeOut: entering }
 })
-jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }),
 }))

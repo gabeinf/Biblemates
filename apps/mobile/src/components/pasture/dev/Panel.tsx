@@ -49,6 +49,7 @@ function back() {
 export function DevPanel({ focused }: { focused: boolean }) {
   const { u, top } = useStage()
   const test = useUi((s) => s.test)
+  const over = useUi((s) => !s.sheet && (!!s.scene || !!s.ride))
   const [open, setOpen] = useState(false)
   const [h, setH] = useState(21)
   // leaving the tab puts the real farm back
@@ -61,7 +62,13 @@ export function DevPanel({ focused }: { focused: boolean }) {
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 10 * u, top: (150 + top) * u, gap: 6 * u }}
+      style={{
+        position: 'absolute',
+        left: 10 * u,
+        top: (150 + top) * u,
+        gap: 6 * u,
+        zIndex: over ? 1 : 0,
+      }}
     >
       <Pressable
         accessibilityRole="button"

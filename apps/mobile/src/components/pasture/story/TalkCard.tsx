@@ -18,7 +18,7 @@ import { LambView } from '../../ui/LambView'
 import { ArtImage } from '../parts/ArtImage'
 import { ArtView } from '../parts/ArtView'
 import { BigButton } from '../parts/BigButton'
-import { OutlinedTitle } from '../parts/OutlinedTitle'
+import { OutlinedTitle } from '../../ui/OutlinedTitle'
 import { useStage } from '../stage'
 import { endScene, run, type SceneState } from '../store'
 import { Typed } from './Typed'
@@ -160,13 +160,15 @@ function Card({ talk }: { talk: Talk }) {
             />
           )}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 16 * u, top: 44 * u }}>
-          <OutlinedTitle size={f.n.length > 7 ? 25 : 28}>{f.n.toUpperCase()}</OutlinedTitle>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 16 * u, top: 44.9 * u }}>
+          <OutlinedTitle size={f.n.length > 7 ? 25 : 28} maxWidth={160}>
+            {f.n.toUpperCase()}
+          </OutlinedTitle>
           <Text
             maxFontSizeMultiplier={1.2}
             style={{
               width: 120 * u,
-              marginTop: 1 * u,
+              marginTop: 1.9 * u,
               marginLeft: 1 * u,
               fontFamily: rubik[600],
               fontSize: 12 * u,

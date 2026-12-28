@@ -1,5 +1,6 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
-import { Alert, Pressable, ScrollView, View } from 'react-native'
+import { Alert, Pressable, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useStartStudy, useStudies } from '../../hooks/queries'
 import { getBook } from '../../constants/books'
@@ -9,6 +10,7 @@ import { useMyLook } from '../../lib/look-store'
 import { daysIn, isOver } from '../../lib/study-day'
 import { errorText } from '../../lib/time-limit'
 import type { CircleStudy, Study } from '../../types/db'
+import { SoftScroll } from '../ui/SoftScroll'
 import { RowSkeleton } from '../Skeleton'
 import { Failed } from '../settings/parts'
 import { Box, Slab, Txt } from '../quests/parts'
@@ -19,6 +21,9 @@ import { TranslationSheet } from './TranslationSheet'
 import { useTranslation } from '../../lib/reader-prefs'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
+
+/** Where a sheet's list begins, under its two lines of heading. It runs to the screen's edge. */
+const LIST = 62
 
 type Row = {
   id: string
@@ -217,6 +222,7 @@ export function ChapterSheet({
   onPick: (chapter: number) => void
 }) {
   const u = useDesignScale()
+  const { bottom } = useSafeAreaInsets()
   // Keep the last book while the sheet slides out.
   const book = bookId ? getBook(bookId) : null
   return (
@@ -235,11 +241,12 @@ export function ChapterSheet({
           Pick a chapter
         </Txt>
       </Box>
-      <Box x={0} y={62} w={299} h={298}>
-        <ScrollView
+      <Box x={0} y={LIST} w={299} style={{ bottom: 0 }}>
+        <SoftScroll
+          color={sc.sheet}
           contentContainerStyle={{
             paddingHorizontal: 16 * u,
-            paddingBottom: 24 * u,
+            paddingBottom: 24 * u + bottom,
             flexDirection: 'row',
             flexWrap: 'wrap',
             gap: 7 * u,
@@ -262,7 +269,7 @@ export function ChapterSheet({
               </Slab>
             </Pressable>
           ))}
-        </ScrollView>
+        </SoftScroll>
       </Box>
     </BottomSheet>
   )
@@ -286,6 +293,7 @@ export function BrowseSheet({
   onStart: (plan: Plan) => void
 }) {
   const u = useDesignScale()
+  const { bottom } = useSafeAreaInsets()
   const plans = usePlans()
   return (
     <BottomSheet
@@ -303,10 +311,15 @@ export function BrowseSheet({
           One plan at a time. Switching keeps your progress.
         </Txt>
       </Box>
-      <Box x={0} y={62} w={299} h={348}>
-        <ScrollView
+      <Box x={0} y={LIST} w={299} style={{ bottom: 0 }}>
+        <SoftScroll
+          color={sc.sheet}
           testID="browse-list"
-          contentContainerStyle={{ paddingHorizontal: 16 * u, paddingBottom: 24 * u, gap: 8 * u }}
+          contentContainerStyle={{
+            paddingHorizontal: 16 * u,
+            paddingBottom: 24 * u + bottom,
+            gap: 8 * u,
+          }}
         >
           {plans.map((plan) => {
             const on = activeId === plan.id
@@ -357,7 +370,7 @@ export function BrowseSheet({
               </Pressable>
             )
           })}
-        </ScrollView>
+        </SoftScroll>
       </Box>
     </BottomSheet>
   )
@@ -433,6 +446,7 @@ export function NextStudySheet({
   ask?: boolean
 }) {
   const u = useDesignScale()
+  const { bottom } = useSafeAreaInsets()
   const studies = useStudies()
   const start = useStartStudy(cs.circle_id)
   const on = cs.next?.study_id ?? (isOver(cs) ? undefined : cs.study_id)
@@ -472,9 +486,14 @@ export function NextStudySheet({
           The next study
         </Txt>
       </Box>
-      <Box x={0} y={50} w={299} h={280}>
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 16 * u, paddingBottom: 24 * u, gap: 9 * u }}
+      <Box x={0} y={50} w={299} style={{ bottom: 0 }}>
+        <SoftScroll
+          color={sc.sheet}
+          contentContainerStyle={{
+            paddingHorizontal: 16 * u,
+            paddingBottom: 24 * u + bottom,
+            gap: 9 * u,
+          }}
         >
           {studies.data?.map((s) => (
             <Slab
@@ -504,7 +523,7 @@ export function NextStudySheet({
           {studies.isError && !studies.data && (
             <Failed text="We couldn’t load the studies." onRetry={() => void studies.refetch()} />
           )}
-        </ScrollView>
+        </SoftScroll>
       </Box>
     </BottomSheet>
   )
