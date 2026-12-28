@@ -1,6 +1,7 @@
-# Release runbook: TestFlight and production
+# What a release stands on
 
-Run the sections in order the first time. After that, a release is only section 7 (plus 3 when the server changed).
+Accounts, keys, stores, server and database. The order of a build, inviting testers and testing a purchase: [testflight.md](testflight.md).
+`supabase` below is `npx supabase@latest`, linked once with `npx supabase@latest login` and `npx supabase@latest link --project-ref <project-ref>`.
 
 ## 1. Environment variables
 
@@ -21,8 +22,8 @@ Every variable the code reads, and where each one is set. `EXPO_PUBLIC_*` values
 | `ANTHROPIC_API_KEY`                                     | chat server                          | Host secrets, `apps/server/.env`                         | Needed for `/ask` and the socket; the server boots without it                                |
 | `DATABASE_URL`                                          | chat server, `db:pull`               | Host secrets, `apps/server/.env`                         | Supabase session pooler (IPv4). The server exits at boot without it                          |
 | `PORT`                                                  | chat server                          | Injected by the host                                     | Defaults to 3000                                                                             |
-| `FUNCTION_SECRET`                                       | `push`, `daily-reminder` functions   | `supabase secrets set`                                   | Same value goes into `supabase/setup-notifications.sql` (section 5)                          |
-| `REVENUECAT_WEBHOOK_AUTH`                               | `revenuecat` function                | `supabase secrets set`                                   | Same value goes into RevenueCat's webhook "Authorization header" (section 2)                 |
+| `FUNCTION_SECRET`                                       | `push`, `daily-reminder` functions   | `npx supabase@latest secrets set`                        | Same value goes into `supabase/setup-notifications.sql` (section 5)                          |
+| `REVENUECAT_WEBHOOK_AUTH`                               | `revenuecat` function                | `npx supabase@latest secrets set`                        | Same value goes into RevenueCat's webhook "Authorization header" (section 2)                 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (functions) | all edge functions                   | Supplied by Supabase                                     | Nothing to set                                                                               |
 | `MERGE_BOT_TOKEN`                                       | CI (`steward.yml`, `guidelines.yml`) | GitHub repo secret                                       | Not part of a release; auto-merge only                                                       |
 
@@ -47,16 +48,18 @@ Each step needs an id from the one before it.
 1. **App Store Connect:** create the app (bundle id `com.gabeinf.Biblemates`), then a subscription group with two auto-renewing products: `com.gabeinf.biblemates.pro.annual` and `com.gabeinf.biblemates.pro.monthly` (these ids are in `superwall/paywalls/pro/config.ts`). Add the intro offer (trial) to the product that should carry it. Fill in the privacy policy URL, which must match `EXPO_PUBLIC_PRIVACY_URL`.
 2. **App Store Connect → Users and Access → Integrations:** create an In-App Purchase key (for RevenueCat) and an App Store Connect API key (for RevenueCat's product import).
 3. **RevenueCat:** add an iOS app with the same bundle id and upload the keys. Import both products. Create the entitlement `pro` and attach both products. Create an offering, make it **Current**, and add both products as packages (the app buys by product id and does not read it; RevenueCat's own tools do). Copy the **public iOS SDK key** into `EXPO_PUBLIC_REVENUECAT_API_KEY`.
-4. **RevenueCat webhook:** generate a long random string, then `supabase secrets set REVENUECAT_WEBHOOK_AUTH=<string>` and `supabase functions deploy revenuecat --no-verify-jwt` (right after `supabase db push`: it needs the functions of migration `20261227163000`, and until it is deployed gifts and moved subscriptions are not heard). In RevenueCat → Integrations → Webhooks add `https://<project-ref>.supabase.co/functions/v1/revenuecat` with the same string as the Authorization header. Send a test event; the function must answer `200`.
+4. **RevenueCat webhook:** generate a long random string, then `npx supabase@latest secrets set REVENUECAT_WEBHOOK_AUTH=<string>` and `npx supabase@latest functions deploy revenuecat --no-verify-jwt` (right after the migrations of section 4: it needs the functions of migration `20261227163000`, and until it is deployed gifts and moved subscriptions are not heard). In RevenueCat → Integrations → Webhooks add `https://<project-ref>.supabase.co/functions/v1/revenuecat` with the same string as the Authorization header. Send a test event; the function must answer `200`.
 5. **Superwall products:** Superwall → Products. Both ids must be there, each with the entitlement `pro`. If one is missing, add it with the same id as in App Store Connect.
-6. **Superwall paywall:** from a developer machine, `cd superwall && pnpm install --ignore-workspace && pnpm exec superwall login`, then `pnpm ship`. It pushes `superwall/paywalls/pro` and makes it the live version of "Biblemates Pro".
+6. **Superwall paywall:** from a developer machine, `cd superwall && pnpm install --ignore-workspace && pnpm exec superwall login`, then `pnpm ship`. It pushes `superwall/paywalls/pro` and makes it the live version of "Biblemates Pro" (paywall 294951).
 7. **Superwall campaign:** one is all there is. Campaigns → New campaign → Add placement `pro_gate` (exactly this name) → Audience: everyone, with no filter, no limit and no holdout → Paywall "Biblemates Pro" at 100% → make sure the campaign is not paused. Whoever the campaign shows nothing cannot buy, and so cannot get in: they see "We could not reach the store. Try again." The app itself only asks for people without a subscription.
 
    Take the old placements (`onboarding_completed` and any other) out of the campaigns; the app no longer asks for them.
 
 **Can it be closed?** Yes. Its close button leads back to the page before the app, with "See plans", restore, help, log out and delete account; it never leads into the app. There is no switch for it in the dashboard: the button is in `superwall/paywalls/pro/app/layout.tsx`. To take it away, change that file and `pnpm ship`. Keep it: without it nobody could log out or delete their account, which Apple requires. "Feature gating" changes nothing here; only the subscription opens the app.
 
-**Give someone Pro without a purchase** (a reviewer, a friend): RevenueCat → Customers → the user's id → Entitlements → Grant `pro`, with an end or for good. The app opens within half a minute. A gift and a purchase stand beside each other; neither ends the other. App Review needs this too, or a note that the test purchase is free.
+### Give Pro
+
+Without a purchase, to a reviewer or a friend: RevenueCat → Customers → the user's id → Entitlements → Grant `pro`, with an end or for good. The app opens within half a minute. A gift and a purchase stand beside each other; neither ends the other. App Review needs this too, or a note that the test purchase is free.
 
 ## 3. Deploy the chat server
 
@@ -75,8 +78,7 @@ First deploy only: embed the Bible once with `pnpm --filter @biblemates/server i
 ## 4. Database
 
 ```sh
-supabase login && supabase link --project-ref <project-ref>
-supabase db push --include-seed
+npx supabase@latest db push --remote --include-seed   # without --remote it goes to a local database and says nothing
 ```
 
 Run this again whenever `supabase/migrations/` changes, before shipping the app build that needs it.
@@ -99,9 +101,9 @@ The app asks for the 6-digit code, so the email must show it. In Supabase → Au
 ## 5. Push notifications
 
 ```sh
-supabase secrets set FUNCTION_SECRET=$(openssl rand -hex 32)   # note the value, you need it below
-supabase functions deploy push --no-verify-jwt
-supabase functions deploy daily-reminder --no-verify-jwt
+npx supabase@latest secrets set FUNCTION_SECRET=$(openssl rand -hex 32)   # note the value, you need it below
+npx supabase@latest functions deploy push --no-verify-jwt
+npx supabase@latest functions deploy daily-reminder --no-verify-jwt
 ```
 
 Then open `supabase/setup-notifications.sql` in the Supabase SQL editor, replace `<PROJECT_REF>` and `<FUNCTION_SECRET>`, and run it once (it is safe to re-run). Do not commit the filled-in copy.
@@ -110,20 +112,13 @@ Pushes sent: a member joins your circle, a member finishes a reading plan, you g
 
 **Push checklist (do this once per Supabase project, and after any change to `push`):**
 
-1. `supabase secrets list` shows `FUNCTION_SECRET`.
-2. `supabase functions deploy push --no-verify-jwt` and `supabase functions deploy daily-reminder --no-verify-jwt` ran after the latest merge.
+1. `npx supabase@latest secrets list` shows `FUNCTION_SECRET`.
+2. `npx supabase@latest functions deploy push --no-verify-jwt` and `npx supabase@latest functions deploy daily-reminder --no-verify-jwt` ran after the latest merge.
 3. In the SQL editor, `select tgname from pg_trigger where tgname = 'trg_notify_activity'` returns a row, and `select prosrc from pg_proc where proname = 'notify_activity'` contains the real project URL and the real secret (not `<PROJECT_REF>` or `<FUNCTION_SECRET>`).
 4. Sign in on a physical device (simulators get no token), say Yes to the push prompt, then `select count(*) from push_tokens` is above 0.
 5. From a second account in the same circle, send a nudge to that device, then `select status_code from net._http_response order by created desc limit 3` shows 200, and the push lands on the device and opens Circle.
 
-## 6. Pre-flight
-
-- All five EAS variables exist (`eas env:list --environment production`). The build guard (section 7) fails the build if one is missing or a dev value.
-- `GET /health` on the deployed server returns `ok`.
-- `pnpm verify` is green on the commit you are shipping.
-- The version is right (see "Versions" in section 7); the build number is incremented by EAS.
-
-## 7. Build and submit
+## 6. The native project
 
 **Native config lives in `apps/mobile/ios/`, not `app.json`.** `ios/` is committed, so EAS treats the project as bare: the `ios` fields and plugins in `app.json` are **not** applied at build time. The Xcode project, `Info.plist` and `Biblemates.entitlements` are the source of truth. Keep them in step by hand (bundle id `com.gabeinf.Biblemates`, team `YTL4NC2WW9`, version, build number, scheme `biblemates`, Sign in with Apple, push). Do not delete `ios/`.
 
@@ -148,37 +143,8 @@ It only warns when `EXPO_PUBLIC_SENTRY_DSN` is missing.
 
 It prints variable names only, never values. Other profiles are not checked. To dry-run it locally: `EAS_BUILD_PROFILE=production node scripts/check-release-env.mjs` from the repo root (it will list whatever your shell is missing).
 
-### Commands
-
-```sh
-cd apps/mobile
-eas whoami || eas login                    # must be the account that owns the project (owner: gabeinf)
-eas env:list --environment production      # all five variables from section 1 must be listed
-eas build -p ios --profile production      # first run creates certs and the push key
-eas submit -p ios --latest                 # uploads the newest build to App Store Connect → TestFlight
-# or a specific build: eas submit -p ios --id <build-id>
-```
+### Sending it
 
 `submit.production.ios` in `eas.json` deliberately has no `ascAppId`: it is the numeric Apple ID of the app record, which only exists after the app is created in App Store Connect (section 2, step 1), and we do not guess it. Without it, `eas submit` asks once (and can look it up via your App Store Connect login). To make it non-interactive, copy it from App Store Connect → My Apps → Biblemates → App Information → **Apple ID**, then add `"ascAppId": "<that number>"` next to `appleTeamId` in `eas.json`.
 
-When processing finishes, add the build to an internal TestFlight group. Production release is then "Submit for review" on that same build in App Store Connect (no new binary).
-
-## 8. Sandbox purchase test
-
-Push notifications and purchases only work on a physical device in a real build (not Expo Go or the simulator).
-
-Everyone needs a subscription to get in, testers too. In TestFlight it is free: a tester buys with their own Apple Account, and Apple runs it in the sandbox, so nobody is charged. Whatever the plan, it renews once a day, up to 6 times within a week, and then ends by itself. The row in `public.subscriptions` has `sandbox = true`.
-
-**One tester, start to finish**
-
-1. **Get in.** Install the TestFlight build, sign up, finish onboarding. "Your pasture is ready." appears and the paywall opens over it. Close it: you are back on that page, not in the app.
-2. **Buy.** See plans → Yearly → Start 7-day free trial → confirm in Apple's sheet. The app opens at once. In RevenueCat, with "Sandbox data" on, the customer has the entitlement `pro`; `select active, sandbox, expires_at from subscriptions where user_id = '<id>'` gives `true, true`, and the chat answers.
-3. **Restore.** Delete the app, install it again, log in to the same account: it opens. If not, Restore purchases on the page.
-4. **End it.** Settings → Manage → Cancel. It stays active until the current day is over. The next time the app is opened the page says "Your test subscription has ended. Start it again, it is free while testing." Without cancelling the same happens after about a week. Buy again: farm, streak and circle are as they were.
-5. **No trial the second time.** The store gives one trial per person, so after that the paywall has no trial words. For a fresh start use a Sandbox Apple Account: App Store Connect → Users and Access → Sandbox → create one; on the phone Settings → Developer → Sandbox Apple Account → sign in. Its purchase history can be cleared in the same place in App Store Connect.
-6. **No connection.** Flight mode, open the app again: whoever had Pro is in.
-7. Trigger a push (a circle activity from a second account) and confirm it arrives.
-
-RevenueCat → Integrations → Webhooks must send sandbox events too ("Environment": production and sandbox). Without the webhook the app opens, but the chat refuses and the circle waits for nobody.
-
-If a step fails, the usual causes are: "We could not reach the store. Try again." on the page (no campaign on `pro_gate`, or it is paused, limited or filtered; the paywall not shipped); "We could not reach the store." on the paywall (the products are not in App Store Connect with these ids, or the Paid Apps Agreement is not signed); the purchase fails at once (the RevenueCat key is not in the EAS build, or RevenueCat has no such product); entitlement not applied (webhook secret mismatch, check the `revenuecat` function logs for 401); no push (`setup-notifications.sql` not run, or `FUNCTION_SECRET` differs between the secret and the SQL).
+The App Store release is "Submit for review" on a build that TestFlight has, no new binary.
