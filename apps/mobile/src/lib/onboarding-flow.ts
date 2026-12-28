@@ -11,9 +11,6 @@ const SHARED: readonly OnboardingStepId[] = [1, 2, 3, 4, 5, 6, 7, 8]
 const CREATE: readonly OnboardingStepId[] = [...SHARED, 9, 10, 12, 13]
 const JOIN: readonly OnboardingStepId[] = [...SHARED, 11, 12]
 
-/** These steps have the small round back chevron (steps 1 to 7 and 13 draw their own chrome or none). */
-const BACKABLE: readonly OnboardingStepId[] = [8, 9, 10, 11, 12]
-
 export function stepsFor(path: Path): readonly OnboardingStepId[] {
   return path === 'join' ? JOIN : CREATE
 }
@@ -57,4 +54,3 @@ export function backHref(step: OnboardingStepId, path: Path): string {
 /** Where the lesson's × leaves to: the sneak peek. */
 export const lessonExitHref = () => stepHref(2)
 
-export const hasBack = (step: OnboardingStepId) => BACKABLE.includes(step)

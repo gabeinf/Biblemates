@@ -6,7 +6,6 @@
 import * as clock from './clock'
 import { readSaved, writeSaved } from './quest-store'
 import {
-  clearProgress,
   emptySessions,
   finishSession,
   mergeServerSessions,
@@ -62,7 +61,6 @@ export const refreshSessions = (now = clock.now()) => commit(rolloverSessions(st
 export const leaveSession = (id: SessionId, step: number, ctx: Ctx, now = clock.now()) =>
   commit(saveProgress(state, id, step, ctx, now))
 
-export const forgetProgress = (id: SessionId) => commit(clearProgress(state, id))
 
 /** Finishes a session. `completed` is true only the first time that day, so a double tap or a replay is a no-op. */
 export function completeSession(id: SessionId, ctx: Ctx, now = clock.now()): Finish {

@@ -19,11 +19,8 @@ export { StreakWeek, type DayState } from './StreakWeek'
 // Legacy helpers (Button, Eyebrow, Avatar…) that screens still import; migrated screen by screen.
 export {
   Avatar,
-  AvatarStack,
   Button,
-  ErrorState,
   Eyebrow,
   Loading,
   Muted,
-  SectionTitle,
 } from './legacy'

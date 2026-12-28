@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { daysSuffix, wheelIndex } from './wheel'
+import { wheelIndex } from './wheel'
 
 describe('wheelIndex', () => {
   it('rounds to the nearest row', () => {
@@ -19,10 +19,3 @@ describe('wheelIndex', () => {
   })
 })
 
-describe('daysSuffix', () => {
-  it('is singular only for 1', () => {
-    expect(daysSuffix(1)).toBe('day')
-    expect(daysSuffix(2)).toBe('days')
-    expect(daysSuffix(7)).toBe('days')
-  })
-})

@@ -25,7 +25,6 @@ import { studyNow } from '../lib/study-day'
 import * as refl from '../services/reflections'
 import * as notes from '../services/annotations'
 import * as notif from '../services/notifications'
-import * as scripture from '../services/scripture'
 import * as chat from '../services/chat'
 import { getMixedToday } from '../services/rewards'
 import { getStreak, getStreakHistory, openStreak } from '../services/streak'
@@ -507,15 +506,6 @@ export function usePrayerRequests(
   })
 }
 
-export function useMarkPrayerAnswered(circleId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: refl.markPrayerAnswered,
-    onError: tell,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.prayers(circleId) }),
-  })
-}
-
 // ---------------------------------------------------------------- bible
 
 export function useBookmarks() {
@@ -628,13 +618,6 @@ export function useUpdatePrefs() {
     onError: (_e, _patch, ctx) => qc.setQueryData(qk.prefs(userId), ctx?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.prefs(userId) }),
   })
-}
-
-// ---------------------------------------------------------------- scripture
-
-/** Mood / free-text Scripture search via apps/server. A mutation: each tap is a fresh search. */
-export function useScriptureSearch() {
-  return useMutation({ mutationFn: scripture.searchScripture })
 }
 
 // ---------------------------------------------------------------- scripture chat

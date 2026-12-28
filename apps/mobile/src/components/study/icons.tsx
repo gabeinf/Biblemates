@@ -100,21 +100,6 @@ export const Bell = ({ size }: { size: number }) => (
   </Svg>
 )
 
-export const Gear = ({ size }: { size: number }) => (
-  <Svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke={qc.bookInk}
-    strokeWidth={2.2}
-    strokeLinecap="round"
-  >
-    <Circle cx={12} cy={12} r={3} />
-    <Path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
-  </Svg>
-)
-
 /** The navy plan cover with its gold bookmark and star (46 x 60). */
 export function Cover({ width, height }: { width: number; height: number }) {
   return (

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { space, useTheme } from '../../theme'
 import { AppText } from './AppText'
 
-/** Canvas background, 24pt screen padding, optional title, optional scroll. Footers: use KeyboardScreen for input screens. */
+/** Canvas background, 24pt screen padding, optional title, optional scroll. Input screens with a footer: see CLAUDE.md, keyboard-aware layouts. */
 export function ScreenScaffold({
   title,
   scroll = true,

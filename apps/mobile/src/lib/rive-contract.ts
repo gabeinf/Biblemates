@@ -4,13 +4,6 @@
  * Inputs are ViewModel properties on the artboard's default instance.
  */
 export const RIVE_CONTRACT = {
-  /** assets/rive/biblemates.riv, shipped today. */
-  intro: {
-    artboard: 'Intro',
-    booleans: ['reduceMotion'],
-    numbers: [],
-    triggers: ['skip', 'landed', 'onboardingReady', 'continueTapped'],
-  },
   /**
    * assets/rive/sheep.riv. The mood is a number property `mood` on the ViewModel `Sheep` (the native runtime cannot set
    * state-machine inputs), the fills are bound to color properties `tint_<hex>` (see sheep-tint.ts, sheepLook.ts), the

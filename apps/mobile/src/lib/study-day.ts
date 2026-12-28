@@ -45,15 +45,3 @@ export function isDayDone(completions: DayCompletion[], userId: string, day: num
   return completions.some((c) => c.user_id === userId && c.day_number === day);
 }
 
-/** How many members completed each day: [{ day: 1, count: 3 }, ...] */
-export function progressByDay(cs: CircleStudy, completions: DayCompletion[]) {
-  return cs.study.days.map((d) => ({
-    day: d.day_number,
-    count: completions.filter((c) => c.day_number === d.day_number).length,
-  }));
-}
-
-export function percentComplete(cs: CircleStudy, completions: DayCompletion[], userId: string) {
-  const mine = completions.filter((c) => c.user_id === userId).length;
-  return Math.round((mine / cs.study.total_days) * 100);
-}

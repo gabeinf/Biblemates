@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED, extractInviteCode, hasNonHex, isInviteCode, MAX_CIRCLE, sanitizeCode } from './invite-code'
+import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED, extractInviteCode, isInviteCode, MAX_CIRCLE, sanitizeCode } from './invite-code'
 
 describe('sanitizeCode', () => {
   it('uppercases, drops other characters and caps at 12', () => {
@@ -66,13 +66,6 @@ describe('isInviteCode', () => {
     expect(isInviteCode('ab12cd')).toBe(false)
     expect(isInviteCode('ZZZZZZ')).toBe(false)
     expect(isInviteCode('AB12CO')).toBe(false)
-  })
-})
-
-describe('hasNonHex', () => {
-  it('flags letters past F', () => {
-    expect(hasNonHex('AB1')).toBe(false)
-    expect(hasNonHex('AB1G')).toBe(true)
   })
 })
 

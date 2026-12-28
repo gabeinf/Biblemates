@@ -1,8 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { WheelPicker } from './WheelPicker'
-import { daysSuffix } from '../lib/wheel'
 
+const daysSuffix = (n: number) => (n === 1 ? 'day' : 'days')
 const VALUES = [1, 2, 3, 4, 5, 6, 7]
 
 async function setup(value = 3) {

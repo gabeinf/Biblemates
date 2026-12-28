@@ -55,7 +55,3 @@ export async function getPrayerRequests(circleId: string): Promise<PrayerRequest
   return data;
 }
 
-export async function markPrayerAnswered(id: string) {
-  const { error } = await supabase.from('prayer_requests').update({ answered_at: new Date().toISOString() }).eq('id', id);
-  if (error) throw new Error(error.message);
-}

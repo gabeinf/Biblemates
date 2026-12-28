@@ -11,7 +11,6 @@ import {
   applyServerSessions,
   bindSessionStore,
   completeSession,
-  forgetProgress,
   getSessionState,
   leaveSession,
   refreshSessions,
@@ -89,12 +88,10 @@ describe('session store', () => {
     expect(seen).toHaveBeenCalledTimes(1)
     settlePendingSave(getSessionState().saves[0])
     expect(getSessionState().saves).toEqual([])
-    forgetProgress('q3')
-    expect(getSessionState().progress.q3).toBeUndefined()
     applyServerSessions({ day: '2026-12-19', done: ['love'], progress: [] })
     expect(getSessionState().done).toEqual(['love'])
     off()
     leaveSession('q3', 1, {}, noon)
-    expect(seen).toHaveBeenCalledTimes(4)
+    expect(seen).toHaveBeenCalledTimes(3)
   })
 })

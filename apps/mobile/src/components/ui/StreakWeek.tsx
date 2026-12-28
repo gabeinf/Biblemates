@@ -1,14 +1,16 @@
 import { StyleSheet, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { space, useTheme } from '../../theme'
-import { WEEKDAY_INITIALS_FALLBACK } from '../../lib/weekdays'
 import { AppText } from './AppText'
+
+/** Monday first. */
+const INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export type DayState = 'done' | 'today' | 'future' | 'missed'
 const SIZE = 36
 
 /** Day circles: done = ember fill + white check, today = ember ring, future = line ring, missed = soft sunken dot (no alarm colour). */
-export function StreakWeek({ days, labels = WEEKDAY_INITIALS_FALLBACK }: { days: readonly DayState[]; labels?: readonly string[] }) {
+export function StreakWeek({ days, labels = INITIALS }: { days: readonly DayState[]; labels?: readonly string[] }) {
   const theme = useTheme()
   const done = days.filter((d) => d === 'done').length
   return (

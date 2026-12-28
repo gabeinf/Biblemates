@@ -17,11 +17,6 @@ export function isInviteCode(code: string): boolean {
   return CODE.test(code)
 }
 
-/** True once the code holds a character no real code has (G–Z, e.g. an O typed for a zero). */
-export function hasNonHex(code: string): boolean {
-  return /[^0-9A-F]/.test(code)
-}
-
 /**
  * Uppercase letters and digits only, capped at 12: what the field shows while typing.
  * Non-hex letters are kept (not dropped) so the field can point them out.
