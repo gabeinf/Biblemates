@@ -21,7 +21,6 @@ import Animated, {
 import { useDesignScale } from '../../hooks/use-design-scale'
 import type { QuestIcon } from '../../lib/quests'
 import { Book, Flame, Pray, Spark } from './icons'
-import { qc } from '../../theme/quests'
 
 /** Rubik (theme/fonts.ts). Weights 500 / 600 / 700, plus 800 italic for the outlined title. */
 export const rubik = {
@@ -82,7 +81,8 @@ export function Txt({
 /** The room of a number that is not known yet: a figure space is as wide as a digit. Never show 0 for it. */
 export const blank = (digits: number) => '\u2007'.repeat(digits)
 /** The same once asking for it has failed: a dash, so no gap stays on the screen. */
-export const missing = (q: { isError: boolean }, digits: number) => (q.isError ? '–' : blank(digits))
+export const missing = (q: { isError: boolean }, digits: number) =>
+  q.isError ? '–' : blank(digits)
 
 /** A reference-px absolute box. Give `rise` (the stagger index) to rise it in with the first screen (see `Rise`). */
 export function Box({
@@ -224,51 +224,4 @@ export function QuestGlyph({ icon }: { icon: QuestIcon }) {
   if (icon === 'pray') return <Pray size={27 * u} />
   if (icon === 'flame') return <Flame size={22 * u} />
   return <Spark size={27 * u} />
-}
-
-/**
- * White italic title with a dark outline behind it (the CSS `text-stroke` under the fill). React Native has no text
- * stroke, so the outline is eight dark copies of the text pushed around the white one; it renders the same on every platform.
- */
-export function OutlinedTitle({ children, size, center }: { children: string; size: number; center?: boolean }) {
-  const u = useDesignScale()
-  const r = 1.75 * u // CSS strokes 3.5u centered on the glyph edge; half of it shows outside the fill
-  const text = { fontFamily: rubik[800], fontSize: size * u, letterSpacing: size * u * 0.01 }
-  const copies = [
-    [-r, 0],
-    [r, 0],
-    [0, -r],
-    [0, r],
-    [-r * 0.7, -r * 0.7],
-    [r * 0.7, -r * 0.7],
-    [-r * 0.7, r * 0.7],
-    [r * 0.7, r * 0.7],
-  ]
-  return (
-    <View
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={children}
-      style={{ alignSelf: center ? 'center' : 'flex-start', padding: r, margin: -r }}
-    >
-      {copies.map(([dx, dy], i) => (
-        <Text
-          key={i}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-          maxFontSizeMultiplier={MAX_TEXT_SCALE}
-          style={[text, { position: 'absolute', left: r + dx, top: r + dy, color: qc.outline }]}
-        >
-          {children}
-        </Text>
-      ))}
-      <Text
-        testID="title-text"
-        maxFontSizeMultiplier={MAX_TEXT_SCALE}
-        style={[text, { color: qc.white }]}
-      >
-        {children}
-      </Text>
-    </View>
-  )
 }

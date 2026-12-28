@@ -29,7 +29,7 @@ import { LambView } from '../../ui/LambView'
 import { clip, drawing, still } from '../art'
 import { ArtImage } from '../parts/ArtImage'
 import { ArtView } from '../parts/ArtView'
-import { OutlinedTitle } from '../parts/OutlinedTitle'
+import { OutlinedTitle } from '../../ui/OutlinedTitle'
 import { useStage } from '../stage'
 import { arrive, clock, hour, isNight, setUi, shut, useFarm, type Place } from '../store'
 import { skyAt } from '../world/ground/sky'
@@ -258,7 +258,7 @@ function Trip({
           style={{ position: 'absolute', left: 0, top: 0 }}
         />
       </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: (112 + top) * u }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: (113 + top) * u }}>
         <OutlinedTitle size={30} style={{ alignSelf: 'center' }}>
           {town ? 'OFF TO TOWN' : 'HEADING HOME'}
         </OutlinedTitle>

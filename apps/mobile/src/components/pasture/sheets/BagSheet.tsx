@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
-import { PA, total, worth, type Tool } from '@biblemates/pasture'
+import { useEffect, useState } from 'react'
+import { Pressable, View } from 'react-native'
+import { newKey, PA, total, worth, type Tool } from '@biblemates/pasture'
 import { AXE, HOE, sheetColors as c } from '../../../theme/pasture/sheets'
 import { stageColors as sc } from '../../../theme/pasture/stage'
 import { BigButton } from '../parts/BigButton'
 import { Coin } from '../parts/Coin'
-import { OutlinedTitle } from '../parts/OutlinedTitle'
+import { OutlinedTitle } from '../../ui/OutlinedTitle'
+import { SoftScroll } from '../../ui/SoftScroll'
 import { Sheet } from '../parts/Sheet'
 import { useStage } from '../stage'
 import { close, farm, run, setUi, useFarm, useUi } from '../store'
@@ -37,6 +38,8 @@ function tabArt(k: TabKey, hoe: boolean) {
   if (k === 'mat') return PA.mat('wood', 24)
   return hoe ? HOE : AXE
 }
+
+const id = (x: Item) => newKey(x.t, x.k)
 
 /** Out of the bag and into the hand. */
 function takeOut(x: Item) {
@@ -75,19 +78,30 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
   const [sort, setSort] = useState(0)
   const [chosen, setChosen] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
-  const [was, setWas] = useState(open)
+  // what was new as the bag opened stays marked until it is opened again
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
+  const [was, setWas] = useState(false)
   if (open !== was) {
     setWas(open)
     setNote(null)
-    if (open && tab !== undefined) setOn(TABS[tab].k)
+    if (open) {
+      const now = bagItems(f).filter((x) => f.newOf(x.t, x.k))
+      setFresh(new Set(now.map(id)))
+      // never behind the tab it was left on
+      if (tab !== undefined || now.length) setOn(TABS[tab ?? 0].k)
+    }
   }
+  const unseen = f.newCount() > 0
+  useEffect(() => {
+    if (open && unseen) run((g) => void (g.st.news = {}))
+  }, [open, unseen])
 
   let list = bagItems(f).filter(
     (x) => on === 'all' || x.t === on || (on === 'crop' && x.t === 'food'),
   )
   if (sort === 1) list = [...list].sort((a, b) => b.n - a.n)
   if (sort === 2) list = [...list].sort((a, b) => b.v - a.v)
-  const id = (x: Item) => `${x.t}:${x.k}`
+  list = [...list.filter((x) => fresh.has(id(x))), ...list.filter((x) => !fresh.has(id(x)))]
   const pick = list.find((x) => id(x) === chosen) ?? list.find((x) => isHeld(f, x)) ?? list[0]
   const n = list.reduce((a, x) => a + (x.t === 'tool' ? 0 : x.n), 0)
   const empties = Math.max(24, Math.ceil((list.length + 4) / 4) * 4) - list.length
@@ -145,7 +159,7 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
           opacity: 0.7,
         }}
       />
-      <OutlinedTitle size={23} style={{ position: 'absolute', left: 20 * u, top: 25 * u }}>
+      <OutlinedTitle size={23} style={{ position: 'absolute', left: 20 * u, top: 25.75 * u }}>
         YOUR BAG
       </OutlinedTitle>
       <View
@@ -231,8 +245,9 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
             </Chip>
           )}
         </View>
-        <ScrollView
-          style={{ flex: 1, marginTop: 8 * u, marginBottom: 132 * u }}
+        <SoftScroll
+          color={c.bag}
+          style={{ marginTop: 8 * u, marginBottom: 132 * u }}
           contentContainerStyle={{
             flexDirection: 'row',
             flexWrap: 'wrap',
@@ -245,13 +260,14 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
         >
           {list.map((x) => {
             const sel = x === pick,
-              held = isHeld(f, x)
+              held = isHeld(f, x),
+              isNew = fresh.has(id(x))
             return (
               <Pressable
                 key={id(x)}
                 onPress={() => change(() => setChosen(id(x)))}
                 accessibilityRole="button"
-                accessibilityLabel={`${x.name}${x.t === 'seed' ? ' seeds' : ''}${x.t === 'tool' ? '' : `, ${x.n}`}${held ? ', in hand' : ''}`}
+                accessibilityLabel={`${x.name}${x.t === 'seed' ? ' seeds' : ''}${x.t === 'tool' ? '' : `, ${x.n}`}${isNew ? ', new' : ''}${held ? ', in hand' : ''}`}
                 accessibilityState={{ selected: sel }}
                 style={[
                   cell,
@@ -295,12 +311,29 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
                     </T>
                   </View>
                 )}
+                {isNew && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: 5 * u,
+                      top: 6 * u,
+                      paddingHorizontal: 4 * u,
+                      paddingVertical: 1.5 * u,
+                      borderRadius: 8 * u,
+                      backgroundColor: c.fresh,
+                    }}
+                  >
+                    <T s={8} w={700} color={c.white}>
+                      New
+                    </T>
+                  </View>
+                )}
                 {held && (
                   <View
                     style={{
                       position: 'absolute',
                       left: 6 * u,
-                      top: 6 * u,
+                      top: (isNew ? 24 : 6) * u,
                       width: 10 * u,
                       height: 10 * u,
                       borderRadius: 5 * u,
@@ -322,7 +355,7 @@ export function BagSheet({ open, tab }: { open: boolean; tab?: number }) {
               ]}
             />
           ))}
-        </ScrollView>
+        </SoftScroll>
         <View
           style={{
             position: 'absolute',

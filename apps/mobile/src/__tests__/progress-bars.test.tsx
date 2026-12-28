@@ -61,7 +61,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }),
 }))
 jest.mock('../components/pasture/parts/ArtImage', () => ({ ArtImage: () => null }))
-jest.mock('../components/pasture/parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../components/ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 
 beforeAll(loadSkia)
 

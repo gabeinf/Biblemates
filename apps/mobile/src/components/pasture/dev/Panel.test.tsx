@@ -99,6 +99,18 @@ describe('the test panel', () => {
     expect(saves).toHaveLength(0)
   })
 
+  it('leaves the number on the bag of the real farm alone', async () => {
+    farm().buySeed('wheat', 2)
+    await render(<DevPanel focused />)
+    await press('Test panel')
+    await slide(12)
+    await press('Set 12:00 PM')
+    expect(farm().newCount()).toBe(2)
+    farm().st.news = {} // the bag, opened there
+    await press('Back to real time')
+    expect(farm().newCount()).toBe(2)
+  })
+
   it('puts the real farm back when the tab is left', async () => {
     const { rerender } = await render(<DevPanel focused />)
     await press('Test panel')

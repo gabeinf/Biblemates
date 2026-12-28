@@ -1,12 +1,19 @@
 /** The one tool button, its rail, the x that puts a tool away, and the line or seeds under them. */
-import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type ScrollViewInstance,
+} from 'react-native'
 import Animated, {
   Easing,
   FadeIn,
   FadeOut,
   ReduceMotion,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -14,13 +21,14 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { PA, type Farm, type Tool } from '@biblemates/pasture'
 import { hudColors as c, hudIcons } from '../../../theme/pasture/hud'
+import { FADE, SoftScroll } from '../../ui/SoftScroll'
 import { ArtImage } from '../parts/ArtImage'
 import { useStage } from '../stage'
 import { mark, run, setUi, useUi } from '../store'
 import { Bob, Label } from './shared'
 import {
-  bagCount,
   hold,
+  intoView,
   pickTool,
   railBox,
   RAIL,
@@ -52,6 +60,7 @@ function Icon({ k, farm: f, h }: { k: string; farm: Farm; h: number }) {
   return <ArtImage svg={hudIcons[k as 'hoe']} size={h} />
 }
 
+/** What is new in the bag. */
 function Badge({ n, size = 19, ring = c.white }: { n: number; size?: number; ring?: string }) {
   const { u } = useStage()
   return (
@@ -119,11 +128,13 @@ export function ToolButton({
   const down = useRef<{ t: number; x: number; y: number; slid: boolean } | null>(null)
   const held = !town && f.st.tool !== 'hand'
   const k: string = held ? f.st.tool : 'bag'
-  const n = bagCount(f)
+  const n = f.newCount()
   const name = k === 'seed' ? seedName(f.st.sel) : NAMES[k]!
   const label = held
     ? `${name} in hand${k === 'water' ? `, ${f.st.water} of ${f.cap()} left` : ''}. Open tools`
-    : `${town ? 'Bag' : 'Open tools'}${n ? `, ${n} in the bag` : ''}`
+    : town
+      ? `Bag${n ? `, ${n} new` : ''}`
+      : `Open tools${n ? `, ${n} new in the bag` : ''}`
   useEffect(() => mark('tool', { x: BUTTON.x, y: height / 2 - 33, w: 62, h: 66 }), [height])
 
   const open = () => setUi(town ? { sheet: { k: 'bag' } } : { rail: true })
@@ -283,7 +294,7 @@ export function Rail({
     { u } = stage
   const keys = railKeys(f),
     box = railBox(keys, stage),
-    n = bagCount(f)
+    n = f.newCount()
   const out = (stage.width - box.x + 4) * u
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - turn.value) * out }] }))
   return (
@@ -330,7 +341,7 @@ export function Rail({
           <Bob key={k} on={nudge === k && !on}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={k === 'bag' && n ? `Bag, ${n} items` : name}
+              accessibilityLabel={k === 'bag' && n ? `Bag, ${n} new` : name}
               accessibilityState={k === 'bag' || k === 'build' ? {} : { selected: on }}
               onPress={() => pickTool(k)}
               style={({ pressed }) => ({
@@ -374,7 +385,7 @@ export function Rail({
 
 const TIPS: Record<string, string> = {
   hoe: 'Drag to dig. Tap Hoe again to put it away.',
-  water: 'Drag over your crops. Tap Water again to put it away.',
+  water: 'Drag over crops or turned soil. Tap Water again to put it away.',
   axe: 'Drag over stumps to chop them. Tap Axe again to put it away.',
   pick: 'Drag over stones to break them. Tap Pickaxe again to put it away.',
 }
@@ -425,12 +436,32 @@ function Seeds({ farm: f, bottom }: { farm: Farm; bottom: number }) {
     const next = (PA.ORDER as string[]).find((k) => f.st.seeds[k] && f.canPlant(k)) ?? 'mixed'
     run((g) => void (g.st.sel = next))
   }, [gone, f])
+  const still = useReducedMotion()
+  const scroll = useRef<ScrollViewInstance>(null)
+  const at = useRef({ x: 0, view: 0, packets: {} as Record<string, { x: number; w: number }> })
+  /** Brings a packet into view, clear of the fade. */
+  const show = useCallback((k: string, animated: boolean) => {
+    const { x, view, packets } = at.current
+    const to = packets[k] && view ? intoView(packets[k], x, view, FADE) : x
+    if (to !== x) scroll.current?.scrollTo({ x: to, animated })
+  }, [])
+  useEffect(() => show(sel, !still), [sel, still, show])
   return (
-    <View style={[tipBox(u, bottom), { height: 42 * u }]}>
-      <ScrollView
+    <View
+      style={[tipBox(u, bottom), { height: 42 * u, overflow: 'hidden', backgroundColor: c.strip }]}
+    >
+      <SoftScroll
+        ref={scroll}
+        testID="seed-strip"
+        color={c.strip}
+        onLayout={(e) => {
+          at.current.view = e.nativeEvent.layout.width
+          show(sel, false)
+        }}
+        onScroll={(e) => void (at.current.x = e.nativeEvent.contentOffset.x)}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ alignItems: 'center', gap: 6 * u, paddingHorizontal: 6 * u }}
+        contentContainerStyle={{ alignItems: 'center', gap: 6 * u, paddingHorizontal: 8 * u }}
       >
         {seedKeys(f, PA.ORDER).map((k) => {
           const on = k === sel,
@@ -439,6 +470,10 @@ function Seeds({ farm: f, bottom }: { farm: Farm; bottom: number }) {
           return (
             <Pressable
               key={k}
+              onLayout={({ nativeEvent: { layout } }) => {
+                at.current.packets[k] = { x: layout.x, w: layout.width }
+                if (on) show(k, false)
+              }}
               accessibilityRole="button"
               accessibilityLabel={`Hold ${PA.C[k]!.name} seeds, ${n} left${late ? ', out of season' : ''}`}
               accessibilityState={{ selected: on }}
@@ -482,7 +517,7 @@ function Seeds({ farm: f, bottom }: { farm: Farm; bottom: number }) {
             </Pressable>
           )
         })}
-      </ScrollView>
+      </SoftScroll>
     </View>
   )
 }

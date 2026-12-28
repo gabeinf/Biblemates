@@ -4,7 +4,7 @@
  * and what was chosen (which Resume saves). The decisions themselves are pure functions in lib/session-engine.ts.
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -52,6 +52,7 @@ import { Pray } from '../quests/icons'
 import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { sup } from '../../lib/reader-verses'
+import { isShort } from './layout'
 import { TextLink, WEB_NO_SELECT } from './parts'
 
 export type StepApi = {
@@ -84,6 +85,7 @@ export function CardsView({
   color,
 }: Common & { step: CardsStep; cards: Card[] }) {
   const u = useDesignScale()
+  const { height } = useWindowDimensions()
   const [k, setK] = useState(0)
   const last = k >= cards.length - 1
   const { dock, mood, touch, next } = api
@@ -110,7 +112,7 @@ export function CardsView({
           backgroundColor: ss.cream,
           paddingVertical: 12 * u,
           paddingHorizontal: 13 * u,
-          minHeight: 178 * u,
+          minHeight: (isShort(height, u) ? 0 : 178) * u, // a short phone has no room for empty paper
         }}
       >
         <Txt

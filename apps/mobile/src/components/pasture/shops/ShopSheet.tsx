@@ -14,7 +14,8 @@ import { Label } from '../hud/shared'
 import { ArtImage } from '../parts/ArtImage'
 import { ArtView } from '../parts/ArtView'
 import { Coin } from '../parts/Coin'
-import { OutlinedTitle } from '../parts/OutlinedTitle'
+import { OutlinedTitle } from '../../ui/OutlinedTitle'
+import { SoftScroll } from '../../ui/SoftScroll'
 import { Sheet } from '../parts/Sheet'
 import { useStage } from '../stage'
 import {
@@ -213,7 +214,11 @@ function Visit({
               {f.st.coins}
             </Label>
           </View>
-          <OutlinedTitle size={25} style={{ position: 'absolute', left: 16 * u, top: 50 * u }}>
+          <OutlinedTitle
+            size={25}
+            maxWidth={168} // up to the keeper
+            style={{ position: 'absolute', left: 16 * u, top: 50.8 * u }}
+          >
             {title}
           </OutlinedTitle>
           <View
@@ -253,7 +258,9 @@ function Visit({
           {shop === 'tailor' ? (
             <Tailor />
           ) : (
-            <KeyboardAwareScrollView
+            <SoftScroll
+              as={KeyboardAwareScrollView}
+              color={look.p}
               ref={scroll}
               bottomOffset={(46 + 13 + 20) * u}
               keyboardShouldPersistTaps="handled"
@@ -277,7 +284,7 @@ function Visit({
               ) : (
                 <Story />
               )}
-            </KeyboardAwareScrollView>
+            </SoftScroll>
           )}
         </View>
       </Sheet>

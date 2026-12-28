@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   ReduceMotion,
@@ -12,6 +12,7 @@ import { COLS, DAYS_TO_BUILD, GY, PA, ROWS, TH, TOWN, TW, type Farm } from '@bib
 import { buildColors as c, UNDO_ICON } from '../../../theme/pasture/build'
 import { still } from '../art'
 import { Label } from '../hud/shared'
+import { SoftScroll } from '../../ui/SoftScroll'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
 import { useStage, Z, type Stage } from '../stage'
@@ -516,7 +517,8 @@ function Tray({ f, build }: { f: Farm; build: BuildState }) {
                 </Pressable>
               ))}
             </View>
-            <ScrollView
+            <SoftScroll
+              color={c.panel}
               key={cat}
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -573,7 +575,7 @@ function Tray({ f, build }: { f: Farm; build: BuildState }) {
                   </Pressable>
                 )
               })}
-            </ScrollView>
+            </SoftScroll>
           </>
         )}
       </Animated.View>

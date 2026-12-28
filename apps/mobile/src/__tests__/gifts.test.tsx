@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Quests from '../app/(main)/(tabs)/quests'
+import { squeeze } from '../components/session/layout'
 import { DoneView } from '../components/session/DoneView'
 import { StudyHeader } from '../components/study/StudyHeader'
 import { GoalCard } from '../components/today/Goals'
@@ -177,6 +178,8 @@ describe('Today, sessions and Study', () => {
           streakDays: '',
           left: '',
         }}
+        less={squeeze(1000, 0)}
+        onWords={() => undefined}
       />,
     )
     expect(screen.getByLabelText('2 mixed seeds earned. In your bag at the pasture')).toBeTruthy()

@@ -7,7 +7,8 @@ import type { SheepMood } from '../../lib/rive-contract'
 import { msUntilMidnight, timeLeftLabel } from '../../lib/quests'
 import { LambView } from '../ui/LambView'
 import { Clock, NightSky } from './icons'
-import { Box, OutlinedTitle, Txt } from './parts'
+import { Box, Txt } from './parts'
+import { OutlinedTitle } from '../ui/OutlinedTitle'
 import { qc } from '../../theme/quests'
 
 /** Night sky, the two sheep, the countdown chip with its note, the outlined title and the subtitle (reference y 0..190). */

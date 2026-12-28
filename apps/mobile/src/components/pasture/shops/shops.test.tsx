@@ -22,7 +22,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 393, height: 852, scale: 3, fontScale: 1 }),
 }))
 jest.mock('../parts/ArtView', () => ({ ArtView: () => null }))
-jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 
 beforeAll(loadSkia)
 beforeEach(() => {

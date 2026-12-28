@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { type Farm } from '@biblemates/pasture'
 import { hudColors as c, hudIcons } from '../../../theme/pasture/hud'
 import { ArtImage } from '../parts/ArtImage'
+import { useQuestBadge } from '../../../hooks/use-quest-state'
 import { useStage } from '../stage'
 import { run, useUi } from '../store'
 
@@ -11,6 +12,7 @@ export function TabArrow({ farm: f }: { farm: Farm }) {
   const phase = useUi((s) => s.phase)
   const farmPlace = useUi((s) => s.place) === 'farm'
   const held = farmPlace && f.st.tool !== 'hand'
+  const dot = useQuestBadge() > 0 // what the hidden bar shows on Quests
   const away = !f.st.nav || held
   const night = phase === 'eve' || phase === 'late'
   const press = () =>
@@ -50,7 +52,7 @@ export function TabArrow({ farm: f }: { farm: Farm }) {
       }}
     >
       <ArtImage svg={hudIcons.chevron(night && !away ? c.navNightIcon : c.navDayIcon, away)} />
-      {away && (
+      {away && dot && (
         <View
           testID="tab-dot"
           style={{

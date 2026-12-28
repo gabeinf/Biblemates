@@ -29,7 +29,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => undefined }))
 jest.mock('../parts/ArtView', () => ({ ArtView: () => null }))
-jest.mock('../parts/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
+jest.mock('../../ui/OutlinedTitle', () => ({ OutlinedTitle: () => null }))
 jest.mock('../../ui/LambView', () => ({
   LambView: ({ look, mood }: { look: object; mood: string }) =>
     jest.requireActual<typeof import('react')>('react').createElement('View', {

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../jest.skia'
 import { Hud } from './Hud'
-import { railKeys, toolAt } from './hud/rail'
+import { intoView, railKeys, toolAt } from './hud/rail'
 import { openScene } from './scenes'
 import { stageOf } from './stage'
 import { farm, openFarm, run, say, setUi, ui } from './store'
@@ -16,6 +16,8 @@ jest.mock('react-native-reanimated', () => {
   return { ...reanimatedStub(), FadeIn: enter, FadeOut: enter }
 })
 const mockSetOptions = jest.fn()
+let mockQuests = 0
+jest.mock('../../hooks/use-quest-state', () => ({ useQuestBadge: () => mockQuests }))
 jest.mock('expo-router', () => {
   const screen = { setOptions: (o: object) => mockSetOptions(o) }
   const navigation = { getParent: () => screen }
@@ -122,7 +124,7 @@ describe('what floats over the world', () => {
     for (const name of [
       'Chapter 2, Water in the well, 300 of 900 coins. Our story',
       'Go to town',
-      'Bag, 13 items',
+      'Bag',
       'Hoe',
       'Axe',
       'Pickaxe',
@@ -155,7 +157,7 @@ describe('what floats over the world', () => {
   it('drops a text hint after four seconds, and shows energy with a held tool', async () => {
     jest.useFakeTimers()
     await open('tool-water')
-    const hint = 'Drag over your crops. Tap Water again to put it away.'
+    const hint = 'Drag over crops or turned soil. Tap Water again to put it away.'
     expect(screen.getByLabelText(hint)).toBeTruthy()
     await act(() => jest.advanceTimersByTime(4100))
     expect(screen.queryByLabelText(hint)).toBeNull()
@@ -167,9 +169,26 @@ describe('what floats over the world', () => {
     await open('farm-day')
     await fireEvent.press(screen.getByRole('button', { name: 'Hide tabs' }))
     expect(ui().bar).toBe(false)
-    expect(screen.getByTestId('tab-dot')).toBeTruthy()
+    expect(screen.queryByTestId('tab-dot')).toBeNull() // no tab behind it has a badge
     await fireEvent.press(screen.getByRole('button', { name: 'Show tabs' }))
     expect(ui().bar).toBe(true)
+  })
+
+  it('has a dot on the arrow only while a hidden tab shows a badge', async () => {
+    mockQuests = 2
+    await open('farm-day')
+    expect(screen.queryByTestId('tab-dot')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide tabs' }))
+    expect(screen.getByTestId('tab-dot')).toBeTruthy()
+    mockQuests = 0
+  })
+
+  it('counts on the bag what has come in since it was last opened', async () => {
+    await open('tools-menu')
+    await act(() => run((f) => f.buySeed('wheat', 2)))
+    expect(screen.getByRole('button', { name: 'Bag, 2 new' })).toBeTruthy()
+    await act(() => run((f) => void (f.st.seeds.wheat = 0)))
+    expect(screen.getByRole('button', { name: 'Bag' })).toBeTruthy()
   })
 
   it('has a bubble over the market box and the well', async () => {
@@ -190,6 +209,16 @@ describe('what floats over the world', () => {
     expect(screen.queryByTestId('hud')).toBeNull()
     await act(() => say('Hello'))
     expect(screen.getByText('Hello')).toBeTruthy()
+  })
+})
+
+describe('the seed strip', () => {
+  it('shows the chosen packet whole, clear of the fade, and moves no further than that', () => {
+    const at = (x: number) => ({ x, w: 60 })
+    expect(intoView(at(100), 0, 300, 16)).toBe(0)
+    expect(intoView(at(280), 0, 300, 16)).toBe(56)
+    expect(intoView(at(100), 200, 300, 16)).toBe(84)
+    expect(intoView(at(8), 200, 300, 16)).toBe(0)
   })
 })
 

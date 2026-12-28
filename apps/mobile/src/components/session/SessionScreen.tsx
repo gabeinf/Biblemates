@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { BackHandler, Platform, Pressable, ScrollView, View } from 'react-native'
+import { BackHandler, Platform, Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -55,7 +55,21 @@ import { LambView } from '../ui/LambView'
 import { haptic } from '../ui/haptics'
 import { Box, EASE_OUT, Txt } from '../quests/parts'
 import { BottomSheet, Toast, useToast } from '../study/parts'
+import { SoftScroll } from '../ui/SoftScroll'
 import { DoneView, type DoneInfo } from './DoneView'
+import {
+  bodyHeight,
+  DOCK,
+  FOOT_MIN,
+  GAP,
+  LINK,
+  SHEEP,
+  squeeze,
+  WORK,
+  type Less,
+  isShort,
+  TIGHT,
+} from './layout'
 import { ss } from '../../theme/session'
 import { DockButton, Pips, Plate, Pop, TextLink, WEB_NO_SELECT } from './parts'
 import {
@@ -278,6 +292,15 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   )
 
   const width = 299 * u
+  const link = !!done || !!dock.later
+  // known before anything is measured, and corrected by what is measured
+  const { height } = useWindowDimensions()
+  const guess = bodyHeight(height, insets, u, link)
+  const tight = isShort(height, u) ? TIGHT : { sheep: 0, card: 0 }
+  const [measured, setMeasured] = useState<number | null>(null)
+  const body = measured ?? guess
+  const [words, setWords] = useState(0)
+  const less = squeeze(body / u, words)
   const dockOnly = done
     ? {
         label: `Back to ${script.from === 'today' ? 'Today' : 'Quests'}`,
@@ -288,193 +311,194 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
 
   return (
     <View testID="session-screen" style={{ flex: 1, backgroundColor: script.bg }}>
-      <ScrollView
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0 }}>
+        <Svg width={width} height={140 * u} viewBox="0 0 299 140">
+          <Path d="M0 60Q80 20 160 50T299 36V140H0Z" fill={ss.hill} opacity={0.05} />
+          <Path d="M0 84Q100 52 190 76T299 66V140H0Z" fill={ss.hill} opacity={0.05} />
+        </Svg>
+      </View>
+      <View style={{ height: insets.top }} />
+      <SoftScroll
+        testID="session-body"
+        color={script.bg}
         bounces={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ height: insets.top + 612 * u }}
+        onLayout={(e) => setMeasured(e.nativeEvent.layout.height)}
+        style={{ flexBasis: 0 }}
+        contentContainerStyle={
+          done
+            ? { minHeight: body }
+            : { height: Math.max(body, (WORK.top - tight.card + WORK.least) * u) }
+        }
       >
-        <View style={{ height: insets.top }} />
-        <View style={{ flex: 1 }}>
-          <Box x={0} y={507} w={299} h={140} pointerEvents="none">
-            <Svg width={width} height={140 * u} viewBox="0 0 299 140">
-              <Path d="M0 60Q80 20 160 50T299 36V140H0Z" fill={ss.hill} opacity={0.05} />
-              <Path d="M0 84Q100 52 190 76T299 66V140H0Z" fill={ss.hill} opacity={0.05} />
-            </Svg>
-          </Box>
+        {!done && (
+          <>
+            <Box x={12} y={16}>
+              <Pressable
+                testID="close"
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Leave"
+                hitSlop={7 * u}
+                style={{
+                  width: 30 * u,
+                  height: 30 * u,
+                  borderRadius: 30 * u,
+                  backgroundColor: ss.white,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  ...WEB_NO_SELECT,
+                }}
+              >
+                <Txt size={15} weight={700} color={ss.close}>
+                  ×
+                </Txt>
+              </Pressable>
+            </Box>
+            <Box x={52} y={27} w={195}>
+              <Pips i={run.i} total={total} color={script.color} />
+            </Box>
+            <Box style={{ right: 14 * u, top: 23 * u }}>
+              <Txt
+                testID="step-count"
+                size={10}
+                weight={700}
+                color={ss.stepInk}
+                style={{ opacity: 0.75 }}
+              >{`${run.i + 1} / ${total}`}</Txt>
+            </Box>
+          </>
+        )}
 
-          {!done && (
-            <>
-              <Box x={12} y={16}>
-                <Pressable
-                  testID="close"
-                  onPress={onClose}
-                  accessibilityRole="button"
-                  accessibilityLabel="Leave"
-                  hitSlop={7 * u}
-                  style={{
-                    width: 30 * u,
-                    height: 30 * u,
-                    borderRadius: 30 * u,
-                    backgroundColor: ss.white,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    ...WEB_NO_SELECT,
-                  }}
-                >
-                  <Txt size={15} weight={700} color={ss.close}>
-                    ×
-                  </Txt>
-                </Pressable>
-              </Box>
-              <Box x={52} y={27} w={195}>
-                <Pips i={run.i} total={total} color={script.color} />
-              </Box>
-              <Box style={{ right: 14 * u, top: 23 * u }}>
-                <Txt
-                  testID="step-count"
-                  size={10}
-                  weight={700}
-                  color={ss.stepInk}
-                  style={{ opacity: 0.75 }}
-                >{`${run.i + 1} / ${total}`}</Txt>
-              </Box>
-            </>
-          )}
+        <SheepBox done={!!done} mood={mood} reduce={reduce} less={less} up={tight.sheep} />
 
-          <SheepBox done={!!done} mood={mood} reduce={reduce} />
-
-          {!done && (
-            <>
-              <Box x={104} y={66} w={182}>
-                <Pop token={line}>
-                  <Plate radius={14} lift={2} style={{ minHeight: 44 * u }}>
-                    <View
-                      style={{
-                        minHeight: 44 * u,
-                        paddingVertical: 9 * u,
-                        paddingHorizontal: 12 * u,
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Txt
-                        testID="sheep-say"
-                        size={11}
-                        weight={600}
-                        lineHeight={14}
-                        color={ss.say}
-                        accessibilityLiveRegion="polite"
-                        accessibilityLabel={`Sheep says: ${line}`}
-                      >
-                        {line}
-                      </Txt>
-                    </View>
-                  </Plate>
-                  <View
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      left: -6 * u,
-                      top: 20 * u,
-                      width: 12 * u,
-                      height: 12 * u,
-                      backgroundColor: ss.white,
-                      borderRadius: 2 * u,
-                      transform: [{ rotate: '45deg' }],
-                    }}
-                  />
-                </Pop>
-              </Box>
-              <Box x={12} y={158} w={275} h={364}>
-                <Plate radius={18} lift={3} style={{ width: 275 * u, height: 364 * u }}>
+        {!done && (
+          <>
+            <Box x={104} y={66 - tight.sheep} w={182}>
+              <Pop token={line}>
+                <Plate radius={14} lift={2} style={{ minHeight: 44 * u }}>
                   <View
                     style={{
-                      width: 275 * u,
-                      height: 364 * u,
-                      paddingTop: 16 * u,
-                      paddingHorizontal: 14 * u,
+                      minHeight: 44 * u,
+                      paddingVertical: 9 * u,
+                      paddingHorizontal: 12 * u,
+                      justifyContent: 'center',
                     }}
                   >
                     <Txt
-                      testID="step-title"
-                      accessibilityRole="header"
-                      size={15}
-                      weight={700}
-                      lineHeight={18}
-                      color={ss.ink}
+                      testID="sheep-say"
+                      size={11}
+                      weight={600}
+                      lineHeight={14}
+                      color={ss.say}
+                      accessibilityLiveRegion="polite"
+                      accessibilityLabel={`Sheep says: ${line}`}
                     >
-                      {fill(step.title, ctx)}
+                      {line}
                     </Txt>
-                    {!!step.sub && (
-                      <Txt
-                        testID="step-sub"
-                        size={10}
-                        weight={500}
-                        lineHeight={13}
-                        color={ss.muted}
-                        style={{ marginTop: 4 * u }}
-                      >
-                        {fill(step.sub, ctx)}
-                      </Txt>
-                    )}
-                    <ScrollView
-                      style={{ marginTop: 12 * u }}
-                      contentContainerStyle={{ paddingBottom: 14 * u }}
-                      showsVerticalScrollIndicator={false}
-                      keyboardShouldPersistTaps="handled"
-                    >
-                      <StepBody
-                        key={run.i}
-                        step={step}
-                        ctx={ctx}
-                        color={script.color}
-                        api={api}
-                        passage={passage}
-                        friends={friends}
-                      />
-                    </ScrollView>
                   </View>
                 </Plate>
-              </Box>
-            </>
-          )}
-
-          {done && <DoneView d={done.d} />}
-
-          <Box x={12} y={536} w={275}>
-            <DockButton
-              testID="dock"
-              label={dockOnly.label}
-              ready={dockOnly.ready}
-              onPress={dockOnly.go}
-            />
-            {done ? (
-              <View style={{ position: 'absolute', left: 0, right: 0, top: 56 * u }}>
-                <TextLink
-                  testID="pasture"
-                  label="Visit the pasture"
-                  size={10.5}
-                  color={ss.stepInk}
-                  opacity={0.8}
-                  onPress={() => router.replace('/pasture')}
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: -6 * u,
+                    top: 20 * u,
+                    width: 12 * u,
+                    height: 12 * u,
+                    backgroundColor: ss.white,
+                    borderRadius: 2 * u,
+                    transform: [{ rotate: '45deg' }],
+                  }}
                 />
-              </View>
-            ) : (
-              !!dock.later && (
-                <View style={{ position: 'absolute', left: 0, right: 0, top: 56 * u }}>
-                  <TextLink
-                    testID="later"
-                    label={dock.later.label}
-                    size={10.5}
-                    color={ss.stepInk}
-                    opacity={0.8}
-                    onPress={dock.later.onPress}
-                  />
+              </Pop>
+            </Box>
+            <Box x={12} y={WORK.top - tight.card} w={275} style={{ bottom: 3 * u }}>
+              <Plate radius={18} lift={3} fill>
+                <View
+                  style={{
+                    flex: 1,
+                    paddingTop: 16 * u,
+                    paddingHorizontal: 14 * u,
+                  }}
+                >
+                  <Txt
+                    testID="step-title"
+                    accessibilityRole="header"
+                    size={15}
+                    weight={700}
+                    lineHeight={18}
+                    color={ss.ink}
+                  >
+                    {fill(step.title, ctx)}
+                  </Txt>
+                  {!!step.sub && (
+                    <Txt
+                      testID="step-sub"
+                      size={10}
+                      weight={500}
+                      lineHeight={13}
+                      color={ss.muted}
+                      style={{ marginTop: 4 * u }}
+                    >
+                      {fill(step.sub, ctx)}
+                    </Txt>
+                  )}
+                  <SoftScroll
+                    key={run.i}
+                    testID="step-body"
+                    color={ss.white}
+                    style={{ marginTop: 12 * u }}
+                    contentContainerStyle={{ paddingBottom: 14 * u }}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    <StepBody
+                      step={step}
+                      ctx={ctx}
+                      color={script.color}
+                      api={api}
+                      passage={passage}
+                      friends={friends}
+                    />
+                  </SoftScroll>
                 </View>
-              )
-            )}
-          </Box>
+              </Plate>
+            </Box>
+          </>
+        )}
+
+        {done && <DoneView d={done.d} less={less} onWords={setWords} />}
+      </SoftScroll>
+      {/* on the bottom safe area, whatever the body above it does */}
+      <View
+        style={{
+          paddingTop: GAP * u,
+          paddingHorizontal: 12 * u,
+          paddingBottom: Math.max(insets.bottom, FOOT_MIN),
+        }}
+      >
+        <View style={{ height: DOCK * u }}>
+          <DockButton
+            testID="dock"
+            label={dockOnly.label}
+            ready={dockOnly.ready}
+            onPress={dockOnly.go}
+          />
         </View>
-      </ScrollView>
+        {link && (
+          <View style={{ height: LINK * u, justifyContent: 'flex-end' }}>
+            <TextLink
+              testID={done ? 'pasture' : 'later'}
+              label={done ? 'Visit the pasture' : dock.later!.label}
+              size={10.5}
+              color={ss.stepInk}
+              opacity={0.8}
+              onPress={done ? () => router.replace('/pasture') : dock.later!.onPress}
+            />
+          </View>
+        )}
+      </View>
 
       <Toast text={toast.text} visible={toast.visible} top={150 + insets.top / u} />
 
@@ -530,17 +554,34 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
 }
 
 /** The sheep: small at the left while you work, big in the middle when you are done (it slides over in half a second). */
-function SheepBox({ done, mood, reduce }: { done: boolean; mood: SheepMood; reduce: boolean }) {
+function SheepBox({
+  done,
+  mood,
+  reduce,
+  less,
+  up,
+}: {
+  done: boolean
+  mood: SheepMood
+  reduce: boolean
+  less: Less
+  /** How much higher than usual it stands at work. */
+  up: number
+}) {
   const u = useDesignScale()
   const p = useSharedValue(done ? 1 : 0)
   useEffect(() => {
     p.set(withTiming(done ? 1 : 0, { duration: reduce ? 0 : 500, easing: EASE_OUT }))
   }, [done, reduce, p])
   // Drawn at the work size and scaled up for Done, so the Rive sheep never resizes mid-flight.
+  const big = (SHEEP.done - less.sheep) / SHEEP.work,
+    left = (299 - SHEEP.done + less.sheep) / 2 - 1, // where 84 centers it at full size
+    top = SHEEP.top - less.above,
+    work = 58 - up
   const anim = useAnimatedStyle(() => ({
-    left: (8 + 76 * p.get()) * u,
-    top: (58 - 14 * p.get()) * u,
-    transform: [{ scale: 1 + 0.5 * p.get() }],
+    left: (8 + (left - 8) * p.get()) * u,
+    top: (work + (top - work) * p.get()) * u,
+    transform: [{ scale: 1 + (big - 1) * p.get() }],
   }))
   return (
     <Animated.View

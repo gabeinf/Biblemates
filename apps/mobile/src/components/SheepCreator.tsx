@@ -32,6 +32,7 @@ import { ClothesArt, Dot } from './ClothesArt'
 import { Screen, useBodyHeight } from './onboarding/Screen'
 import { AppText, ChunkyButton } from './ui'
 import { LambView } from './ui/LambView'
+import { SoftScroll } from './ui/SoftScroll'
 import type { SheepMood } from '../lib/rive-contract'
 
 const CATS: { id: ClothesKind; label: string }[] = [
@@ -387,7 +388,8 @@ export function Dresser({
             </Pressable>
           ))}
         </ScrollView>
-        <ScrollView
+        <SoftScroll
+          color={sky.panel}
           testID="creator-tiles"
           style={styles.tiles}
           contentContainerStyle={styles.grid}
@@ -422,7 +424,7 @@ export function Dresser({
               </Pressable>
             </View>
           ) : null}
-        </ScrollView>
+        </SoftScroll>
       </View>
     </View>
   )

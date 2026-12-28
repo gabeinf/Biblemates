@@ -75,7 +75,7 @@ export type Plant = {
   mx?: number
   big?: boolean | null
 }
-/** d debris (hp left) · s soil (w watered today, p plant) · o a placed piece */
+/** d debris (hp left) · s soil (w watered today, with or without p, its plant) · o a placed piece */
 export type Tile = { d?: string; hp?: number; s?: number; w?: number; p?: Plant; o?: string }
 export type Building = {
   k: string
@@ -111,6 +111,8 @@ export type State = {
   mat: Count
   seen: Count
   cnt: Count
+  /** What came into the bag since the player last opened it, by `newKey`. */
+  news: Count
   place: 'farm' | 'town'
   nav: number
   can: number
@@ -151,6 +153,8 @@ export const add = (o: Count, k: string, n = 1) => {
   o[k] = (o[k] || 0) + n
   if (o[k] <= 0) delete o[k]
 }
+/** One thing in the bag: its kind (seed, crop, food, decor, mat) and its own key. */
+export const newKey = (t: string, k: string) => `${t}:${k}`
 export const total = (o: Count) => Object.values(o).reduce((a, b) => a + b, 0)
 export const worth = (o: Count) => Object.entries(o).reduce((a, [k, n]) => a + n * C[k].sell, 0)
 const no = (say?: string): Result => ({ ok: false, say, fx: [] })
@@ -205,6 +209,7 @@ export const fresh = (fd: number): State => ({
   mat: {},
   seen: {},
   cnt: { dig: 0, plant: 0, water: 0, pick: 0, night: 0, town: 0, buy: 0, fill: 0 },
+  news: {},
   place: 'farm',
   nav: 1,
   can: 0,
@@ -284,6 +289,20 @@ export class Farm {
   }
   ripe = (p?: Plant) => !!p && this.stage(p) === 3
   thirsty = (t?: Tile) => !!t?.p && !t.w && !this.ripe(t.p) && !this.rests(t.p)
+  /** Turned soil takes water before its seeds do: it stays wet until dawn. */
+  takesWater = (t?: Tile) => this.thirsty(t) || (!!t?.s && !t.p && !t.w)
+  /** How many of one thing in the bag the player has not seen there yet. What was sold or sown since is gone. */
+  newOf = (t: string, k: string) => {
+    const { seeds, bag, decor, mat, bread } = this.st
+    const held = t === 'food' ? bread : { seed: seeds, crop: bag, decor, mat }[t]?.[k]
+    return Math.min(this.st.news[newKey(t, k)] || 0, held || 0)
+  }
+  /** The number on the bag. */
+  newCount = () =>
+    Object.keys(this.st.news).reduce((n, id) => {
+      const [t, k] = id.split(':')
+      return n + this.newOf(t, k)
+    }, 0)
   at = (c: number, r: number): Tile | undefined => this.st.t[key(c, r)]
   kept = (c: number, r: number) =>
     KEEP.some((k) => inBox(c, r, k)) ||
@@ -301,7 +320,7 @@ export class Farm {
     if (k === 'axe') return !!t && (t.d === 'weed' || RIGHT[t.d ?? ''] === 'axe')
     if (k === 'pick')
       return !!t && (t.d === 'weed' || t.d === 'stone' || !!(t.s && !t.p && this.st.g >= 99))
-    if (k === 'water') return this.thirsty(t) && this.st.water > 0
+    if (k === 'water') return this.takesWater(t) && this.st.water > 0
     if (k === 'seed')
       return !!(t?.s && !t.p && this.st.seeds[this.st.sel] && this.canPlant(this.st.sel))
     return false
@@ -355,6 +374,12 @@ export class Farm {
     if (earns) this.st.earned += e.c // the coins in a gift open no chapter
     this.events.push({ ...e, d: this.st.day })
   }
+  /** Into the bag, and new there. */
+  private got(t: 'seed' | 'crop' | 'decor' | 'mat', k: string, n = 1) {
+    const { seeds, bag, decor, mat, news } = this.st
+    add({ seed: seeds, crop: bag, decor, mat }[t], k, n)
+    add(news, newKey(t, k), n)
+  }
   private spend(n: number) {
     if (this.st.en < n) return false
     this.st.en -= n
@@ -393,7 +418,7 @@ export class Farm {
         if (t?.s && !t.p) return this.plant(c, r)
         return !t || t.d ? no('Seeds need turned soil. Use the hoe first.') : no()
       case 'water': {
-        const res = this.thirsty(t)
+        const res = this.takesWater(t)
           ? this.pour(c, r)
           : t?.p && this.rests(t.p)
             ? no(
@@ -404,7 +429,7 @@ export class Farm {
           for (const d of [-1, 1])
             if (
               this.open(c, r + d) &&
-              this.thirsty(this.at(c, r + d)) &&
+              this.takesWater(this.at(c, r + d)) &&
               st.water &&
               this.at(c, r)?.w
             )
@@ -487,10 +512,10 @@ export class Farm {
     delete st.t[key(c, r)]
     const y = YIELD[was]
     if (y) {
-      add(st.mat, y[0], y[1])
+      this.got('mat', y[0], y[1])
       fx.push({ t: 'gain', c, r, k: y[0], n: y[1] })
     } else if ((c * 7 + r * 13) % 3 === 0) {
-      add(st.seeds, 'mixed')
+      this.got('seed', 'mixed')
       fx.push({ t: 'gain', c, r, k: 'mixed', n: 1 })
     }
     return yes(fx)
@@ -514,8 +539,10 @@ export class Farm {
       const pool = this.mixPool()
       id = pool[Math.floor(this.rnd() * pool.length)]
     }
+    const t = this.at(c, r)!
     st.cnt.plant++
-    this.at(c, r)!.p = { id, g: 0, picks: 0, ...(mixed ? { mx: 1 } : null) }
+    if (t.w) st.cnt.water++ // watered first: it counts once there is something to water
+    t.p = { id, g: 0, picks: 0, ...(mixed ? { mx: 1 } : null) }
     return yes([{ t: 'plant', c, r }])
   }
   dryWell = () =>
@@ -527,9 +554,10 @@ export class Farm {
     if (!st.water)
       return no(st.well ? 'The can is empty. Tap the well to fill it.' : this.dryWell())
     if (!free && !this.spend(SWING.water)) return this.tired()
-    st.cnt.water++
+    const t = this.at(c, r)!
+    if (t.p) st.cnt.water++
     st.water--
-    this.at(c, r)!.w = 1
+    t.w = 1
     return yes([{ t: 'water', c, r }])
   }
   private pick(c: number, r: number): Result {
@@ -540,7 +568,7 @@ export class Farm {
       n = crop.giant && p.big ? 2 : 1
     p.k = 1
     p.big = null
-    add(st.bag, p.id, n)
+    this.got('crop', p.id, n)
     p.picks++
     st.cnt.pick++
     if (crop.re && (crop.picks === 0 || p.picks < crop.picks!)) p.g = crop.n - crop.re
@@ -604,7 +632,7 @@ export class Farm {
       st.barn = 1
       st.own.hoe = st.own.seed = 1
       st.en = this.maxEnergy()
-      add(st.seeds, 'wheat', 6)
+      this.got('seed', 'wheat', 6)
       st.sel = 'wheat'
     } else {
       st.wellok = 1
@@ -616,7 +644,7 @@ export class Farm {
   /** Puts a gift from the rest of the app into the bag. The save that carries its event claims it (once, SQL pasture_commit). */
   gift(g: Gift): Pack[] {
     const packs = giftPacks(g, this.st)
-    packs.forEach((p) => add(D[p.k] ? this.st.decor : this.st.seeds, p.k, p.n))
+    packs.forEach((p) => this.got(D[p.k] ? 'decor' : 'seed', p.k, p.n))
     if (packs.some((p) => D[p.k])) this.st.own.build = 1
     this.tx({ t: 'gift', id: g.id, c: g.c.coins ?? 0 })
     return packs
@@ -658,7 +686,7 @@ export class Farm {
     if (!this.unlocked(k) || !this.inSeason(k) || st.coins < c.price * n) return no()
     this.tx({ t: 'seed', k, n, c: c.price * n })
     st.cnt.buy = 1
-    add(st.seeds, k, n)
+    this.got('seed', k, n)
     st.sel = k
     return yes()
   }
@@ -679,7 +707,7 @@ export class Farm {
     if (!d.price) return no()
     if (st.coins < d.price) return no('A few more coins, love.')
     this.tx({ t: 'piece', k, c: d.price })
-    add(st.decor, k, d.pack || 1)
+    this.got('decor', k, d.pack || 1)
     st.own.build = 1
     return yes([], first ? 'Lovely! You will find Build in your tools at home.' : undefined)
   }
@@ -691,13 +719,14 @@ export class Farm {
     this.tx({ t: 'bread', c: E.bread })
     st.ovens = { [st.day]: n + 1 }
     st.bread++
+    add(st.news, newKey('food', 'bread'))
     return yes([], 'Still warm. Eat it when your legs give out.')
   }
   buyMat(m: 'wood' | 'stone'): Result {
     const c = m === 'wood' ? E.wood10 : E.stone10
     if (this.st.coins < c) return no('Not quite enough. Trees are free, mind.')
     this.tx({ t: 'mat', k: m, c })
-    this.st.mat[m] = (this.st.mat[m] || 0) + 10
+    this.got('mat', m, 10)
     return yes([], 'Straight-grained. Good stuff.')
   }
   /** Mends the streak's missed `day` (YYYY-MM-DD). Bought outside the pasture; like all spending it leaves `earned` alone. */
@@ -782,7 +811,7 @@ export class Farm {
     const h = this.st.hens[i]
     if (!h || !this.st.eggs[h.id]) return false
     delete this.st.eggs[h.id]
-    add(this.st.bag, 'egg')
+    this.got('crop', 'egg')
     return true
   }
 
@@ -1021,6 +1050,12 @@ export class Farm {
     for (const h of st.hens) if (st.fed[h.id]) st.eggs[h.id] = 1
     st.fed = {}
     st.en = this.maxEnergy()
+    // what is gone is not new again when the morning's seeds come
+    for (const id of Object.keys(st.news)) {
+      const n = this.newOf(...(id.split(':') as [string, string]))
+      if (n) st.news[id] = n
+      else delete st.news[id]
+    }
     if (st.wellok) st.well = this.cap()
     if ((st.seeds.mixed || 0) < MIXN) st.seeds.mixed = MIXN
     if (this.sea() !== was) this.turnSeason()
@@ -1046,7 +1081,7 @@ export class Farm {
       } else if (!c.tree && !p.picks) add(back, p.mx ? 'mixed' : p.id)
       if (!c.tree) delete t.p
     }
-    Object.entries(got).forEach(([k, n]) => add(st.bag, k, n))
+    Object.entries(got).forEach(([k, n]) => this.got('crop', k, n))
     Object.entries(back).forEach(([k, n]) => add(st.seeds, k, n))
     st.turned = { i: this.sea(), got: total(got), back: total(back) }
   }

@@ -36,7 +36,7 @@
  *          Views: Hud, input, sheets/{Box,Bag,Eat,Rebuild}Sheet, shops/ShopSheet, story/{TalkCard,StoryScene,guide},
  *          rooms/{House,Coop}Room, build/BuildMode, ride/CartRide, night/{Night,GoodMorning}
  * ART      art.ts: `drawing(svg)`, `still(svg)`, `clip(key)`, `bake(svg, px)`.
- *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, OutlinedTitle, Coin.
+ *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, Coin; ui/OutlinedTitle.
  * GIFTS    `giftsReady()` rewards from the rest of the app wait and nothing else has the screen; `landGifts()` puts the next
  *          kind into the bag and says so. Drawn by hud/Gifts.
  * CLOTHES  `farm().clothes` what Tabitha has sold (null: no shop here), `useUi(canRide)` can the closet take the player to her,

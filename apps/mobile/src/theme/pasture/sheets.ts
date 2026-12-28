@@ -29,6 +29,7 @@ export const sheetColors = {
   picked: '#F2B632',
   pickedEdge: '#D9A02A',
   held: '#4B9A38',
+  fresh: '#E0483E',
   footShadow: '#6F452455',
   energyBack: '#5A4830',
   energyLow: '#E0483E',

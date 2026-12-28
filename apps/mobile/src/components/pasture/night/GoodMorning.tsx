@@ -19,7 +19,7 @@ import { clip, drawing } from '../art'
 import { ArtImage } from '../parts/ArtImage'
 import { BigButton } from '../parts/BigButton'
 import { Coin } from '../parts/Coin'
-import { OutlinedTitle } from '../parts/OutlinedTitle'
+import { OutlinedTitle } from '../../ui/OutlinedTitle'
 import { Flights, type Flight } from '../shops/Flights'
 import { useStage } from '../stage'
 import { clock, endScene, hour, run, say, setUi, spot, ui, useFarm, useUi } from '../store'
@@ -95,7 +95,7 @@ function Report() {
   return (
     <View style={[StyleSheet.absoluteFill, styles.back]} accessibilityViewIsModal>
       <Backdrop />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: (62 + top) * u }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: (63 + top) * u }}>
         {/* the afternoon is a long word */}
         <OutlinedTitle size={title.length > 13 ? 26 : 30} style={{ alignSelf: 'center' }}>
           {title}

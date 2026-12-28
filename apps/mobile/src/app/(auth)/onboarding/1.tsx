@@ -17,7 +17,7 @@ import { Say } from '../../../components/onboarding/Say'
 import { Screen, useVScale } from '../../../components/onboarding/Screen'
 import { Sheep } from '../../../components/onboarding/Sheep'
 import { useScript } from '../../../components/onboarding/useScript'
-import { OutlinedTitle } from '../../../components/quests/parts'
+import { OutlinedTitle } from '../../../components/ui/OutlinedTitle'
 import { DockButton, TextLink } from '../../../components/session/parts'
 import { haptic } from '../../../components/ui/haptics'
 import { useDesignScale } from '../../../hooks/use-design-scale'
@@ -84,7 +84,7 @@ export default function Peek() {
       <View style={{ alignItems: 'center', paddingTop: 26 * u }}>
         <OutlinedTitle size={27} center>BIBLEMATES</OutlinedTitle>
       </View>
-      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 26 * u }}>
+      <View style={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 26 * u }}>
         <Say line={line} tail="down" center size={14} lineHeight={18} />
         <Animated.View style={lift}>
           <Sheep size={190 * v} mood={mood} />

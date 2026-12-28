@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { PA, total, worth } from '@biblemates/pasture'
 import { sheetColors as c } from '../../../theme/pasture/sheets'
+import { SoftScroll } from '../../ui/SoftScroll'
+import { stageColors as sc } from '../../../theme/pasture/stage'
 import { BigButton } from '../parts/BigButton'
 import { Coin } from '../parts/Coin'
 import { Sheet } from '../parts/Sheet'
@@ -63,13 +65,13 @@ export function BoxSheet({ open }: { open: boolean }) {
         title="The market box"
         sub={`Barnaby hauls it to town overnight.\nCoins are waiting at dawn, in ${toDawn()}.`}
       />
-      <ScrollView
+      <SoftScroll
+        color={sc.sheet}
         style={{ marginTop: 10 * u, marginBottom: 88 * u }}
         contentContainerStyle={{ paddingHorizontal: 12 * u, paddingBottom: 3 * u, gap: 7 * u }}
         showsVerticalScrollIndicator={false}
         onLayout={(e) => void (list.current.top = e.nativeEvent.layout.y)}
         onScroll={(e) => void (list.current.scroll = e.nativeEvent.contentOffset.y)}
-        scrollEventThrottle={16}
       >
         {rows.map((k) => (
           <View
@@ -133,7 +135,7 @@ export function BoxSheet({ open }: { open: boolean }) {
             </T>
           </View>
         )}
-      </ScrollView>
+      </SoftScroll>
       <BigButton
         label={tonight ? `Tonight’s haul ${haul}` : 'Put everything in'}
         spoken={tonight ? `Tonight’s haul, ${haul} coins` : undefined}
