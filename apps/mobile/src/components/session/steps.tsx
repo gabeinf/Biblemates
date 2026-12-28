@@ -51,11 +51,8 @@ import type { SheepMood } from '../../lib/rive-contract'
 import { Pray } from '../quests/icons'
 import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
+import { sup } from '../../lib/reader-verses'
 import { TextLink, WEB_NO_SELECT } from './parts'
-
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
-/** A verse number raised like the reference's `<sup>` (React Native cannot shift a nested Text off the baseline). */
-const sup = (n: number) => [...String(n)].map((d) => SUP[+d]).join('')
 
 export type StepApi = {
   /** What the dock button shows and does now. */
