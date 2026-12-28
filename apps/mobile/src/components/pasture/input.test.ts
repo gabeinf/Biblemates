@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { renderHook } from '@testing-library/react-native'
 import { GY, key, TH, TW } from '@biblemates/pasture'
 import { lift, press, resting, slide, tapTile, useInput } from './input'
-import { openScene } from './scenes'
+import { openScene } from '../../../test/pasture-scenes'
 import { stageOf, tilesBetween } from './stage'
 import { camera, farm, run, setUi, ui } from './store'
 import { square } from './world/field/Square'

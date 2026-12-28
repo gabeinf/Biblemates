@@ -15,7 +15,6 @@ const mockRefresh = jest.fn(async () => {})
 jest.mock('../lib/pro', () => ({
   SILENT_MS: 6000,
   refreshPro: () => mockRefresh(),
-  getDevPro: () => 'real',
 }))
 const mockRestore = jest.fn<() => Promise<boolean>>()
 const mockHelp = jest.fn(async () => {})

@@ -21,23 +21,13 @@ export type Pro = {
   store: 'asking' | 'answered' | 'silent'
   known: Known | null
 }
-/** Development only: pretends, whatever the store says. */
-export type DevPro = 'real' | 'on' | 'off'
 
 const KEY = 'pro:'
-const DEV_KEY = 'dev:pro'
 let player: string | null = null
 let state: Pro = { open: false, store: 'asking', known: null }
 const listeners = new Set<() => void>()
 
-export const getDevPro = (): DevPro => {
-  const saved = __DEV__ ? readSaved(DEV_KEY) : null
-  return saved === 'on' || saved === 'off' ? saved : 'real'
-}
-
 function isOpen(store: Pro['store'], known: Known | null) {
-  const dev = getDevPro()
-  if (dev !== 'real') return dev === 'on'
   if (!purchasesConfigured()) return true // CI, web, a build without a key; check-release-env refuses a release without one
   if (store === 'answered') return !!known?.pro
   return !!known?.pro && (known.until === null || Date.now() < known.until + GRACE_MS)
@@ -46,11 +36,6 @@ function isOpen(store: Pro['store'], known: Known | null) {
 function set(store: Pro['store'], known = state.known) {
   state = { open: isOpen(store, known), store, known }
   listeners.forEach((l) => l())
-}
-
-export function setDevPro(to: DevPro) {
-  writeSaved(DEV_KEY, to)
-  set(state.store)
 }
 
 function readKnown(id: string): Known | null {

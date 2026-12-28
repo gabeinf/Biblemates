@@ -59,4 +59,3 @@ As for all of the pasture: which seeds are in the bag is the phone's word, the c
 
 `supabase/tests/database/reward_amounts.test.sql` (each source from earning to the farm, and reading time), `pasture_gifts.test.sql` and `supabase/tests/concurrency.sh` (run `scripts/db-test.sh`),
 `lib/pasture-gifts.test.ts`, `lib/pasture-sync.test.ts`, `lib/rewards.test.ts`, `lib/reading-minutes.test.ts`, `hooks/use-reading-minutes.test.tsx`, `__tests__/gifts.test.tsx`, `e2e/gifts.spec.ts`.
-On a simulator: `biblemates://pasture?scene=gifts` and `?scene=shop-market`.

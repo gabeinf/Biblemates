@@ -23,7 +23,6 @@ import { useContent, useQuestState } from '../../../hooks/use-quest-state'
 import { useCollect } from '../../../hooks/use-season'
 import { useDesignScale } from '../../../hooks/use-design-scale'
 import { useSessionState } from '../../../hooks/use-session-state'
-import { now as clockNow } from '../../../lib/clock'
 import { SESSION_FOR_QUEST } from '../../../lib/session-scripts'
 import { lastDay } from '../../../lib/content'
 import { openCrate } from '../../../lib/quest-store'
@@ -142,7 +141,7 @@ export default function Quests() {
     const t = setInterval(() => tick((x) => x + 1), TICK_MS)
     return () => clearInterval(t)
   }, [focused, segment])
-  const now = clockNow() // read each render
+  const now = new Date() // read each render
   const walk = useSeason()
   const on = running(walk, now)
   const season = on?.season

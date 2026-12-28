@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { now as clockNow } from '../lib/clock'
 import {
   bindQuestStore,
   cratesOpened,
@@ -76,7 +75,7 @@ export function useQuestSync(userId: string | null) {
 
   const pull = useCallback(async () => {
     if (!userId) return
-    const day = dayKey(clockNow())
+    const day = dayKey(new Date())
     const tiers = await fetchOpenedCrates(day).catch(() => []) // offline: this phone's own are known
     if (getBoundQuestUser() === userId) cratesOpened(day, tiers)
   }, [userId])

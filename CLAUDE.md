@@ -30,7 +30,7 @@ scripts/                                        verify pipeline + Claude hooks
 pnpm install
 pnpm web            # app in the browser
 pnpm mobile         # Expo dev server (iOS/Android)
-pnpm verify         # typecheck → lint → test → screenshots (the definition of done)
+pnpm verify         # typecheck → lint → test → screenshots → release (the definition of done)
 pnpm verify lint    # run one step while iterating (doesn't count as done)
 ```
 

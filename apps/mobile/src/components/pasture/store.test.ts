@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fresh, type Gift, type PastureSave, type State } from '@biblemates/pasture'
-import { openScene, SCENES } from './scenes'
+import { openScene, SCENES } from '../../../test/pasture-scenes'
 import { camRange, camStart, stageOf } from './stage'
 import {
   arrive,
@@ -11,7 +11,6 @@ import {
   dawn,
   dim,
   endScene,
-  endTest,
   farm,
   farmDay,
   farmNow,
@@ -38,7 +37,6 @@ import {
   sweep,
   tapAt,
   tellOfGift,
-  testFarm,
   tick,
   time,
   toDawn,
@@ -831,56 +829,6 @@ describe('what the player last saw', () => {
     expect(sweep().from % 24).toBeCloseTo(21, 3)
     expect(sweep().to - sweep().from).toBeLessThanOrEqual(168)
     expect(sweep().to - sweep().from).toBeGreaterThan(144)
-  })
-})
-
-describe('a test farm', () => {
-  it('plays on a copy and puts the real farm back untouched', () => {
-    open(played({ coins: 70, box: { wheat: 3 } }))
-    run((f) => void (f.st.coins = 71))
-    const before = JSON.stringify(farm().st)
-    kept.length = 0
-    testFarm(time() + 24 * 3)
-    expect(saves).toHaveLength(1) // what was played before is safe
-    expect(ui()).toMatchObject({ scene: { k: 'night' }, test: 1 })
-    run((f) => f.turn())
-    endScene()
-    run((f) => f.collect())
-    leave()
-    jest.advanceTimersByTime(5000)
-    expect(farm().st.fd).toBe(TODAY + 3)
-    expect(saves).toHaveLength(1)
-    expect(kept).toHaveLength(0)
-    endTest()
-    expect(JSON.stringify({ ...farm().st, saw: 0 })).toBe(
-      JSON.stringify({ ...JSON.parse(before), saw: 0 }),
-    )
-    expect(hour()).toBeCloseTo(12, 1)
-    expect(ui()).toMatchObject({ scene: null, test: 0 })
-    run((f) => void (f.st.coins = 72))
-    flush()
-    expect(saves).toHaveLength(2) // and is saved again
-  })
-
-  it('keeps the server’s word for the real farm', () => {
-    open(played())
-    testFarm(time() + 5)
-    setClock({ ...at(NOON), goals: 2 })
-    expect(hour()).toBeCloseTo(17, 1)
-    open(played({ coins: 900 }))
-    expect(farm().st.coins).toBe(20)
-    endTest()
-    expect(farm().st.coins).toBe(900)
-  })
-
-  it('never opens the closet, which saves the real look', () => {
-    open(played())
-    testFarm(time())
-    setUi({ sheet: { k: 'closet' } })
-    expect(ui().sheet).toBeNull()
-    endTest()
-    setUi({ sheet: { k: 'closet' } })
-    expect(ui().sheet).toEqual({ k: 'closet' })
   })
 })
 

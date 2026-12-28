@@ -3,7 +3,6 @@
  * survive a relaunch and work offline. Same shape as today-store.ts: pure rules in reading-state.ts, then `commit`
  * saves and notifies. The sync hook (hooks/use-reading-sync.ts) sends the outbox to the server.
  */
-import * as clock from './clock'
 import {
   activePlanId,
   dropOp,
@@ -78,11 +77,11 @@ export function subscribeReading(listener: () => void) {
   }
 }
 
-export const startReadingPlan = (planId: string, now = clock.now()) =>
+export const startReadingPlan = (planId: string, now = new Date()) =>
   commit(startPlan(state, planId, now))
 
 /** The user finished a chapter (hooks/use-passage-read.ts says when). Returns what happened so the screen can react (Today goal, quests). */
-export function finishReading(book: string, chapter: number, now = clock.now()): ReadResult {
+export function finishReading(book: string, chapter: number, now = new Date()): ReadResult {
   const r = readChapter(state, book, chapter, now)
   commit(r.state)
   return r

@@ -1,9 +1,17 @@
 /**
  * The 40 named states of the design (lab-source/scenes.js), the closet, gifts landing, the clothes shop and a night, for checking a slot beside its reference picture.
- * Development builds only: /pasture?scene=<name>. No server, nothing saved. `make` shapes the farm, `go` opens the screen.
+ * For tests: no file of the app may import from this folder (scripts/check-release-ways.mjs). No server, nothing saved. `make` shapes the farm, `go` opens the screen.
  */
 import { DAWN, fresh, PA, type Clothes, type Gift, type State } from '@biblemates/pasture'
-import { camera, openCloset, openFarm, run, setUi, travel, type ShopKey } from './store'
+import {
+  camera,
+  openCloset,
+  openFarm,
+  run,
+  setUi,
+  travel,
+  type ShopKey,
+} from '../src/components/pasture/store'
 
 type Make = (st: State) => void
 type Scene = {
@@ -182,7 +190,15 @@ export const SCENES: Record<string, Scene> = {
   'build-mode': {
     h: 11,
     make: all(past(3), hens, (st) => {
-      st.decor = { path: 12, fence: 10, lantern: 3, flowers: 4, bench: 1, starlantern: 1, manger: 1 }
+      st.decor = {
+        path: 12,
+        fence: 10,
+        lantern: 3,
+        flowers: 4,
+        bench: 1,
+        starlantern: 1,
+        manger: 1,
+      }
       for (let c = 66; c < 73; c++) st.t[`${c},6`] = { o: 'path' }
       for (let c = 66; c < 73; c++) st.t[`${c},4`] = { o: 'fence' }
     }),

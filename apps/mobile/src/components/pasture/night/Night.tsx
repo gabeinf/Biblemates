@@ -123,8 +123,7 @@ function morningLine(st: ReturnType<typeof farm>['st']) {
 /** The cart leaving with the box and coming back with coins, in Skia. */
 export function NightLayer(_: { stage: Stage }) {
   const night = useUi((s) => s.scene?.k === 'night')
-  const test = useUi((s) => s.test)
-  return night ? <Haul key={test} /> : null
+  return night ? <Haul /> : null
 }
 
 const OUT = { at: 216, ms: 2300 }

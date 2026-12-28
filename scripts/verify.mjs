@@ -1,5 +1,5 @@
 // `pnpm verify`: the machine-checkable definition of "done".
-// Runs typecheck → server-typecheck → lint → test → screenshots, stops at the first failure, exits non-zero.
+// Runs typecheck → server-typecheck → lint → test → screenshots → release, stops at the first failure, exits non-zero.
 // On success it writes artifacts/.verify-stamp.json, which the Stop hook (verify-gate) checks.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
@@ -17,6 +17,7 @@ const steps = [
   { name: 'contrast', cmd: 'pnpm', args: ['exec', 'tsx', 'scripts/check-contrast.ts'] },
   { name: 'test', cmd: 'pnpm', args: [...mobile, 'jest', '--ci'] },
   { name: 'screenshots', cmd: 'node', args: ['scripts/screenshots.mjs'] },
+  { name: 'release', cmd: 'node', args: ['scripts/check-release-ways.mjs'] }, // looks into the export that screenshots made
 ]
 
 // Optional: `pnpm verify lint test` runs a subset (handy while iterating; never counts as "done").

@@ -289,8 +289,8 @@ does not fit.
 - **Who sells:** Superwall shows, RevenueCat (`react-native-purchases`) buys; its webhook fills `subscriptions`, which the chat server and
   the streak read. The chat has no free messages: subscribers only, within a limit per minute.
 - **Settings:** "Biblemates Pro: active", Manage, Restore purchases. Nothing is sold inside the app.
-- **Development:** a build without a RevenueCat key is open (CI, web); `check-release-env` refuses a release without one. The pasture's test
-  panel, and the page itself, turn Pro real / on / off.
+- **Development:** a build without a RevenueCat key is open (CI, web); `check-release-env` refuses a release without one. There is no
+  other switch: only the store decides.
 
 **Acceptance**
 

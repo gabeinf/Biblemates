@@ -7,7 +7,6 @@ import { fresh, type Farm, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import { Pips } from '../components/session/parts'
 import { Progress } from '../components/study/parts'
-import { ProgressBar } from '../components/ui/ProgressBar'
 import { DailyBody, Harvest } from '../components/quests/DailyBody'
 import { SeasonBody } from '../components/quests/SeasonBody'
 import { WeeklyBody } from '../components/quests/WeeklyBody'
@@ -111,14 +110,8 @@ describe('Pips', () => {
 })
 
 describe('every bar draws value / total', () => {
-  it.each([0, 1 / 30, 0.5, 1])('ProgressBar and study Progress at %p', async (part) => {
-    await settled(() => (
-      <>
-        <ProgressBar value={part} />
-        <Progress testID="study" w={100} h={7} pct={part * 100} />
-      </>
-    ))
-    expectFill('progress-fill', part)
+  it.each([0, 1 / 30, 0.5, 1])('study Progress at %p', async (part) => {
+    await settled(() => <Progress testID="study" w={100} h={7} pct={part * 100} />)
     expectFill('study-fill', part)
   })
 

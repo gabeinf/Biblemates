@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../jest.skia'
 import Pasture from '../app/(main)/(tabs)/pasture'
-import { close, endScene, farm, run, setUi, testFarm, time, ui } from '../components/pasture/store'
+import { close, endScene, farm, run, setUi, ui } from '../components/pasture/store'
 import { noteClothes, owns } from '../lib/closet'
 import { getMyLook, setMyLook } from '../lib/look-store'
 import { bindRewards, getRewardState, setBag } from '../lib/rewards'
@@ -15,7 +15,7 @@ import { AppTabBar } from '../components/ui/AppTabBar'
 import { warmFarm } from '../hooks/use-pasture'
 
 const NOON = Date.parse('2026-12-23T12:00:00Z')
-let mockParams: { scene?: string; open?: string } = {}
+let mockParams: { open?: string } = {}
 const mockNavigate = jest.fn()
 const mockSetParams = jest.fn((p: object) => void Object.assign(mockParams, p))
 let mockFocused = true
@@ -286,26 +286,6 @@ describe('Pasture tab', () => {
     expect(mockCommit).not.toHaveBeenCalled()
   })
 
-  it('sends nothing of a test farm, and has the real one back when the tab is left', async () => {
-    bindRewards('u1')
-    setBag('u1', { mixed: 5, farm: null, week: null })
-    mockOpen.mockResolvedValue(server({ coins: 77, seeds: { mixed: 4 } }))
-    const { rerender } = await render(<Tab />)
-    await settle()
-    await act(async () => {
-      testFarm(time() + 48)
-      run((f) => void Object.assign(f.st, { coins: 5, seeds: { mixed: 99 } }))
-    })
-    mockFocused = false
-    await rerender(<Tab />)
-    await settle()
-    expect(farm().st).toMatchObject({ coins: 77, fd: day })
-    expect(getRewardState().bag?.mixed).toBe(4)
-    expect(mockCommit).not.toHaveBeenCalled()
-    expect(JSON.parse(mockStored.u1).state).toMatchObject({ coins: 77, fd: day })
-    bindRewards(null)
-  })
-
   it('gives the bar back when the tab is left', async () => {
     const { rerender } = await render(<Tab />)
     await settle()
@@ -532,13 +512,13 @@ describe('?open=closet', () => {
   })
 })
 
-describe('scenes for checking', () => {
-  it('?scene=farm-day opens without the server', async () => {
-    mockParams = { scene: 'farm-day' }
+describe('a link with a scene in it', () => {
+  it('opens the player’s own farm', async () => {
+    mockParams = { scene: 'farm-day' } as typeof mockParams
+    mockOpen.mockResolvedValue(server({ coins: 77 }))
     await render(<Tab />)
     await settle()
-    expect(screen.getByTestId('pasture-world')).toBeTruthy()
-    expect(farm().st.coins).toBe(640)
-    expect(mockOpen).not.toHaveBeenCalled()
+    expect(mockOpen).toHaveBeenCalled()
+    expect(farm().st.coins).toBe(77)
   })
 })

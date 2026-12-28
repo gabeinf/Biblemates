@@ -11,9 +11,7 @@ import { setTabBarHidden } from '../../../lib/tab-bar'
 export { TabErrorBoundary as ErrorBoundary }
 
 export default function PastureTab() {
-  const { scene } = useLocalSearchParams<{ scene?: string }>()
   const userId = useUserId()
-  if (__DEV__ && scene) return <Checked key={scene} scene={scene} />
   return <Played key={userId} userId={userId} />
 }
 
@@ -58,24 +56,6 @@ function useClosetRequest(focused: boolean, ready: boolean, failed: boolean) {
     return () => clearTimeout(t)
   }, [asked, alone, focused, ready, failed, used, router])
   return { asked, alone, used }
-}
-
-/** A named state of the design, for checking beside its reference picture. */
-function Checked({ scene }: { scene: string }) {
-  const focused = useIsFocused()
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    if (!__DEV__) return // a require under __DEV__ stays out of release bundles
-    const { openScene } =
-      require('../../../components/pasture/scenes') as typeof import('../../../components/pasture/scenes')
-    const t = setTimeout(() => {
-      if (!openScene(scene === 'art' ? 'farm-day' : scene)) console.warn(`no scene "${scene}"`)
-      setReady(true)
-    })
-    return () => clearTimeout(t)
-  }, [scene])
-  usePastureBar(focused && ready)
-  return ready ? <Game focused={focused} artCheck={scene === 'art'} /> : <PastureWait />
 }
 
 /** The tab bar slides away as the store says, and is there again on every other tab. */
