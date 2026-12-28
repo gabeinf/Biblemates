@@ -47,8 +47,8 @@ export function strayCode(file, code) {
       .filter((path) => !path.startsWith(`${SRC}/`) || /\/__tests__\/|\.test$/.test(path))
       .filter((path) => !path.startsWith(`${MOBILE}/assets/`))
       .map((path) => `${file} imports ${path} | fix: the app may not use what is made for tests`),
-    ...(/\b__DEV__\b/.test(text)
-      ? [`${file} asks for __DEV__ | fix: the app is the same for everybody, so take it out`]
+    ...(/\b(__DEV__|NODE_ENV)\b/.test(text)
+      ? [`${file} asks which build it is | fix: the app is the same for everybody, so take it out`]
       : []),
   ]
 }

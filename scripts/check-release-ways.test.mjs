@@ -29,6 +29,7 @@ test('an import from a test folder is found, however it is written', () => {
 
 test('__DEV__ is found in code, not in a comment', () => {
   assert.equal(strayCode(F, 'const a = __DEV__ ? 1 : 2').length, 1)
+  assert.equal(strayCode(F, "process.env.NODE_ENV !== 'production'").length, 1)
   assert.deepEqual(strayCode(F, '/** __DEV__ */ const a = 1 // __DEV__'), [])
 })
 

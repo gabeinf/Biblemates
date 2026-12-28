@@ -515,9 +515,10 @@ describe('?open=closet', () => {
 describe('a link with a scene in it', () => {
   it('opens the player’s own farm', async () => {
     mockParams = { scene: 'farm-day' } as typeof mockParams
+    mockOpen.mockResolvedValue(server({ coins: 77 }))
     await render(<Tab />)
     await settle()
     expect(mockOpen).toHaveBeenCalled()
-    expect(farm().st.coins).not.toBe(640)
+    expect(farm().st.coins).toBe(77)
   })
 })
