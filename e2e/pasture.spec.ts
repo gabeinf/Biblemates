@@ -235,6 +235,28 @@ const brightness = async (page: Page) => {
     return (r! + g! + b!) / 3
   }, png.toString('base64'))
 }
+test('the moon and the stars stay behind the hills', async ({ page }) => {
+  const now = at('2026-12-24T00:00:00Z')
+  await signIn(page)
+  await fakePasture(page, { rev: 1, state: grownFarm(now, { ch: 6 }), now })
+  await open(page)
+  await page.waitForTimeout(6000) // what Woolly says goes away
+  const png = await page.screenshot({ clip: { x: 0, y: 175, width: 390, height: 60 } }) // hills and pines, above the fence
+  const lightest = await page.evaluate(async (src) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${src}`
+    await img.decode()
+    const c = new OffscreenCanvas(img.width, img.height).getContext('2d')!
+    c.drawImage(img, 0, 0)
+    const { data } = c.getImageData(0, 0, img.width, img.height)
+    let most = 0
+    for (let i = 0; i < data.length; i += 4)
+      most = Math.max(most, Math.min(data[i]!, data[i + 1]!, data[i + 2]!))
+    return most
+  }, png.toString('base64'))
+  expect(lightest).toBeLessThan(150)
+})
+
 // Each hour of the sky, in both places, before and right after the ride between them.
 for (const [when, hour, least, most] of [
   ['first light', 5.7, 60, 200],

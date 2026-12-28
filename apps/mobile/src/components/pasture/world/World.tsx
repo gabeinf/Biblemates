@@ -28,7 +28,8 @@ export function World({ stage }: { stage: Stage }) {
   return (
     <GestureDetector gesture={gesture}>
       <View style={StyleSheet.absoluteFill} collapsable={false} testID="pasture-world">
-        <Canvas style={StyleSheet.absoluteFill} opaque>
+        {/* Light draws the sky under the rest, so the surface needs an alpha channel: Android's default for `opaque` has none. */}
+        <Canvas style={StyleSheet.absoluteFill} opaque android={{ surfaceType: 'TextureView' }}>
           <Group transform={[{ scale: stage.u }]}>
             <Sky stage={stage} />
             <Group transform={moved}>
