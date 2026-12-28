@@ -209,8 +209,30 @@ export default function SaveProgress() {
   const email_ = mode !== 'main'
   const who = look.name.trim() || 'your sheep'
 
+  // In the footer, above the button: below the fields it is off the screen, and the button seems to do nothing.
+  const said = (
+    <>
+      <FormError message={error} />
+      {taken ? (
+        <View style={{ alignItems: 'center' }}>
+          <TextLink
+            testID="taken-log-in"
+            label="Log in"
+            size={12}
+            color={oc.holdDoneInk}
+            onPress={() => {
+              setError(null)
+              setTaken(false)
+              setMode('login')
+            }}
+          />
+        </View>
+      ) : null}
+    </>
+  )
   const footer = email_ ? (
     <>
+      {said}
       <DockButton
         testID="submit"
         label={login ? 'Log in' : 'Create account'}
@@ -223,6 +245,7 @@ export default function SaveProgress() {
     </>
   ) : (
     <>
+      {said}
       {PROVIDERS.apple ? (
         <SsoButton
           testID="apple"
@@ -340,22 +363,6 @@ export default function SaveProgress() {
             textContentType={login ? 'password' : 'newPassword'}
             returnKeyType="go"
             onSubmitEditing={login ? logIn : createAccount}
-          />
-        </View>
-      ) : null}
-      <FormError message={error} />
-      {taken ? (
-        <View style={{ alignItems: 'center' }}>
-          <TextLink
-            testID="taken-log-in"
-            label="Log in"
-            size={12}
-            color={oc.holdDoneInk}
-            onPress={() => {
-              setError(null)
-              setTaken(false)
-              setMode('login')
-            }}
           />
         </View>
       ) : null}

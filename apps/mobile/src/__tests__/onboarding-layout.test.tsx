@@ -6,6 +6,7 @@ import { Text } from 'react-native'
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { render, screen, within } from '@testing-library/react-native'
 import { BackChevron, Screen } from '../components/onboarding/Screen'
+import { oc } from '../theme/onboarding'
 
 let mockInset = 34
 jest.mock('react-native-safe-area-context', () => ({
@@ -67,6 +68,17 @@ describe.each(PHONES)('onboarding Screen on $name', (phone) => {
       within(screen.getByTestId('onboarding-body')).queryByTestId('onboarding-footer'),
     ).toBeNull()
     expect(within(screen.getByTestId('onboarding-body')).queryByText('Primary')).toBeNull()
+  })
+
+  it('hides the fields that scroll behind the footer over a keyboard', async () => {
+    await render(
+      <Screen keyboard footer={<Text>Primary</Text>}>
+        <Text>Body</Text>
+      </Screen>,
+    )
+    expect(flat(screen.getByTestId('onboarding-footer').props.style)).toMatchObject({
+      backgroundColor: oc.paper,
+    })
   })
 
   it('with no footer, the body itself clears the inset', async () => {

@@ -1,7 +1,7 @@
 // Screen test for 12 · Save your progress. Lives outside app/ so expo-router does not bundle it as a route.
 import { CIRCLE_CLOSED, CIRCLE_FULL, CODE_REPLACED } from '../lib/invite-code'
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { setMyLook } from '../lib/look-store'
 import { DEFAULT_LOOK } from '../lib/sheepLook'
 import { getDraft, resetDraftCacheForTests, updateDraft } from '../lib/onboarding-draft'
@@ -119,6 +119,8 @@ describe('12 · Save your progress', () => {
     await fillEmail('a@b.co', '123')
     await fireEvent.press(screen.getByTestId('submit'))
     expect(await screen.findByText(/at least 6 characters/)).toBeTruthy()
+    // beside the button: under the fields it is off a small screen
+    expect(within(screen.getByTestId('onboarding-footer')).getByText(/at least 6/)).toBeTruthy()
     expect(mockSignUp).not.toHaveBeenCalled()
   })
 

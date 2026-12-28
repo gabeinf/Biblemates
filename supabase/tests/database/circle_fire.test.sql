@@ -11,6 +11,7 @@ insert into auth.users (id) values
 update public.profiles set display_name = 'You' where id = '00000000-0000-0000-0000-0000000000a1';
 update public.profiles set display_name = 'Rachel' where id = '00000000-0000-0000-0000-0000000000a2';
 update public.profiles set display_name = 'Gideon' where id = '00000000-0000-0000-0000-0000000000a3';
+update public.notification_prefs set timezone = 'UTC'; -- current_date below is the server's day
 insert into public.circles (id, name, created_by) values
   ('00000000-0000-0000-0000-0000000000c1', 'Family', '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-0000000000c2', 'Elsewhere', '00000000-0000-0000-0000-0000000000a4');
