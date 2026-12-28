@@ -8,10 +8,6 @@ const plist = readFileSync('ios/Biblemates/Info.plist', 'utf8')
 
 const KEYS: Record<string, string> = {
   contactsPermission: 'NSContactsUsageDescription',
-  faceIDPermission: 'NSFaceIDUsageDescription',
-  photosPermission: 'NSPhotoLibraryUsageDescription',
-  cameraPermission: 'NSCameraUsageDescription',
-  microphonePermission: 'NSMicrophoneUsageDescription',
 }
 
 /** Every permission sentence app.json asks for, from `ios.infoPlist` and from the plugins. */
@@ -26,5 +22,10 @@ const asked: [string, string][] = [
 describe('Info.plist', () => {
   it.each(asked)('has %s with the sentence from app.json', (key, sentence) => {
     expect(plist).toContain(`<key>${key}</key>\n\t<string>${sentence}</string>`)
+  })
+
+  it('asks for nothing the app never uses', () => {
+    const used = [...plist.matchAll(/<key>(\w+UsageDescription)<\/key>/g)].map((m) => m[1])
+    expect(used).toEqual(['NSContactsUsageDescription'])
   })
 })
