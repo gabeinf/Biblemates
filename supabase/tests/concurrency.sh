@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Concurrency check for the Circle writes and the gifts for the farm (run by scripts/db-test.sh, which sets PSQL_Q to a psql on the test database).
 # Many sessions race: two members study 10 times each and send the same minutes of reading from ten phones, and 10 sessions pray for the same request.
-# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once. Then ten people take the one free seat of a circle. Last, all of its six leave but one, at once, the owner among them: the one who stays owns it. And ten phones of a circle whose study is long over ask for the next one: it begins once.
+# Ten phones collect the same gift, ten take a different free thing to wear, and ten claim the same finished week. Two walk the stops that reach a level of the season's shared goal, and each collects a stop on ten phones. Two members finish the circle's day at once, and it counts once. Then two pay for the same repair on ten phones each: one of them pays, once. Then ten people take the one free seat of a circle. Last, all of its six leave but one, at once, the owner among them: the one who stays owns it. And ten phones of a circle whose study is long over ask for the next one: it begins once. And goals arrive as a session and as a goal at once: neither is refused.
 set -euo pipefail
 Q="${PSQL_Q:?run through scripts/db-test.sh}"
 $Q -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
@@ -111,6 +111,15 @@ collected="$(cat "$OUT"/gift-* | grep -c true || true)"
 worn="$($Q -t -A -c "select count(*) from public.sheep_clothes where source = 'gift'")"
 took="$(cat "$OUT"/wear-* | grep -c true || true)"
 weekly="$($Q -t -A -c "select string_agg(contents::text, ' ' order by ref) from public.pasture_gifts where source = 'weekly'")"
+# the app sends a finished goal as a session and as a goal at the same time
+for i in 0 1 2; do
+  for u in 1 2; do for g in pray love read; do
+    call $u "select public.complete_guided_session(current_date - $i, '$g') ->> 'seeds'" > "$OUT/both-$u-$g-$i-s" 2>&1 &
+    call $u "select public.complete_daily_goal(current_date - $i, '$g')" > "$OUT/both-$u-$g-$i-g" 2>&1 &
+  done; done
+  wait
+done
+both="$(cat "$OUT"/both-* | grep -c '^1$' || true) $(cat "$OUT"/both-* | grep -vcE '^[01]$' || true)"
 echo "season: $season (want 2 stops, then for each of the two one stop and one level)"
 echo "gift collected by $collected of 10 phones (want 1), coins=$coins (want 70), weekly gifts: $weekly (want five mixed twice and one rich)"
 echo "free clothes=$worn, taken by $took of 10 phones (want 1 / 1)"
@@ -121,5 +130,6 @@ echo "streak: $streak (want 6, a repaired and a complete day, and one of two pur
 echo "the last seat: $seats members (want 6), taken by $sat of 10 (want 1), told it is full: $refused (want 9)"
 echo "after five of six left at once: $left (want ownertrue)"
 echo "the next study: $next (want 1 race-a race-b)"
+echo "a goal sent twice at once: $both (want 18 paid and 0 errors)"
 echo "fire rows=$rows (want 2), prayer rows=$prayers, pray inserted=true: $pray_true (want = prayer rows, max 2)"
-[ "$next" = "1 race-a race-b" ] && [ "$seats $sat $refused" = "6 1 9" ] && [ "$left" = ownertrue ] && [ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"mixed": 5} {"mixed": 5} {"rich": 1}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ] && [ "$read_secs" -ge 400 ] && [ "$read_secs" -le 440 ]
+[ "$both" = "18 0" ] && [ "$next" = "1 race-a race-b" ] && [ "$seats $sat $refused" = "6 1 9" ] && [ "$left" = ownertrue ] && [ "$season" = "2 1season:race:1 1season:race:goal:1 2season:race:1 2season:race:goal:1" ] && [ "$worn" = 1 ] && [ "$took" = 1 ] && [ "$collected" = 1 ] && [ "$coins" = 70 ] && [ "$weekly" = '{"mixed": 5} {"mixed": 5} {"rich": 1}' ] && [ "$sess_rows" = 2 ] && [ "$sess_paid" = 2 ] && [ "$sess_calls" = 2 ] && [ "$rows" = 2 ] && [ "$streak" = "6 repaired complete 200 500" ] && [ "$mended" = 1 ] && [ "$prayers" = "$pray_true" ] && [ "$prayers" -le 2 ] && [ "$paid" = 2 ] && [ "$read_paid" = 2 ] && [ "$read_secs" -ge 400 ] && [ "$read_secs" -le 440 ]
