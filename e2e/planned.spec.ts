@@ -76,7 +76,7 @@ for (const size of [
     await page.goto('/quests?tab=season', { waitUntil: 'networkidle' })
     await expect(page.getByText('New Beginnings')).toBeVisible({ timeout: 20_000 })
     await page.waitForTimeout(1300)
-    await expect(page.getByTestId('season-road')).toHaveCSS('background-color', 'rgb(47, 107, 79)')
+    await expect(page.getByTestId('panel').and(front(page))).toHaveCSS('background-color', 'rgb(47, 107, 79)')
     await shot(page, 'season-meadow')
   })
 

@@ -1,4 +1,4 @@
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { qc } from '../../theme/quests'
 
 /** Icons from the Quests reference (reference/icons-and-nav.js), as react-native-svg. `size` is the rendered height in px. */
@@ -263,28 +263,42 @@ export function Clock({ size = 12 }: { size?: number }) {
 }
 
 /** The night sky behind the sheep (299 x 190 reference frame). */
-export function NightSky({ width, height }: { width: number; height: number }) {
+/** One sky from the top edge of the screen (`above` the header, reference px) down to the hill; its grid fades out on the way. */
+export function NightSky({ u, above }: { u: number; above: number }) {
+  const lines = Array.from({ length: Math.ceil((above + 60) / 14) }, (_, i) => 56 - i * 14)
   return (
     <Svg
-      width={width}
-      height={height}
-      viewBox="0 0 299 190"
+      width={299 * u}
+      height={(above + 190) * u}
+      viewBox={`0 ${-above} 299 ${above + 190}`}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Rect width={299} height={190} fill={qc.night} />
-      <Rect width={299} height={40} fill={qc.skyTop} />
+      <Defs>
+        <LinearGradient id="qsky" x1={0} y1={-above} x2={0} y2={120} gradientUnits="userSpaceOnUse">
+          <Stop offset={0} stopColor={qc.skyTop} />
+          <Stop offset={1} stopColor={qc.night} />
+        </LinearGradient>
+        <LinearGradient id="qgrid" x1={0} y1={-above} x2={0} y2={64} gradientUnits="userSpaceOnUse">
+          <Stop offset={0} stopColor={qc.skyGrid} />
+          <Stop offset={1} stopColor={qc.skyGrid} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect y={-above} width={299} height={above + 190} fill="url(#qsky)" />
       <Path
-        d="M0 14h299M0 28h299M25 0v40M75 0v40M125 0v40M175 0v40M225 0v40M275 0v40"
-        stroke={qc.skyGrid}
+        d={
+          lines.map((y) => `M0 ${y}h299`).join('') +
+          [25, 75, 125, 175, 225, 275].map((x) => `M${x} ${-above}V64`).join('')
+        }
+        stroke="url(#qgrid)"
         strokeWidth={1}
       />
       <G fill={qc.star}>
         <Path d="M262 38l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" />
-        <Circle cx={130} cy={22} r={2} />
+        <Circle cx={166} cy={26} r={2} />
         <Circle cx={214} cy={20} r={2.5} />
-        <Circle cx={60} cy={74} r={2} />
-        <Circle cx={120} cy={60} r={1.8} />
+        <Circle cx={150} cy={62} r={2} />
+        <Circle cx={192} cy={52} r={1.8} />
       </G>
       <Path d="M0 128 Q75 104 150 124 T299 116 V190 H0Z" fill={qc.hill} />
     </Svg>

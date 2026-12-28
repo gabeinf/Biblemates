@@ -3,13 +3,19 @@ import { AccessibilityInfo, View } from 'react-native'
 import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useReducedMotion } from 'react-native-reanimated'
 import { TabErrorBoundary } from '../../../components/TabError'
-import { TabScreen } from '../../../components/TabScreen'
+import { TabScreen, useBodyHeight } from '../../../components/TabScreen'
 import { TabStatusBar } from '../../../components/TabStatusBar'
 import { DailyBody, Harvest } from '../../../components/quests/DailyBody'
 import { QuestsHeader } from '../../../components/quests/Header'
 import { SegmentedControl, type Segment } from '../../../components/quests/SegmentedControl'
 import { SeasonBody, SeasonNote } from '../../../components/quests/SeasonBody'
-import { roadStart, SeasonGoal, SeasonRoad } from '../../../components/quests/SeasonRoad'
+import {
+  LINE,
+  roadPlan,
+  SeasonGoal,
+  SeasonLine,
+  SeasonRoad,
+} from '../../../components/quests/SeasonRoad'
 import { WeeklyBody } from '../../../components/quests/WeeklyBody'
 import { haptic } from '../../../components/ui/haptics'
 import { MOOD_PLAYS, useSheepMood } from '../../../hooks/use-sheep-mood'
@@ -23,12 +29,22 @@ import { lastDay } from '../../../lib/content'
 import { openCrate } from '../../../lib/quest-store'
 import { doneCount, inSeason, questTotal, type DailyQuestId } from '../../../lib/quests'
 import { getRewards, IN_BAG } from '../../../lib/rewards'
-import { collectable, running, seasonWords, startsIn, useSeason } from '../../../lib/season'
+import {
+  collectable,
+  roadLook,
+  running,
+  seasonWords,
+  startsIn,
+  useSeason,
+} from '../../../lib/season'
 import { qc } from '../../../theme/quests'
 
 export { TabErrorBoundary as ErrorBoundary }
 
 const NOTE_MS = 4000
+const HEADER = 190
+/** The three tabs, reference px. */
+const TABS = 46
 /** The season's time left counts minutes. */
 const TICK_MS = 30_000
 const SUBTITLE = [
@@ -148,15 +164,23 @@ export default function Quests() {
     haptic.success()
     play(MOOD_PLAYS.celebrate)
   }
+  // the old card, on a server that has no seasons yet, keeps the page's own color
+  const card = !walk && inSeason(now)
+  const look = segment === 2 && !card ? roadLook(season ?? walk?.next) : null
+  const bodyHeight = useBodyHeight(HEADER, TABS + LINE)
+  const plan = road && roadPlan(road.season, road.state.days, bodyHeight, u)
+  const toTop = useRef<() => void>(null)
   const said = note?.on === segment ? note.text : null
 
   return (
     <>
       <TabStatusBar focused={focused} style="light" />
       <TabScreen
-        headerHeight={190}
+        headerHeight={HEADER}
         statusColor={qc.skyTop}
-        panelColor={qc.mint}
+        panelColor={look ? look.bg : qc.mint}
+        fade={!!look}
+        toTop={toTop}
         header={
           <QuestsHeader
             mood={mood}
@@ -165,19 +189,25 @@ export default function Quests() {
           />
         }
         page={segment}
-        start={road ? roadStart(road.state.days) * u : undefined}
+        start={plan?.top}
         pinned={
           <>
-            <View style={{ height: 46 * u }}>
+            <View style={{ height: TABS * u }}>
               <SegmentedControl
                 y={12}
                 value={segment}
                 onChange={onSegment}
                 seasonDot={collectable(walk, now) > 0}
+                {...(look && {
+                  track: qc.seasonTrack,
+                  colors: { off: qc.white, on: qc.segTextOn },
+                })}
               />
             </View>
             {segment === 0 && <Harvest state={state} onClaim={onClaim} note={said} />}
-            {road && <SeasonGoal {...road} now={now} note={said} />}
+            {road && (
+              <SeasonLine {...road} now={now} note={said} onPress={() => toTop.current?.()} />
+            )}
           </>
         }
       >
@@ -190,11 +220,16 @@ export default function Quests() {
           />
         )}
         {segment === 1 && <WeeklyBody state={state} now={now} />}
-        {road && <SeasonRoad {...road} onCollect={onCollect} />}
-        {road && soon && <SeasonNote text={soon} />}
-        {segment === 2 && !road && (
-          <SeasonBody state={state} now={now} card={!walk && inSeason(now)} soon={soon} />
+        {road && plan && (
+          <>
+            <SeasonGoal {...road} now={now} />
+            <SeasonRoad {...road} plan={plan} onCollect={onCollect} />
+            <View style={{ height: plan.end, justifyContent: 'center' }}>
+              {soon && <SeasonNote text={soon} />}
+            </View>
+          </>
         )}
+        {segment === 2 && !road && <SeasonBody state={state} now={now} card={card} soon={soon} />}
       </TabScreen>
     </>
   )

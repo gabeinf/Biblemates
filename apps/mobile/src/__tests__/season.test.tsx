@@ -6,11 +6,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native'
 import Quests from '../app/(main)/(tabs)/quests'
+import { roadPlan } from '../components/quests/SeasonRoad'
 import { qk } from '../hooks/queries'
 import { useSeasonSync } from '../hooks/use-season'
 import { bindClothes, getClothes, noteClothes } from '../lib/closet'
 import { bindQuestStore } from '../lib/quest-store'
 import { bindSeason, setSeason, type Season, type SeasonState } from '../lib/season'
+import { qc as colors } from '../theme/quests'
 
 let mockParams: { tab?: string } = {}
 const mockSetParams = jest.fn((p: object) => void (mockParams = { ...mockParams, ...p }))
@@ -149,6 +151,23 @@ describe('the road', () => {
     expect(screen.queryByTestId('season-dot')).toBeNull()
   })
 
+  it('has one slim line that stays: where you are, how far everyone is, and what was collected', async () => {
+    const scrollTo = jest.spyOn(
+      ScrollView.prototype as unknown as { scrollTo: (to: { y: number }) => void },
+      'scrollTo',
+    )
+    await openSeason()
+    const line = screen.getByRole('button', {
+      name: 'The Road to Bethlehem. Stop 3 of 4, 14d left. Together: 40 of 100 stops',
+    })
+    expect(line).toHaveTextContent('Stop 3 of 4 · 14d left')
+    expect(StyleSheet.flatten(line.props.style).height).toBeGreaterThanOrEqual(44)
+    await fireEvent.press(line)
+    expect(scrollTo.mock.lastCall![0].y).toBe(0)
+    await fireEvent.press(stop(2))
+    expect(line).toHaveTextContent('3 rich packets. In your bag at the pasture')
+  })
+
   it('starts before the first stop', async () => {
     await openSeason(walk({ days: 0, got: [], total: 0 }))
     expect(screen.getByText('14d 17h left · stop 0 of 4')).toBeTruthy()
@@ -171,7 +190,7 @@ describe('the next season', () => {
     jest.setSystemTime(new Date(Date.parse(SEASON.ends) - 3 * 86_400_000))
     await openSeason(walk({ next: NEXT }))
     expect(screen.getByText('New Beginnings starts in 3 days')).toBeTruthy()
-    const night = StyleSheet.flatten(screen.getByTestId('season-road').props.style).backgroundColor
+    const night = StyleSheet.flatten(screen.getByTestId('panel').props.style).backgroundColor
     await act(async () => {
       jest.setSystemTime(new Date(NEXT.starts))
       jest.advanceTimersByTime(30_000)
@@ -180,7 +199,7 @@ describe('the next season', () => {
     expect(screen.getByLabelText('Stop 1, 20 coins, not reached yet')).toBeTruthy()
     expect(screen.queryByTestId('season-note')).toBeNull()
     expect(screen.queryByText(/Bethlehem/)).toBeNull()
-    const now = StyleSheet.flatten(screen.getByTestId('season-road').props.style).backgroundColor
+    const now = StyleSheet.flatten(screen.getByTestId('panel').props.style).backgroundColor
     expect(now).not.toBe(night)
   })
 
@@ -189,6 +208,50 @@ describe('the next season', () => {
     await openSeason(walk({ season: null, days: 0, got: [], total: 0, next: NEXT }))
     expect(screen.getByText('New Beginnings starts tomorrow')).toBeTruthy()
     expect(screen.queryByText('The next season is on its way')).toBeNull()
+  })
+})
+
+describe('the page', () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+  it.each(Object.entries(colors.roads))('can be read on the %s road: text 4.5, rings 3', (_, c) => {
+    for (const on of [c.bg, c.bed])
+      for (const text of ['#ffffff', c.sub, colors.yellow])
+        expect(ratio(text, on)).toBeGreaterThanOrEqual(4.5)
+    for (const ring of [c.sub, colors.gold, colors.green])
+      expect(ratio(ring, c.bg)).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each([
+    [289, 1.254],
+    [440, 1.314],
+    [480, 1.472],
+    [330, 1],
+  ])('opens with whole stops only, yours and the next in view (%s pt high)', (height, u) => {
+    const long = { ...SEASON, stops: 14 }
+    for (let days = 0; days <= 14; days++) {
+      const p = roadPlan(long, days, height, u)
+      const goal = 14 + 104
+      const y = (n: number) => (goal + p.start + n * p.step) * u - p.top
+      const row = p.step * u
+      expect(y(days) - row / 2).toBeGreaterThanOrEqual(-0.01)
+      expect(y(Math.min(days + 1, 14)) + row / 2).toBeLessThanOrEqual(height + 0.01)
+      const cut = ((height - y(0) + row / 2) % row) / row
+      expect(Math.min(cut, 1 - cut)).toBeCloseTo(0) // the lower edge is between two stops
+      // it can be scrolled that far
+      expect(p.top + height).toBeLessThanOrEqual(
+        (goal + p.start + 14.5 * p.step) * u + p.end + 24.01,
+      )
+    }
   })
 })
 
