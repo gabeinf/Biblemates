@@ -68,61 +68,6 @@ export function RowSkeleton({ count = 3, avatar = 32 }: { count?: number; avatar
   );
 }
 
-export function CardSkeleton({ lines = 3, button = true }: { lines?: number; button?: boolean }) {
-  return (
-    <Pulse>
-      <SkeletonCard>
-        <Bone width="35%" height={10} />
-        <Bone width="65%" height={24} />
-        <Lines count={lines - 1} />
-        {button && <Bone height={46} radius={radii.sm} style={{ marginTop: spacing.xs }} />}
-      </SkeletonCard>
-    </Pulse>
-  );
-}
-
-export function StudySkeleton() {
-  return (
-    <Pulse>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
-          <Bone width="25%" height={10} />
-          <SkeletonCard>
-            <Bone width="45%" height={10} />
-            <Bone width="60%" height={30} />
-            <Lines count={2} />
-            <View style={[styles.row, { justifyContent: 'space-between', marginTop: spacing.xs }]}>
-              <Bone width={80} height={10} />
-              <Bone width={90} height={10} />
-            </View>
-            <Bone height={6} radius={3} />
-            <Bone height={46} radius={radii.sm} />
-          </SkeletonCard>
-          <View style={styles.row}>
-            {[0, 1, 2, 3, 4].map((i) => <Bone key={i} width={64} height={30} radius={radii.full} />)}
-          </View>
-          <Bone width="45%" height={22} />
-          <SkeletonCard>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={[styles.row, { paddingVertical: spacing.xs }]}>
-                <Bone width={22} height={22} radius={11} />
-                <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Bone width="55%" height={14} />
-                  <Bone width="80%" height={10} />
-                </View>
-              </View>
-            ))}
-          </SkeletonCard>
-          <Bone width="50%" height={22} />
-          <SkeletonCard>
-            <RowSkeleton count={2} avatar={36} />
-          </SkeletonCard>
-        </ScrollView>
-      </SafeAreaView>
-    </Pulse>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { padding: spacing.lg, gap: spacing.lg },

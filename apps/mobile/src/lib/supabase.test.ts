@@ -103,16 +103,6 @@ describe('a server that takes the connection and never answers', () => {
     },
   )
 
-  it('gives a photo longer', async () => {
-    silent()
-    const failed = jest.fn()
-    ask('/storage/v1/object/avatars/u1', 'a-token').catch(failed)
-    await jest.advanceTimersByTimeAsync(GIVE_UP_MS * 2)
-    expect(failed).not.toHaveBeenCalled()
-    await jest.advanceTimersByTimeAsync(60_000)
-    expect(failed).toHaveBeenCalled()
-  })
-
   it('does not wait longer for a session that must be refreshed first', async () => {
     mockSession.mockReturnValue(new Promise(() => undefined))
     const asked = supabase.auth.getSession()

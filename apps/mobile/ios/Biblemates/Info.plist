@@ -49,10 +49,6 @@
 	</dict>
 	<key>NSContactsUsageDescription</key>
 	<string>Biblemates shows your contacts so you can pick friends to invite. Contacts are never uploaded.</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Biblemates uses Face ID to keep your account secure.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Biblemates uses your photos so you can add a profile picture for your circle.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>

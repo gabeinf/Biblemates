@@ -19,10 +19,6 @@ export function timeAgo(iso: string, now = Date.now()) {
   return d === 1 ? 'yesterday' : `${d} days ago`;
 }
 
-export function longDate(d = new Date()) {
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-}
-
 export function greeting(d = new Date()) {
   const h = d.getHours();
   if (h < 12) return 'Good morning';

@@ -11,9 +11,6 @@ const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 /** The library's own default, named here so the saved session can be read without it (`storedUserId`). */
 const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
 
-/** A photo on a slow line. */
-const UPLOAD_MS = 60_000;
-
 /**
  * While a session is saved but cannot be refreshed (offline, the auth server is down), the library asks for data as nobody:
  * the server would answer "nothing", and that would pass for the truth. Such a request fails instead.
@@ -24,7 +21,7 @@ const fetchAsPlayer: typeof fetch = async (input, init) => {
   const anonymous = new Headers(init?.headers).get('Authorization') === `Bearer ${supabasePublishableKey}`;
   if (anonymous && !url.includes('/auth/v1/') && storedUserId()) throw new Error(NO_ANSWER);
   if (isPreview() && !url.includes('/auth/v1/') && !/^(GET|HEAD)$/i.test(init?.method ?? 'GET')) throw new Error(NO_ANSWER);
-  return fetchInTime(input, init, url.includes('/storage/v1/') ? UPLOAD_MS : GIVE_UP_MS);
+  return fetchInTime(input, init, GIVE_UP_MS);
 };
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {

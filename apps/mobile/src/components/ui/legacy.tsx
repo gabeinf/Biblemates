@@ -25,10 +25,6 @@ export function Eyebrow({ children, right }: { children: ReactNode; right?: Reac
   )
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
-  return <CappedText style={styles.sectionTitle}>{children}</CappedText>
-}
-
 export function Muted({ children, style }: { children: ReactNode; style?: any }) {
   return <CappedText style={[styles.muted, style]}>{children}</CappedText>
 }
@@ -113,35 +109,10 @@ export function Avatar({ name, uri, size = 36, dim }: AvatarProps) {
   )
 }
 
-export function AvatarStack({
-  people,
-}: {
-  people: { id: string; name?: string | null; uri?: string | null; active?: boolean }[]
-}) {
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {people.map((p, i) => (
-        <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -8 }}>
-          <Avatar name={p.name} uri={p.uri} dim={p.active === false} />
-        </View>
-      ))}
-    </View>
-  )
-}
-
 export function Loading() {
   return (
     <View style={styles.center}>
       <ActivityIndicator color={colors.Gold} />
-    </View>
-  )
-}
-
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return (
-    <View style={[styles.center, { gap: spacing.md }]}>
-      <Muted>{message}</Muted>
-      {onRetry ? <Button label="Try again" variant="outline" onPress={onRetry} /> : null}
     </View>
   )
 }
@@ -160,11 +131,6 @@ export const styles = StyleSheet.create({
     fontSize: typography.fontSize.caption,
     color: colors.muted,
   },
-  sectionTitle: {
-    fontFamily: typography.fontFamily.display,
-    fontSize: typography.fontSize.subTitle,
-    color: colors.Ink,
-  },
   muted: {
     fontFamily: typography.fontFamily.body,
     fontSize: 14,
@@ -179,9 +145,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     minHeight: 46,
   },
-  buttonLarge: { minHeight: 56, borderRadius: radii.md },
-  buttonSolid: { backgroundColor: colors.Gold },
-  buttonOutline: { borderColor: colors.Gold, borderWidth: 2 },
   buttonGhost: {},
   buttonText: {
     color: colors.Gold,

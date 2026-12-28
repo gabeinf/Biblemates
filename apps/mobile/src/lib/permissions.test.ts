@@ -8,10 +8,6 @@ const plist = readFileSync('ios/Biblemates/Info.plist', 'utf8')
 
 const KEYS: Record<string, string> = {
   contactsPermission: 'NSContactsUsageDescription',
-  faceIDPermission: 'NSFaceIDUsageDescription',
-  photosPermission: 'NSPhotoLibraryUsageDescription',
-  cameraPermission: 'NSCameraUsageDescription',
-  microphonePermission: 'NSMicrophoneUsageDescription',
 }
 
 /** Every permission sentence app.json asks for, from `ios.infoPlist` and from the plugins. */
@@ -26,5 +22,25 @@ const asked: [string, string][] = [
 describe('Info.plist', () => {
   it.each(asked)('has %s with the sentence from app.json', (key, sentence) => {
     expect(plist).toContain(`<key>${key}</key>\n\t<string>${sentence}</string>`)
+  })
+
+  it('asks for nothing the app never uses', () => {
+    const used = [...plist.matchAll(/<key>(\w+UsageDescription)<\/key>/g)].map((m) => m[1])
+    expect(used).toEqual(['NSContactsUsageDescription'])
+  })
+})
+
+describe('native launch screen', () => {
+  const colorset = 'ios/Biblemates/Images.xcassets/SplashScreenBackground.colorset/Contents.json'
+  const [, splash] = (app.plugins as [string, { backgroundColor?: string }][]).find(
+    (p) => p[0] === 'expo-splash-screen',
+  )!
+
+  it('has the background colour of app.json', () => {
+    const { components } = JSON.parse(readFileSync(colorset, 'utf8')).colors[0].color
+    const hex = ['red', 'green', 'blue']
+      .map((k) => Math.round(Number(components[k]) * 255).toString(16).padStart(2, '0'))
+      .join('')
+    expect(`#${hex}`.toUpperCase()).toBe(splash.backgroundColor)
   })
 })

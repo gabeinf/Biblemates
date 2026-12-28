@@ -61,7 +61,7 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Biblemates uses Face ID to keep your account secure."
+          "faceIDPermission": false
         }
       ],
       [
@@ -77,14 +77,6 @@
         "expo-notifications",
         {
           "color": "#B68335"
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Biblemates uses your photos so you can add a profile picture for your circle.",
-          "cameraPermission": false,
-          "microphonePermission": false
         }
       ],
       "expo-font",

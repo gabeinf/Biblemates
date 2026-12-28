@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import {
   backHref,
-  hasBack,
   lessonExitHref,
   nextStep,
   parseStep,
@@ -65,11 +64,5 @@ describe('onboarding flow', () => {
     expect(backHref(12, 'join')).toBe('/onboarding/11')
     expect(backHref(1, 'create')).toBe('/onboarding/1')
     expect(lessonExitHref()).toBe('/onboarding/2')
-  })
-
-  it('only steps 8 to 12 have the back chevron', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((s) => hasBack(s))).toEqual([
-      8, 9, 10, 11, 12,
-    ])
   })
 })
