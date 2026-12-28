@@ -365,7 +365,7 @@ test('/celebrate shows the seeds earned after the congrats', async ({ page }) =>
 const SCREENS = [
   { path: '/quests', name: 'quests', ready: (p: Page) => p.getByText('Today’s Harvest') },
   { path: '/study', name: 'study', ready: (p: Page) => p.getByText('Open the Word. Walk a plan.') },
-  { path: '/chat', name: 'chat', ready: (p: Page) => p.getByPlaceholder('Message') },
+  { path: '/chat', name: 'chat', ready: (p: Page) => p.getByText('Before you ask') },
   {
     path: '/profile',
     name: 'profile',

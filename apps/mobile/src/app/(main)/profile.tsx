@@ -8,12 +8,14 @@ import { useDesignScale } from '../../hooks/use-design-scale'
 import { useHelp } from '../../hooks/use-help'
 import { refreshCircle, usePrefs, useUpdatePrefs } from '../../hooks/queries'
 import { confirmDelete, restorePurchases, signOut } from '../../lib/account-actions'
+import { allowChat, useChatAllowed } from '../../lib/chat-consent'
 import { manageSubscription, privacyUrl, termsUrl } from '../../lib/purchases'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
 import { getPushPermission, registerForPush } from '../../services/notifications'
 import { updateProfile } from '../../services/profile'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
+import { AI_SENT } from '../../components/chat/AiCard'
 import { NameSheet } from '../../components/circle/NameSheet'
 import { GREEN, PlateButton } from '../../components/circle/parts'
 import { Txt } from '../../components/quests/parts'
@@ -44,6 +46,7 @@ export default function Settings() {
     await refreshProfile()
     refreshCircle(qc)
   }
+  const chatAi = useChatAllowed(userId)
   const prefs = usePrefs()
   const updatePrefs = useUpdatePrefs()
   // A failed save is rolled back by the hook; tell the user so the toggle doesn't look saved.
@@ -182,6 +185,12 @@ export default function Settings() {
         </Txt>
         <Chips options={TRANSLATIONS} value={translation} onPick={pickTranslation} />
         <Note>{TRANSLATIONS.find((t) => t.id === translation)?.name}</Note>
+        <ToggleRow
+          label="Scripture chat uses AI"
+          sub={AI_SENT}
+          value={chatAi}
+          onChange={(on) => allowChat(userId, on)}
+        />
       </Section>
 
       {/* Whoever is inside has one, so there is nothing to sell here. */}

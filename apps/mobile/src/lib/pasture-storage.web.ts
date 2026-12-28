@@ -1,17 +1,23 @@
 /** Web copy of pasture-storage.ts: the browser's own storage. */
 const key = (userId: string) => `pasture:v1:${userId}`
 
-export const readFarm = (userId: string): string | null => {
+export const readLocal = (k: string): string | null => {
   try {
-    return globalThis.localStorage?.getItem(key(userId)) ?? null
+    return globalThis.localStorage?.getItem(k) ?? null
   } catch {
     return null
   }
 }
-export const writeFarm = (userId: string, v: string) => {
+/** False when it could not be saved. */
+export const writeLocal = (k: string, v: string): boolean => {
   try {
-    globalThis.localStorage?.setItem(key(userId), v)
+    globalThis.localStorage.setItem(k, v)
+    return true
   } catch {
-    // best effort: the server still has the last sent save
+    return false
   }
 }
+
+export const readFarm = (userId: string) => readLocal(key(userId))
+// best effort: the server still has the last sent save
+export const writeFarm = (userId: string, v: string) => void writeLocal(key(userId), v)

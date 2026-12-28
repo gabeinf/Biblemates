@@ -38,6 +38,11 @@ jest.mock('../lib/reader-prefs', () => ({
   getLastTranslation: () => mockGetTranslation(),
   setLastTranslation: (t: string) => mockSetTranslation(t),
 }))
+const mockWriteLocal = jest.fn<(k: string, v: string) => boolean>(() => true)
+jest.mock('../lib/pasture-storage', () => ({
+  readLocal: () => null,
+  writeLocal: (k: string, v: string) => mockWriteLocal(k, v),
+}))
 jest.mock('../lib/supabase', () => ({ supabase: { auth: { signOut: () => mockSignOut() } } }))
 jest.mock('../services/notifications', () => ({
   unregisterPush: jest.fn(),
@@ -73,6 +78,21 @@ jest.mock('../hooks/queries', () => ({
   useUpdatePrefs: () => ({ mutate: mockMutate }),
 }))
 jest.mock('../components/settings/CircleSettings', () => ({ CircleSettings: () => null }))
+
+describe('Settings: Scripture chat uses AI', () => {
+  it('is off until allowed, says where the words go, and can be taken back', async () => {
+    await render(<Settings />)
+    const row = () => screen.getByLabelText('Scripture chat uses AI')
+    expect(row().props.value).toBe(false)
+    expect(screen.getByText(/sent to Anthropic and OpenAI/)).toBeTruthy()
+    await fireEvent(row(), 'valueChange', true)
+    expect(row().props.value).toBe(true)
+    expect(mockWriteLocal).toHaveBeenLastCalledWith('chat-ai:v1:me', 'yes')
+    await fireEvent(row(), 'valueChange', false)
+    expect(row().props.value).toBe(false)
+    expect(mockWriteLocal).toHaveBeenLastCalledWith('chat-ai:v1:me', 'no')
+  })
+})
 
 describe('Settings', () => {
   beforeEach(() => {

@@ -21,7 +21,7 @@ const SCREENS: [path: string, bare: string, saved?: string][] = [
   ['/reader?book=JHN&chapter=3', 'Nicodemus'],
   ['/session?id=q3', '1 / '],
   ['/together', RETRY], // nothing to show: Today
-  ['/chat', 'How are you feeling?'], // needs no circle
+  ['/chat', 'Before you ask'], // needs no circle
   ['/chat-history', RETRY],
   ['/notes?tab=bookmarks', RETRY],
   ['/notes?tab=reflections', RETRY],
