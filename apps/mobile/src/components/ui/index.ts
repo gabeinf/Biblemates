@@ -1,4 +1,4 @@
-export { AppText } from './AppText'
+export { AppText, CappedText } from './AppText'
 export { Card } from './Card'
 export { Chibi, type ChibiMood } from './Chibi'
 export { CelebrationScaffold, type Tile } from './CelebrationScaffold'

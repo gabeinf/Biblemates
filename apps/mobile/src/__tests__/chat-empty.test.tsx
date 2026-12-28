@@ -34,6 +34,8 @@ jest.mock('@tanstack/react-query', () => ({
 }))
 jest.mock('../lib/pro', () => ({}))
 jest.mock('../services/chat', () => ({ sendAsk: jest.fn() }))
+jest.mock('../hooks/use-auth-context', () => ({ useAuthContext: () => ({ userId: 'me' }) }))
+jest.mock('../lib/pasture-storage', () => ({ readLocal: () => 'yes', writeLocal: () => true }))
 jest.mock('../lib/supabase', () => ({ supabase: {} }))
 let mockOnline = true
 const mockCheckOnline = jest.fn()

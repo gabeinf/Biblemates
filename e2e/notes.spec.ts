@@ -109,7 +109,7 @@ for (const [width, height] of [
     await page.goto('/study', { waitUntil: 'networkidle' })
     await page.getByLabel('Open your study').click()
     await page.getByTestId('profile-chat').dblclick()
-    await expect(page.getByPlaceholder('Message')).toBeVisible()
+    await expect(page.getByText('Before you ask')).toBeVisible()
     await page.getByLabel('Chat history').click()
     await expect(page).toHaveURL(/\/chat-history$/)
     await page.goBack()
