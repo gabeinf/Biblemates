@@ -17,10 +17,9 @@ const SRC = resolve('src') // jest runs in apps/mobile
 const APP = join(SRC, 'app')
 
 /**
- * Entry points only the system uses, so no screen leads to them: the kit gallery (development builds), and two that show nothing
- * and lead on at once, for old links to the Home tab and for addresses that are gone or unknown.
+ * Entry points only the system uses, so no screen leads to them: two that show nothing and lead on at once, for old links to the Home tab and for addresses that are gone or unknown.
  */
-const NOT_SCREENS = ['/_design', '/home', '/+not-found']
+const NOT_SCREENS = ['/home', '/+not-found']
 /** These name routes without opening them: what an old link or a push may open, and where a moment may show. */
 const NOT_LINKS = ['lib/notification-route.ts', 'lib/moved-routes.ts', 'lib/moments.ts'].map((f) =>
   join(SRC, f),

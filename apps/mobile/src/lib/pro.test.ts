@@ -1,7 +1,7 @@
 // Who is in, and who is on the page before the app: every answer the store can give, or not give.
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react-native'
-import { getDevPro, GRACE_MS, refreshPro, setDevPro, SILENT_MS, usePro } from './pro'
+import { GRACE_MS, refreshPro, SILENT_MS, usePro } from './pro'
 
 const mockSaved = new Map<string, string>()
 jest.mock('./quest-store', () => ({
@@ -140,17 +140,11 @@ describe('usePro', () => {
     expect((await start(player())).current.open).toBe(true)
   })
 
-  it('in development it can be on or off, whatever is true', async () => {
+  it('what the old test panel saved on a phone does nothing', async () => {
+    mockSaved.set('dev:pro', 'on')
     const pro = await start(player())
-    await act(async () => setDevPro('on'))
-    expect(pro.current.open).toBe(true)
-    await act(async () => mockTell(info([])))
-    expect(pro.current.open).toBe(true)
-    await act(async () => setDevPro('off'))
-    await act(async () => mockTell(info([ent(null)])))
     expect(pro.current.open).toBe(false)
-    await act(async () => setDevPro('real'))
-    expect(pro.current.open).toBe(true)
-    expect(getDevPro()).toBe('real')
+    await act(async () => mockTell(info([])))
+    expect(pro.current.open).toBe(false)
   })
 })

@@ -23,7 +23,6 @@ import { useAuthContext } from '../../hooks/use-auth-context'
 import { useQuestState } from '../../hooks/use-quest-state'
 import { useSessionState } from '../../hooks/use-session-state'
 import { useTodayState } from '../../hooks/use-today-state'
-import { now as clockNow } from '../../lib/clock'
 import { goalsFor } from '../../lib/today-goals'
 import { dayKey, doneCount, questTotal } from '../../lib/quests'
 import { track } from '../../lib/analytics'
@@ -93,7 +92,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const reduce = useReducedMotion()
   // Today's session, as it was when the screen opened: midnight changes neither the steps nor the day it counts for.
   const [script] = useState(() => getScript(id))
-  const [startedOn] = useState(() => dayKey(clockNow()))
+  const [startedOn] = useState(() => dayKey(new Date()))
   const [questPassage] = useState(() => getDaily().passage)
   const goBack = useLeave(script.from === 'today' ? '/today' : '/quests')
   const total = script.steps.length
@@ -191,7 +190,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const leave = useCallback(() => {
     const r = runRef.current
     // A quest of yesterday cannot be picked up again, nor a session that has other steps by now.
-    const over = !!script.quest && startedOn !== dayKey(clockNow())
+    const over = !!script.quest && startedOn !== dayKey(new Date())
     const same = JSON.stringify(getScript(id).steps) === JSON.stringify(script.steps)
     if (needsLeaveSheet(r) && !over && same) leaveSession(id, r.i, ctxRef.current)
     track('session_left', { session: id, step: r.i })
@@ -214,7 +213,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   }, [done, onClose])
 
   const finish = useCallback(() => {
-    const info = finishGuided(id, ctxRef.current, passage, clockNow(), startedOn)
+    const info = finishGuided(id, ctxRef.current, passage, new Date(), startedOn)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
     const goals = goalsFor(

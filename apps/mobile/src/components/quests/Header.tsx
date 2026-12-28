@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
-import { now as clockNow } from '../../lib/clock'
 import type { SheepMood } from '../../lib/rive-contract'
 import { msUntilMidnight, timeLeftLabel } from '../../lib/quests'
 import { LambView } from '../ui/LambView'
@@ -24,9 +23,9 @@ export function QuestsHeader({
 }) {
   const u = useDesignScale()
   const { top } = useSafeAreaInsets()
-  const [now, setNow] = useState(clockNow)
+  const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const t = setInterval(() => setNow(clockNow()), 30_000)
+    const t = setInterval(() => setNow(new Date()), 30_000)
     return () => clearInterval(t)
   }, [])
   const left = timeLeftLabel(msUntilMidnight(now))

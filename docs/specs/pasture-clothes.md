@@ -15,5 +15,4 @@ on the server there is no shop, and everyone may wear everything, as before.
   has heard of it; a look that wears something due is sent after the farm. A refused purchase comes off again, and it is said.
 
 Tests: `supabase/tests/database/sheep_clothes.test.sql`, `lib/closet.test.ts`, `hooks/use-my-look.test.tsx`,
-`components/pasture/shops/tailor.test.tsx`, `components/Closet.test.tsx`, `e2e/clothes.spec.ts`. On a simulator:
-`biblemates://pasture?scene=shop-clothes`, `shop-clothes-gift` and `shop-clothes-night`.
+`components/pasture/shops/tailor.test.tsx`, `components/Closet.test.tsx`, `e2e/clothes.spec.ts`.

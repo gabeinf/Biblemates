@@ -31,9 +31,6 @@ the file and change dates, ids and words.
 6. Read it all once more, then set `status` to `published`. Published late, a day counts for what is left of it, and a season counts
    the days since its start.
 
-**See it before its day** (development build): Pasture, **DEV**, choose days. Quests, Today and the season move along on this phone
-only, up to 7 days ahead and only what is published. Nothing is saved or sent. **Back to real time** loads the app again.
-
 ## Quests and Today's goals: `content_daily`
 
 `day` is `2027-01-11`. `passage` is the chapter of the `read` quest, like `PSA.23` or `1JN.4` (empty: Luke 2). `quests` has all four

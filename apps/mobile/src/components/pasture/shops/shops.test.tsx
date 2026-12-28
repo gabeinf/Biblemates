@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fresh } from '@biblemates/pasture'
 import { loadSkia } from '../../../../jest.skia'
 import { farm, openFarm, setUi, tick, ui, type ShopKey } from '../store'
-import { openScene } from '../scenes'
+import { openScene } from '../../../../test/pasture-scenes'
 import { open as tapPlace } from '../world/ground/taps'
 import { ShopSheet } from './ShopSheet'
 

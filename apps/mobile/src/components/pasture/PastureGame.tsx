@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppState, BackHandler, Platform, StyleSheet, View } from 'react-native'
 import { useFrameCallback, useReducedMotion } from 'react-native-reanimated'
 import { stageColors as sc } from '../../theme/pasture/stage'
@@ -35,22 +35,12 @@ import { AnimalLabels } from './world/animals/AnimalLabels'
 import { World } from './world/World'
 
 const TICK_MS = 15_000
-/** A require under __DEV__ stays out of release bundles. */
-const DevPanel = __DEV__
-  ? (require('./dev/Panel') as typeof import('./dev/Panel')).DevPanel
-  : undefined
-const ArtCheck = __DEV__ ? lazy(() => import('./ArtCheck')) : null
 
 /** Someone has asked for the closet; `onTaken`: the farm has heard it. */
 type Request = { asked?: boolean; onTaken?: () => void }
 
 /** The whole tab: the world's canvas, what floats over it, and whichever one thing covers it. */
-export function PastureGame({
-  focused,
-  artCheck,
-  asked,
-  onTaken,
-}: { focused: boolean; artCheck?: boolean } & Request) {
+export function PastureGame({ focused, asked, onTaken }: { focused: boolean } & Request) {
   const stage = useStage()
   const reduce = useReducedMotion()
   const room = useUi((s) => s.room)
@@ -68,12 +58,6 @@ export function PastureGame({
     return () => clearInterval(t)
   }, [focused])
 
-  if (artCheck && ArtCheck)
-    return (
-      <Suspense fallback={null}>
-        <ArtCheck />
-      </Suspense>
-    )
   return (
     <View style={styles.wait}>
       <World stage={stage} />
@@ -85,8 +69,6 @@ export function PastureGame({
       {build && <BuildMode build={build} />}
       {room === 'house' && <HouseRoom />}
       {room === 'coop' && <CoopRoom />}
-      {/* sheets lie over it; it lifts itself over scenes and rides */}
-      {DevPanel && <DevPanel focused={focused} />}
       <Sheets />
       {scene && <Scene scene={scene} />}
       <Ride />
@@ -96,8 +78,7 @@ export function PastureGame({
 }
 
 function Scene({ scene }: { scene: SceneState }) {
-  const test = useUi((s) => s.test)
-  if (scene.k === 'night') return <Night key={test} />
+  if (scene.k === 'night') return <Night />
   if (scene.k === 'morning') return <GoodMorning />
   if (scene.k === 'talk') return <TalkCard talk={scene} />
   return <StoryScene scene={scene} />

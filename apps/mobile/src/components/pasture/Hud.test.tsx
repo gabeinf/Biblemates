@@ -4,7 +4,7 @@ import { fresh, type State } from '@biblemates/pasture'
 import { loadSkia } from '../../../jest.skia'
 import { Hud } from './Hud'
 import { intoView, railKeys, toolAt } from './hud/rail'
-import { openScene } from './scenes'
+import { openScene } from '../../../test/pasture-scenes'
 import { stageOf } from './stage'
 import { farm, openFarm, run, say, setUi, ui } from './store'
 

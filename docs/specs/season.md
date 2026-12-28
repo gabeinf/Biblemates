@@ -19,4 +19,4 @@ server, the tab keeps its old card and has no red dot.
   `components/quests/SeasonRoad.tsx`. `/quests?tab=season` opens it; the old `/season-event` leads there.
 
 Tests: `supabase/tests/database/seasons.test.sql`, `supabase/tests/concurrency.sh`, `lib/season.test.ts`,
-`__tests__/season.test.tsx`, `e2e/season.spec.ts`. On a simulator: `biblemates://pasture?scene=season-pieces`.
+`__tests__/season.test.tsx`, `e2e/season.spec.ts`.

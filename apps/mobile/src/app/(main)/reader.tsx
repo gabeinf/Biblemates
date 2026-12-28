@@ -27,7 +27,6 @@ import { useDesignScale } from '../../hooks/use-design-scale'
 import { usePassageRead } from '../../hooks/use-passage-read'
 import { useReadingState, useReadingView } from '../../hooks/use-reading-state'
 import { getBook, nextChapter, prevChapter } from '../../constants/books'
-import { now as clockNow } from '../../lib/clock'
 import { getChapterText } from '../../lib/bible-text'
 import { passageLabel } from '../../lib/plans'
 import { useTranslation } from '../../lib/reader-prefs'
@@ -159,7 +158,7 @@ export default function Reader() {
   const [noting, setNoting] = useState<readonly number[] | null>(null)
   const [lines, setLines] = useState<readonly Line[]>([])
   const scroll = useRef<ScrollViewInstance>(null)
-  const now = clockNow() // read each render: a reader left open past midnight moves to the new day
+  const now = new Date() // read each render: a reader left open past midnight moves to the new day
 
   // without a passage: the chapter opened last
   const [last] = useState(() => (getReadingState().recent[0] ?? 'PSA:1').split(':'))
@@ -300,7 +299,7 @@ export default function Reader() {
   const words = useMemo(() => verses.reduce((n, v) => n + v.text.split(' ').length, 0), [verses])
   // Quietly: the check beside the title is all there is to see.
   const reading = usePassageRead(passage, words, () => {
-    if (readingDone(viewOf(getReadingState()), bookId, chapter, clockNow())) return
+    if (readingDone(viewOf(getReadingState()), bookId, chapter, new Date())) return
     const r = finishReading(bookId, chapter)
     questEvents.chapterRead(bookId, chapter)
     // Finishing today's reading finishes the Read goal, and with it the Read guided session.

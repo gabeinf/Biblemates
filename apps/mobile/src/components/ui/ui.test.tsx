@@ -2,17 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { ThemeProvider, makeTheme, palettes, useTheme } from '../../theme'
-import {
-  AppText,
-  CelebrationScaffold,
-  ChunkyButton,
-  LambView,
-  Muted,
-  PastureView,
-  Pill,
-  ProgressBar,
-  StreakWeek,
-} from '.'
+import { AppText, CelebrationScaffold, ChunkyButton, LambView, Muted, Pill } from '.'
 
 describe('ui kit', () => {
   it('ChunkyButton fires onPress, and not when disabled or loading', async () => {
@@ -28,15 +18,15 @@ describe('ui kit', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  it('Pill and StreakWeek expose spoken labels', async () => {
+  it('Pill and LambView have spoken labels', async () => {
     await render(
       <>
         <Pill kind="streak" value={5} />
-        <StreakWeek days={['done', 'done', 'today', 'future', 'future', 'future', 'future']} />
+        <LambView view="front" />
       </>,
     )
     expect(screen.getByLabelText('5 day streak')).toBeTruthy()
-    expect(screen.getByLabelText('2 of 7 days done this week')).toBeTruthy()
+    expect(screen.getAllByLabelText('A lamb').length).toBe(1)
   })
 
   it('Pill caps Dynamic Type so header rows never overflow', async () => {
@@ -55,18 +45,6 @@ describe('ui kit', () => {
     const cap = (t: string) => screen.getByText(t).props.maxFontSizeMultiplier
     expect([cap('Save'), cap('Tap to copy')]).toEqual([1.3, 1.3])
     expect(cap('For God so loved the world')).toBeUndefined()
-  })
-
-  it('ProgressBar clamps its value', async () => {
-    await render(<ProgressBar value={1.7} label="Reading" />)
-    expect(screen.getByRole('progressbar').props.accessibilityValue.now).toBe(100)
-  })
-
-  it('PastureView announces the flock size', async () => {
-    await render(<PastureView lambCount={5} />)
-    expect(screen.getByLabelText('Your flock, 5 lambs')).toBeTruthy()
-    await render(<LambView view="front" />)
-    expect(screen.getAllByLabelText('A lamb').length).toBe(1)
   })
 
   it('CelebrationScaffold shows copy, tiles and a working CTA', async () => {

@@ -4,7 +4,6 @@
  *    socket can't connect, the same request goes to POST /ask in one piece.
  *  - History is read straight from Supabase (RLS: users only see their own).
  */
-import { isPreview } from '../lib/clock';
 import { ASK_EVENTS, AskResponse, type AskChunk, type AskError, type AskRequest, type AskStart, type Citation } from '@biblemates/shared';
 import { socket } from '../lib/socket';
 import { ServerError, postJson } from '../lib/server';
@@ -81,7 +80,6 @@ export function sendAsk(req: AskRequest, h: AskHandlers): Promise<AskResponse> {
     socket.on(ASK_EVENTS.done, onDone);
     socket.on(ASK_EVENTS.error, onError);
 
-    if (isPreview()) socket.disconnect(); // opened before the test panel moved the time
     if (socket.connected) return emit();
     socket.once('connect', onConnect);
     socket.once('connect_error', onConnectError);

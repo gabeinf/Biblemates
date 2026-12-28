@@ -1,7 +1,5 @@
 // The Pasture tab end to end on the web export: the real game, the real sync, a fake server.
 // Reduced motion is on (playwright.config.ts), so rides and nights are cuts.
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { at, fakePasture, farmDay, grownFarm } from './support/pasture-backend'
 import { pageErrors, signIn } from './support/signed-in'
@@ -208,17 +206,6 @@ test('from Today to the pasture at night the bar only ever darkens', async ({ pa
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
   expect(seen[0]).toBe(143 + 184 + 115)
   seen.slice(1).forEach((v, i) => expect(v).toBeLessThanOrEqual(seen[i]!))
-})
-
-test('the test panel is not in a release', () => {
-  const dir = 'artifacts/web/_expo/static/js/web'
-  const code = readdirSync(dir)
-    .filter((f) => f.endsWith('.js'))
-    .map((f) => readFileSync(join(dir, f), 'utf8'))
-    .join()
-  expect(code).toContain('OFF TO TOWN') // the pasture is
-  expect(code).not.toContain('TEST FARM')
-  expect(code).not.toContain('Back to real time')
 })
 
 /** How light the middle of the screen is, 0 to 255. */

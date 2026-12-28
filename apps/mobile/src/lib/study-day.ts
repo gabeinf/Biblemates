@@ -1,8 +1,7 @@
-import { now } from './clock';
 import type { CircleStudy, DayCompletion, StudyDay } from '../types/db';
 
 /** Local calendar date as YYYY-MM-DD. */
-export function todayIso(d = now()) {
+export function todayIso(d = new Date()) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

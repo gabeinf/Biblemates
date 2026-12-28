@@ -4,7 +4,6 @@ import { onlineManager } from '@tanstack/react-query'
 import { Farm, type State } from '@biblemates/pasture'
 import { noteClothes, withFirst } from '../lib/closet'
 import {
-  endTest,
   farmDay,
   farmNow,
   flush,
@@ -124,7 +123,6 @@ export function usePasture(userId: string, focused: boolean) {
     live = { userId, sync: mine }
     return () => {
       if (live?.sync === mine) live = null
-      endTest()
       if (started.current) flush()
       started.current = false
       sync.current = null
@@ -144,7 +142,6 @@ export function usePasture(userId: string, focused: boolean) {
     heard.current = false
     const send = () => {
       if (started.current) {
-        endTest()
         flush()
         // the phone's copy alone may be older than what the other tabs show
         if (heard.current || sync.current?.waiting()) noteFarm(farmNow())

@@ -3,7 +3,6 @@
  * finishes a session except the Study reader finishing today's reading (`readFinishedInStudy`), so the two stay in step.
  * Every effect is idempotent underneath, so a session finished twice (or from two places) changes nothing the second time.
  */
-import * as clock from './clock'
 import { applyServerSessions, completeSession, finishLate } from './session-store'
 import { questEvents } from './quest-events'
 import { completeDaily, getDaily } from './quest-store'
@@ -31,7 +30,7 @@ export function finishGuided(
   id: SessionId,
   ctx: Ctx,
   passage: Passage,
-  now = clock.now(),
+  now = new Date(),
   startedOn = dayKey(now),
 ): FinishInfo {
   const script = getScript(id)
@@ -81,7 +80,7 @@ export function finishGuided(
  * What the server has for today. A session finished on another phone (or before a reinstall) finished its quest too: without this
  * the card stayed open, and playing it again could not close it, since a session counts once a day.
  */
-export function heardSessions(server: Parameters<typeof applyServerSessions>[0], now = clock.now()) {
+export function heardSessions(server: Parameters<typeof applyServerSessions>[0], now = new Date()) {
   applyServerSessions(server)
   if (server.day !== dayKey(now)) return
   for (const id of server.done) {
@@ -91,6 +90,6 @@ export function heardSessions(server: Parameters<typeof applyServerSessions>[0],
 }
 
 /** The Study reader finished today's reading, which finishes the `read` goal: its session is done too. */
-export const readFinishedInStudy = (now = clock.now()) => {
+export const readFinishedInStudy = (now = new Date()) => {
   completeSession('read', {}, now)
 }

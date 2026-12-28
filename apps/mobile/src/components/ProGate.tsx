@@ -16,9 +16,6 @@ import { DockButton, TextLink } from './session/parts'
 import { Txt } from './quests/parts'
 import { LambStatic } from './ui/LambStatic'
 
-/** A require under __DEV__ stays out of release bundles. */
-const DevPro = __DEV__ ? (require('./DevPro') as typeof import('./DevPro')).DevPro : null
-
 /** A gift from the dashboard is not told to the phone, so the page asks now and then. */
 const ASK_MS = 20_000
 /** After a purchase Superwall closes its page itself; one that is still up by then (a gift) is closed. */
@@ -116,7 +113,6 @@ export function ProGate({ pro }: { pro: Pro }) {
         </>
       }
     >
-      {DevPro && <DevPro />}
       <View
         testID="pro-gate"
         style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 * u }}

@@ -43,8 +43,7 @@
  *          `giftWaits()` and `tellOfGift()` Barnaby's one word about her present.
  * NIGHT    `dawn()` settles missed days and opens the night. Night sweeps `light` along `sweep()`, from the hour the player last
  *          saw to now, calls `run(f => f.turn())` at the dawn on the way, then `endScene()`.
- * CHECKS   Development builds: /pasture?scene=<name> (scenes.ts), ?scene=art for the art kit, and dev/Panel.tsx, which plays
- *          on `testFarm(time)`: a copy of the farm with a clock of its own. The real one waits untouched until `endTest()`.
+ * CHECKS   Tests open a named state with `openScene(name)` (apps/mobile/test/pasture-scenes.ts).
  */
 import { useSyncExternalStore } from 'react'
 import { Easing, makeMutable, ReduceMotion, withTiming } from 'react-native-reanimated'
@@ -127,8 +126,6 @@ export type Ui = {
   dim: Dim
   bar: boolean
   cart: boolean
-  /** Which test farm this is; 0 for the player's own. */
-  test: number
 }
 export type Clock = {
   now: number
@@ -157,7 +154,6 @@ const START: Ui = {
   dim: 'day',
   bar: true,
   cart: false,
-  test: 0,
 }
 const SAVE_MS = 500
 /** The way to the closet, step by step: about 2 seconds from the farm, with the sheet's own rise. */
@@ -192,9 +188,6 @@ let keep: ((state: string) => void) | null = null
 let saving: ReturnType<typeof setTimeout> | undefined
 let quiet: ReturnType<typeof setTimeout> | undefined
 let lines = 0
-/** How to open the real farm again, while a test farm is on. */
-let real: Opening | null = null
-let tests = 0
 const listeners = new Set<() => void>()
 const players = new Set<(fx: Fx[]) => void>()
 const taps = new Set<{ z: number; hit: (x: number, y: number) => boolean }>()
@@ -300,7 +293,6 @@ export function toDawn() {
 
 /** Every answer of the server lands here: its clock, and how many Today goals are done. */
 export function setClock(next: Clock) {
-  if (real) return void (real = { ...real, clock: next })
   hear(next)
   goalsDay = farmDay()
   tick()
@@ -394,8 +386,6 @@ export const ui = () => state
 export const useUi = <T>(pick: (u: Ui) => T): T =>
   useSyncExternalStore(subscribe, () => pick(state))
 export function setUi(next: Partial<Omit<Ui, 'bar'>>) {
-  // the closet saves the player's real look
-  if (real && next.sheet?.k === 'closet') return say('The closet stays shut on the test farm.')
   if (Object.entries(next).every(([k, v]) => state[k as keyof Ui] === v)) return
   state = { ...state, ...next }
   state = { ...state, bar: barShows() }
@@ -483,7 +473,7 @@ let calm = false
 let step: ReturnType<typeof setTimeout> | undefined
 
 /** Can the player be taken to the closet at home? Not to a ruin, before the first story, or while building. */
-export const hasCloset = () => !real && !!current.st.intro && !!current.st.barn && !state.build
+export const hasCloset = () => !!current.st.intro && !!current.st.barn && !state.build
 /** Takes the player to the closet from wherever they are. A dawn, a story or a chapter that is due plays first. */
 export function visitCloset(still = false) {
   if (!hasCloset() || state.way || state.sheet?.k === 'closet') return
@@ -516,8 +506,7 @@ export function openWardrobe(still: boolean) {
     clearTimeout(step)
     setUi({ room: 'house', sheet: { k: 'closet' }, way: null, locked: false })
   }
-  // on the test farm the closet stays shut, and says so
-  if (still || real) open()
+  if (still) open()
   else go('wardrobe', {}, open)
 }
 function go(way: NonNullable<Ui['way']>, more: Parameters<typeof setUi>[0], next?: () => void) {
@@ -603,15 +592,10 @@ export const spot = (name: SpotName) => spots[name]
 
 // ------------------------------------------------------------------ opening
 /**
- * Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for checking. `again`: the same
+ * Starts (again) from a saved farm, or a new one. Without `save` nothing is kept: scenes for tests. `again`: the same
  * player's farm, played elsewhere meanwhile. An open closet stays open over it, with the clothes being tried on.
  */
 export function openFarm(o: Opening) {
-  if (real)
-    real = o // it waits for the end of the test
-  else start(o)
-}
-function start(o: Opening) {
   clearTimeout(saving)
   clearTimeout(quiet)
   saving = undefined
@@ -633,7 +617,6 @@ function start(o: Opening) {
     phase: phase(),
     shut: shut(),
     dim: dim(),
-    test: real ? ++tests : 0,
   }
   const dressed = dressing && openCloset()
   light.value = due() ? sweep().from % 24 : hour()
@@ -645,37 +628,4 @@ function start(o: Opening) {
   // bought here, and refused, or the other phone's farm came first
   if (!state.scene && current.clothes && had.some((k) => !current.clothes!.have.includes(k)))
     say('That did not go through. Tabitha still has it.', 4600)
-}
-
-// ------------------------------------------------------------------ a test farm (dev/Panel.tsx)
-/** Goes on with a copy of the farm at `t`, in hours since 1970 at home. Nothing of it is saved or sent. */
-export function testFarm(t: number) {
-  if (!real) {
-    if (current.held?.from) return say('Put that down first.')
-    flush()
-    real = {
-      state: current.st,
-      clock: { ...at, clothes: current.clothes ?? undefined },
-      save: sink ?? undefined,
-      keep: keep ?? undefined,
-    }
-  }
-  saw()
-  start({
-    state: JSON.parse(JSON.stringify(current.st)) as State,
-    clock: {
-      ...at,
-      now: (t * 3600 - at.offset) * 1000,
-      at: Date.now(),
-      gifts: undefined,
-      clothes: undefined,
-    },
-  })
-}
-/** Puts the real farm back as it was, or as the server has sent it meanwhile. */
-export function endTest() {
-  if (!real) return
-  const o = real
-  real = null
-  start({ ...o, again: false }) // nothing bought in the test was ever the player's
 }
