@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it, jest } from '@jest/globals'
-import { render, screen } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { fresh, type Farm, type State } from '@biblemates/pasture'
 
@@ -253,4 +253,19 @@ describe('Today’s Path line', () => {
     expect(ARC_LENGTH - line.strokeDashoffset).toBeCloseTo(lengthTo(t), 1)
     expect(line.strokeOpacity).toBe(t ? 1 : 0)
   })
+})
+
+it('updates a late reading without moving the four visible quest cards', async () => {
+  const now = new Date(2026, 11, 30, 12)
+  setContent({ daily: [], weekly: [] })
+  await render(
+    <DailyBody state={emptyState(now)} resume={{}} onOpenQuest={() => {}} onOpenCircle={() => {}} />
+  )
+  const titles = () => screen.getAllByTestId(/^card-.*-title$/, hidden).map((el) => el.props.testID)
+  const before = titles()
+  expect(before).toHaveLength(4)
+  expect(screen.getByText('Read Psalm 23', hidden)).toBeTruthy()
+  await act(async () => { setContent(classicContent(now)) })
+  expect(screen.getByText('Read Luke 2', hidden)).toBeTruthy()
+  expect(titles()).toEqual(before)
 })

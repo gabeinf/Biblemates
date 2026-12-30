@@ -3,8 +3,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
 import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
-import { AppState, Platform, Settings } from 'react-native'
-import { ProGate } from '../components/ProGate'
+import { AppState } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -53,10 +52,6 @@ AppState.addEventListener('change', (state) => {
   if (state !== 'active') flushSaved()
 })
 
-// One-launch iOS Debug preview. Do not read or write an account's dismissal preference.
-const previewGate =
-  __DEV__ && Platform.OS === 'ios' && Settings.get('BiblematesPreview') === 'paywall'
-
 function RootNavigator() {
   const { isLoggedIn, isLoading, userId } = useAuthContext()
   // Step 13 of onboarding comes signed in, so the auth screens stay reachable while the tail is open.
@@ -76,17 +71,13 @@ function RootNavigator() {
   // Signed-out users go straight to onboarding. Signed-in users keep the splash
   // up until the first tab can paint — see (main)/_layout.tsx.
   useEffect(() => {
-    if ((fontsLoaded || fontError) && !isLoading && (!isLoggedIn || previewGate)) {
+    if ((fontsLoaded || fontError) && !isLoading && !isLoggedIn) {
       markAppReady()
     }
   }, [fontsLoaded, fontError, isLoading, isLoggedIn])
 
   if ((!fontsLoaded && !fontError) || isLoading) {
     return null
-  }
-
-  if (previewGate) {
-    return <ProGate pro={{ open: false, store: 'answered', known: null }} />
   }
 
   return (

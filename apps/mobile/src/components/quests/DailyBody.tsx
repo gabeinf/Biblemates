@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import Animated, {
@@ -49,7 +49,10 @@ export function DailyBody({
   onOpenCircle,
 }: { state: QuestState; resume: Resume } & DailyHandlers) {
   const u = useDesignScale()
-  const { quests } = dailyFor(useContent(), state.day)
+  const daily = dailyFor(useContent(), state.day)
+  // Late content can change the order. Keep each visible tap target in its slot until the day changes.
+  const [slots] = useState(() => daily.quests.map((quest) => quest.id))
+  const quests = slots.map((id) => daily.quests.find((quest) => quest.id === id)!)
   return (
     <View style={{ marginHorizontal: 12 * u, gap: 6 * u }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3 * u, rowGap: 6 * u }}>
