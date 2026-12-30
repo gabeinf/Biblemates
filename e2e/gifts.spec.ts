@@ -131,12 +131,12 @@ test('a gift lands in a pasture that was open already', async ({ page }) => {
   expect(db.refused).toEqual([])
 })
 
-test('gifts wait for the guided first days, and keep offline', async ({ page }) => {
+test('gifts wait only for the intro and keep offline during the guide', async ({ page }) => {
   const backend = await signIn(page)
   give(backend.gifts!, 'goal', 'goal:x:love', { mixed: 1 })
   const db = await fakePasture(page, {
     rev: 1,
-    state: grownFarm(NOON, { g: 98 }),
+    state: grownFarm(NOON, { intro: 0, g: 0 }),
     now: NOON,
     gifts: backend.gifts,
   })
@@ -146,14 +146,16 @@ test('gifts wait for the guided first days, and keep offline', async ({ page }) 
   expect(db.events).toEqual([])
   expect(backend.gifts!.get('goal:x:love')!.claimed_at).toBeNull()
 
-  db.state = grownFarm(NOON)
+  db.state = grownFarm(NOON, { intro: 1, g: 11 })
   db.rev = 2
+  // Block saves before opening the farm so even an immediate delivery must survive offline.
+  const commit = '**/rpc/pasture_commit*'
+  await page.route(commit, (route) => route.abort('internetdisconnected'))
   await page.goto('/pasture', { waitUntil: 'networkidle' })
-  await page.waitForTimeout(100)
-  db.offline = true // the seed lands, and its save cannot leave
-  await expect(page.getByText('From your goals: 1 mixed seed.')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: 'Open tools, 1 new in the bag' })).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1500)
-  db.offline = false
+  expect(db.events).toEqual([])
+  await page.unroute(commit)
   await page.goto('/pasture', { waitUntil: 'networkidle' })
   await expect.poll(() => db.events, { timeout: 15_000 }).toHaveLength(1)
   await page.waitForTimeout(1500)

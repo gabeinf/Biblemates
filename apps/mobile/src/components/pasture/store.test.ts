@@ -334,23 +334,19 @@ describe('gifts', () => {
   const openWith = (state: Partial<State>) =>
     openFarm({ state, clock: { ...at(NOON), gifts: G }, save: (s) => void saves.push(s) })
 
-  it('land from one place at a time, grouped, each saved once', () => {
-    openWith(played({ seeds: { mixed: 4 } }))
-    expect(farmNow()).toMatchObject({ mixed: 8, farm: { ch: 1 } })
-    expect(landGifts()).toEqual([{ k: 'mixed', n: 3 }])
-    expect(ui().line?.text).toBe('From your quests: 3 mixed seeds.')
-    expect(landGifts()).toBeNull() // the message is still up
-    jest.advanceTimersByTime(5000)
-    expect(landGifts()).toEqual([{ k: 'mixed', n: 1 }])
-    jest.advanceTimersByTime(5000)
-    expect(landGifts()).toBeNull()
-    expect(farm().st.seeds.mixed).toBe(8)
+  it.each([0, 11, 99])('credits the entire backlog once at guide step %i', (g) => {
+    const gifts: Gift[] = [...G, { id: 'season:x:1', from: 'season', c: { coins: 60 } }]
+    openFarm({
+      state: played({ g, seeds: { mixed: 4 }, coins: 20 }),
+      clock: { ...at(NOON), gifts },
+      save: (s) => void saves.push(s),
+    })
     expect(farmNow().mixed).toBe(8)
-    expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual([
-      'session:x:q1',
-      'session:x:q2',
-      'goal:x:love',
-    ])
+    expect(landGifts()).toEqual([{ k: 'mixed', n: 4 }])
+    expect(farm().st).toMatchObject({ g, seeds: { mixed: 8 }, coins: 80 })
+    expect(farmNow().mixed).toBe(8)
+    expect(landGifts()).toBeNull()
+    expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual(gifts.map((gift) => gift.id))
   })
 
   it('every source lands on the farm once and says its name; a later visit has none of them', () => {
@@ -370,24 +366,16 @@ describe('gifts', () => {
       ],
       [{ id: 'weekly:w:pray', from: 'weekly', c: { mixed: 5 } }, 'From your week: 5 mixed seeds.'],
     ]
-    const gifts = each.map(([g]) => g)
-    openFarm({
-      state: played({ seeds: {} }),
-      clock: { ...at(NOON), gifts },
-      save: (s) => void saves.push(s),
-    })
-    for (const [, line] of each) {
+    for (const [gift, line] of each) {
+      openFarm({ state: played(), clock: { ...at(NOON), gifts: [gift] } })
       expect(landGifts()).toHaveLength(1)
       expect(ui().line?.text).toBe(line)
       jest.advanceTimersByTime(5000)
+      expect(landGifts()).toBeNull()
     }
-    expect(landGifts()).toBeNull()
-    expect(farm().st.seeds).toEqual({ mixed: 11 })
-    expect(saves.flatMap((s) => s.ev.map((e) => e.id))).toEqual(gifts.map((g) => g.id))
   })
 
   it.each([
-    ['the guided first days', { g: 98 }, {}],
     ['the story', { intro: 0 }, {}],
     ['a chapter', { pend: 3 }, {}],
     ['a sheet', {}, { sheet: { k: 'bag' } }],
@@ -404,12 +392,12 @@ describe('gifts', () => {
     expect(farmNow().mixed).toBe(4)
   })
 
-  it('waits for the well to have its say', () => {
+  it('credits rewards without interrupting the well message', () => {
     openFarm({ state: played(), clock: { ...at(NOON), goals: 1, gifts: G } })
     expect(ui().line?.text).toMatch(/well rose/)
+    expect(landGifts()).toEqual([{ k: 'mixed', n: 4 }])
+    expect(ui().line?.text).toMatch(/well rose/)
     expect(giftsReady()).toBe(false)
-    jest.advanceTimersByTime(5000)
-    expect(giftsReady()).toBe(true)
   })
 
   it('leaves a gift it does not know for a newer app', () => {
