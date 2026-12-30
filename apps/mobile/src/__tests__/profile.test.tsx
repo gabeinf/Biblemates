@@ -71,7 +71,7 @@ jest.mock('../hooks/queries', () => ({
   useAppConfig: () => ({ help_email: mockHelpEmail }),
   refreshCircle: () => mockRefreshCircle(),
   usePrefs: () => ({
-    data: mockPerm === 'granted' || mockPrefsError ? undefined : mockPrefs,
+    data: mockPrefsError ? undefined : mockPrefs,
     isError: mockPrefsError,
     refetch: mockRefetch,
   }),
@@ -160,6 +160,20 @@ describe('Settings: notification permission', () => {
     await render(<Settings />)
     fireEvent.press(await screen.findByText('Turn on in Settings'))
     expect(open).toHaveBeenCalled()
+  })
+
+  it('can request device permission even with reminders already enabled', async () => {
+    mockPerm = 'undetermined'
+    await render(<Settings />)
+    await fireEvent.press(await screen.findByText('Allow notifications'))
+    expect(registerForPush).toHaveBeenCalledWith('me', true)
+  })
+
+  it('rechecks registration when permission is granted and offers retry if missing', async () => {
+    mockPerm = 'granted'
+    await render(<Settings />)
+    await fireEvent.press(await screen.findByText('Retry notifications'))
+    expect(registerForPush).toHaveBeenCalledWith('me', true)
   })
 
   it('asks the OS when a reminder is switched on while undetermined', async () => {

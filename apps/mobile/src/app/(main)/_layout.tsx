@@ -1,7 +1,7 @@
 import { Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router'
 import { markAppReady } from '../../lib/splash'
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Pressable, View } from 'react-native'
+import { AppState, Pressable, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAuthContext } from '../../hooks/use-auth-context'
 import { useNotificationRouting } from '../../hooks/use-notification-routing'
@@ -120,8 +120,25 @@ function SignedIn({ atRef }: { atRef: RefObject<Href | null> }) {
   // the user's first finished day or session) and keep the server's time zone current for streak days and reminders.
   useEffect(() => {
     if (!userId) return
-    registerForPush(userId).catch((e) => console.warn('push registration', e))
+    // Returning from Settings may be the first time this device has permission.
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const register = (retry = true) => {
+      clearTimeout(timer)
+      registerForPush(userId).catch(() => {
+        if (active && retry) timer = setTimeout(() => register(false), 15000)
+      })
+    }
+    register()
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') register()
+    })
     syncTimezone(userId).catch((e) => console.warn('timezone sync', e))
+    return () => {
+      active = false
+      clearTimeout(timer)
+      listener.remove()
+    }
   }, [userId])
 
   // Launch: the splash stays until Today can paint whole, from what is saved on the device or from the server. Once open,

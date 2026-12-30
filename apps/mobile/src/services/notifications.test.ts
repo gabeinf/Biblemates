@@ -22,7 +22,7 @@ jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { expoConfig: {}, easConfig: {} },
 }))
-const mockUpsert = jest.fn(async (..._a: unknown[]) => ({ error: null }))
+const mockUpsert = jest.fn(async (..._a: unknown[]): Promise<{ error: null | { message: string } }> => ({ error: null }))
 jest.mock('../lib/supabase', () => ({ supabase: { from: () => ({ upsert: mockUpsert }) } }))
 
 beforeEach(() => {
@@ -57,6 +57,14 @@ describe('push priming', () => {
     mockPerms.status = 'denied'
     mockPerms.canAskAgain = false
     expect(await shouldPrimePush()).toBe(false)
+  })
+
+  it('reports failed token storage so it can be retried on this device', async () => {
+    mockPerms.status = 'granted'
+    mockUpsert.mockResolvedValueOnce({ error: { message: 'offline' } })
+    await expect(registerForPush('u1')).rejects.toThrow('offline')
+    await expect(registerForPush('u1')).resolves.toBe('tok')
+    expect(mockRequest).not.toHaveBeenCalled()
   })
 
   it('launch registration never asks the OS', async () => {
