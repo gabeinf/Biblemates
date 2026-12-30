@@ -46,6 +46,28 @@ async function account() {
   return Purchases
 }
 
+// An introductory discount is not necessarily free. Verify both the offer and this account.
+export async function hasFreeTrial(): Promise<boolean> {
+  if (!enabled()) return false
+  try {
+    const purchases = await account()
+    const ids = ['com.gabeinf.biblemates.pro.annual', 'com.gabeinf.biblemates.pro.family.annual']
+    const products = await purchases.getProducts(ids, purchases.PRODUCT_CATEGORY.SUBSCRIPTION)
+    const free = products.filter((p) => p.introPrice?.price === 0 && p.currencyCode === 'USD')
+    if (!free.length) return false
+    const eligible = await purchases.checkTrialOrIntroductoryPriceEligibility(
+      free.map((p) => p.identifier),
+    )
+    return free.some(
+      (p) =>
+        eligible[p.identifier]?.status ===
+        purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE,
+    )
+  } catch {
+    return false
+  }
+}
+
 /**
  * What the signed-in player has. The phone's own copy can say "active" for days after the end, and know nothing of a gift or of what was
  * bought elsewhere: only an "active" whose end is still ahead is taken from it. `fresh` asks the store in any case. Rejects when the store is out of reach, or somebody else signed in meanwhile.

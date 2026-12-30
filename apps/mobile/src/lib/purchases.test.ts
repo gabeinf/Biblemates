@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 const mockSdk = {
   configure: jest.fn(),
   getCustomerInfo: jest.fn<() => Promise<unknown>>(),
+  checkTrialOrIntroductoryPriceEligibility: jest.fn<() => Promise<unknown>>(),
   getProducts: jest.fn<(ids: string[], category: string) => Promise<unknown[]>>(),
   purchaseStoreProduct: jest.fn<(product: unknown) => Promise<unknown>>(),
   purchaseSubscriptionOption: jest.fn<(option: unknown) => Promise<unknown>>(),
@@ -20,6 +21,7 @@ jest.mock('react-native-purchases', () => ({
   __esModule: true,
   default: {
     ...mockSdk,
+    INTRO_ELIGIBILITY_STATUS: { INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2 },
     PRODUCT_CATEGORY: { SUBSCRIPTION: 'SUBSCRIPTION' },
     PURCHASES_ERROR_CODE: { PAYMENT_PENDING_ERROR: 20 },
   },
@@ -104,6 +106,17 @@ describe('superwallPurchaseController', () => {
     mockSdk.getProducts.mockResolvedValue([product])
     expect(await load().superwallPurchaseController.onPurchase(ios)).toBeUndefined()
     expect(mockSdk.purchaseStoreProduct).toHaveBeenCalledWith(product)
+  })
+
+  it('passes the Family SKU from Superwall through to RevenueCat', async () => {
+    configure()
+    const productId = 'com.gabeinf.biblemates.pro.family.annual'
+    const family = { identifier: productId }
+    mockSdk.getProducts.mockResolvedValue([product, family])
+    const controller = load().superwallPurchaseController
+    expect(await controller.onPurchase({ ...ios, productId })).toBeUndefined()
+    expect(mockSdk.getProducts).toHaveBeenCalledWith([productId], expect.anything())
+    expect(mockSdk.purchaseStoreProduct).toHaveBeenCalledWith(family)
   })
 
   it('fails when RevenueCat has no such product', async () => {
@@ -303,5 +316,22 @@ describe('watchCustomerInfo', () => {
     playsAs('second')
     answer(until(60_000))
     await expect(asked).rejects.toThrow()
+  })
+})
+
+describe('free trial label', () => {
+  it.each([
+    [0, 2, true],
+    [0, 1, false],
+    [0, 0, false],
+    [1, 2, false],
+  ] as const)('offer %s status %s shows trial: %s', async (price, status, expected) => {
+    configure()
+    const identifier = 'com.gabeinf.biblemates.pro.annual'
+    mockSdk.getProducts.mockResolvedValue([
+      { identifier, currencyCode: 'USD', introPrice: { price } },
+    ])
+    mockSdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ [identifier]: { status } })
+    expect(await load().hasFreeTrial()).toBe(expected)
   })
 })

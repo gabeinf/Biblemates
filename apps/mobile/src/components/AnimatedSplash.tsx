@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, StyleSheet } from 'react-native'
+import { Animated, Easing, Platform, StyleSheet } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import { useAppReady } from '../lib/splash'
 import { colors } from '../theme/tokens'
 
 // Keep in sync with the expo-splash-screen plugin in app.json so the hand-off
-// from the native splash is pixel-identical. The onboarding splash (/onboarding/1)
-// draws the same mark in the same place, so this overlay hands off to it seamlessly.
+// from the native splash is pixel-identical.
 export const SPLASH_LOGO = require('../../assets/splash-icon.png')
-export const SPLASH_LOGO_WIDTH = 180
+export const SPLASH_LOGO_WIDTH = Platform.OS === 'android' ? 180 : 264
 
 /**
  * A JS copy of the native splash, drawn over the app. Once the app is ready it
@@ -46,8 +45,8 @@ export default function AnimatedSplash() {
 
   if (done) return null
 
-  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -22] })
-  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] })
+  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -10] })
+  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] })
 
   return (
     <Animated.View

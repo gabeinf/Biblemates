@@ -14,11 +14,9 @@ import { tintFilter, type SheepTint } from '../../lib/sheep-tint'
 import { motion } from '../../theme'
 import { sheepColors } from '../../theme/sheep'
 
-const art = {
-  front: require('../../../assets/characters/lamb-front.png'),
-  sideIdle: require('../../../assets/characters/lamb-side-idle.png'),
-  sideWalk: require('../../../assets/characters/lamb-side-walk.png'),
-}
+// First frame of the same 400×480 Sheep artboard used by LambView.native.
+const source = require('../../../assets/characters/woolly.png')
+export const ARTBOARD_RATIO = 1.2
 
 export type LambHandle = { pet: () => void }
 export type LambProps = {
@@ -47,7 +45,6 @@ export type LambProps = {
 /** Static lamb art (web, reduce-motion, side view, Rive failure) + a hop for `pet`. Stable props so Rive can swap the internals. */
 export function LambStatic({
   view,
-  walking,
   petRef,
   size = view === 'front' ? 200 : 96,
   style,
@@ -67,11 +64,14 @@ export function LambStatic({
     },
   }))
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
-  const box = { height: size, width: view === 'front' ? size : size * 1.46 }
-  const source = view === 'front' ? art.front : walking ? art.sideWalk : art.sideIdle
+  const box = {
+    height: size * ARTBOARD_RATIO,
+    width: size,
+    marginTop: -size * (ARTBOARD_RATIO - 1),
+  }
   return (
     <Animated.View
-      style={[anim, style]}
+      style={[anim, view === 'side' && { width: size * 1.46, alignItems: 'center' }, style]}
       accessible
       accessibilityRole="image"
       accessibilityLabel="A lamb"
@@ -80,6 +80,7 @@ export function LambStatic({
         <>
           <Image
             source={source}
+            fadeDuration={0}
             style={[box, tint ? { filter: tintFilter(tint) } : null]}
             resizeMode="contain"
           />
@@ -88,7 +89,11 @@ export function LambStatic({
             <Image
               testID="lamb-shade"
               source={source}
-              style={[box, { position: 'absolute', tintColor: sheepColors.shade, opacity: shade }]}
+              fadeDuration={0}
+              style={[
+                box,
+                { position: 'absolute', top: 0, tintColor: sheepColors.shade, opacity: shade },
+              ]}
               resizeMode="contain"
             />
           )}

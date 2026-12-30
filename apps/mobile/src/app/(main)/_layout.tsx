@@ -93,7 +93,7 @@ export default function MainLayout() {
   useEffect(() => {
     if (!pro.open) markAppReady()
   }, [pro.open])
-  return pro.open ? <SignedIn atRef={atRef} /> : <ProGate pro={pro} />
+  return pro.open ? <SignedIn atRef={atRef} /> : <ProGate key={userId} userId={userId} pro={pro} />
 }
 
 function SignedIn({ atRef }: { atRef: RefObject<Href | null> }) {

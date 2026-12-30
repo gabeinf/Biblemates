@@ -35,7 +35,13 @@ export function FrontHill({ height }: { height: number }) {
   const u = useDesignScale()
   return (
     <View style={[styles.hill, { height }]} pointerEvents="none">
-      <Svg width={299 * u} height={Math.min(195 * u, height)} viewBox="0 0 299 195">
+      {/* A short footer must shrink the hill vertically without adding side gutters. */}
+      <Svg
+        width="100%"
+        height={Math.min(195 * u, height)}
+        viewBox="0 0 299 195"
+        preserveAspectRatio="none"
+      >
         <Path d="M-10 26Q70 -6 150 20T310 8V195H-10Z" fill={oc.hillNear} />
         <Path d="M-10 70Q90 44 190 66T310 56V195H-10Z" fill={oc.hillFront} />
         <Path
@@ -45,7 +51,7 @@ export function FrontHill({ height }: { height: number }) {
           strokeLinecap="round"
         />
       </Svg>
-      <View style={{ flex: 1, backgroundColor: oc.hillFront }} />
+      <View style={{ flex: 1, marginTop: -1, backgroundColor: oc.hillFront }} />
     </View>
   )
 }

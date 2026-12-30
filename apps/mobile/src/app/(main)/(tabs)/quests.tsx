@@ -212,6 +212,7 @@ export default function Quests() {
       >
         {segment === 0 && (
           <DailyBody
+            key={state.day}
             state={state}
             resume={sessions.progress}
             onOpenQuest={onOpenQuest}

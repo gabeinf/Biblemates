@@ -2,13 +2,12 @@ import { definePaywall } from "superwall/config";
 
 export default definePaywall({
   name: "Biblemates Pro",
-
-  /** Behind the content when iOS rubber-bands: the same colours as --color-bg in design/tokens.css. */
-  background: { light: "#f3f2f2", dark: "#1b1a18" },
-
-  /** Store product IDs (App Store Connect). Price, period and trial come from the store at runtime. */
+  background: { light: "#fffaf0", dark: "#fffaf0" },
+  // The page draws edge to edge and positions its controls with the SDK's safe-area variables.
+  insets: "none",
   products: {
     annual: "com.gabeinf.biblemates.pro.annual",
+    family: "com.gabeinf.biblemates.pro.family.annual",
     monthly: "com.gabeinf.biblemates.pro.monthly",
   },
 });

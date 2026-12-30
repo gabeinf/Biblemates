@@ -65,9 +65,10 @@ again, it is free while testing." Farm, streak and circle are as they were.
 
 **Try it first yourself**, on a phone (the simulator has no store and no push):
 
-1. Install, sign up, finish onboarding. "Your pasture is ready." comes, and the paywall over it. Close it: you are on that page, not in
-   the app.
-2. See plans → Yearly → confirm. The app opens at once, and the chat answers. RevenueCat, with "Sandbox data" on, shows `pro`.
+1. Sign up and finish onboarding. Only Woolly should appear while the paywall loads. Choose No thanks.
+   Check the Pasture, Lesson and Circle previews together. All three should fit side by side. Reopen the app with
+   the same account and verify the previews return without an automatic paywall. Restore is under Account & help.
+2. Try for $0.00 (See plans without a confirmed free trial) → Annual → confirm. The app opens at once, and the chat answers. RevenueCat, with "Sandbox data" on, shows `pro`.
 3. Delete the app, install it again, log in: it opens. If not, Restore purchases.
 4. Settings → Manage → Cancel. When the day is over the page is back. Buy again.
 5. The free week is offered once per person. For a fresh start: App Store Connect → Users and Access → Sandbox → a new account; on the
