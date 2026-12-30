@@ -14,7 +14,7 @@ import {
 } from '../components/pasture/store'
 import { readFarm, writeFarm } from '../lib/pasture-storage'
 import { createPastureSync } from '../lib/pasture-sync'
-import { noteFarm } from '../lib/rewards'
+import { noteFarm, useRewardState } from '../lib/rewards'
 import {
   commitPasture,
   isPastureRefusal,
@@ -178,6 +178,13 @@ export function usePasture(userId: string, focused: boolean) {
     told.current = settled
     if (focused && started.current) void refresh() // out of focus: coming back asks anyway
   }, [settled, focused, refresh])
+
+  // A quest can finish syncing after the player has already opened Pasture.
+  // The bag query includes waiting rewards, even before they arrive on the farm.
+  const { bag } = useRewardState()
+  useEffect(() => {
+    if (focused && started.current && bag && bag.mixed > farmNow().mixed) void refresh()
+  }, [bag, focused, refresh])
 
   return { ready, failed, retry: refresh }
 }

@@ -10,7 +10,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
@@ -67,14 +67,14 @@ export async function registerForPush(userId: string, ask = false): Promise<stri
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
 
-  await supabase.from('push_tokens').upsert({
+  const { error } = await supabase.from('push_tokens').upsert({
     token,
     user_id: userId,
     platform: Platform.OS,
     updated_at: new Date().toISOString(),
   });
-  // Keep server-side timezone in sync so reminders and quiet hours are local.
-  await supabase.from('notification_prefs').upsert({ user_id: userId, timezone: deviceTimezone() });
+  if (error) throw new Error(error.message);
+  await syncTimezone(userId);
   return token;
 }
 

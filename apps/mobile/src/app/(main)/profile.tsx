@@ -66,9 +66,25 @@ export default function Settings() {
   }
 
   const [perm, setPerm] = useState<Awaited<ReturnType<typeof getPushPermission>>>('granted')
+  const [pushFailed, setPushFailed] = useState(false)
   const refreshPerm = useCallback(() => {
-    getPushPermission().then(setPerm, () => {})
-  }, [])
+    getPushPermission().then((status) => {
+      setPerm(status)
+      if (status === 'granted') {
+        registerForPush(userId).then((token) => setPushFailed(!token), () => setPushFailed(true))
+      }
+    }, () => setPushFailed(true))
+  }, [userId])
+  const enablePush = async () => {
+    try {
+      const token = await registerForPush(userId, true)
+      const permission = await getPushPermission()
+      setPerm(permission)
+      setPushFailed(!token && permission === 'granted')
+    } catch {
+      setPushFailed(true)
+    }
+  }
   useEffect(() => {
     refreshPerm()
     // Coming back from system Settings should clear the banner.
@@ -78,7 +94,7 @@ export default function Settings() {
   // Turning a reminder on while the OS hasn't been asked yet is the moment to ask.
   const setReminder = (patch: Partial<NonNullable<typeof prefs.data>>, on: boolean) => {
     save(patch)
-    if (on && perm === 'undetermined') registerForPush(userId, true).then(refreshPerm, () => {})
+    if (on && (perm === 'undetermined' || pushFailed)) void enablePush()
   }
 
   const p = prefs.data
@@ -116,6 +132,19 @@ export default function Settings() {
         {!p && !prefs.isError && <RowSkeleton count={4} avatar={0} />}
         {p && (
           <>
+            {perm !== 'denied' && (perm === 'undetermined' || pushFailed) && (
+              <>
+                <Note>{pushFailed
+                  ? 'This device couldn’t connect to notifications. Check your connection and try again.'
+                  : 'Allow notifications on this device for reminders, nudges and Circle activity.'}</Note>
+                <PlateButton
+                  {...GREEN}
+                  style={{ marginBottom: 6 * u }}
+                  label={pushFailed ? 'Retry notifications' : 'Allow notifications'}
+                  onPress={enablePush}
+                />
+              </>
+            )}
             {perm === 'denied' && (
               <>
                 <Note>
@@ -150,7 +179,7 @@ export default function Settings() {
             />
             <ToggleRow
               label="Encouragement"
-              sub="When someone prays for you or hearts your reflection."
+              sub="When someone nudges you, prays for you or hearts your reflection."
               value={p.encouragements}
               onChange={(v) => setReminder({ encouragements: v }, v)}
             />

@@ -34,6 +34,7 @@ select cron.schedule(
   '0 * * * *',
   $$
   select net.http_post(
+    timeout_milliseconds := 30000,
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/daily-reminder',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-function-secret', '<FUNCTION_SECRET>'),
     body := '{}'::jsonb

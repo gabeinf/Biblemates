@@ -37,8 +37,8 @@
  *          rooms/{House,Coop}Room, build/BuildMode, ride/CartRide, night/{Night,GoodMorning}
  * ART      art.ts: `drawing(svg)`, `still(svg)`, `clip(key)`, `bake(svg, px)`.
  *          Parts: ArtImage (still icon in a view), ArtView (one clip, its own canvas), Sheet, BigButton, Coin; ui/OutlinedTitle.
- * GIFTS    `giftsReady()` rewards from the rest of the app wait and nothing else has the screen; `landGifts()` puts the next
- *          kind into the bag and says so. Drawn by hud/Gifts.
+ * GIFTS    `giftsReady()` rewards from the rest of the app wait and nothing else has the screen; `landGifts()` puts every known
+ *          reward into the bag and says so. Drawn by hud/Gifts.
  * CLOTHES  `farm().clothes` what Tabitha has sold (null: no shop here), `useUi(canRide)` can the closet take the player to her,
  *          `giftWaits()` and `tellOfGift()` Barnaby's one word about her present.
  * NIGHT    `dawn()` settles missed days and opens the night. Night sweeps `light` along `sweep()`, from the hour the player last
@@ -342,22 +342,19 @@ function goals() {
   save(false)
 }
 
-/** Gifts wait for the guided first days to end, and for whatever has the screen, the message included. */
-export const giftsReady = () =>
-  !!at.gifts?.length && free() && !state.line && !!current.st.intro && current.st.g >= GUIDE_DONE
-/** The oldest gift and all from the same place go into the bag. Answers what to show, or null when none can land now. */
+/** Once the intro is over, credit the whole backlog without interrupting guide dialogue. */
+export const giftsReady = () => !!at.gifts?.length && free() && !!current.st.intro
 export function landGifts(): Pack[] | null {
   if (!giftsReady()) return null
-  const all = at.gifts!,
-    from = all[0].from,
-    now = all.filter((g) => g.from === from)
-  at = { ...at, gifts: all.filter((g) => g.from !== from) } // first, so nothing can land twice
+  const now = at.gifts!
+  const from = now.every((g) => g.from === now[0].from) ? now[0].from : 'combined'
+  at = { ...at, gifts: [] } // remove before notifying listeners, so no gift lands twice
   let packs: Pack[] = []
   run((f) => {
     packs = sumPacks(now.flatMap((g) => f.gift(g)))
   })
   const coins = now.reduce((n, g) => n + (g.c.coins ?? 0), 0)
-  say(giftLine(from, packs, coins, current.st.day), 4600)
+  if (!state.line) say(giftLine(from, packs, coins, current.st.day), 4600)
   return packs
 }
 
