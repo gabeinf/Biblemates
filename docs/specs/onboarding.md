@@ -271,9 +271,11 @@ does not fit.
 
 - **Decision:** no free version. Everyone needs an active subscription (`pro`), testers too: theirs is Apple's free test purchase. Whoever
   has none sees the page before the app (`components/ProGate.tsx`), shown by the `(main)` layout in place of everything else.
-- **The page:** Woolly's still, "Your pasture is ready.", "See plans", and small: Restore purchases, Get help, Log out, Delete account,
-  Privacy, Terms. Superwall's paywall (the one placement, `pro_gate`) opens over it by itself once the store has said that there is no
-  subscription; its close button leads back to this page, never into the app.
+- **Before subscribing** the first visit shows Woolly while the store checks access and Superwall opens
+  `pro_gate`. Dismissing it reveals three portrait screenshots of Pasture, Lesson and Circle on one screen.
+  The button reads Try for $0.00 for eligible US free trials and See plans otherwise.
+  The device remembers the dismissal per account. Restore purchases, help, log out, delete account,
+  privacy and terms remain under Account & help. Store failures allow a manual retry.
 - **In at once** when `pro` becomes active, however: purchase, restore, a gift from the RevenueCat dashboard (asked for every 20 s and
   when the app comes back), or one that was already there. A sandbox subscription counts.
 - **Never on the splash, never a wrong lock** (`lib/pro.ts`): the store's last answer is kept per account with its end date. Known to have

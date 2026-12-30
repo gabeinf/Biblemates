@@ -1,46 +1,5 @@
 export default {
-  paywall: {
-    title: "Keep growing with Biblemates",
-    titleWeek: "Start your free week",
-    titleTrial: "Start your free trial",
-    subtitle: "Everything you need to read, pray and grow together.",
-    subtitleTrial: "Try everything for {days} days. Cancel anytime.",
-    sheep: "Woolly the sheep",
-    close: "Close",
-    plans: "Choose a plan",
-    cta: "Continue · {price}",
-    ctaTrial: "Start {days}-day free trial",
-    noPayment: "No payment due now",
-    renews: "{price}. Renews until you cancel.",
-    renewsPeriod: "{price} per {period}. Renews until you cancel.",
-    renewsTrial: "{days} days free, then {price} per {period}. Renews until you cancel.",
-    noStore: "We could not reach the store.",
-    restore: "Restore purchases",
-    terms: "Terms",
-    privacy: "Privacy",
-  },
-  benefits: {
-    sessions: "Guided sessions and reading plans",
-    circle: "Circles, nudges and streaks",
-    pasture: "Grow your pasture, style your sheep",
-  },
-  timeline: {
-    today: "Today",
-    starts: "Your free trial starts. Full access.",
-    billed: "Billed {price} per {period}. Cancel at least a day before and pay nothing.",
-  },
-  plan: {
-    annual: "Yearly",
-    monthly: "Monthly",
-    save: "Save {percent}%",
-    perMonth: "{price} a month",
-    billedMonthly: "Billed every month",
-  },
-  purchase: {
-    failed: "That didn't go through. Try again.",
-  },
-  restore: {
-    restored: "Purchases restored.",
-    failed: "Nothing to restore, or the store didn't answer. Try again.",
-  },
-} as const;
+  purchaseFailed: "Purchase failed. Please try again.",
+  restored: "Purchases restored.",
+  restoreFailed: "No purchases restored. Please try again.",
+};

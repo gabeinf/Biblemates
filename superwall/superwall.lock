@@ -8,12 +8,12 @@
     "pro": {
       "ios": {
         "paywallId": "294951",
-        "snapshot": "62989bbbbf60ceb813b6f84453147eee5144ed446bf8a5f44395ae4d54538f5d"
+        "snapshot": "6cc2f1f2759c8a2874f70095e3e567c2ef016dc7a1c742795a869c833a48764b"
       }
     }
   },
   "funnels": {},
   "sources": {
-    "org29452-app60534": "841453a54781aaccdc59b11b2b378ad7e5dfdede"
+    "org29452-app60534": "1c9187286c0f84ab6e1db0e3ad67d5914cd78c84"
   }
 }

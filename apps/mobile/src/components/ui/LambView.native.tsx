@@ -13,10 +13,7 @@ import { setSheepTint } from '../../lib/sheep-tint'
 import { useSheepFile } from '../../hooks/use-sheep-file'
 import { DEFAULT_LOOK, applySheepLook, type SheepLook } from '../../lib/sheepLook'
 import { useMyLook } from '../../lib/look-store'
-import { LambStatic, type LambProps } from './LambStatic'
-
-/** sheep.riv artboard height / width. */
-const ARTBOARD_RATIO = 1.2
+import { ARTBOARD_RATIO, LambStatic, type LambProps } from './LambStatic'
 
 type Dressed = LambProps & { look: SheepLook }
 

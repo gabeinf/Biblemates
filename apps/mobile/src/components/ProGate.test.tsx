@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Alert, Linking } from 'react-native'
+import { Alert, Linking, Dimensions, StyleSheet } from 'react-native'
 import type { Pro } from '../lib/pro'
 import { ProGate } from './ProGate'
 
 type Options = { wanted: () => boolean; onShown: () => void }
 const mockShow = jest.fn<(placement: string, o: Options) => Promise<boolean>>()
+const mockSaved = new Map<string, string>()
+jest.mock('../lib/quest-store', () => ({
+  readSaved: (key: string) => mockSaved.get(key) ?? null,
+  writeSaved: (key: string, value: string) => mockSaved.set(key, value),
+}))
 const mockClose = jest.fn()
 jest.mock('../lib/superwall', () => ({
   showPaywall: (p: string, o: Options) => mockShow(p, o),
@@ -20,6 +25,7 @@ const mockRestore = jest.fn<() => Promise<boolean>>()
 const mockHelp = jest.fn(async () => {})
 jest.mock('../hooks/use-help', () => ({ useHelp: () => mockHelp }))
 jest.mock('../lib/purchases', () => ({
+  hasFreeTrial: async () => true,
   privacyUrl: () => 'https://p.example',
   termsUrl: () => 'https://t.example',
   restore: () => mockRestore(),
@@ -37,6 +43,7 @@ const NONE: Pro = {
 const STORE = 'We could not reach the store. Try again.'
 beforeEach(() => {
   jest.useFakeTimers()
+  mockSaved.clear()
   jest.clearAllMocks()
   mockShow.mockReset().mockResolvedValue(true)
 })
@@ -45,10 +52,42 @@ afterEach(() => {
 })
 
 describe('the page before the app', () => {
+  it('keeps the welcome screen hidden until dismissal, then remembers it per account', async () => {
+    let dismiss!: (shown: boolean) => void
+    mockShow.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        dismiss = resolve
+      }),
+    )
+    const view = await render(<ProGate userId="reader" pro={{ ...NONE, store: 'asking' }} />)
+    expect(screen.queryByTestId('see-plans')).toBeNull()
+    await view.rerender(<ProGate userId="reader" pro={NONE} />)
+    expect(screen.getByTestId('pro-loading')).toBeTruthy()
+    expect(screen.queryByLabelText('Account & help')).toBeNull()
+    expect(screen.queryByTestId('pro-gate')).toBeNull()
+    await act(async () => dismiss(true))
+    expect(screen.getByText('Grow in faith together')).toBeTruthy()
+    await view.unmount()
+    const again = await render(<ProGate userId="reader" pro={NONE} />)
+    expect(screen.getByTestId('see-plans')).toBeTruthy()
+    expect(screen.getByText('Try for $0.00')).toBeTruthy()
+    expect(screen.getByTestId('preview-row')).toHaveStyle({ flexDirection: 'row' })
+    for (const name of ['Pasture', 'Lesson', 'Circle']) {
+      expect(screen.getByText(name)).toBeTruthy()
+      const shot = StyleSheet.flatten(screen.getByTestId('shot-' + name).props.style)
+      expect(shot.width).toBeLessThan(Dimensions.get('window').width / 3)
+      expect(shot.height).toBeCloseTo((shot.width * 844) / 390, 0)
+    }
+    expect(mockShow).toHaveBeenCalledTimes(1)
+    await again.unmount()
+    await render(<ProGate userId="another" pro={NONE} />)
+    expect(mockShow).toHaveBeenCalledTimes(2)
+  })
+
   it('opens the paywall over itself, once; closed again, the page is there with "See plans"', async () => {
     const view = await render(<ProGate pro={NONE} />)
     expect(mockShow.mock.calls.map((c) => c[0])).toEqual(['pro_gate'])
-    expect(screen.getByText('Your pasture is ready.')).toBeTruthy()
+    expect(screen.getByText('Grow in faith together')).toBeTruthy()
     await view.rerender(<ProGate pro={{ ...NONE }} />)
     expect(mockShow).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByTestId('see-plans'))
@@ -87,7 +126,7 @@ describe('the page before the app', () => {
 
   it.each([
     [true, 'Your test subscription has ended. Start it again, it is free while testing.'],
-    [false, 'Your subscription has ended.'],
+    [false, 'Your plan has ended'],
   ])('says that it has ended (sandbox: %s)', async (sandbox, words) => {
     await render(<ProGate pro={{ ...NONE, known: { pro: false, until: 1, sandbox } }} />)
     expect(screen.getByText(words)).toBeTruthy()
@@ -97,6 +136,8 @@ describe('the page before the app', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
     await render(<ProGate pro={NONE} />)
+    expect(screen.queryByLabelText('Delete account')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Account & help'))
     for (const [label, url] of [
       ['Privacy', 'https://p.example'],
       ['Terms', 'https://t.example'],
