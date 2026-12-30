@@ -1,3 +1,4 @@
+import { oc } from '../theme/onboarding'
 import { Image, View, useWindowDimensions } from 'react-native'
 import { useDesignScale } from '../hooks/use-design-scale'
 import { Headline, PAD, useVScale } from './onboarding/Screen'
@@ -10,19 +11,19 @@ const previews = [
     title: 'Pasture',
     art: require('../../assets/previews/pasture.png'),
     alt: 'A restored farmhouse and crops ready to harvest at sunset.',
-    color: '#608641',
+    color: oc.previewPasture,
   },
   {
     title: 'Lesson',
     art: require('../../assets/previews/lesson.png'),
     alt: 'Choosing “He restoreth my soul” in a guided Psalm 23 lesson.',
-    color: '#935916',
+    color: oc.previewLesson,
   },
   {
     title: 'Circle',
     art: require('../../assets/previews/circle.png'),
     alt: 'Six customized sheep around a campfire, matching portraits and a prayer for Rachel.',
-    color: '#674787',
+    color: oc.previewCircle,
   },
 ] as const
 
@@ -70,10 +71,10 @@ export function WelcomeScenes() {
               style={{
                 width: cardWidth,
                 height: imageHeight + 2 * inset,
-                backgroundColor: '#fff',
+                backgroundColor: oc.previewFrame,
                 borderRadius: 13 * u,
                 padding: inset,
-                boxShadow: '0 4px 0 #e6d9bc, 0 7px 12px #57371415',
+                boxShadow: oc.previewShadow,
               }}
             >
               <Image

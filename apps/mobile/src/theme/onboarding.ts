@@ -5,6 +5,11 @@
 import { Platform } from 'react-native'
 
 export const oc = {
+  previewPasture: '#608641',
+  previewLesson: '#935916',
+  previewCircle: '#674787',
+  previewFrame: '#fff',
+  previewShadow: '0 4px 0 #e6d9bc, 0 7px 12px #57371415',
   /** The lesson screens' background. */
   paper: '#FFF7E4',
   skyTop: '#FFE0B0',
