@@ -170,8 +170,8 @@
           "title": "Pray for a traveler",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Somebody has company on the road now."
@@ -193,11 +193,11 @@
           "title": "Let somebody interrupt you",
           "tag": "Any time · 2 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
-              "You stopped. That is rare."
+              "You stopped for somebody. That counts."
             ],
             "steps": [
               {
@@ -264,7 +264,7 @@
                 "I gave You my heart, and I kept the calendar.",
                 "I keep asking You when, and You keep telling me who You are.",
                 "Some days I look at the clock more than I look at You.",
-                "So here is my timeline too. It is creased from all the holding on.",
+                "So here is the calendar too. It is creased from being held so tightly.",
                 "I still want to know when. Will You sit with me while I wait?"
               ]
             },
@@ -348,8 +348,8 @@
           "title": "Give God one date",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "It is with Him now",
               "You can stop checking for a while."
@@ -371,8 +371,8 @@
           "title": "Wait with somebody",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Waiting is shorter with two."
@@ -426,7 +426,7 @@
           "steps": [
             {
               "type": "truth",
-              "title": "True, or not quite?",
+              "title": "Did He really say that?",
               "say": "This one surprised His friends too.",
               "mood": "surprised",
               "text": "Jesus told His friends it was good for them that He was going away.",
@@ -476,8 +476,8 @@
             {
               "type": "pick",
               "title": "Where could you use a Helper today?",
-              "sub": "When Jesus walked the roads, He was in one place at a time.",
-              "say": "Walking there, one person can hold one hand.",
+              "sub": "On the roads, Jesus was in one place at a time. The Helper is with each of them.",
+              "say": "Everywhere at once. I can only do one field.",
               "mood": "thinking",
               "key": "place",
               "opts": [
@@ -586,8 +586,8 @@
           "title": "Pray for someone on their own",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Nobody is out of His sight."
@@ -609,8 +609,8 @@
           "title": "Keep somebody company",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "You were there. That was the gift."
@@ -688,7 +688,7 @@
             {
               "type": "confirm",
               "title": "Hold it, then open up",
-              "say": "Like this. Well, I have hooves.",
+              "say": "Tight, tight, tight. And open.",
               "mood": "happy",
               "body": "Close your hand as if today’s plan were in it. Now open it. The plan is still there. It can just move.",
               "go": "Hand open"
@@ -913,13 +913,16 @@
               ]
             },
             {
-              "type": "confirm",
-              "title": "Say it, looking up",
-              "say": "Chin up. That is the whole trick.",
-              "mood": "proud",
-              "ref": "PSA.32.8",
-              "note": "Once out loud, once without looking.",
-              "go": "Done"
+              "type": "write",
+              "title": "What would you like Him to guide you through?",
+              "say": "A whole week? A Tuesday? Both are fine.",
+              "mood": "encouraging",
+              "key": "guideme",
+              "kind": "prayer",
+              "starters": [
+                "Show me how to…",
+                "Keep Your eye on…"
+              ]
             }
           ]
         }
@@ -929,8 +932,8 @@
           "title": "Pray for someone who must decide",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "A hard choice is lighter with a prayer."
@@ -952,8 +955,8 @@
           "title": "Walk a little way with someone",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Good talks happen side by side."
@@ -1002,7 +1005,7 @@
           "bg": "#D5ECFA",
           "done": [
             "Three words, one prayer",
-            "You can pray them on any stairs."
+            "You can pray them anywhere, in one breath."
           ],
           "steps": [
             {
@@ -1039,7 +1042,7 @@
             {
               "type": "write",
               "title": "Which thoughts keep going round in your head?",
-              "sub": "Then ask: God, which of these are Yours, and which are only mine?",
+              "sub": "If they will not stop, it helps to tell somebody you trust, too.",
               "say": "Put them here. Then your head has room.",
               "mood": "thinking",
               "key": "thoughts",
@@ -1053,7 +1056,7 @@
             {
               "type": "hold",
               "title": "Give Him the whole heap",
-              "sub": "Help me know Your thoughts from my own.",
+              "sub": "God, which thoughts are Yours, and which are only mine?",
               "say": "He can sort it better than we can.",
               "mood": "encouraging",
               "label": "Hold to pray",
@@ -1191,7 +1194,7 @@
               "type": "write",
               "title": "Who did you think was too far away from God?",
               "sub": "No name needed. He knows who you mean.",
-              "say": "It can be you. God knows that way too.",
+              "say": "It may even be you. He is near you as well.",
               "mood": "thinking",
               "key": "faraway",
               "kind": "reflection",
@@ -1209,7 +1212,7 @@
           "bg": "#DCEBFA",
           "done": [
             "Verse learned",
-            "He has no favorites. Or only favorites."
+            "He has no favorites. Everybody counts."
           ],
           "steps": [
             {
@@ -1246,7 +1249,7 @@
             {
               "type": "write",
               "title": "How would you explain that to a child of six?",
-              "say": "Or to a sheep. Same thing.",
+              "say": "Small words are the best ones.",
               "mood": "curious",
               "key": "childofsix",
               "kind": "reflection"
@@ -1259,8 +1262,8 @@
           "title": "Pray for a stranger",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "God knows their name."
@@ -1282,8 +1285,8 @@
           "title": "Say hello to someone new",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "A hello can open a whole house."
@@ -1467,8 +1470,8 @@
           "title": "Pray for someone who feels unloved",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "He loved them first, too."
@@ -1490,8 +1493,8 @@
           "title": "Go first",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Somebody had to begin. It was you."
@@ -1502,7 +1505,7 @@
                 "title": "Do not wait for them to start",
                 "say": "You first. Then they can be second.",
                 "mood": "determined",
-                "body": "Be the first to write, to wave or to say sorry today.",
+                "body": "Be the first to write, to wave or to say hello today.",
                 "note": "If nothing comes back, it was still love."
               }
             ]
@@ -1554,7 +1557,7 @@
                 "Before I turned to You, You had already paid.",
                 "It was not on one of my good days. It was before I had said sorry for anything.",
                 "And I still come back with small coins in my hand, trying to settle it.",
-                "Nobody pays for a gift. I know that, and I try it every week.",
+                "Nobody pays for a gift. I know that, and I still try.",
                 "Teach me to receive. I am slow at it.",
                 "What do I do with my hands when they are empty?"
               ]
@@ -1570,7 +1573,7 @@
             {
               "type": "write",
               "title": "What do you keep trying to pay back?",
-              "sub": "To God, or to somebody else. Only you see this.",
+              "sub": "Only you see this. If it weighs a lot, tell somebody you trust about it.",
               "say": "You can put the coins down here.",
               "mood": "encouraging",
               "key": "payback",
@@ -1629,7 +1632,7 @@
               "title": "Say it with your own name in it",
               "say": "It still fits. I tried mine.",
               "mood": "proud",
-              "body": "Say the end again, and put your name in: Christ died for me.",
+              "body": "Say the end again, and say your own name where the verse says “us”.",
               "go": "I said it"
             }
           ]
@@ -1659,8 +1662,8 @@
             },
             {
               "type": "hold",
-              "title": "Thank Him, and do not add a “but”",
-              "say": "No buts. I know a joke about that.",
+              "title": "Thank Him, just for this",
+              "say": "Just thanks. Nothing to add.",
               "mood": "peek",
               "label": "Hold to thank",
               "go": "Amen"
@@ -1673,8 +1676,8 @@
           "title": "Pray for someone who feels guilty",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Grace is already on its way there."
@@ -1696,8 +1699,8 @@
           "title": "Give without a reason",
           "tag": "Any time · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "No occasion, no bill. Just a gift."
@@ -1782,7 +1785,7 @@
                 "My time",
                 "Something I am good at",
                 "My music",
-                "Something I would rather keep"
+                "Something I am shy about"
               ],
               "sayWhy": true
             },
@@ -1831,7 +1834,7 @@
             {
               "type": "confirm",
               "title": "Say it with your hands",
-              "say": "Hands up! Oh. Hooves up, then.",
+              "say": "Slowly, like smoke going up.",
               "mood": "jump",
               "ref": "PSA.141.2",
               "note": "Lift your hands a little, if you like. Low is fine.",
@@ -1845,8 +1848,8 @@
           "title": "Pray for someone people stare at",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Jesus would have taken their side."
@@ -1868,8 +1871,8 @@
           "title": "Make somebody feel welcome",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Water, a kiss, a chair. Small things."
@@ -1937,7 +1940,7 @@
               "title": "One thing before we go on",
               "say": "This matters to me. Read it twice.",
               "mood": "determined",
-              "body": "Forgiving does not mean going back to somebody who hurts you. If that is happening, tell somebody you trust. You should be safe.",
+              "body": "Forgiving does not mean going back to somebody who hurts you. If that is happening, tell somebody you trust. You deserve to be safe.",
               "go": "I read it"
             },
             {
@@ -2032,11 +2035,11 @@
           "title": "Pray for peace with someone",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
-              "One step is a step."
+              "A small step toward peace still counts."
             ],
             "steps": [
               {
@@ -2055,8 +2058,8 @@
           "title": "Say sorry for one small thing",
           "tag": "Evening · 2 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "That took some courage."
@@ -2110,7 +2113,7 @@
             {
               "type": "pick",
               "title": "Who could you call in the middle of the night?",
-              "sub": "Your car broke down, or your heart did.",
+              "sub": "You are scared, or sick, or stuck somewhere.",
               "say": "If nobody comes to mind, that is good to know too.",
               "mood": "curious",
               "key": "nightcall",
@@ -2261,8 +2264,8 @@
           "title": "Pray for someone who fell",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Two of you are holding them now."
@@ -2284,8 +2287,8 @@
           "title": "Help somebody up",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "They will remember that hand."
@@ -2339,6 +2342,7 @@
             {
               "type": "match",
               "title": "What is each one good at?",
+              "sub": "Paul names the parts. The jobs are our guess.",
               "say": "I have four feet. Does that count double?",
               "mood": "excited",
               "pairs": [
@@ -2452,8 +2456,8 @@
           "title": "Pray for your church or circle",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Every part was in it."
@@ -2475,8 +2479,8 @@
           "title": "Thank a part nobody sees",
           "tag": "Evening · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Somebody saw the work behind the work."
@@ -2529,7 +2533,7 @@
           "steps": [
             {
               "type": "still",
-              "title": "The shops are full of hearts today",
+              "title": "The shops are full of hearts",
               "sub": "God speaks of one too.",
               "say": "Put a hoof on yours. Or a hand.",
               "mood": "sleepy",
@@ -2543,7 +2547,7 @@
               "mood": "thinking",
               "lines": [
                 "Dear God,",
-                "Some places in me have gone hard. I think I needed that once, so that it would not hurt.",
+                "Some places in me have gone hard, like ground that many feet have walked on.",
                 "Now they keep out the good things as well.",
                 "I cannot make myself soft. I have tried.",
                 "Where I have become hard, make me soft again.",
@@ -2553,7 +2557,7 @@
             {
               "type": "write",
               "title": "Where has it become a little hard?",
-              "sub": "If it hurts a lot there, it also helps to tell somebody you trust.",
+              "sub": "If it hurts there, a friend or an adult you trust can help you carry it.",
               "say": "No rush. Soft things take time.",
               "mood": "encouraging",
               "key": "hardplace",
@@ -2620,21 +2624,21 @@
       ],
       "goals": {
         "pray": {
-          "title": "Pray for someone alone today",
+          "title": "Pray for someone who is lonely",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
-              "They were on somebody’s heart today."
+              "They are on somebody’s heart now."
             ],
             "steps": [
               {
                 "type": "hold",
-                "title": "For somebody who does not like this date",
+                "title": "For somebody who finds this week hard",
                 "sub": "Somebody who misses somebody.",
-                "say": "Today can be a long day for some.",
+                "say": "Hearts in every window can make you feel alone.",
                 "mood": "sad",
                 "label": "Hold to pray",
                 "go": "Amen"
@@ -2646,8 +2650,8 @@
           "title": "Tell someone you love them",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "It is never too often."
@@ -2819,8 +2823,8 @@
           "title": "Pray for someone under pressure",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "They are not standing there alone."
@@ -2842,8 +2846,8 @@
           "title": "Stand next to somebody",
           "tag": "Any time · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Side by side is a good place."
@@ -2902,14 +2906,14 @@
               "pages": [
                 "Two men walk behind Jesus. He turns round and asks them what they are looking for. They ask Him where He is staying.",
                 "He does not explain it to them. He says: come and see. And they stay with Him for the rest of that day.",
-                "The next day, Philip tells his friend Nathanael about Jesus from Nazareth. Can anything good come from there? Philip does not argue. He says: come and see.",
+                "The next day, Philip tells his friend Nathanael about Jesus from Nazareth. Nathanael asks: can anything good come from there? Philip does not argue. He says: come and see.",
                 "Nathanael comes, and Jesus speaks as if He had known him for a long time. How do You know me? Jesus says: when you were under the fig tree, before Philip called you, I saw you."
               ]
             },
             {
               "type": "write",
               "title": "Where is your fig tree?",
-              "sub": "The place where you think that nobody sees you.",
+              "sub": "Where you think nobody sees you. If it is lonely there, tell somebody you trust.",
               "say": "Mine is behind the barn.",
               "mood": "thinking",
               "key": "figtree",
@@ -3027,8 +3031,8 @@
           "title": "Pray for someone who feels invisible",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "God saw them before you did."
@@ -3050,8 +3054,8 @@
           "title": "Notice somebody out loud",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Seen, and told so."
@@ -3124,7 +3128,7 @@
               "type": "hold",
               "title": "Hand over the first two",
               "sub": "{bag|what is heavy}",
-              "say": "One paw at a time. Hoof. You know.",
+              "say": "One at a time. There is no line behind you.",
               "mood": "encouraging",
               "label": "Hold to give",
               "go": "It is Yours"
@@ -3159,7 +3163,7 @@
               "say": "No sheep carries the whole flock.",
               "mood": "determined",
               "body": "Peter wrote to people in many places who carried the same things. If yours is heavy, it helps to tell somebody you trust.",
-              "go": "I hear you"
+              "go": "Thank you"
             }
           ]
         },
@@ -3212,7 +3216,7 @@
           "bg": "#D5ECFA",
           "done": [
             "Thank you heard",
-            "Hard, and still not without good."
+            "Hard days can still hold help."
           ],
           "steps": [
             {
@@ -3236,8 +3240,8 @@
           "title": "Pray for someone with a heavy bag",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "One corner of it is in your hands now."
@@ -3259,8 +3263,8 @@
           "title": "Carry something for somebody",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Lighter for them, and somehow for you."
@@ -3338,6 +3342,7 @@
             {
               "type": "match",
               "title": "Trade them, one by one",
+              "sub": "The true ones are from John 10 and Luke 15.",
               "say": "Old one out, true one in.",
               "mood": "determined",
               "pairs": [
@@ -3363,7 +3368,7 @@
             {
               "type": "write",
               "title": "Which true sentence will you keep?",
-              "sub": "If the untrue one is very loud, tell somebody you trust about it.",
+              "sub": "Is the untrue one very loud? Let a person you trust answer it with you.",
               "say": "Write it big. Bigger than the other one.",
               "mood": "happy",
               "key": "truesentence",
@@ -3405,7 +3410,7 @@
             },
             {
               "type": "fill",
-              "title": "What does He bring?",
+              "title": "Who takes, and who gives?",
               "say": "Life! And then some more of it.",
               "mood": "celebrate",
               "ref": "JHN.10.10",
@@ -3429,7 +3434,7 @@
               "say": "The thief can forget his own half.",
               "mood": "determined",
               "body": "“I am come that they might have life, and that they might have it more abundantly.”",
-              "note": "Abundantly: more than enough.",
+              "note": "Abundantly: full to the brim. It is about life, not about things.",
               "go": "I said it"
             }
           ]
@@ -3440,8 +3445,8 @@
           "title": "Pray for somebody hard on themselves",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "May the true voice be the loud one."
@@ -3463,8 +3468,8 @@
           "title": "Say one true and kind thing",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "It may be the sentence they keep."
@@ -3518,7 +3523,7 @@
             {
               "type": "scale",
               "title": "Looking back, how was the day?",
-              "sub": "For the evening, if you can. It waits for you.",
+              "sub": "Best in the evening. It will wait for you.",
               "say": "Whatever it was, it is nearly done.",
               "mood": "sleepy"
             },
@@ -3548,7 +3553,7 @@
             {
               "type": "write",
               "title": "What can stay outside the door tonight?",
-              "sub": "If many nights are hard, it helps to tell somebody you trust.",
+              "sub": "Many hard nights? Say so to somebody who cares about you.",
               "say": "It can wait on the mat.",
               "mood": "encouraging",
               "key": "outside",
@@ -3646,8 +3651,8 @@
           "title": "Pray for people who work at night",
           "tag": "Evening · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Somebody thought of the night shift."
@@ -3669,8 +3674,8 @@
           "title": "Wish somebody a good night",
           "tag": "Evening · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Somebody falls asleep a bit happier."
@@ -3748,7 +3753,7 @@
             {
               "type": "cards",
               "title": "Paul saw people shine",
-              "say": "Lights in the world. That is you.",
+              "say": "No grumbling, he says, one line before.",
               "mood": "excited",
               "cards": [
                 "PHP.2.15"
@@ -3773,7 +3778,7 @@
               "say": "Not even about the weather. Hard, I know.",
               "mood": "determined",
               "body": "Go to that place once today and do not complain about anything while you are there.",
-              "note": "It is from the same chapter, one verse earlier."
+              "note": "If you do not feel safe there, choose another place."
             }
           ]
         },
@@ -3898,10 +3903,10 @@
               "title": "Can you practice being close to God?",
               "say": "I practice sitting. I am quite good.",
               "mood": "curious",
-              "text": "Paul compares life with God to training your body.",
+              "text": "Paul tells Timothy to exercise in being close to God.",
               "ok": true,
-              "yes": "Yes. He talks about exercise.",
-              "no": "He does. He talks about exercise.",
+              "yes": "Yes. Exercise is his own word.",
+              "no": "He does. Exercise is his own word.",
               "why": "“Exercise thyself rather unto godliness,” he writes to Timothy. Training is never done in one day.",
               "ref": "1TI.4.7-8"
             },
@@ -3980,7 +3985,7 @@
             },
             {
               "type": "confirm",
-              "title": "Say the first line",
+              "title": "Say it standing tall",
               "say": "Chest out. Wool out. There.",
               "mood": "proud",
               "body": "“Let no man despise thy youth; but be thou an example of the believers.”",
@@ -3995,8 +4000,8 @@
           "title": "Pray for someone young",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "A good start to somebody’s road."
@@ -4018,8 +4023,8 @@
           "title": "Cheer on somebody who is learning",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "You made the next try easier."
@@ -4079,7 +4084,7 @@
                 "Two friends of Jesus walk into a village. They find a donkey tied up, and her colt with her. If anybody asks, they only have to say: the Lord has need of them.",
                 "Mark adds that nobody had ever sat on this colt. They lay their coats on its back, and Jesus sits down.",
                 "Then it gets loud. Coats on the road, branches from the trees, people in front and people behind, and all of them shouting Hosanna.",
-                "Other kings came on war horses. This one comes on a young donkey, with its mother close by. It does not have to fight, or to shine. It carries Him."
+                "You might expect a king on a war horse. He comes on a young donkey, with its mother close by. It does not have to fight, or to shine. It carries Him."
               ]
             },
             {
@@ -4152,14 +4157,14 @@
                   "humbly"
                 ]
               ],
-              "yes": "That is the whole list."
+              "yes": "Justly, mercy, humbly. All three."
             },
             {
               "type": "confirm",
               "title": "Say the three on three fingers",
-              "say": "I borrow yours. I have none.",
+              "say": "Thumb first. Or last. You decide.",
               "mood": "peek",
-              "body": "One finger for each: to do justly, to love mercy, to walk humbly with thy God.",
+              "body": "One finger for each: to do justly, and to love mercy, and to walk humbly with thy God.",
               "go": "All three"
             }
           ]
@@ -4182,7 +4187,7 @@
               "opts": [
                 "A dog or a cat",
                 "A bird outside",
-                "A donkey, since today",
+                "A donkey, after this story",
                 "Sheep, obviously"
               ],
               "sayWhy": true
@@ -4203,8 +4208,8 @@
           "title": "Pray for someone who serves quietly",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "God knows who carried what."
@@ -4226,8 +4231,8 @@
           "title": "Do a small job unseen",
           "tag": "Any time · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Shh. It stays between you and Him."
@@ -4336,16 +4341,6 @@
           ],
           "steps": [
             {
-              "type": "cards",
-              "title": "A word for something made by hand",
-              "sub": "“Workmanship”: something somebody made with skill.",
-              "say": "That is you. Not a factory thing.",
-              "mood": "proud",
-              "cards": [
-                "EPH.2.10"
-              ]
-            },
-            {
               "type": "fill",
               "title": "Whose work, and what for?",
               "say": "Good works, good walks. I like both.",
@@ -4367,11 +4362,21 @@
               ]
             },
             {
+              "type": "cards",
+              "title": "A word for something made by hand",
+              "sub": "“Workmanship”: something somebody made with skill.",
+              "say": "That is you. Not a factory thing.",
+              "mood": "proud",
+              "cards": [
+                "EPH.2.10"
+              ]
+            },
+            {
               "type": "confirm",
               "title": "Say it in front of a mirror",
               "say": "Hello, workmanship!",
               "mood": "celebrate",
-              "body": "Look at yourself and say: I am His workmanship, created in Christ Jesus unto good works.",
+              "body": "Look at yourself and say: God made me with care, and He has good things ready for me to do.",
               "note": "The screen of your phone is a mirror too.",
               "go": "I said it"
             }
@@ -4383,7 +4388,7 @@
           "bg": "#D5ECFA",
           "done": [
             "Thank you heard",
-            "He enjoys watching you do it."
+            "And there is more you will learn."
           ],
           "steps": [
             {
@@ -4415,8 +4420,8 @@
           "title": "Pray for someone looking for work",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Their worth does not wait for an answer."
@@ -4438,8 +4443,8 @@
           "title": "Tell someone what they are good at",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "They may not have known."
@@ -4506,7 +4511,7 @@
             },
             {
               "type": "still",
-              "title": "He hears you before you are ready",
+              "title": "He leaned down and heard",
               "say": "Long ears help. His are better.",
               "mood": "sleepy",
               "ref": "PSA.40.1",
@@ -4587,8 +4592,8 @@
           "title": "Pray for someone with a big choice",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "May their yes be a free one."
@@ -4610,8 +4615,8 @@
           "title": "Say yes to a small request",
           "tag": "Any time · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "One small yes, and a big smile."
@@ -4688,7 +4693,7 @@
             {
               "type": "write",
               "title": "Before. What happened. Now. How does your road go?",
-              "sub": "Only what you like to tell. Still in the middle of it? Tell somebody you trust.",
+              "sub": "Only what you like to tell. Still in it? You need not be alone with it: tell someone.",
               "say": "Three lines. I will read none of them.",
               "mood": "encouraging",
               "key": "road",
@@ -4769,8 +4774,8 @@
           "title": "Pray for someone in the middle of it",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Their story is not over yet."
@@ -4779,7 +4784,7 @@
               {
                 "type": "hold",
                 "title": "For somebody who has no “now” to tell yet",
-                "sub": "Ask Jesus to get out of the boat on their side.",
+                "sub": "Ask Jesus to come to them, as He came to that man.",
                 "say": "The middle is the longest part.",
                 "mood": "sad",
                 "label": "Hold to pray",
@@ -4792,8 +4797,8 @@
           "title": "Ask for somebody’s story",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "You gave them room to tell it."
@@ -4854,7 +4859,7 @@
               "kind": "reflection",
               "starters": [
                 "I am tired of…",
-                "Nobody sees that I…"
+                "I still do it because…"
               ]
             },
             {
@@ -4924,13 +4929,17 @@
               "yes": "In that order. The season is His part."
             },
             {
-              "type": "confirm",
-              "title": "Say it while you do something boring",
-              "say": "I say it while I chew. It fits.",
-              "mood": "happy",
-              "ref": "GAL.6.9",
-              "note": "Folding, sweeping, waiting for the kettle.",
-              "go": "I said it"
+              "type": "pick",
+              "title": "When will you need this verse most?",
+              "say": "I need it on Mondays. Every Monday.",
+              "mood": "curious",
+              "key": "whenverse",
+              "opts": [
+                "On Monday morning",
+                "When nobody says thank you",
+                "When it takes so long",
+                "Right now"
+              ]
             }
           ]
         },
@@ -4978,8 +4987,8 @@
           "title": "Pray for a tired helper",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Somebody holds the helpers, too."
@@ -5001,8 +5010,8 @@
           "title": "Give a helper a break",
           "tag": "Evening · anything counts",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Somebody got to sit down."
@@ -5141,13 +5150,16 @@
               ]
             },
             {
-              "type": "confirm",
-              "title": "Say it with one friend in mind",
-              "say": "Who is yours? Mine has four legs.",
+              "type": "write",
+              "title": "What good thing could you cheer a friend on to?",
+              "say": "Somebody told me once: jump. So I jumped.",
               "mood": "happy",
-              "ref": "HEB.10.24",
-              "note": "Then think: what could I cheer them on to?",
-              "go": "I said it"
+              "key": "cheeron",
+              "kind": "reflection",
+              "starters": [
+                "They have always wanted…",
+                "They are good at…"
+              ]
             }
           ]
         }
@@ -5157,8 +5169,8 @@
           "title": "Pray for your whole circle",
           "tag": "Midday · 2 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "Nobody was left out."
@@ -5180,8 +5192,8 @@
           "title": "Spur somebody on",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "A gentle push in the right direction."
@@ -5235,7 +5247,7 @@
             {
               "type": "cards",
               "title": "God says: look!",
-              "sub": "Said to people who thought that the best was behind them.",
+              "sub": "Just before this He speaks of the sea He once opened. Now comes something new.",
               "say": "It is already growing. Can you see it?",
               "mood": "excited",
               "cards": [
@@ -5369,8 +5381,8 @@
           "title": "Pray for someone who starts today",
           "tag": "Midday · 1 min",
           "session": {
-            "color": "#6C7BD9",
-            "bg": "#DDE1F8",
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
             "done": [
               "Prayer sent",
               "You know how the first step feels."
@@ -5392,8 +5404,8 @@
           "title": "Invite somebody along",
           "tag": "Any time · 1 min",
           "session": {
-            "color": "#F29A4A",
-            "bg": "#FFE3C4",
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
             "done": [
               "Love shown",
               "Come and see. That is all it takes."
@@ -5417,19 +5429,19 @@
       "week": "2027-02-07",
       "quests": [
         {
-          "kind": "gratitude",
+          "kind": "pray",
           "target": 4,
-          "title": "Loved first: say thanks 4 days"
+          "title": "Come as you are: pray 4 days"
         },
         {
-          "kind": "read-word",
-          "target": 5,
-          "title": "Read about His love 5 days"
-        },
-        {
-          "kind": "circle-fire",
+          "kind": "verse",
           "target": 3,
-          "title": "Keep each other warm 3 nights"
+          "title": "Learn a verse by heart 3 days"
+        },
+        {
+          "kind": "question",
+          "target": 5,
+          "title": "Sit down for the lesson 5 days"
         }
       ]
     },
@@ -5437,19 +5449,19 @@
       "week": "2027-02-14",
       "quests": [
         {
-          "kind": "verse",
-          "target": 3,
-          "title": "Learn a verse to stand on, 3 days"
-        },
-        {
-          "kind": "pray",
-          "target": 5,
-          "title": "Hand over your cares 5 days"
-        },
-        {
-          "kind": "question",
+          "kind": "circle-fire",
           "target": 4,
-          "title": "Do 4 lessons, one step at a time"
+          "title": "Stand together by the fire 4 nights"
+        },
+        {
+          "kind": "read-word",
+          "target": 5,
+          "title": "Stand on the Word 5 days"
+        },
+        {
+          "kind": "gratitude",
+          "target": 3,
+          "title": "Spot a light and say thanks 3 days"
         }
       ]
     },
@@ -5457,19 +5469,19 @@
       "week": "2027-02-21",
       "quests": [
         {
-          "kind": "read-word",
+          "kind": "verse",
           "target": 4,
-          "title": "Small door: read 4 days"
+          "title": "Carry a verse with you 4 days"
         },
         {
-          "kind": "gratitude",
+          "kind": "pray",
           "target": 5,
-          "title": "Say a small thank-you 5 days"
+          "title": "Pray a small yes 5 days"
         },
         {
-          "kind": "circle-fire",
+          "kind": "question",
           "target": 4,
-          "title": "Carry the Circle fire 4 nights"
+          "title": "Take the next step: 4 lessons"
         }
       ]
     },
@@ -5477,19 +5489,19 @@
       "week": "2027-02-28",
       "quests": [
         {
-          "kind": "question",
-          "target": 3,
-          "title": "Look back and on: 3 lessons"
+          "kind": "gratitude",
+          "target": 4,
+          "title": "Look back with thanks 4 days"
         },
         {
-          "kind": "pray",
-          "target": 4,
-          "title": "Pray for your people 4 days"
+          "kind": "circle-fire",
+          "target": 5,
+          "title": "Keep the Circle fire going 5 nights"
         },
         {
-          "kind": "verse",
-          "target": 4,
-          "title": "Keep 4 verses for the road"
+          "kind": "read-word",
+          "target": 6,
+          "title": "Go on in the Word 6 days"
         }
       ]
     }
@@ -5640,7 +5652,7 @@
           "title": "From the Deep",
           "passage": "PSA.130.1-8",
           "read_minutes": 2,
-          "question": "They wait as people wait for the morning. What helps you through the last hours of a long night?"
+          "question": "The singer waits for God like a night watchman for the morning. What, and who, helps you through a long night?"
         },
         {
           "title": "The Rock That Is Higher",
@@ -5673,7 +5685,7 @@
           "title": "Up in a Tree",
           "passage": "LUK.19.1-10",
           "read_minutes": 3,
-          "question": "Jesus invited Himself to the house of Zacchaeus. What would you quickly tidy away if He came to you today?"
+          "question": "Jesus invited Himself to the house of Zacchaeus. What would it be like if He came to yours today?"
         },
         {
           "title": "At Night",
@@ -5694,10 +5706,10 @@
           "question": "She wanted to go unseen, and He let her tell everything. What makes it easier to tell the truth?"
         },
         {
-          "title": "The Man Nobody Invited",
+          "title": "Levi Throws a Party",
           "passage": "LUK.5.27-32",
           "read_minutes": 2,
-          "question": "Levi threw a party and asked his old friends. Who would you seat next to Jesus?"
+          "question": "Levi asked his old friends to come too. Who would you seat next to Jesus?"
         },
         {
           "title": "Two Sisters",
