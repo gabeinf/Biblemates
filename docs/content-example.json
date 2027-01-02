@@ -1,0 +1,187 @@
+{
+  "month": "2027-02",
+  "from": "2027-02-28",
+  "days": [
+    {
+      "day": "2027-02-28",
+      "kind": "Meet God",
+      "theme": "quiet",
+      "passage": "PSA.131",
+      "quests": [
+        { "kind": "question", "title": "Sit with God for a minute" },
+        { "kind": "read", "title": "Read Psalm 131" },
+        { "kind": "verse", "title": "Memorize Psalm 62:1" },
+        { "kind": "gratitude", "title": "Practice gratitude" }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": ["You sat with Him", "He was glad you came."],
+          "steps": [
+            {
+              "type": "scale",
+              "title": "How full is your cup today?",
+              "sub": "No right answer. Only you see it.",
+              "say": "Full, empty, in between. All fine.",
+              "mood": "curious"
+            },
+            {
+              "type": "still",
+              "title": "Be quiet with God",
+              "sub": "Nothing to do. Just breathe.",
+              "say": "I will sit here with you.",
+              "mood": "sleepy",
+              "ref": "LAM.3.25",
+              "seconds": 60
+            },
+            {
+              "type": "letter",
+              "title": "A letter to God",
+              "sub": "Read it slowly, as if it were yours.",
+              "say": "You can make it yours after.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "I came in a hurry, and You were not in one.",
+                "Thank You for waiting for me.",
+                "Let me stay a little longer today."
+              ]
+            },
+            {
+              "type": "write",
+              "key": "quiet",
+              "title": "What would you tell Him right now?",
+              "sub": "A few words are plenty.",
+              "say": "He likes to hear it from you.",
+              "mood": "encouraging",
+              "starters": ["Today I feel…", "Thank You for…", "Please help me…"],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": ["Verse learned", "Say it again tonight and it will stay."],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Read it twice",
+              "sub": "Say it softly.",
+              "say": "A quiet one. Read it twice.",
+              "mood": "curious",
+              "cards": ["PSA.62.1"],
+              "big": true
+            },
+            {
+              "type": "fill",
+              "title": "Fill in the missing words",
+              "sub": "Tap the right word.",
+              "say": "Which words are missing?",
+              "mood": "thinking",
+              "ref": "PSA.62.1",
+              "blanks": ["soul", "waiteth", "salvation"],
+              "bank": ["heart", "waiteth", "salvation", "soul", "runneth", "reward"]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it from memory",
+              "ref": "PSA.62.1",
+              "note": "Say it out loud once.",
+              "go": "I said it",
+              "say": "You can do it. No peeking, baa!",
+              "mood": "determined"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": { "title": "Pray without asking for anything", "tag": "Midday · 1 min" },
+        "love": {
+          "title": "Listen to someone today",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": ["Love shown", "Listening is love too."],
+            "steps": [
+              {
+                "type": "do",
+                "title": "One small thing",
+                "body": "Ask someone how they are, and wait for the whole answer.",
+                "note": "Five minutes is plenty.",
+                "say": "Ears up, baa!",
+                "mood": "encouraging"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "weeks": [
+    {
+      "week": "2027-02-28",
+      "quests": [
+        { "kind": "read-word", "target": 5, "title": "Read the Word 5 days" },
+        { "kind": "gratitude", "target": 3, "title": "Practice gratitude 3 days" },
+        { "kind": "circle-fire", "target": 4, "title": "Light the Circle fire 4 nights" }
+      ]
+    }
+  ],
+  "season": {
+    "id": "still-waters-2027",
+    "title": "Beside Still Waters",
+    "starts": "2027-03-01T05:00:00Z",
+    "ends": "2027-03-08T05:00:00Z",
+    "look": "meadow",
+    "rewards": [
+      { "coins": 20 },
+      { "rich": 3 },
+      { "coins": 60 },
+      { "bench": 1 },
+      { "wear": "hat:straw" }
+    ],
+    "levels": [
+      { "need": 30, "gift": { "coins": 50 } },
+      { "need": 100, "gift": { "rich": 5 } }
+    ]
+  },
+  "studies": [
+    {
+      "slug": "staying",
+      "title": "Staying",
+      "description": "Two short readings about staying with someone.",
+      "position": 20,
+      "from_date": "2027-02-28",
+      "days": [
+        {
+          "title": "Where You Go",
+          "passage": "RUT.1.14-18",
+          "read_minutes": 2,
+          "question": "Who has stayed with you when it was hard?"
+        },
+        {
+          "title": "Stay With Us",
+          "passage": "LUK.24.28-32",
+          "read_minutes": 2,
+          "question": "Where would you like Jesus to stay a little longer?"
+        }
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "ruth-4",
+      "title": "The Story of Ruth",
+      "icon": "heart",
+      "minutes": 4,
+      "blurb": "A short story about staying.",
+      "position": 5,
+      "days": ["RUT.1", "RUT.2", "RUT.3", "RUT.4"]
+    }
+  ]
+}

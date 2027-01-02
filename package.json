@@ -13,6 +13,8 @@
     "lint": "node scripts/verify.mjs lint",
     "style": "node scripts/check-style.mjs",
     "contrast": "tsx scripts/check-contrast.ts",
+    "content:check": "tsx scripts/content.ts check",
+    "content:sql": "tsx scripts/content.ts sql",
     "test": "node scripts/verify.mjs test",
     "screenshots": "node scripts/verify.mjs screenshots",
     "testflight:check": "node scripts/testflight-check.mjs",
