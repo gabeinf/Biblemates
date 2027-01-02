@@ -46,7 +46,10 @@ export function subscribeJournal(listener: () => void) {
 export const newEntryId = newPostId
 export const saveEntry = (e: Omit<Entry, 'editedAt'>, now = Date.now()) =>
   commit(putEntry(state, e, now))
-export const deleteEntry = (id: string, now = Date.now()) => commit(removeEntry(state, id, now))
+export function deleteEntry(id: string, now = Date.now()) {
+  dropDraft(`edit:${id}`)
+  commit(removeEntry(state, id, now))
+}
 export const applyServerEntries = (rows: readonly Entry[]) => commit(mergeEntries(state, rows))
 export const settleSentEntry = (e: Pick<Entry, 'id' | 'editedAt'>) => commit(settleEntry(state, e))
 

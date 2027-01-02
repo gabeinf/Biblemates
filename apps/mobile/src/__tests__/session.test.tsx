@@ -561,6 +561,7 @@ describe('in your own words', () => {
     expect(dockReady()).toBe(false)
     await fireEvent.press(screen.getByTestId('starter-1'))
     expect(field(0).props.value).toBe('Today I noticed ')
+    expect(dockReady()).toBe(false) // a chip alone is not an answer
     await fireEvent.press(screen.getByTestId('starter-0'))
     expect(field(0).props.value).toBe('I am thankful for ')
     await fireEvent.changeText(field(0), 'I am thankful for rain')
