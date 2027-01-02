@@ -1,9 +1,9 @@
 /**
- * The six step types of a guided session. Each one owns its small local state (which card, what is picked, how long the
+ * The step types of a guided session. Each one owns its small local state (which card, what is picked, how long the
  * hold has run) and reports up through `StepApi`: the dock button (label, ready, what it does), the sheep's line and mood,
  * and what was chosen (which Resume saves). The decisions themselves are pure functions in lib/session-engine.ts.
  */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
@@ -52,8 +52,10 @@ import { Pray } from '../quests/icons'
 import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { sup } from '../../lib/reader-verses'
+import { AnswerField } from '../journal/AnswerField'
 import { isShort } from './layout'
 import { TextLink, WEB_NO_SELECT } from './parts'
+import { keepDrafts, useDrafts, type WriteAt } from './write'
 
 export type StepApi = {
   /** What the dock button shows and does now. */
@@ -72,41 +74,58 @@ export type StepApi = {
   toast: (text: string) => void
   /** Save the Resume point and leave. */
   leave: () => void
+  /** Save the Resume point and stay. */
+  keep: () => void
 }
 
-type Common = { api: StepApi; ctx: Ctx; color: string }
+export type Common = { api: StepApi; ctx: Ctx; color: string }
 
 // ---------------------------------------------------------------- cards
 
-export function CardsView({
-  step,
-  cards,
+/** Cream paper, one page at a time: the dock button goes on, and with `tap` the paper does too. */
+export function Pages({
+  n,
+  tap,
   api,
   color,
-}: Common & { step: CardsStep; cards: Card[] }) {
+  children,
+}: {
+  n: number
+  tap?: boolean
+  api: StepApi
+  color: string
+  children: (page: number) => ReactNode
+}) {
   const u = useDesignScale()
   const { height } = useWindowDimensions()
-  const [k, setK] = useState(0)
-  const last = k >= cards.length - 1
+  const [page, setK] = useState(0)
+  const k = Math.min(page, n - 1)
+  const last = k >= n - 1
   const { dock, mood, touch, next } = api
+  const turn = useCallback(() => {
+    touch()
+    setK(k + 1)
+    mood('curious')
+  }, [k, touch, mood])
   useEffect(() => {
     dock({
       label: last ? 'Continue' : 'Next',
       ready: true,
       go: () => {
+        if (!last) return turn()
         touch()
-        if (!last) {
-          setK(k + 1)
-          mood('curious')
-        } else next()
+        next()
       },
     })
-  }, [k, last, dock, mood, touch, next])
-  const c = cards[Math.min(k, cards.length - 1)]
+  }, [last, turn, dock, touch, next])
   return (
     <View style={{ gap: 7 * u }}>
-      <View
+      <Pressable
         testID="reading-card"
+        // for a finger only: a screen reader reads the words in it, and goes on with the button
+        accessible={false}
+        disabled={!tap || last}
+        onPress={turn}
         style={{
           borderRadius: 14 * u,
           backgroundColor: ss.cream,
@@ -115,38 +134,15 @@ export function CardsView({
           minHeight: (isShort(height, u) ? 0 : 178) * u, // a short phone has no room for empty paper
         }}
       >
-        <Txt
-          size={9}
-          weight={700}
-          color={ss.gold}
-          style={{ letterSpacing: 9 * u * 0.05, marginBottom: 8 * u }}
-        >
-          {c.label.toUpperCase()}
-        </Txt>
-        {step.big ? (
-          <Txt size={15} weight={500} lineHeight={23} color={ss.creamInk}>
-            {c.verses.map((v) => v.text).join(' ')}
-          </Txt>
-        ) : (
-          <Txt size={13} weight={400} lineHeight={20} color={ss.creamInk}>
-            {c.verses.map((v) => (
-              <Fragment key={v.verse}>
-                <Txt size={9} weight={700} color={ss.goldNum}>
-                  {sup(v.verse)}
-                </Txt>
-                {v.text}{' '}
-              </Fragment>
-            ))}
-          </Txt>
-        )}
-      </View>
-      {cards.length > 1 && (
+        {children(k)}
+      </Pressable>
+      {n > 1 && (
         <View
-          accessibilityLabel={`Card ${k + 1} of ${cards.length}`}
+          accessibilityLabel={`Card ${k + 1} of ${n}`}
           accessible
           style={{ flexDirection: 'row', gap: 5 * u, justifyContent: 'center', marginTop: 1 * u }}
         >
-          {cards.map((_, j) => (
+          {Array.from({ length: n }, (_, j) => (
             <View
               key={j}
               style={{
@@ -163,17 +159,181 @@ export function CardsView({
   )
 }
 
+export function CardsView({
+  step,
+  cards,
+  api,
+  color,
+}: Common & { step: CardsStep; cards: Card[] }) {
+  const u = useDesignScale()
+  return (
+    <Pages n={cards.length} api={api} color={color}>
+      {(k) => (
+        <>
+          <Txt
+            size={9}
+            weight={700}
+            color={ss.gold}
+            style={{ letterSpacing: 9 * u * 0.05, marginBottom: 8 * u }}
+          >
+            {cards[k].label.toUpperCase()}
+          </Txt>
+          {step.big ? (
+            <Txt size={15} weight={500} lineHeight={23} color={ss.creamInk}>
+              {cards[k].verses.map((v) => v.text).join(' ')}
+            </Txt>
+          ) : (
+            <Txt size={13} weight={400} lineHeight={20} color={ss.creamInk}>
+              {cards[k].verses.map((v) => (
+                <Fragment key={v.verse}>
+                  <Txt size={9} weight={700} color={ss.goldNum}>
+                    {sup(v.verse)}
+                  </Txt>
+                  {v.text}{' '}
+                </Fragment>
+              ))}
+            </Txt>
+          )}
+        </>
+      )}
+    </Pages>
+  )
+}
+
 /** A cards step's cards: fixed refs, or the passage the session is about. */
 export const cardsFor = (step: CardsStep, passage: Passage): Card[] =>
   step.cards === 'passage' ? passageCards(passage) : step.cards.map(refCard)
 
+/** One answer to tap. Right and wrong are said in words and a mark, never by color alone. */
+export function OptionRow({
+  label,
+  sub,
+  testID,
+  color,
+  selected = false,
+  locked = false,
+  result,
+  rightMark = '✓ Right',
+  rightSaid = 'correct answer',
+  role = 'radio',
+  onPress,
+}: {
+  label: string
+  sub?: string
+  testID: string
+  color: string
+  selected?: boolean
+  locked?: boolean
+  result?: 'right' | 'wrong'
+  rightMark?: string
+  rightSaid?: string
+  role?: 'radio' | 'button'
+  onPress: () => void
+}) {
+  const u = useDesignScale()
+  const right = result === 'right'
+  const wrong = result === 'wrong'
+  const tone = right ? ss.ok : wrong ? ss.no : color
+  const lit = right || wrong || (selected && !locked)
+  return (
+    <View>
+      {lit && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 2 * u,
+            bottom: -2 * u,
+            borderRadius: 13 * u,
+            backgroundColor: tone,
+          }}
+        />
+      )}
+      <Pressable
+        testID={testID}
+        onPress={onPress}
+        accessibilityRole={role}
+        accessibilityLabel={`${label}${sub ? `, ${sub}` : ''}${right ? `, ${rightSaid}` : wrong ? ', not the right answer' : ''}`}
+        disabled={role === 'button' && locked}
+        accessibilityState={{ selected, disabled: locked }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 9 * u,
+          borderWidth: 2 * u,
+          borderRadius: 13 * u,
+          paddingVertical: 8 * u,
+          paddingHorizontal: 10 * u,
+          minHeight: 34 * u, // 44 px on a 390-wide phone
+          borderColor: lit ? tone : ss.hair,
+          backgroundColor: right ? ss.okBg : wrong ? ss.noBg : lit ? ss.white : ss.field,
+          ...WEB_NO_SELECT,
+        }}
+      >
+        <View
+          style={{
+            width: 16 * u,
+            height: 16 * u,
+            borderRadius: 16 * u,
+            borderWidth: 2 * u,
+            borderColor: lit ? tone : ss.radio,
+            backgroundColor: lit ? tone : ss.white,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {lit && (
+            <View
+              style={{
+                width: 6 * u,
+                height: 6 * u,
+                borderRadius: 6 * u,
+                backgroundColor: ss.white,
+              }}
+            />
+          )}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Txt size={11} weight={600} lineHeight={14} color={ss.ink}>
+            {label}
+          </Txt>
+          {!!sub && (
+            <Txt size={8.5} weight={500} color={ss.muted} style={{ marginTop: 1 * u }}>
+              {sub}
+            </Txt>
+          )}
+        </View>
+        {(right || wrong) && (
+          <Txt size={10} weight={700} color={right ? ss.ok : ss.no}>
+            {right ? rightMark : '✕ Not this'}
+          </Txt>
+        )}
+      </Pressable>
+    </View>
+  )
+}
+
 // ---------------------------------------------------------------- pick (and quiz)
 
-export function PickView({ step, opts, api, color }: Common & { step: PickStep; opts: Option[] }) {
+export function PickView({
+  step,
+  opts,
+  ctx,
+  api,
+  color,
+  where,
+  verse,
+}: Common & { step: PickStep; opts: Option[]; where: WriteAt; verse: string | null }) {
   const u = useDesignScale()
   const [sel, setSel] = useState(-1)
   const [checked, setChecked] = useState(false)
   const quiz = step.ok !== undefined
+  const why = useDrafts(where.at, 1, api)
+  const [saying, setSaying] = useState(() => !!why.texts[0])
+  const picked = sel >= 0 ? optLabel(opts[sel]) : ''
+  const question = `${fill(step.title, ctx)} ${picked}`
   const { dock, say, mood, choose, next } = api
   useEffect(() => {
     dock({
@@ -188,10 +348,11 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
           feedback(r.good ? 'correct' : 'wrong')
           return
         }
+        if (step.sayWhy) keepDrafts(where, 1, { kind: 'reflection', question, ref: verse })
         next()
       },
     })
-  }, [sel, checked, quiz, step, dock, say, next])
+  }, [sel, checked, quiz, step, dock, say, next, where, question, verse])
   const press = (k: number) => {
     if (checked) return
     setSel(k)
@@ -203,92 +364,38 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
   const res = checked ? pickResult(step, sel) : null
   return (
     <View style={{ gap: 7 * u }}>
-      {opts.map((o, k) => {
-        const label = optLabel(o)
-        const sub = typeof o === 'object' ? o.sub : undefined
-        const right = checked && k === step.ok
-        const wrong = checked && sel === k && k !== step.ok
-        const on = sel === k && !checked
-        const tone = right ? ss.ok : wrong ? ss.no : color
-        const lit = right || wrong || on
-        return (
-          <View key={k}>
-            {lit && (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: 2 * u,
-                  bottom: -2 * u,
-                  borderRadius: 13 * u,
-                  backgroundColor: tone,
-                }}
-              />
-            )}
-            <Pressable
-              testID={`opt-${k}`}
-              onPress={() => press(k)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${label}${sub ? `, ${sub}` : ''}${right ? ', correct answer' : wrong ? ', not the right answer' : ''}`}
-              accessibilityState={{ selected: sel === k, disabled: checked }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 9 * u,
-                borderWidth: 2 * u,
-                borderRadius: 13 * u,
-                paddingVertical: 8 * u,
-                paddingHorizontal: 10 * u,
-                minHeight: 34 * u, // 44 px on a 390-wide phone
-                borderColor: lit ? tone : ss.hair,
-                backgroundColor: right ? ss.okBg : wrong ? ss.noBg : lit ? ss.white : ss.field,
-                ...WEB_NO_SELECT,
-              }}
-            >
-              <View
-                style={{
-                  width: 16 * u,
-                  height: 16 * u,
-                  borderRadius: 16 * u,
-                  borderWidth: 2 * u,
-                  borderColor: lit ? tone : ss.radio,
-                  backgroundColor: lit ? tone : ss.white,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {lit && (
-                  <View
-                    style={{
-                      width: 6 * u,
-                      height: 6 * u,
-                      borderRadius: 6 * u,
-                      backgroundColor: ss.white,
-                    }}
-                  />
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Txt size={11} weight={600} lineHeight={14} color={ss.ink}>
-                  {label}
-                </Txt>
-                {!!sub && (
-                  <Txt size={8.5} weight={500} color={ss.muted} style={{ marginTop: 1 * u }}>
-                    {sub}
-                  </Txt>
-                )}
-              </View>
-              {(right || wrong) && (
-                <Txt size={10} weight={700} color={right ? ss.ok : ss.no}>
-                  {right ? '✓ Right' : '✕ Not this'}
-                </Txt>
-              )}
-            </Pressable>
-          </View>
-        )
-      })}
+      {opts.map((o, k) => (
+        <OptionRow
+          key={k}
+          testID={`opt-${k}`}
+          label={optLabel(o)}
+          sub={typeof o === 'object' ? o.sub : undefined}
+          color={color}
+          selected={sel === k}
+          locked={checked}
+          result={!checked ? undefined : k === step.ok ? 'right' : sel === k ? 'wrong' : undefined}
+          onPress={() => press(k)}
+        />
+      ))}
+      {step.sayWhy &&
+        sel >= 0 &&
+        (saying ? (
+          <AnswerField
+            testID="say-why"
+            value={why.texts[0]}
+            onChange={(t) => why.type(0, t)}
+            label={`Say why. ${question}`}
+            placeholder="Say why. Only you can read this."
+          />
+        ) : (
+          <TextLink
+            testID="say-why-open"
+            label="Say why (optional)"
+            onPress={() => setSaying(true)}
+            size={10}
+            color={ss.muted}
+          />
+        ))}
       {res && !!step.why && (
         <View
           testID="why"
@@ -391,9 +498,9 @@ export function MultiView({ step, api, color }: Common & { step: MultiStep }) {
 
 // ---------------------------------------------------------------- hold to pray
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle)
+export const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 /** Circumference of the ring (r = 50 in a 120 box): the dash length that draws the whole circle. */
-const RING = 2 * Math.PI * 50
+export const RING = 2 * Math.PI * 50
 
 export function HoldView({ step, api, color }: Common & { step: HoldStep }) {
   const u = useDesignScale()

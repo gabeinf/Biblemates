@@ -61,6 +61,7 @@ export function DailyBody({
             key={q.id}
             index={i}
             quest={q}
+            kind={q.id === 'answer-question' ? daily.kind : null}
             done={state.done.includes(q.id)}
             part={resume[SESSION_FOR_QUEST[q.id]]}
             onOpen={() => onOpenQuest(q.id)}
@@ -293,12 +294,15 @@ function CrateButton({
 function QuestCard({
   index,
   quest,
+  kind,
   done,
   part,
   onOpen,
 }: {
   index: number
   quest: DailyQuest
+  /** What kind of lesson it is today. */
+  kind: string | null
   done: boolean
   part?: Progress
   onOpen: () => void
@@ -325,7 +329,7 @@ function QuestCard({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${quest.title}, ${reward ? `${reward.words}, ` : ''}${done ? 'done' : part ? bar.text : 'not done'}`}
+          accessibilityLabel={`${kind ? `${kind}: ` : ''}${quest.title}, ${reward ? `${reward.words}, ` : ''}${done ? 'done' : part ? bar.text : 'not done'}`}
           style={{ flex: 1 }}
         >
           <Box
@@ -343,6 +347,20 @@ function QuestCard({
           >
             {done ? <CheckBadge size={42 * u} /> : <QuestGlyph icon={quest.icon} />}
           </Box>
+          {!!kind && (
+            <Box x={48} y={19} style={{ right: 34 * u }}>
+              <Txt
+                testID={`card-${quest.id}-kind`}
+                size={9.5}
+                weight={700}
+                color={done ? qc.doneText : qc.text}
+                numberOfLines={1}
+                fit
+              >
+                {kind}
+              </Txt>
+            </Box>
+          )}
           {reward && (
             <Box
               style={{

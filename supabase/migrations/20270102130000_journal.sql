@@ -74,3 +74,43 @@ begin
   end loop;
 end $$;
 
+-- ---------------------------------------------------------------- the journal
+-- The phone makes the id and the times and sends each entry whenever it can: a repeat changes nothing, the newest edit wins,
+-- and a delete is an edit that empties the text, so another phone hears of it. Deleted with the account (the cascade).
+create table if not exists public.journal_entries (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  day date not null,
+  kind text not null check (kind in ('gratitude', 'prayer', 'reflection', 'answer', 'journal')),
+  question text not null default '' check (char_length(question) <= 400),
+  body text not null default '',
+  ref text check (ref ~ '^[1-3]?[A-Z]{2,3}\.\d{1,3}(\.\d{1,3}(-\d{1,3})?)?$'),
+  created_at timestamptz not null,
+  edited_at timestamptz not null,
+  deleted boolean not null default false,
+  check (case when deleted then body = '' and question = '' else char_length(body) between 1 and 1000 end)
+);
+create index if not exists journal_entries_owner on public.journal_entries (user_id);
+
+-- The owner alone. Nothing else reads this table: no function, view, feed, push or publication.
+alter table public.journal_entries enable row level security;
+revoke all on public.journal_entries from public, anon, authenticated;
+grant select, insert, update on public.journal_entries to authenticated;
+drop policy if exists journal_read_own on public.journal_entries;
+create policy journal_read_own on public.journal_entries for select to authenticated using (user_id = auth.uid());
+drop policy if exists journal_add_own on public.journal_entries;
+create policy journal_add_own on public.journal_entries for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists journal_change_own on public.journal_entries;
+create policy journal_change_own on public.journal_entries for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create or replace function public.journal_newest_wins() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if new.edited_at <= old.edited_at then return null; end if; -- an older edit, or the same one again
+  new.created_at := old.created_at;
+  return new;
+end $$;
+revoke all on function public.journal_newest_wins() from public, anon, authenticated;
+drop trigger if exists trg_journal_newest on public.journal_entries;
+create trigger trg_journal_newest before update on public.journal_entries for each row execute function public.journal_newest_wins();

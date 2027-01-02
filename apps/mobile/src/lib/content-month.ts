@@ -185,14 +185,15 @@ export function usesOf(raw: unknown): Use[] {
 }
 
 function twice(mine: Use[], before: Use[]): string[] {
+  const old = new Map(before.map((u) => [`${u.what}:${u.key}`, u]))
   const seen = new Map<string, Use>()
   const errs = new Set<string>()
-  for (const u of before) seen.set(`${u.what}:${u.key}`, u)
   for (const u of mine) {
     const k = `${u.what}:${u.key}`
-    const o = seen.get(k)
+    const o = old.get(k) ?? seen.get(k)
     if (!o) seen.set(k, u)
-    else if (o.slot !== u.slot) errs.add(`${u.at}: ${u.what} "${u.key}" is in ${o.at} already`)
+    else if (old.has(k) || o.slot !== u.slot)
+      errs.add(`${u.at}: ${u.what} "${u.key}" is in ${o.at} already`)
   }
   return [...errs]
 }
