@@ -46,7 +46,7 @@ set local role anon;
 select throws_ok($$select * from public.content_daily$$, '42501', null, 'signed out there is no day');
 select throws_ok($$select * from public.content_weekly$$, '42501', null, 'and no week');
 reset role;
-select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and (proname like 'content\_%' or proname like 'check\_content%' or proname = 'weekly_quests')
+select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and (proname like 'content\_%' and proname <> 'content_days' or proname like 'check\_content%' or proname = 'weekly_quests')
   and (has_function_privilege('anon', oid, 'execute') or has_function_privilege('authenticated', oid, 'execute'))), 0, 'none of the helpers can be called');
 
 -- ---------------------------------------------------------------- what is refused
@@ -85,7 +85,7 @@ select throws_like($$select pg_temp.play('[]')$$, 'scripts, session 1: an object
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"quest": "pray"}')$$, 'scripts, session 1: quest must be%', 'for one of the four');
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') - 'color')$$, 'scripts, session 1: color%', 'with its colors');
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"done": ["One"]}')$$, 'scripts, session 1: done%', 'two closing lines');
-select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"steps": []}')$$, 'scripts, session 1: 1 to 6%', 'and steps');
+select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H"}') || '{"steps": []}')$$, 'scripts, session 1: 1 to 8%', 'and steps');
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "dance"}'))$$, 'scripts, session 1: step 1: unknown type', 'of a known type');
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "mood": "hapy"}'))$$, 'scripts, session 1: step 1: unknown mood', 'and mood');
 select throws_like($$select pg_temp.play(pg_temp.script('{"type": "hold", "label": "H", "title": 5}'))$$, 'scripts, session 1: step 1: title and say%', 'words are text');

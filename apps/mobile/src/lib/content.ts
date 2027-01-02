@@ -1,7 +1,7 @@
 /**
  * What the quests and Today's goals are today, and the quests of this week: the rows the project owner scheduled
- * (docs/content.md), else an evergreen set. A day's row counts for two days, or until the next one; what is done and paid
- * starts over every midnight all the same (lib/quests.ts).
+ * (docs/content.md), else an evergreen set: what this player has not had yet, and only then what they had longest ago. A day's row
+ * counts for two days, or until the next one; what is done and paid starts over every midnight all the same (lib/quests.ts).
  * Pure rules, no storage: lib/quest-store.ts keeps the rows on the device. The server refuses a bad row when it is saved
  * (supabase/migrations/20261228120000_content_two_days.sql); a row this version cannot read is skipped here all the same.
  */
@@ -23,6 +23,17 @@ import {
   type SessionId,
 } from './session-scripts'
 
+/** The word on the card of a day's lesson. */
+export const LESSON_KINDS = [
+  'Word',
+  'Meet God',
+  'Story',
+  'Wisdom',
+  'Prayer',
+  'Practice',
+  'Question',
+] as const
+
 type Face = { title: string; tile: string; icon: QuestIcon }
 export type DailyQuest = Face & { id: DailyQuestId }
 export type WeeklyQuest = Face & { id: WeeklyId; target: number }
@@ -33,6 +44,8 @@ export type Daily = {
   passage: Passage
   /** Sessions that differ from the bundled ones today. */
   scripts: Partial<Record<SessionId, Script>>
+  /** What the day's lesson is, on the card of its question. Null: a row from before kinds, or an evergreen day. */
+  kind: string | null
   /** What Today's goals say instead of their own words. "Read" follows the circle's study. */
   goals: Partial<Record<'pray' | 'love', { title: string; tag: string }>>
 }
@@ -41,9 +54,19 @@ type Row = Record<string, unknown>
 export type Content = {
   daily: Record<string, Row>
   weekly: Record<string, WeeklyQuest[]>
+  /** What this player had, by day. */
+  had: Had
 }
+/** `PSA.23|sheep|JHN.3.16`: the chapter, the app's own question and the verse of a day; `|*` at the end of an evergreen one. */
+export type Had = Record<string, string>
 /** Rows as the server has them. */
 export type ContentRows = { daily: unknown[]; weekly: unknown[] }
+
+/**
+ * What this version can play, told to the server: it keeps back a row with a step from after it. 1: the steps of 2027.
+ * Raise it together with SQL `content_min_app` when a step type is added.
+ */
+export const PLAYS = 1
 
 /** How far ahead rows are kept, for days without a connection. */
 export const DAYS_AHEAD = 7
@@ -106,17 +129,60 @@ const JOHN_3_16: Script = {
   ),
 }
 
-const evergreen = (order: string, passage: Passage, q1?: Script, q2?: Script): Daily => ({
-  quests: order.split(' ').map((kind) => ({
-    ...DAILY[kind],
-    ...(kind === 'read' && { title: `Read ${passageLabel(passage)}` }),
-    ...(kind === 'verse' && q2 && { title: `Memorize ${refLabel(parseRef('JHN.3.16')!)}` }),
-  })),
-  passage,
-  scripts: { ...reading(passage, 3), ...(q1 && { q1 }), ...(q2 && { q2 }) },
-  goals: {},
-})
-const psalm = (chapter: number): Passage => ({ book: 'PSA', chapter })
+const psalms = (list: string): Passage[] =>
+  list.split(' ').map((c) => ({ book: 'PSA', chapter: Number(c) }))
+/** Short enough for a quest. More than 60, so that no chapter comes back within 60 days, however often one is needed. */
+export const PASSAGES: readonly Passage[] = [
+  LUKE_2,
+  ...psalms('23 46 1 100 8 84'),
+  ...psalms(
+    '121 16 27 103 63 130 145 19 67 91 126 34 42 15 138 62 95 113 4 24 139 131 96 32 146 3',
+  ),
+  ...psalms(
+    '29 65 98 133 5 30 111 57 116 20 90 127 61 97 11 40 148 125 13 92 117 48 128 86 33 122',
+  ),
+  ...psalms('134 93 25 112 143 150 36 99 124 66 147 28'),
+]
+/** The app's two questions and two verses. */
+const ASKS: Record<string, Script | undefined> = { sheep: undefined, angel: ANGEL }
+const LEARNS: Record<string, Script | undefined> = { 'PSA.23.1': undefined, 'JHN.3.16': JOHN_3_16 }
+/** The four cards in another order each time. */
+const ORDERS = [
+  'read question verse gratitude',
+  'question read gratitude verse',
+  'verse gratitude read question',
+  'gratitude verse question read',
+  'read verse question gratitude',
+  'question gratitude read verse',
+  'verse read gratitude question',
+]
+const passageKey = (p: Passage) => `${p.book}.${p.chapter}`
+
+const made = new Map<string, Daily>()
+/** The same object for the same parts, for as long as the app runs: that is how `lastDay` sees a change. */
+function evergreen(order: string, passage: Passage, ask: string, learn: string): Daily {
+  const key = [order, passageKey(passage), ask, learn].join()
+  const known = made.get(key)
+  if (known) return known
+  const [q1, q2] = [ASKS[ask], LEARNS[learn]]
+  const daily: Daily = {
+    quests: order.split(' ').map((kind) => ({
+      ...DAILY[kind],
+      ...(kind === 'read' && { title: `Read ${passageLabel(passage)}` }),
+      ...(kind === 'verse' && q2 && { title: `Memorize ${refLabel(parseRef(learn)!)}` }),
+    })),
+    passage,
+    scripts: {
+      ...reading(passage, passageCards(passage).length),
+      ...(q1 && { q1 }),
+      ...(q2 && { q2 }),
+    },
+    kind: null,
+    goals: {},
+  }
+  made.set(key, daily)
+  return daily
+}
 
 /** The read session's steps, for any chapter but Luke 2, which has its own. `cards`: how many the chapter fills. */
 function reading(p: Passage, cards: number): Daily['scripts'] {
@@ -134,16 +200,6 @@ function reading(p: Passage, cards: number): Daily['scripts'] {
   }
 }
 
-/** Seven sets of two days each, from what the app has: psalms of the Psalms plan, its two questions and its two verses. */
-export const EVERGREEN_DAYS: readonly Daily[] = [
-  evergreen('read question verse gratitude', LUKE_2),
-  evergreen('question read gratitude verse', psalm(23), ANGEL, JOHN_3_16),
-  evergreen('verse gratitude read question', psalm(46)),
-  evergreen('gratitude verse question read', psalm(1), ANGEL, JOHN_3_16),
-  evergreen('read verse question gratitude', psalm(100)),
-  evergreen('question gratitude read verse', psalm(8), ANGEL, JOHN_3_16),
-  evergreen('verse read gratitude question', psalm(84)),
-]
 /** Repeated in SQL `weekly_quests`: the server counts by it. */
 export const EVERGREEN_WEEKS: readonly WeeklyQuest[][] = [
   [weekly('read-word', 5), weekly('pray', 3), weekly('circle-fire', 5)],
@@ -151,7 +207,7 @@ export const EVERGREEN_WEEKS: readonly WeeklyQuest[][] = [
   [weekly('read-word', 5), weekly('question', 4), weekly('pray', 5)],
   [weekly('verse', 4), weekly('pray', 3), weekly('circle-fire', 5)],
 ]
-/** The first set's first day, and the Sunday of the first week's. Before it there was only that one. */
+/** The first evergreen day, and the Sunday of the first week's. Before it there was only that one. */
 export const EVERGREEN_FROM = '2026-12-27'
 const daysSince = (day: string) =>
   Math.max(0, Math.round((Date.parse(day) - Date.parse(EVERGREEN_FROM)) / 86_400_000)) // both UTC midnight
@@ -161,14 +217,70 @@ const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10)
 
 const read = new WeakMap<Row, Daily | null>()
-/** The row of the day, else of the day before, else the evergreen set. The same object for as long as nothing changes. */
-export function dailyFor(c: Content, day: string): Daily {
+function scheduled(c: Content, day: string): Daily | null {
   const row = c.daily[day] ?? c.daily[addDays(day, -1)]
-  if (row && !read.has(row)) read.set(row, parseDaily(row))
-  return (
-    (row && read.get(row)) || EVERGREEN_DAYS[Math.floor(daysSince(day) / 2) % EVERGREEN_DAYS.length]
+  if (!row) return null
+  if (!read.has(row)) read.set(row, parseDaily(row))
+  return read.get(row) ?? null
+}
+
+/** The first of `keys`, from the `turn`th on, that was not there before `day`; else the one that was there longest ago. */
+function longestAgo(keys: string[], turn: number, had: Had, day: string, part: 0 | 1 | 2): string {
+  const last: Record<string, string> = {}
+  for (const [d, what] of Object.entries(had)) {
+    const k = what.split('|')[part]
+    if (d < day && !(last[k] > d)) last[k] = d
+  }
+  const at = turn % keys.length
+  const inTurn = [...keys.slice(at), ...keys.slice(0, at)]
+  return inTurn.reduce((a, b) => ((last[b] ?? '') < (last[a] ?? '') ? b : a))
+}
+
+/** The player's own set for two days. Calendar turns decide among what is new, so a new phone goes on where the old one was. */
+function evergreenFor(had: Had, day: string): Daily {
+  const turn = Math.floor(daysSince(day) / 2)
+  const order = ORDERS[turn % ORDERS.length]
+  const first = addDays(day, -(daysSince(day) % 2))
+  // begun yesterday, or already today: it stays
+  const on = [day, first].map((d) => had[d]?.split('|')).find((p) => p?.[3] === '*')
+  const passages = PASSAGES.map(passageKey)
+  if (on && passages.includes(on[0]) && Object.hasOwn(ASKS, on[1]) && Object.hasOwn(LEARNS, on[2]))
+    return evergreen(order, PASSAGES[passages.indexOf(on[0])], on[1], on[2])
+  return evergreen(
+    order,
+    PASSAGES[passages.indexOf(longestAgo(passages, turn, had, day, 0))],
+    longestAgo(Object.keys(ASKS), turn, had, day, 1),
+    longestAgo(Object.keys(LEARNS), turn, had, day, 2),
   )
 }
+
+/** The row of the day, else of the day before, else an evergreen set. The same object for as long as nothing changes. */
+export const dailyFor = (c: Content, day: string): Daily =>
+  scheduled(c, day) ?? evergreenFor(c.had, day)
+
+/** More than a year: after that even a psalm is new again. */
+const KEPT = 400
+/** `c.had` with this day in it; the same object when it is there already. */
+export function noteDay(c: Content, day: string): Had {
+  const row = scheduled(c, day)
+  const d = row ?? evergreenFor(c.had, day)
+  const learn = d.scripts.q2?.steps.find((s) => s.type === 'cards' || s.type === 'fill')
+  const verse =
+    learn?.type === 'fill' ? learn.ref : learn?.type === 'cards' ? learn.cards[0] : 'PSA.23.1'
+  const ask = row?.scripts.q1 ? '' : d.scripts.q1 ? 'angel' : 'sheep'
+  const what = [passageKey(d.passage), ask, verse, ...(row ? [] : ['*'])].join('|')
+  if (c.had[day] === what) return c.had
+  const days = Object.entries({ ...c.had, [day]: what }).sort(([a], [b]) => (a < b ? -1 : 1))
+  return Object.fromEntries(days.slice(-KEPT))
+}
+
+/** The saved record, or none. */
+export const parseHad = (v: unknown): Had =>
+  isObj(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      )
+    : {}
 
 /** Whether the quests are other ones after midnight, rather than a day later. */
 export function lastDay(c: Content, day: string): boolean {
@@ -233,7 +345,8 @@ function parseDaily(r: Row): Daily | null {
     goals[goal] = { title: g.title, tag: g.tag }
     add(SESSION_FOR_GOAL[goal], g.session, { from: 'today', goal, quest: undefined })
   }
-  return { quests, passage, scripts, goals }
+  const kind = LESSON_KINDS.find((k) => k === r.kind) ?? null
+  return { quests, passage, scripts, kind, goals }
 }
 
 function parseWeekly(r: Row): WeeklyQuest[] | null {
@@ -247,8 +360,8 @@ function parseWeekly(r: Row): WeeklyQuest[] | null {
 }
 
 /** Rows from the server or the device. Anything unreadable is left out, so its day or week is an evergreen one. */
-export function parseContent(rows: unknown): Content {
-  const c: Content = { daily: {}, weekly: {} }
+export function parseContent(rows: unknown, had: Had = {}): Content {
+  const c: Content = { daily: {}, weekly: {}, had }
   if (!isObj(rows)) return c
   const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : [])
   for (const r of list(rows.daily)) c.daily[String(r.day)] = r

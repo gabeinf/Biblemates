@@ -1,4 +1,4 @@
-import { DAYS_AHEAD, type ContentRows } from '../lib/content'
+import { DAYS_AHEAD, PLAYS, type ContentRows } from '../lib/content'
 import { dayKey, weekKey } from '../lib/quests'
 import { supabase } from '../lib/supabase'
 import { isMissing } from './rewards'
@@ -11,18 +11,22 @@ import { isMissing } from './rewards'
 export async function fetchContent(now = new Date()): Promise<ContentRows> {
   const day = (n: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n))
   const last = day(DAYS_AHEAD)
-  const [daily, weekly] = await Promise.all([
-    supabase
-      .from('content_daily')
-      .select('day, quests, passage, scripts, goals')
-      .gte('day', day(-1))
-      .lte('day', last),
+  const [days, weekly] = await Promise.all([
+    supabase.rpc('content_days', { p_app: PLAYS }),
     supabase
       .from('content_weekly')
       .select('week, quests')
       .gte('week', weekKey(now))
       .lte('week', last),
   ])
+  // a server from before the steps of 2027
+  const daily = isMissing(days.error)
+    ? await supabase
+        .from('content_daily')
+        .select('day, quests, passage, scripts, goals')
+        .gte('day', day(-1))
+        .lte('day', last)
+    : days
   for (const { error } of [daily, weekly])
     if (error && !isMissing(error)) throw new Error(error.message)
   return { daily: daily.data ?? [], weekly: weekly.data ?? [] }

@@ -12,6 +12,7 @@ import {
   validateScript,
 } from './session-scripts'
 
+/** Repeated in SQL (20270102140000_lessons.sql) and lib/content.ts: this file is also run without the app's theme. */
 export const LESSON_KINDS = [
   'Word',
   'Meet God',
