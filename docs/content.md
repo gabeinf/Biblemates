@@ -53,7 +53,7 @@ other step types (`multi`, `hold`, `fill`, `confirm`, `write`) are in `apps/mobi
 `reflection`, `answer` (the default) or `journal`, and `ref` ties it to a verse. A `pick` that is not a quiz can add `"sayWhy": true`.
 A build without `write` plays its own session for a row that has one.
 
-```json
+```jsonc
 {
   "type": "write",
   "key": "thanks",

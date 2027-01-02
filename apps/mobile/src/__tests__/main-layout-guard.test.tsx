@@ -95,6 +95,7 @@ jest.mock('../hooks/use-my-look', () => ({ useLookSync: jest.fn() }))
 jest.mock('../hooks/use-today-sync', () => ({ useTodaySync: jest.fn() }))
 jest.mock('../hooks/use-reading-sync', () => ({ useReadingSync: jest.fn() }))
 jest.mock('../hooks/use-session-sync', () => ({ useSessionSync: jest.fn() }))
+jest.mock('../hooks/use-journal-sync', () => ({ useJournalSync: jest.fn() }))
 jest.mock('../hooks/use-study-day', () => ({ useStudyDay: jest.fn() }))
 jest.mock('../hooks/use-rewards', () => ({ useRewardsSync: jest.fn() }))
 jest.mock('../hooks/use-reading-minutes', () => ({ useReadingMinutes: jest.fn() }))
@@ -201,14 +202,7 @@ describe('(main) layout guards', () => {
       expect(g.names).not.toContain('profile')
       // A player who signed up alone still gets the tabs and the guided sessions.
       expect(g.names).not.toContain('(tabs)')
-      for (const n of [
-        'session',
-        'reader',
-        'streak',
-        'together',
-        'chat',
-        'chat-history',
-      ])
+      for (const n of ['session', 'reader', 'streak', 'together', 'chat', 'chat-history'])
         expect(g.names).not.toContain(n)
     },
   )

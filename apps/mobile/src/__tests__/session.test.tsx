@@ -9,6 +9,8 @@ import { bindQuestStore, getQuestState, setCircleNow, setContent } from '../lib/
 import { bindReadingStore } from '../lib/reading-store'
 import { bindSessionStore, getSessionState, leaveSession } from '../lib/session-store'
 import { bundledSource } from '../lib/session-scripts'
+import { liveEntries } from '../lib/journal'
+import { bindJournalStore, forgetJournal, getJournal } from '../lib/journal-store'
 import { bindTodayStore, completeTodayGoal, getTodayState, setReadTarget } from '../lib/today-store'
 
 const mockBack = jest.fn()
@@ -76,6 +78,14 @@ jest.mock('react-native-reanimated', () => {
   }
 })
 
+/** Today's `love` session, with other steps. */
+function scheduleLove(steps: unknown[]) {
+  const [day] = classicContent().daily as Record<string, unknown>[]
+  const session = { ...bundledSource.get('love')!, steps }
+  const goals = { love: { title: 'Be kind', tag: 'Later', session } }
+  setContent({ daily: [{ ...day, goals }], weekly: [] })
+}
+
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }))
 const dock = () => screen.getByTestId('dock')
 const dockReady = () => dock().props.accessibilityState.disabled === false
@@ -86,9 +96,21 @@ beforeEach(() => {
   setContent(classicContent())
   mockReduce = false
   mockHoldCompletes = false
-  for (const bind of [bindQuestStore, bindTodayStore, bindReadingStore, bindSessionStore])
+  for (const bind of [
+    bindQuestStore,
+    bindTodayStore,
+    bindReadingStore,
+    bindSessionStore,
+    bindJournalStore,
+  ])
     bind(null)
-  for (const bind of [bindQuestStore, bindTodayStore, bindReadingStore, bindSessionStore])
+  for (const bind of [
+    bindQuestStore,
+    bindTodayStore,
+    bindReadingStore,
+    bindSessionStore,
+    bindJournalStore,
+  ])
     (bind as (u: string) => void)('u1')
 })
 afterEach(() => {
@@ -189,7 +211,18 @@ describe('pick, quiz and multi', () => {
   })
 
   it('multi: exactly three, a fourth is refused with a toast, and a chip can be swapped', async () => {
-    await render(open('q3'))
+    const love = bundledSource.get('love')!
+    const multi = {
+      type: 'multi',
+      key: 'things',
+      n: 3,
+      title: 'Pick',
+      say: 'Pick three.',
+      mood: 'curious',
+      opts: ['Family', 'Friends', 'Food', 'Sunshine', 'Home', 'Music'],
+    }
+    scheduleLove([multi, { ...love.steps[1], body: '{things}' }])
+    await render(open('love'))
     for (const k of [0, 1, 2]) await fireEvent.press(screen.getByTestId(`chip-${k}`))
     expect(screen.getByTestId('count').props.children).toBe('3 of 3 picked')
     expect(dockReady()).toBe(true)
@@ -207,7 +240,7 @@ describe('pick, quiz and multi', () => {
 describe('hold to pray', () => {
   const toHold = async () => {
     await render(open('q3'))
-    for (const k of [0, 1, 2]) await fireEvent.press(screen.getByTestId(`chip-${k}`))
+    await fireEvent.changeText(screen.getByTestId('write-0'), 'Rain on the roof')
     await fireEvent.press(dock())
   }
 
@@ -445,7 +478,7 @@ describe('Done', () => {
     await finishLove()
     await first.unmount()
     await render(open('q3'))
-    for (const k of [0, 1, 2]) await fireEvent.press(screen.getByTestId(`chip-${k}`))
+    await fireEvent.changeText(screen.getByTestId('write-0'), 'Rain on the roof')
     await fireEvent.press(dock())
     await fireEvent.press(screen.getByTestId('tap-instead'))
     await fireEvent.press(dock())
@@ -512,5 +545,67 @@ describe('Done', () => {
       ctx: { who: 'Rachel', whoId: 'r', ask: 'Joy' },
     })
     expect(getQuestState().done).toEqual(['circle-prayed'])
+  })
+})
+
+describe('in your own words', () => {
+  beforeEach(() => {
+    bindJournalStore('me')
+    forgetJournal()
+  })
+  const entries = () => liveEntries(getJournal())
+  const field = (f: number) => screen.getByTestId(`write-${f}`)
+
+  it('one of three is enough; it goes to the journal, never into what the server gets', async () => {
+    await render(open('q3'))
+    expect(dockReady()).toBe(false)
+    await fireEvent.press(screen.getByTestId('starter-1'))
+    expect(field(0).props.value).toBe('Today I noticed ')
+    await fireEvent.press(screen.getByTestId('starter-0'))
+    expect(field(0).props.value).toBe('I am thankful for ')
+    await fireEvent.changeText(field(0), 'I am thankful for rain')
+    await fireEvent.press(dock())
+    expect(entries()).toEqual([
+      expect.objectContaining({
+        kind: 'gratitude',
+        question: 'What are you thankful for?',
+        body: 'I am thankful for rain',
+      }),
+    ])
+    expect(JSON.stringify(getSessionState())).not.toContain('thankful for rain')
+    expect(screen.getByTestId('step-title').props.children).toBe('Thank Him')
+  })
+
+  it('Skip always works and keeps nothing', async () => {
+    await render(open('q3'))
+    await fireEvent.press(screen.getByTestId('later'))
+    expect(entries()).toEqual([])
+    expect(screen.getByTestId('step-title').props.children).toBe('Thank Him')
+  })
+
+  it('what was typed is still there after the app closes', async () => {
+    const first = await render(open('q3'))
+    await fireEvent.changeText(field(1), 'A friend')
+    await first.unmount() // no "Save and leave"
+    bindJournalStore(null)
+    bindJournalStore('me')
+    await render(open('q3'))
+    expect(field(1).props.value).toBe('A friend')
+  })
+
+  it('"Say why" is optional, and kept with the answer it is about', async () => {
+    scheduleLove(bundledSource.get('love')!.steps.slice(2))
+    await render(open('love'))
+    await fireEvent.press(screen.getByTestId('opt-0'))
+    await fireEvent.press(screen.getByTestId('say-why-open'))
+    await fireEvent.changeText(screen.getByTestId('say-why'), 'She smiled.')
+    await fireEvent.press(dock())
+    expect(entries()).toEqual([
+      expect.objectContaining({
+        kind: 'reflection',
+        question: 'How did it feel? Warm',
+        body: 'She smiled.',
+      }),
+    ])
   })
 })
