@@ -256,7 +256,7 @@ export function OptionRow({
         onPress={onPress}
         accessibilityRole={role}
         accessibilityLabel={`${label}${sub ? `, ${sub}` : ''}${right ? `, ${rightSaid}` : wrong ? ', not the right answer' : ''}`}
-        disabled={role === 'button' && locked}
+        disabled={(role === 'button' && locked) || undefined} // false would hide the state below
         accessibilityState={{ selected, disabled: locked }}
         style={{
           flexDirection: 'row',

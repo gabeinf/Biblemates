@@ -29,6 +29,7 @@ import {
   type StillStep,
   type StoryStep,
   type TruthStep,
+  type WriteStep,
 } from '../../lib/session-scripts'
 import type { SheepMood } from '../../lib/rive-contract'
 import { remindTonight } from '../../services/remind'
@@ -67,6 +68,10 @@ export function LetterView({
   const u = useDesignScale()
   const draft = `${where.at}:0`
   const [mine, setMine] = useState(() => !!getDraft(draft)) // begun before the app was closed
+  const write = useMemo(
+    (): WriteStep => ({ ...step, type: 'write', key: 'letter', kind: 'prayer' }),
+    [step],
+  )
   const { dock, next, touch } = api
   useEffect(() => {
     if (mine) return
@@ -81,16 +86,7 @@ export function LetterView({
       later: { label: 'Amen', onPress: next },
     })
   }, [mine, draft, step, dock, touch, next])
-  if (mine)
-    return (
-      <WriteView
-        step={{ ...step, type: 'write', key: 'letter', kind: 'prayer' }}
-        ctx={ctx}
-        color={color}
-        api={api}
-        where={where}
-      />
-    )
+  if (mine) return <WriteView step={write} ctx={ctx} color={color} api={api} where={where} />
   return (
     <View
       testID="letter"
