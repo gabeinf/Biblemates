@@ -1,0 +1,5768 @@
+{
+  "month": "2027-02",
+  "days": [
+    {
+      "day": "2027-02-01",
+      "kind": "Story",
+      "theme": "interruptions",
+      "passage": "ACT.8",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "The man on the empty road"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Proverbs 16:9"
+        },
+        {
+          "kind": "read",
+          "title": "Read Acts 8"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Say thank you for a detour"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F29A4A",
+          "bg": "#FFE3C4",
+          "done": [
+            "One road, one person",
+            "An interruption can be the way there."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "Sent to an empty road",
+              "say": "Good shoes on? It is a long way.",
+              "mood": "curious",
+              "pages": [
+                "Philip is in Samaria, and it is going well. People listen. People are healed. The Bible says there was great joy in that city.",
+                "Then an angel tells him to get up and go south, to the road from Jerusalem down to Gaza. A desert road. Nobody tells him why.",
+                "Philip goes. On that road he sees one chariot, and in it one man. He looks after the treasure of a queen, he is on his way home, and he is reading the prophet Isaiah.",
+                "The Spirit says: go near. So Philip runs up to the chariot and asks the man if he understands what he is reading."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "What the man answered",
+              "say": "He makes room on the bench. I like him.",
+              "mood": "happy",
+              "cards": [
+                "ACT.8.31",
+                "ACT.8.35"
+              ]
+            },
+            {
+              "type": "order",
+              "title": "Philip only ever knew the next step",
+              "say": "Which step came first?",
+              "mood": "thinking",
+              "items": [
+                "He is told to go south",
+                "He sees a chariot",
+                "He is told to go near it",
+                "He climbs up and sits down",
+                "The man travels on, full of joy"
+              ],
+              "yes": "That is how it went. One step at a time."
+            },
+            {
+              "type": "pick",
+              "title": "What breaks into your day most often?",
+              "sub": "Maybe one of them is a chariot.",
+              "say": "For me it is grass. I see it and I stop.",
+              "mood": "peek",
+              "key": "breaks",
+              "opts": [
+                "Messages",
+                "Somebody at home",
+                "Work or school",
+                "My own thoughts"
+              ],
+              "sayWhy": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "You plan the day. He knows the road."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Read it twice",
+              "sub": "“Deviseth” means plans.",
+              "say": "Two halves. You, and then Him.",
+              "mood": "curious",
+              "cards": [
+                "PRO.16.9"
+              ],
+              "big": true
+            },
+            {
+              "type": "order",
+              "title": "Put the verse back together",
+              "say": "Somebody shuffled it. Not me.",
+              "mood": "peek",
+              "items": [
+                "A man’s heart",
+                "deviseth his way:",
+                "but the LORD",
+                "directeth his steps."
+              ],
+              "yes": "Every piece is back in its place."
+            },
+            {
+              "type": "confirm",
+              "title": "Say it on your feet",
+              "say": "A few steps while you say it. Nobody is looking.",
+              "mood": "determined",
+              "ref": "PRO.16.9",
+              "note": "Take four steps, one for each part.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Not every wrong turn is wrong."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Which change of plans turned out well?",
+              "sub": "A missed bus counts. So does a closed door.",
+              "say": "I once got lost and found clover.",
+              "mood": "happy",
+              "key": "detour",
+              "kind": "gratitude",
+              "starters": [
+                "I had planned…",
+                "Then somebody…"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him for that turn",
+              "sub": "You did not plan it, and He was there.",
+              "say": "Hold the circle. I will look at the clouds.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for a traveler",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Somebody has company on the road now."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who is on the way today",
+                "sub": "A driver, a neighbor, somebody far from home.",
+                "say": "Buses, trains, trucks. So many people.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Let somebody interrupt you",
+          "tag": "Any time · 2 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "You stopped for somebody. That counts."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Look up when they come",
+                "say": "Ears up, eyes up.",
+                "mood": "encouraging",
+                "body": "When somebody interrupts you today, put down what you are holding and look at them.",
+                "note": "Two minutes are often enough."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-02",
+      "kind": "Meet God",
+      "theme": "trust",
+      "passage": "PSA.31",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Hand over the calendar"
+        },
+        {
+          "kind": "read",
+          "title": "Read Psalm 31"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 31:15"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "It is in His hand",
+            "All your times, and this one too."
+          ],
+          "steps": [
+            {
+              "type": "scale",
+              "title": "How is it to wait right now?",
+              "sub": "Any face is the right one.",
+              "say": "Waiting is hard work. I know it from dinner.",
+              "mood": "curious"
+            },
+            {
+              "type": "letter",
+              "title": "A letter about time",
+              "sub": "Read it as if you had written it.",
+              "say": "Slowly. There is no clock in here.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "I gave You my heart, and I kept the calendar.",
+                "I keep asking You when, and You keep telling me who You are.",
+                "Some days I look at the clock more than I look at You.",
+                "So here is the calendar too. It is creased from being held so tightly.",
+                "I still want to know when. Will You sit with me while I wait?"
+              ]
+            },
+            {
+              "type": "still",
+              "title": "Nothing to hurry for",
+              "say": "I will be quiet too. Mostly.",
+              "mood": "sleepy",
+              "ref": "PSA.31.14",
+              "seconds": 60
+            },
+            {
+              "type": "write",
+              "title": "What are you waiting for?",
+              "sub": "One thing is enough. Nobody else reads it.",
+              "say": "He is not in a hurry with you.",
+              "mood": "encouraging",
+              "key": "waiting",
+              "kind": "prayer",
+              "starters": [
+                "I am waiting for…",
+                "I wish I knew when…",
+                "Until then, please…"
+              ],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Six words for the next time you wait."
+          ],
+          "steps": [
+            {
+              "type": "fill",
+              "title": "Which words belong here?",
+              "sub": "A prayer of David, from a hard time.",
+              "say": "Guess first. You may be surprised.",
+              "mood": "curious",
+              "ref": "PSA.31.15",
+              "blanks": [
+                "times",
+                "hand",
+                "deliver"
+              ],
+              "bank": [
+                "hand",
+                "days",
+                "times",
+                "house",
+                "deliver",
+                "remember"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say only the beginning",
+              "say": "Six words. Even I can keep those.",
+              "mood": "happy",
+              "body": "Close your hand, then open it, and say: My times are in thy hand.",
+              "note": "You can do this in any line you stand in.",
+              "go": "I said it"
+            },
+            {
+              "type": "write",
+              "title": "How would you say that to a friend who waits?",
+              "say": "Your words, not the old ones.",
+              "mood": "thinking",
+              "key": "friendwait",
+              "kind": "reflection"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Give God one date",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "It is with Him now",
+              "You can stop checking for a while."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "One day ahead that you think about a lot",
+                "sub": "An exam, a visit, a phone call.",
+                "say": "Tell Him which one. He has seen it already.",
+                "mood": "thinking",
+                "label": "Hold to give it",
+                "go": "It is Yours"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Wait with somebody",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Waiting is shorter with two."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Ask about the waiting",
+                "say": "Good question to have in your wool.",
+                "mood": "encouraging",
+                "body": "Ask somebody what they are waiting for, and remember the answer.",
+                "note": "Next week you can ask how it went."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-03",
+      "kind": "Word",
+      "theme": "never alone",
+      "passage": "JHN.16",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Good that He goes?"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for someone who stayed"
+        },
+        {
+          "kind": "read",
+          "title": "Read John 16"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize John 14:26"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFEFC4",
+          "done": [
+            "Not left alone",
+            "He goes where you go."
+          ],
+          "steps": [
+            {
+              "type": "truth",
+              "title": "Did He really say that?",
+              "say": "This one surprised His friends too.",
+              "mood": "surprised",
+              "text": "Jesus told His friends it was good for them that He was going away.",
+              "ok": true,
+              "yes": "Yes. It must have sounded very strange.",
+              "no": "He did say it, strange as it sounds.",
+              "why": "They were sad, and they did not understand it yet. He promised to send them a Comforter.",
+              "ref": "JHN.16.7"
+            },
+            {
+              "type": "cards",
+              "title": "He saw how sad they were",
+              "sub": "The evening before the cross.",
+              "say": "He does not tell them off for it.",
+              "mood": "sad",
+              "cards": [
+                "JHN.16.6",
+                "JHN.16.22"
+              ]
+            },
+            {
+              "type": "match",
+              "title": "What does the Helper do?",
+              "sub": "From John 14 and 16.",
+              "say": "Four good things. Find the other halves.",
+              "mood": "curious",
+              "pairs": [
+                [
+                  "He teaches you",
+                  "all things"
+                ],
+                [
+                  "He reminds you of",
+                  "what Jesus said"
+                ],
+                [
+                  "He guides you into",
+                  "all truth"
+                ],
+                [
+                  "He stays with you",
+                  "for ever"
+                ]
+              ],
+              "yes": "That is a lot of help."
+            },
+            {
+              "type": "pick",
+              "title": "Where could you use a Helper today?",
+              "sub": "On the roads, Jesus was in one place at a time. The Helper is with each of them.",
+              "say": "Everywhere at once. I can only do one field.",
+              "mood": "thinking",
+              "key": "place",
+              "opts": [
+                "At home",
+                "At work or school",
+                "On the way",
+                "In my own head"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Ask Him to come along",
+              "sub": "For this place: {place:lower|wherever you are}.",
+              "say": "I am coming too, if there is room.",
+              "mood": "happy",
+              "label": "Hold to ask",
+              "go": "Amen"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "He reminds you. That is His part."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A promise with three names in it",
+              "sub": "Jesus says it at the table, to His friends.",
+              "say": "The Father, the Son and the Comforter.",
+              "mood": "curious",
+              "cards": [
+                "JHN.14.26"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Find the missing words",
+              "say": "Big words. You have met them now.",
+              "mood": "thinking",
+              "ref": "JHN.14.26",
+              "blanks": [
+                "Comforter",
+                "teach",
+                "remembrance"
+              ],
+              "bank": [
+                "teach",
+                "Stranger",
+                "Comforter",
+                "forget",
+                "remembrance",
+                "carry"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say the last part by heart",
+              "say": "Leave the long bit. Keep the end.",
+              "mood": "encouraging",
+              "body": "“…and bring all things to your remembrance, whatsoever I have said unto you.”",
+              "note": "Say it once, and once more with your eyes closed.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Staying is a quiet kind of love."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Who stayed near you on a hard day?",
+              "sub": "They may have said nothing at all.",
+              "say": "They may not know it mattered.",
+              "mood": "happy",
+              "key": "stayed",
+              "kind": "gratitude",
+              "starters": [
+                "They just sat there and…",
+                "I remember that…"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank God for that person",
+              "say": "Hold it as long as you like them. Long, then.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone on their own",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Nobody is out of His sight."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody who eats alone today",
+                "sub": "You may not even know their name.",
+                "say": "I do not like eating alone either.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Keep somebody company",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "You were there. That was the gift."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Just be there",
+                "say": "No clever words needed. I have none.",
+                "mood": "happy",
+                "body": "Sit, walk or call with somebody for ten minutes, without fixing anything."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-04",
+      "kind": "Practice",
+      "theme": "plans",
+      "passage": "JAS.4",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Ten minutes with open hands"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize James 4:15"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for what was free"
+        },
+        {
+          "kind": "read",
+          "title": "Read James 4"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFF3D6",
+          "done": [
+            "Good plans, open hands",
+            "Leave a little room in every day."
+          ],
+          "steps": [
+            {
+              "type": "pick",
+              "title": "How full is today already?",
+              "say": "Mine says: grass, nap, grass.",
+              "mood": "peek",
+              "key": "full",
+              "opts": [
+                "There is hardly a gap",
+                "About half full",
+                "Wide open",
+                "I have not dared to look"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "James knew people with plans",
+              "sub": "“Vapour” is mist, the kind you see in the morning.",
+              "say": "He does not say: make no plans.",
+              "mood": "thinking",
+              "cards": [
+                "JAS.4.13",
+                "JAS.4.14"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Hold it, then open up",
+              "say": "Tight, tight, tight. And open.",
+              "mood": "happy",
+              "body": "Close your hand as if today’s plan were in it. Now open it. The plan is still there. It can just move.",
+              "go": "Hand open"
+            },
+            {
+              "type": "do",
+              "title": "Ten minutes for a surprise",
+              "say": "I wonder who it will be!",
+              "mood": "excited",
+              "body": "Keep ten minutes free today for something you did not plan.",
+              "note": "If nothing turns up, the ten minutes are yours."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Four small words in front of every plan."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "How James would say it",
+              "say": "Short. I like short.",
+              "mood": "happy",
+              "cards": [
+                "JAS.4.15"
+              ],
+              "big": true
+            },
+            {
+              "type": "order",
+              "title": "Which part comes next?",
+              "say": "Start with the Lord, then go on.",
+              "mood": "curious",
+              "items": [
+                "If the Lord will,",
+                "we shall live,",
+                "and do this,",
+                "or that."
+              ],
+              "yes": "In the right order, and the Lord comes first."
+            },
+            {
+              "type": "write",
+              "title": "“If the Lord will, tomorrow I…” How does it go on?",
+              "sub": "Write a plan you are looking forward to.",
+              "say": "A plan with a window in it.",
+              "mood": "encouraging",
+              "key": "tomorrow",
+              "kind": "reflection",
+              "starters": [
+                "If the Lord will, tomorrow I…"
+              ]
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "The best things had no price tag."
+          ],
+          "steps": [
+            {
+              "type": "multi",
+              "title": "What did you get for nothing today?",
+              "sub": "Pick three.",
+              "say": "Air! Do not forget the air.",
+              "mood": "excited",
+              "key": "free",
+              "n": 3,
+              "opts": [
+                "Water from the tap",
+                "The sky",
+                "A laugh",
+                "A song in my head",
+                "Somebody’s smile",
+                "Air",
+                "A dry place to sit",
+                "A good idea"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Say thank you for all three",
+              "sub": "{free|what was free}",
+              "say": "Three for the price of none.",
+              "mood": "happy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": null
+    },
+    {
+      "day": "2027-02-05",
+      "kind": "Question",
+      "theme": "following",
+      "passage": "NUM.9",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Is it time to stay or to go?"
+        },
+        {
+          "kind": "read",
+          "title": "Read Numbers 9"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 32:8"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Step by step",
+            "Staying can be following too."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A camp under a cloud",
+              "sub": "Israel in the desert, on the way to a land they had never seen.",
+              "say": "Imagine packing up a whole camp!",
+              "mood": "surprised",
+              "cards": [
+                "NUM.9.16-17",
+                "NUM.9.18"
+              ]
+            },
+            {
+              "type": "truth",
+              "title": "How long did they stay?",
+              "say": "I would have unpacked my slippers.",
+              "mood": "thinking",
+              "text": "Sometimes they stayed two days in one place, and sometimes a month or a year.",
+              "ok": true,
+              "yes": "Yes. They moved when the cloud moved.",
+              "no": "It is true. Some stops were very long.",
+              "why": "When the cloud stayed they stayed, and when it went up they packed. Both were following.",
+              "ref": "NUM.9.22"
+            },
+            {
+              "type": "pick",
+              "title": "Which season are you in?",
+              "say": "All four are places God can be.",
+              "mood": "curious",
+              "key": "season",
+              "opts": [
+                "Staying, and it is good",
+                "Staying, and I want to go",
+                "Moving, and I look forward",
+                "Moving, and it is a lot"
+              ],
+              "sayWhy": true
+            },
+            {
+              "type": "still",
+              "title": "The cloud did not leave",
+              "sub": "Half a minute, then you can go on.",
+              "say": "Look up for a bit. I will too.",
+              "mood": "sleepy",
+              "ref": "EXO.13.22",
+              "seconds": 30
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Somebody is watching over your way."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "God says “I will” twice here",
+              "say": "Count them. I use my hooves.",
+              "mood": "curious",
+              "cards": [
+                "PSA.32.8"
+              ],
+              "big": true
+            },
+            {
+              "type": "fill",
+              "title": "What will He do?",
+              "say": "He teaches. He looks. He guides.",
+              "mood": "thinking",
+              "ref": "PSA.32.8",
+              "blanks": [
+                "instruct",
+                "teach",
+                "guide",
+                "eye"
+              ],
+              "bank": [
+                "eye",
+                "push",
+                "instruct",
+                "guide",
+                "hand",
+                "teach"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "What would you like Him to guide you through?",
+              "say": "A whole week? A Tuesday? Both are fine.",
+              "mood": "encouraging",
+              "key": "guideme",
+              "kind": "prayer",
+              "starters": [
+                "Show me how to…",
+                "Keep Your eye on…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who must decide",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "A hard choice is lighter with a prayer."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody at a fork in the road",
+                "sub": "Ask that they feel Him near, whichever way they take.",
+                "say": "Left or right? Hard for anybody.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Walk a little way with someone",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Good talks happen side by side."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Go along for a bit",
+                "say": "Walks are my favorite. Walks and naps.",
+                "mood": "jump",
+                "body": "Walk somebody to the door, the bus or the corner today.",
+                "note": "Far away? Call them while you both walk."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-06",
+      "kind": "Prayer",
+      "theme": "guidance",
+      "passage": "PSA.25",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Show me, teach me, lead me"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 25:4"
+        },
+        {
+          "kind": "read",
+          "title": "Read Psalm 25"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for a good teacher"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Three words, one prayer",
+            "You can pray them anywhere, in one breath."
+          ],
+          "steps": [
+            {
+              "type": "still",
+              "title": "Three slow breaths",
+              "sub": "One for “show me”, one for “teach me”, one for “lead me”.",
+              "say": "In, and out. I breathe like this all day.",
+              "mood": "sleepy",
+              "ref": "PSA.25.1",
+              "seconds": 30
+            },
+            {
+              "type": "cards",
+              "title": "David asks for the same three",
+              "sub": "“Shew” is the old way to write show.",
+              "say": "He asks a lot. God does not mind.",
+              "mood": "happy",
+              "cards": [
+                "PSA.25.4-5"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Which one do you need most today?",
+              "say": "No need to be good at all three.",
+              "mood": "curious",
+              "key": "three",
+              "opts": [
+                "Show me: I cannot see the way",
+                "Teach me: I do not know how",
+                "Lead me: I do not want to go alone"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Which thoughts keep going round in your head?",
+              "sub": "If they will not stop, it helps to tell somebody you trust, too.",
+              "say": "Put them here. Then your head has room.",
+              "mood": "thinking",
+              "key": "thoughts",
+              "kind": "prayer",
+              "starters": [
+                "I keep thinking that…",
+                "Help me know…"
+              ],
+              "private": true
+            },
+            {
+              "type": "hold",
+              "title": "Give Him the whole heap",
+              "sub": "God, which thoughts are Yours, and which are only mine?",
+              "say": "He can sort it better than we can.",
+              "mood": "encouraging",
+              "label": "Hold to pray",
+              "go": "Amen"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "A prayer that fits in one breath."
+          ],
+          "steps": [
+            {
+              "type": "order",
+              "title": "Build the prayer",
+              "say": "Ways first, then paths.",
+              "mood": "curious",
+              "items": [
+                "Shew me",
+                "thy ways, O LORD;",
+                "teach me",
+                "thy paths."
+              ],
+              "yes": "Short, and all there."
+            },
+            {
+              "type": "cards",
+              "title": "Now read it whole",
+              "say": "Eight seconds. I counted.",
+              "mood": "happy",
+              "cards": [
+                "PSA.25.4"
+              ],
+              "big": true
+            },
+            {
+              "type": "confirm",
+              "title": "Pray it in one breath",
+              "say": "Big breath. Bigger. Go!",
+              "mood": "determined",
+              "ref": "PSA.25.4",
+              "note": "Breathe in on the first half, out on the second.",
+              "go": "I prayed it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "What they gave you is still in use."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Who taught you something you still use?",
+              "sub": "Tying shoes counts. So does saying sorry.",
+              "say": "My mother taught me which grass is good.",
+              "mood": "proud",
+              "key": "teacher",
+              "kind": "gratitude",
+              "starters": [
+                "They showed me how to…",
+                "I still hear them say…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": null
+    },
+    {
+      "day": "2027-02-07",
+      "kind": "Story",
+      "theme": "welcome",
+      "passage": "ACT.10",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "The stranger’s house"
+        },
+        {
+          "kind": "read",
+          "title": "Read Acts 10"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Acts 10:34"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F29A4A",
+          "bg": "#FFE3C4",
+          "done": [
+            "God was there first",
+            "He got to that house before Peter did."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "A soldier and a roof",
+              "say": "Two people praying, far apart. Watch!",
+              "mood": "excited",
+              "pages": [
+                "In Caesarea lives Cornelius, a Roman officer. He prays, and he gives a lot to people who have little. One afternoon an angel calls him by his name: his prayers have been heard.",
+                "He is told to send for a man called Peter, who is staying in a house by the sea. So three of his people set off.",
+                "The next day Peter is praying up on the roof, and he is hungry. He sees a great sheet come down from heaven, full of animals. Three times. He wonders what on earth it means.",
+                "Then somebody calls at the gate. Three strangers. And the Spirit tells Peter: go with them, I have sent them.",
+                "So Peter steps into a house he would never have entered before. It is full of people waiting for him. God had already been at work there."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "What Peter understood at last",
+              "say": "It took him a while. That is all right.",
+              "mood": "surprised",
+              "cards": [
+                "ACT.10.28",
+                "ACT.10.35"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Who did you think was too far away from God?",
+              "sub": "No name needed. He knows who you mean.",
+              "say": "It may even be you. He is near you as well.",
+              "mood": "thinking",
+              "key": "faraway",
+              "kind": "reflection",
+              "starters": [
+                "I never thought that…",
+                "Maybe God is already…"
+              ],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "He has no favorites. Everybody counts."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Peter says it out loud",
+              "sub": "“No respecter of persons”: nobody counts more than another.",
+              "say": "He sounds a little surprised himself.",
+              "mood": "peek",
+              "cards": [
+                "ACT.10.34"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Finish Peter’s sentence",
+              "say": "You know this one. Nearly.",
+              "mood": "encouraging",
+              "ref": "ACT.10.34",
+              "blanks": [
+                "truth",
+                "perceive",
+                "respecter",
+                "persons"
+              ],
+              "bank": [
+                "persons",
+                "perceive",
+                "princes",
+                "truth",
+                "respecter",
+                "doubt"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "How would you explain that to a child of six?",
+              "say": "Small words are the best ones.",
+              "mood": "curious",
+              "key": "childofsix",
+              "kind": "reflection"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for a stranger",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "God knows their name."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody you saw and do not know",
+                "sub": "Ask God to be at their house already.",
+                "say": "Think of a face from today or yesterday.",
+                "mood": "curious",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Say hello to someone new",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "A hello can open a whole house."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "One hello further than usual",
+                "say": "I say baa to everybody. It works.",
+                "mood": "happy",
+                "body": "Greet one person today whom you usually pass by.",
+                "note": "A nod counts, if you are shy."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-08",
+      "kind": "Word",
+      "theme": "love",
+      "passage": "1JN.4",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Who loved first?"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for an early love"
+        },
+        {
+          "kind": "read",
+          "title": "Read 1 John 4"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize 1 John 4:19"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFEFC4",
+          "done": [
+            "He went first",
+            "You love because you are loved."
+          ],
+          "steps": [
+            {
+              "type": "order",
+              "title": "Put love in the right order",
+              "sub": "From 1 John 4.",
+              "say": "Careful. Many people begin at the end.",
+              "mood": "curious",
+              "items": [
+                "God loves us",
+                "He sends His Son",
+                "We come to know that love",
+                "We love each other"
+              ],
+              "yes": "That is it. It starts with Him."
+            },
+            {
+              "type": "cards",
+              "title": "John says it in two lines",
+              "say": "Short lines. A whole life in them.",
+              "mood": "happy",
+              "cards": [
+                "1JN.4.9",
+                "1JN.4.11"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Which one sounds like you today?",
+              "say": "I am a bit of both, before breakfast.",
+              "mood": "thinking",
+              "key": "sounds",
+              "opts": [
+                "I love, and I hope to be loved back",
+                "I am loved, so I can love",
+                "It changes by the hour"
+              ],
+              "sayWhy": true
+            },
+            {
+              "type": "confirm",
+              "title": "Turn it the right way round",
+              "say": "Nice and slow, like chewing.",
+              "mood": "sleepy",
+              "body": "Say it slowly: I am loved already. I do not have to earn it today.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Eight words. The order matters."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "The shortest one of the month",
+              "say": "Blink and you miss it.",
+              "mood": "surprised",
+              "cards": [
+                "1JN.4.19"
+              ],
+              "big": true
+            },
+            {
+              "type": "confirm",
+              "title": "Say it in three ways",
+              "say": "I can only do loud and louder.",
+              "mood": "jump",
+              "body": "Say it loud. Then in a whisper. Then the way you would say it to a small child.",
+              "go": "All three"
+            },
+            {
+              "type": "fill",
+              "title": "Two words make the difference",
+              "say": "Who went first? Show me.",
+              "mood": "thinking",
+              "ref": "1JN.4.19",
+              "blanks": [
+                "because",
+                "first"
+              ],
+              "bank": [
+                "first",
+                "until",
+                "because",
+                "last",
+                "unless"
+              ]
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "You were loved before you could say it."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Who loved you before you could do anything for them?",
+              "sub": "A parent, a grandparent, a neighbor. Or God Himself.",
+              "say": "Somebody carried you once. Think of that!",
+              "mood": "happy",
+              "key": "earlylove",
+              "kind": "gratitude",
+              "starters": [
+                "Before I could…",
+                "They always…"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him who loved first of all",
+              "say": "Here we sit, the two of us. Loved.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who feels unloved",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "He loved them first, too."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Ask God to let them feel it today",
+                "sub": "He loves them already. Ask that it gets through.",
+                "say": "A good one. I will pray along.",
+                "mood": "encouraging",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Go first",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Somebody had to begin. It was you."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Do not wait for them to start",
+                "say": "You first. Then they can be second.",
+                "mood": "determined",
+                "body": "Be the first to write, to wave or to say hello today.",
+                "note": "If nothing comes back, it was still love."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-09",
+      "kind": "Meet God",
+      "theme": "grace",
+      "passage": "ROM.5",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Nothing left to pay"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Romans 5:8"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for an unearned gift"
+        },
+        {
+          "kind": "read",
+          "title": "Read Romans 5"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "A gift is a gift",
+            "You do not owe Him for today."
+          ],
+          "steps": [
+            {
+              "type": "letter",
+              "title": "A letter with empty pockets",
+              "sub": "Take your time with it.",
+              "say": "This one made me quiet.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "Before I turned to You, You had already paid.",
+                "It was not on one of my good days. It was before I had said sorry for anything.",
+                "And I still come back with small coins in my hand, trying to settle it.",
+                "Nobody pays for a gift. I know that, and I still try.",
+                "Teach me to receive. I am slow at it.",
+                "What do I do with my hands when they are empty?"
+              ]
+            },
+            {
+              "type": "still",
+              "title": "When we had no strength",
+              "say": "Nothing to do now. That is the point.",
+              "mood": "sleepy",
+              "ref": "ROM.5.6",
+              "seconds": 60
+            },
+            {
+              "type": "write",
+              "title": "What do you keep trying to pay back?",
+              "sub": "Only you see this. If it weighs a lot, tell somebody you trust about it.",
+              "say": "You can put the coins down here.",
+              "mood": "encouraging",
+              "key": "payback",
+              "kind": "prayer",
+              "starters": [
+                "I keep trying to…",
+                "It is hard to receive…",
+                "Thank You that…"
+              ],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Not when you were ready. Before."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Look for the little word “while”",
+              "sub": "“Commendeth his love” means He shows it.",
+              "say": "There it is, in the middle.",
+              "mood": "peek",
+              "cards": [
+                "ROM.5.8"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Put the strong words in",
+              "say": "Four of them. Mind the last one.",
+              "mood": "determined",
+              "ref": "ROM.5.8",
+              "blanks": [
+                "commendeth",
+                "love",
+                "sinners",
+                "died"
+              ],
+              "bank": [
+                "love",
+                "strangers",
+                "died",
+                "commendeth",
+                "sinners",
+                "waited"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it with your own name in it",
+              "say": "It still fits. I tried mine.",
+              "mood": "proud",
+              "body": "Say the end again, and say your own name where the verse says “us”.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "You only had to hold out your hands."
+          ],
+          "steps": [
+            {
+              "type": "pick",
+              "title": "Which of these did you not earn?",
+              "say": "Trick question, I think. None of them!",
+              "mood": "surprised",
+              "key": "unearned",
+              "opts": [
+                "This morning",
+                "A second chance",
+                "Somebody’s patience",
+                "Being born at all"
+              ],
+              "sayWhy": true
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him, just for this",
+              "say": "Just thanks. Nothing to add.",
+              "mood": "peek",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who feels guilty",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Grace is already on its way there."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who cannot let go of a mistake",
+                "sub": "Ask God to show them that it is paid.",
+                "say": "We all know one. Some of us are one.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Give without a reason",
+          "tag": "Any time · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "No occasion, no bill. Just a gift."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "A gift for no reason",
+                "say": "A snack is always a good idea.",
+                "mood": "excited",
+                "body": "Give somebody something small today, and say that it is for nothing."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-10",
+      "kind": "Story",
+      "theme": "gift",
+      "passage": "LUK.7",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "The jar of perfume"
+        },
+        {
+          "kind": "read",
+          "title": "Read Luke 7"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 141:2"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F29A4A",
+          "bg": "#FFE3C4",
+          "done": [
+            "She brought what she had",
+            "And He took her side."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "Dinner at the house of Simon",
+              "say": "Smell that? No, wait. It comes later.",
+              "mood": "curious",
+              "pages": [
+                "A man called Simon has asked Jesus to dinner. They are at the table when a woman comes in. Simon knows about her, and he thinks he knows enough.",
+                "She carries a jar of perfume. She stands behind Jesus, at His feet, and she cries. She dries His feet with her hair, and then she pours the perfume out.",
+                "The room stares. Simon says nothing, but he thinks: if Jesus knew who she is, He would not let her do that.",
+                "Jesus answers what Simon only thought. He had come into this house, and there was no water for His feet, no kiss, no oil. She has brought all of it.",
+                "Then He turns to her. She is forgiven, and she can go in peace."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "The little story He told Simon",
+              "sub": "Before He spoke about her, He asked Simon a question.",
+              "say": "Two people with debts. Same happy end.",
+              "mood": "thinking",
+              "cards": [
+                "LUK.7.41-42",
+                "LUK.7.43"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "What is precious to you that you could bring Him?",
+              "say": "I have some very good wool.",
+              "mood": "curious",
+              "key": "precious",
+              "opts": [
+                "My time",
+                "Something I am good at",
+                "My music",
+                "Something I am shy about"
+              ],
+              "sayWhy": true
+            },
+            {
+              "type": "do",
+              "title": "Pour a little of it out",
+              "say": "It does not have to smell of anything.",
+              "mood": "encouraging",
+              "body": "Take five minutes today and give God the thing you just picked.",
+              "note": "Play it, draw it, walk it, or simply tell Him."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Your hands can pray too."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A prayer you can almost smell",
+              "sub": "David asks that his prayer may rise like sweet smoke.",
+              "say": "Incense. It tickles my nose.",
+              "mood": "surprised",
+              "cards": [
+                "PSA.141.2"
+              ]
+            },
+            {
+              "type": "order",
+              "title": "What rises first?",
+              "say": "First the smoke, then the hands.",
+              "mood": "curious",
+              "items": [
+                "Let my prayer be set forth",
+                "before thee as incense;",
+                "and the lifting up of my hands",
+                "as the evening sacrifice."
+              ],
+              "yes": "It all goes up, in the right order."
+            },
+            {
+              "type": "confirm",
+              "title": "Say it with your hands",
+              "say": "Slowly, like smoke going up.",
+              "mood": "jump",
+              "ref": "PSA.141.2",
+              "note": "Lift your hands a little, if you like. Low is fine.",
+              "go": "I prayed it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone people stare at",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Jesus would have taken their side."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody everybody has an opinion on",
+                "sub": "At school, at work, online.",
+                "say": "He sees more than the room sees.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Make somebody feel welcome",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Water, a kiss, a chair. Small things."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "What Simon forgot",
+                "say": "I always offer grass. Nobody takes it.",
+                "mood": "happy",
+                "body": "Offer somebody a drink, a seat or a coat hook today before they ask."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-11",
+      "kind": "Practice",
+      "theme": "forgiveness",
+      "passage": "EPH.4",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Put one thing down"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Ephesians 4:32"
+        },
+        {
+          "kind": "read",
+          "title": "Read Ephesians 4"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFF3D6",
+          "done": [
+            "A little lighter",
+            "It may take more than one day."
+          ],
+          "steps": [
+            {
+              "type": "truth",
+              "title": "What is forgiving?",
+              "say": "People mix this one up a lot.",
+              "mood": "thinking",
+              "text": "Forgiving somebody means saying that it was fine.",
+              "ok": false,
+              "yes": "Right. It was not fine, and you can still put it down.",
+              "no": "Almost. Something wrong stays wrong.",
+              "why": "The verse talks about putting bitterness and anger away. It does not call the hurt a good thing.",
+              "ref": "EPH.4.31"
+            },
+            {
+              "type": "confirm",
+              "title": "One thing before we go on",
+              "say": "This matters to me. Read it twice.",
+              "mood": "determined",
+              "body": "Forgiving does not mean going back to somebody who hurts you. If that is happening, tell somebody you trust. You deserve to be safe.",
+              "go": "I read it"
+            },
+            {
+              "type": "pick",
+              "title": "Who is it about today?",
+              "sub": "Forgiving includes yourself.",
+              "say": "Number three is allowed. Really.",
+              "mood": "curious",
+              "key": "whoabout",
+              "opts": [
+                "Somebody close",
+                "Somebody from long ago",
+                "Me",
+                "I do not know yet"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Put a corner of it in His hands",
+              "sub": "You can say: God, I want to want this. Help me.",
+              "say": "Not all of it. A corner is a start.",
+              "mood": "encouraging",
+              "label": "Hold to let go",
+              "go": "Amen"
+            },
+            {
+              "type": "do",
+              "title": "Be on your own side tonight",
+              "say": "Talk to yourself as you would to me.",
+              "mood": "happy",
+              "body": "Tell yourself one kind sentence tonight, the way you would to a friend.",
+              "note": "“That was a hard day, and you are still here” is a good one."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Take one word of it into the day."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Three soft words in a row",
+              "say": "Kind is the first. I like the second.",
+              "mood": "happy",
+              "cards": [
+                "EPH.4.32"
+              ],
+              "big": true
+            },
+            {
+              "type": "fill",
+              "title": "Which soft word goes where?",
+              "say": "Tenderhearted is a long one. Breathe.",
+              "mood": "thinking",
+              "ref": "EPH.4.32",
+              "blanks": [
+                "kind",
+                "tenderhearted",
+                "forgiving"
+              ],
+              "bank": [
+                "tenderhearted",
+                "strict",
+                "forgiving",
+                "kind",
+                "forgetting",
+                "clever"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Which word will you carry today?",
+              "say": "I will carry one too. They weigh nothing.",
+              "mood": "encouraging",
+              "key": "softword",
+              "opts": [
+                "Kind",
+                "Tenderhearted",
+                "Forgiving"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for peace with someone",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "A small step toward peace still counts."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody you are not at peace with",
+                "sub": "Ask God to be good to them, and to you.",
+                "say": "You do not have to like it yet.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Say sorry for one small thing",
+          "tag": "Evening · 2 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "That took some courage."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "A short sorry",
+                "say": "Without a “but” at the end. I know, I know.",
+                "mood": "peek",
+                "body": "Say sorry to somebody for one small thing, in one sentence."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-12",
+      "kind": "Wisdom",
+      "theme": "together",
+      "passage": "ECC.4",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Nobody gets warm alone"
+        },
+        {
+          "kind": "read",
+          "title": "Read Ecclesiastes 4"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for what is warm"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Ecclesiastes 4:10"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F0B860",
+          "bg": "#FFEFC4",
+          "done": [
+            "Two are better than one",
+            "You were not made to hold yourself up."
+          ],
+          "steps": [
+            {
+              "type": "pick",
+              "title": "Who could you call in the middle of the night?",
+              "sub": "You are scared, or sick, or stuck somewhere.",
+              "say": "If nobody comes to mind, that is good to know too.",
+              "mood": "curious",
+              "key": "nightcall",
+              "opts": [
+                "Somebody in my family",
+                "A friend",
+                "Somebody older I trust",
+                "I would have to think"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "An old teacher did the counting",
+              "sub": "The Preacher, who looked at everything under the sun.",
+              "say": "Two sheep: warm. One sheep: brr.",
+              "mood": "thinking",
+              "cards": [
+                "ECC.4.9",
+                "ECC.4.11"
+              ]
+            },
+            {
+              "type": "match",
+              "title": "Why are two better?",
+              "say": "I know the one about the cold.",
+              "mood": "excited",
+              "pairs": [
+                [
+                  "One falls",
+                  "the other lifts him up"
+                ],
+                [
+                  "One is cold",
+                  "two keep each other warm"
+                ],
+                [
+                  "One is attacked",
+                  "two can stand up to it"
+                ],
+                [
+                  "A cord of three threads",
+                  "does not break quickly"
+                ]
+              ],
+              "yes": "Four good reasons to call somebody."
+            },
+            {
+              "type": "do",
+              "title": "Tell one person on your list",
+              "say": "Now they know. It is good to know.",
+              "mood": "happy",
+              "body": "Write to somebody you could call at night: I am glad that you are there.",
+              "note": "No name yet? Ask God for one, and say hello to somebody today."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "If one falls, the other one is there."
+          ],
+          "steps": [
+            {
+              "type": "fill",
+              "title": "Start with the gaps today",
+              "say": "Somebody fell down in this verse. Ouch.",
+              "mood": "surprised",
+              "ref": "ECC.4.10",
+              "blanks": [
+                "fall",
+                "lift",
+                "fellow",
+                "help"
+              ],
+              "bank": [
+                "lift",
+                "fall",
+                "leave",
+                "fellow",
+                "help",
+                "laugh"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "Now read it whole, slowly",
+              "sub": "If you are the one alone right now, God sees it. Tell somebody.",
+              "say": "“Woe to him” means: how hard for him.",
+              "mood": "sad",
+              "cards": [
+                "ECC.4.10"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Remember the first half",
+              "say": "That is the half with the hand in it.",
+              "mood": "encouraging",
+              "body": "Say from memory: if they fall, the one will lift up his fellow.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Warm is a good thing to be."
+          ],
+          "steps": [
+            {
+              "type": "multi",
+              "title": "What kept you warm this week?",
+              "sub": "Pick two.",
+              "say": "I come with my own blanket.",
+              "mood": "proud",
+              "key": "warm",
+              "n": 2,
+              "opts": [
+                "A real blanket",
+                "Soup or tea",
+                "A hug",
+                "Sun through a window",
+                "A good talk",
+                "Thick socks",
+                "Somebody’s joke"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him for the warmth",
+              "sub": "{warm|for every warm thing}",
+              "say": "Lean in a little.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who fell",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Two of you are holding them now."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who is having a bad time",
+                "sub": "Say their name, and ask God to lift them up.",
+                "say": "We lift together. One, two, three.",
+                "mood": "determined",
+                "label": "Hold to lift",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Help somebody up",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "They will remember that hand."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Take one end of something",
+                "say": "Two carry better. I pull, you push.",
+                "mood": "jump",
+                "body": "Carry, tidy or finish something together with somebody today."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-13",
+      "kind": "Question",
+      "theme": "belonging",
+      "passage": "1CO.12",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Which part are you?"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "read",
+          "title": "Read 1 Corinthians 12"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize 1 Corinthians 12:27"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "You belong to it",
+            "In the kitchen and in the car too."
+          ],
+          "steps": [
+            {
+              "type": "match",
+              "title": "What is each one good at?",
+              "sub": "Paul names the parts. The jobs are our guess.",
+              "say": "I have four feet. Does that count double?",
+              "mood": "excited",
+              "pairs": [
+                [
+                  "The hand",
+                  "carries and helps"
+                ],
+                [
+                  "The ear",
+                  "listens"
+                ],
+                [
+                  "The eye",
+                  "notices"
+                ],
+                [
+                  "The foot",
+                  "goes there first"
+                ]
+              ],
+              "yes": "And each of them needs the others."
+            },
+            {
+              "type": "cards",
+              "title": "Imagine a body that is only an eye",
+              "sub": "Paul writes this to people, not to a building.",
+              "say": "It would be all look and no lunch.",
+              "mood": "surprised",
+              "cards": [
+                "1CO.12.17",
+                "1CO.12.18"
+              ]
+            },
+            {
+              "type": "truth",
+              "title": "And the weak ones?",
+              "say": "I sometimes wonder about my tail.",
+              "mood": "thinking",
+              "text": "The parts that look weaker are the ones a body can do without.",
+              "ok": false,
+              "yes": "Right. Paul calls them necessary.",
+              "no": "The other way round. Paul calls them necessary.",
+              "why": "Nobody has to be like the others to belong. And nobody is spare.",
+              "ref": "1CO.12.22"
+            },
+            {
+              "type": "pick",
+              "title": "Which part are you most days?",
+              "say": "It can be another one tomorrow.",
+              "mood": "curious",
+              "key": "part",
+              "opts": [
+                "A hand: I help",
+                "An ear: I listen",
+                "An eye: I notice",
+                "A foot: I go"
+              ],
+              "sayWhy": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "“Ye” is all of you. You are in it."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A letter to a whole church",
+              "sub": "“In particular” means each one of you.",
+              "say": "He means every single one of them.",
+              "mood": "happy",
+              "cards": [
+                "1CO.12.27"
+              ]
+            },
+            {
+              "type": "order",
+              "title": "Put the body together",
+              "say": "Head on top, please.",
+              "mood": "peek",
+              "items": [
+                "Now ye are",
+                "the body of Christ,",
+                "and members",
+                "in particular."
+              ],
+              "yes": "All the parts are where they belong."
+            },
+            {
+              "type": "write",
+              "title": "Where did you last feel that you belonged?",
+              "say": "With my flock, in the rain. Strange but true.",
+              "mood": "thinking",
+              "key": "belonged",
+              "kind": "reflection",
+              "starters": [
+                "I felt it when…",
+                "I would like to feel it…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for your church or circle",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Every part was in it."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For the people you believe together with",
+                "sub": "No church or circle yet? Pray that you find your people.",
+                "say": "The loud ones and the quiet ones.",
+                "mood": "happy",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Thank a part nobody sees",
+          "tag": "Evening · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Somebody saw the work behind the work."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Somebody set up the chairs",
+                "say": "Who fills my trough? I should say thanks.",
+                "mood": "curious",
+                "body": "Thank somebody whose work is only noticed when it is not done."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-14",
+      "kind": "Meet God",
+      "theme": "new heart",
+      "passage": "EZK.36",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "A heart that is soft again"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Ezekiel 36:26"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "read",
+          "title": "Read Ezekiel 36"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "A new heart",
+            "He gives it. You need not make it."
+          ],
+          "steps": [
+            {
+              "type": "still",
+              "title": "The shops are full of hearts",
+              "sub": "God speaks of one too.",
+              "say": "Put a hoof on yours. Or a hand.",
+              "mood": "sleepy",
+              "ref": "EZK.36.26",
+              "seconds": 60
+            },
+            {
+              "type": "letter",
+              "title": "A letter from behind a wall",
+              "say": "Some of this is mine too.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "Some places in me have gone hard, like ground that many feet have walked on.",
+                "Now they keep out the good things as well.",
+                "I cannot make myself soft. I have tried.",
+                "Where I have become hard, make me soft again.",
+                "Do it gently. I do not know yet what I will feel."
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Where has it become a little hard?",
+              "sub": "If it hurts there, a friend or an adult you trust can help you carry it.",
+              "say": "No rush. Soft things take time.",
+              "mood": "encouraging",
+              "key": "hardplace",
+              "kind": "prayer",
+              "starters": [
+                "It got hard when…",
+                "I would like to feel…",
+                "Please be gentle with…"
+              ],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Stone out, heart in."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Count what is new",
+              "sub": "God says this to a people who are far from home.",
+              "say": "A heart and a spirit. That makes two.",
+              "mood": "curious",
+              "cards": [
+                "EZK.36.26"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "What goes out, and what comes in?",
+              "say": "Stony out. Flesh in. Much cozier.",
+              "mood": "happy",
+              "ref": "EZK.36.26",
+              "blanks": [
+                "heart",
+                "spirit",
+                "stony",
+                "flesh"
+              ],
+              "bank": [
+                "flesh",
+                "spirit",
+                "golden",
+                "heart",
+                "stony",
+                "coat"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say the first line with a hand on your heart",
+              "say": "Bumm. Bumm. Hear that?",
+              "mood": "surprised",
+              "body": "“A new heart also will I give you, and a new spirit will I put within you.”",
+              "go": "I said it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who is lonely",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "They are on somebody’s heart now."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who finds this week hard",
+                "sub": "Somebody who misses somebody.",
+                "say": "Hearts in every window can make you feel alone.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Tell someone you love them",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "It is never too often."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Say it to somebody who does not expect it",
+                "say": "Grandmothers like it best, I hear.",
+                "mood": "excited",
+                "body": "Tell one person today that you love them, or that you are glad they exist."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-15",
+      "kind": "Word",
+      "theme": "armor",
+      "passage": "EPH.6",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Dressed to stand"
+        },
+        {
+          "kind": "read",
+          "title": "Read Ephesians 6"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Ephesians 6:11"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFEFC4",
+          "done": [
+            "Still standing",
+            "The strength is His."
+          ],
+          "steps": [
+            {
+              "type": "match",
+              "title": "What is each piece for?",
+              "sub": "Paul looks at a soldier and thinks of God.",
+              "say": "My helmet sits a bit crooked.",
+              "mood": "excited",
+              "pairs": [
+                [
+                  "The belt",
+                  "truth"
+                ],
+                [
+                  "The shield",
+                  "faith"
+                ],
+                [
+                  "The helmet",
+                  "salvation"
+                ],
+                [
+                  "The shoes",
+                  "the gospel of peace"
+                ]
+              ],
+              "yes": "Dressed from head to foot."
+            },
+            {
+              "type": "truth",
+              "title": "Who is it against?",
+              "say": "Careful, this one is easy to get wrong.",
+              "mood": "thinking",
+              "text": "Paul says that our fight is against other people.",
+              "ok": false,
+              "yes": "Right. Never against people.",
+              "no": "Just the opposite. It is not against people.",
+              "why": "Paul says it is not against “flesh and blood”. The person in front of you is not the enemy.",
+              "ref": "EPH.6.12"
+            },
+            {
+              "type": "cards",
+              "title": "Read how he says it",
+              "sub": "Nobody is told to run, or to hit.",
+              "say": "Count how often he says stand.",
+              "mood": "curious",
+              "cards": [
+                "EPH.6.10",
+                "EPH.6.13",
+                "EPH.6.14"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Which piece do you need today?",
+              "say": "Shoes for me. Two pairs.",
+              "mood": "peek",
+              "key": "piece",
+              "opts": [
+                "Truth: I want to be honest",
+                "Peace: I want to stay calm",
+                "Faith: I want to trust",
+                "Salvation: I want to know I am His"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Now stand",
+              "say": "Feet on the floor. All of them.",
+              "mood": "determined",
+              "body": "Stand up for a moment, both feet flat. Say: I am strong in the Lord. I do not have to be strong on my own.",
+              "go": "I stood"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Put it on before you need it."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "The whole set, not half of it",
+              "sub": "“Wiles” are tricks.",
+              "say": "Jesus is stronger. I stand close to Him.",
+              "mood": "proud",
+              "cards": [
+                "EPH.6.11"
+              ]
+            },
+            {
+              "type": "order",
+              "title": "Get dressed in the right order",
+              "say": "Socks first. No, sorry, wrong list.",
+              "mood": "happy",
+              "items": [
+                "Put on the whole armour of God,",
+                "that ye may be able to stand",
+                "against the wiles of the devil."
+              ],
+              "yes": "Buttoned up correctly."
+            },
+            {
+              "type": "confirm",
+              "title": "Say it as you get dressed",
+              "say": "Tomorrow morning is a good moment too.",
+              "mood": "encouraging",
+              "ref": "EPH.6.11",
+              "note": "One half while you put on one shoe, one half with the other.",
+              "go": "I said it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone under pressure",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "They are not standing there alone."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who has to be brave today",
+                "sub": "An exam, a hard talk, a hospital bed.",
+                "say": "We stand behind them, you and I.",
+                "mood": "determined",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Stand next to somebody",
+          "tag": "Any time · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Side by side is a good place."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Do not let them stand alone",
+                "say": "I will stand on your other side.",
+                "mood": "encouraging",
+                "body": "Stand by somebody today: back up a true word, or sit down where nobody sits."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-16",
+      "kind": "Story",
+      "theme": "being seen",
+      "passage": "JHN.1",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Under the fig tree"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize John 1:39"
+        },
+        {
+          "kind": "read",
+          "title": "Read John 1"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for what only you saw"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F29A4A",
+          "bg": "#FFE3C4",
+          "done": [
+            "Seen before you were called",
+            "He knew the tree, too."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "Come and see",
+              "say": "He asks good questions, have you noticed?",
+              "mood": "curious",
+              "pages": [
+                "Two men walk behind Jesus. He turns round and asks them what they are looking for. They ask Him where He is staying.",
+                "He does not explain it to them. He says: come and see. And they stay with Him for the rest of that day.",
+                "The next day, Philip tells his friend Nathanael about Jesus from Nazareth. Nathanael asks: can anything good come from there? Philip does not argue. He says: come and see.",
+                "Nathanael comes, and Jesus speaks as if He had known him for a long time. How do You know me? Jesus says: when you were under the fig tree, before Philip called you, I saw you."
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Where is your fig tree?",
+              "sub": "Where you think nobody sees you. If it is lonely there, tell somebody you trust.",
+              "say": "Mine is behind the barn.",
+              "mood": "thinking",
+              "key": "figtree",
+              "kind": "reflection",
+              "starters": [
+                "I am often alone at…",
+                "Nobody sees that I…",
+                "I would like Him to see…"
+              ],
+              "private": true
+            },
+            {
+              "type": "cards",
+              "title": "And He had more for him",
+              "say": "That was only the beginning!",
+              "mood": "surprised",
+              "cards": [
+                "JHN.1.49-50"
+              ]
+            },
+            {
+              "type": "do",
+              "title": "Go and sit there for a moment",
+              "say": "I will look the other way.",
+              "mood": "peek",
+              "body": "Be in that place for two minutes today, and say: You see me here.",
+              "note": "A bed, a bus seat or a stairwell can be a fig tree."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Three words are enough to invite somebody."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "What did He say to them?",
+              "sub": "The tenth hour: late in the afternoon, by the way people counted there.",
+              "say": "No lecture. I like that about Him.",
+              "mood": "happy",
+              "cards": [
+                "JHN.1.39"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Complete the afternoon",
+              "say": "They forgot to go home. I can see why.",
+              "mood": "curious",
+              "ref": "JHN.1.39",
+              "blanks": [
+                "Come",
+                "dwelt",
+                "abode",
+                "hour"
+              ],
+              "bank": [
+                "dwelt",
+                "hour",
+                "Come",
+                "worked",
+                "abode",
+                "mile"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Keep the three small words",
+              "say": "Say them as if the door stood open.",
+              "mood": "excited",
+              "body": "“Come and see.” Say it once as if He said it to you, and once as if you said it to a friend.",
+              "go": "Said twice"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Now two of you know about it."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "What good thing did nobody see but you?",
+              "sub": "A bird, a light, a kindness in passing.",
+              "say": "I saw a snail climb a whole fence.",
+              "mood": "excited",
+              "key": "onlyi",
+              "kind": "gratitude",
+              "starters": [
+                "Nobody else noticed, but…"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "He saw it too. Thank Him",
+              "say": "It was a very good snail.",
+              "mood": "happy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who feels invisible",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "God saw them before you did."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody nobody asks about",
+                "sub": "Ask that somebody sees them today. It can be you.",
+                "say": "Somebody comes to my mind. And to yours?",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Notice somebody out loud",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Seen, and told so."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Tell them what you saw",
+                "say": "Your ears are nice, by the way.",
+                "mood": "happy",
+                "body": "Tell one person something good that you have noticed about them."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-17",
+      "kind": "Prayer",
+      "theme": "cares",
+      "passage": "1PE.5",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "One at a time"
+        },
+        {
+          "kind": "read",
+          "title": "Read 1 Peter 5"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for help in a hard time"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize 1 Peter 5:7"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Handed over",
+            "You can come back with the next one."
+          ],
+          "steps": [
+            {
+              "type": "multi",
+              "title": "What is in your bag today?",
+              "sub": "Pick the two heaviest.",
+              "say": "Let me see. Oh. That is a lot.",
+              "mood": "curious",
+              "key": "bag",
+              "n": 2,
+              "opts": [
+                "Somebody I worry about",
+                "Tomorrow",
+                "Something I said",
+                "Something unfinished",
+                "How I feel",
+                "Too much at once",
+                "Something I cannot change"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Hand over the first two",
+              "sub": "{bag|what is heavy}",
+              "say": "One at a time. There is no line behind you.",
+              "mood": "encouraging",
+              "label": "Hold to give",
+              "go": "It is Yours"
+            },
+            {
+              "type": "cards",
+              "title": "Somebody did this before you",
+              "sub": "David wrote it when a friend had turned on him.",
+              "say": "He can hold the bag and you.",
+              "mood": "happy",
+              "cards": [
+                "PSA.55.22"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "What else is down there, at the bottom?",
+              "sub": "Write it to Him. Then it is not only in your bag.",
+              "say": "It is often a small one that is so heavy.",
+              "mood": "thinking",
+              "key": "bottom",
+              "kind": "prayer",
+              "starters": [
+                "And then there is…",
+                "Please hold…"
+              ],
+              "private": true
+            },
+            {
+              "type": "confirm",
+              "title": "You are not the only one",
+              "say": "No sheep carries the whole flock.",
+              "mood": "determined",
+              "body": "Peter wrote to people in many places who carried the same things. If yours is heavy, it helps to tell somebody you trust.",
+              "go": "Thank you"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Throw it, and let Him keep it."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "“Casting” is another word for throwing",
+              "say": "Not handing over politely. Throwing!",
+              "mood": "surprised",
+              "cards": [
+                "1PE.5.7"
+              ],
+              "big": true
+            },
+            {
+              "type": "order",
+              "title": "What do you throw, and where?",
+              "say": "Good aim. He is hard to miss.",
+              "mood": "excited",
+              "items": [
+                "Casting",
+                "all your care",
+                "upon him;",
+                "for he careth for you."
+              ],
+              "yes": "All of it, and all on Him."
+            },
+            {
+              "type": "confirm",
+              "title": "Say it and throw",
+              "say": "I ate mine. Yours is for throwing.",
+              "mood": "jump",
+              "body": "Crumple up a piece of paper, and throw it while you say the verse.",
+              "note": "A sock works too.",
+              "go": "Thrown"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Hard days can still hold help."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "What helped you through something hard?",
+              "sub": "The hard thing does not have to be good. The help was.",
+              "say": "A friend with snacks, in my case.",
+              "mood": "encouraging",
+              "key": "helped",
+              "kind": "gratitude",
+              "starters": [
+                "What helped was…",
+                "I did not expect…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone with a heavy bag",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "One corner of it is in your hands now."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who says “I am fine”",
+                "sub": "Ask God to take the heaviest piece first.",
+                "say": "They say it very fast. I noticed.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Carry something for somebody",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Lighter for them, and somehow for you."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Take one thing off their list",
+                "say": "I can carry hay. I may eat some.",
+                "mood": "peek",
+                "body": "Ask somebody what you can take off their list today, and do that one thing."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-18",
+      "kind": "Practice",
+      "theme": "truth",
+      "passage": "JHN.10",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Trade one sentence"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "read",
+          "title": "Read John 10"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize John 10:10"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFF3D6",
+          "done": [
+            "A good trade",
+            "You know His voice better than you think."
+          ],
+          "steps": [
+            {
+              "type": "pick",
+              "title": "Which of these sentences steals the most?",
+              "sub": "Almost everybody hears one of them sometimes.",
+              "say": "I have heard all four. They are not His.",
+              "mood": "sad",
+              "key": "steals",
+              "opts": [
+                "You are not enough",
+                "You are too late",
+                "You are on your own",
+                "Nobody needs you"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "Sheep know which voice is the right one",
+              "say": "This is about my family!",
+              "mood": "proud",
+              "cards": [
+                "JHN.10.4-5",
+                "JHN.10.11"
+              ]
+            },
+            {
+              "type": "match",
+              "title": "Trade them, one by one",
+              "sub": "The true ones are from John 10 and Luke 15.",
+              "say": "Old one out, true one in.",
+              "mood": "determined",
+              "pairs": [
+                [
+                  "You are on your own",
+                  "He stays with His sheep"
+                ],
+                [
+                  "You are nobody",
+                  "He calls you by your name"
+                ],
+                [
+                  "You are too late",
+                  "He goes after the lost one"
+                ],
+                [
+                  "You are not worth it",
+                  "He gave His life for you"
+                ]
+              ],
+              "yes": "Four good trades."
+            },
+            {
+              "type": "write",
+              "title": "Which true sentence will you keep?",
+              "sub": "Is the untrue one very loud? Let a person you trust answer it with you.",
+              "say": "Write it big. Bigger than the other one.",
+              "mood": "happy",
+              "key": "truesentence",
+              "kind": "reflection",
+              "starters": [
+                "He knows my name.",
+                "I am not on my own.",
+                "I belong to the Shepherd."
+              ]
+            },
+            {
+              "type": "do",
+              "title": "Put it where you will see it",
+              "say": "Not on my wool, please. Well. All right.",
+              "mood": "encouraging",
+              "body": "Copy your true sentence and put it where you will see it tomorrow.",
+              "note": "The mirror, the fridge, the first screen of your phone."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "He came to give, not to take."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A thief and a Shepherd",
+              "sub": "Read to the end. The end is the point.",
+              "say": "Guess which one I follow.",
+              "mood": "thinking",
+              "cards": [
+                "JHN.10.10"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Who takes, and who gives?",
+              "say": "Life! And then some more of it.",
+              "mood": "celebrate",
+              "ref": "JHN.10.10",
+              "blanks": [
+                "thief",
+                "life",
+                "abundantly"
+              ],
+              "bank": [
+                "life",
+                "thief",
+                "slowly",
+                "abundantly",
+                "rules",
+                "sometimes"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Learn the Shepherd’s half",
+              "say": "The thief can forget his own half.",
+              "mood": "determined",
+              "body": "“I am come that they might have life, and that they might have it more abundantly.”",
+              "note": "Abundantly: full to the brim. It is about life, not about things.",
+              "go": "I said it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for somebody hard on themselves",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "May the true voice be the loud one."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who believes the wrong voice",
+                "sub": "Ask that they hear the Shepherd today.",
+                "say": "Louder is not truer. I learned that.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Say one true and kind thing",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "It may be the sentence they keep."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Give somebody a better sentence",
+                "say": "Short ones are easy to keep.",
+                "mood": "excited",
+                "body": "Write or say to somebody: one thing I really like about you is…"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-19",
+      "kind": "Meet God",
+      "theme": "night",
+      "passage": "PSA.27",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Before you turn off the light"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 27:1"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Three good things before sleep"
+        },
+        {
+          "kind": "read",
+          "title": "Read Psalm 27"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "Sleep well",
+            "He stays awake."
+          ],
+          "steps": [
+            {
+              "type": "scale",
+              "title": "Looking back, how was the day?",
+              "sub": "Best in the evening. It will wait for you.",
+              "say": "Whatever it was, it is nearly done.",
+              "mood": "sleepy"
+            },
+            {
+              "type": "letter",
+              "title": "A letter for the night",
+              "say": "I read it with one eye closed.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "The day is over, and I did not finish it.",
+                "There are dark corners in me. Take them down, stone by stone.",
+                "Then build something good out of the same stones. You know how. I do not.",
+                "Some of today I would like to do again. I cannot, so I give it to You.",
+                "I will sleep now. You stay awake.",
+                "Tomorrow I will ask what You have been building."
+              ]
+            },
+            {
+              "type": "still",
+              "title": "Somebody is up all night",
+              "say": "So you and I do not have to be.",
+              "mood": "sleepy",
+              "ref": "PSA.121.4",
+              "seconds": 60
+            },
+            {
+              "type": "write",
+              "title": "What can stay outside the door tonight?",
+              "sub": "Many hard nights? Say so to somebody who cares about you.",
+              "say": "It can wait on the mat.",
+              "mood": "encouraging",
+              "key": "outside",
+              "kind": "prayer",
+              "starters": [
+                "Tonight I leave…",
+                "Please look after…"
+              ],
+              "private": true
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "A verse for a dark hallway."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Two questions, and the answer is in them",
+              "say": "Nobody. The answer is nobody.",
+              "mood": "determined",
+              "cards": [
+                "PSA.27.1"
+              ],
+              "big": true
+            },
+            {
+              "type": "fill",
+              "title": "Light, and what else?",
+              "say": "Three things that He is. Find them.",
+              "mood": "curious",
+              "ref": "PSA.27.1",
+              "blanks": [
+                "light",
+                "salvation",
+                "strength"
+              ],
+              "bank": [
+                "strength",
+                "light",
+                "thunder",
+                "salvation",
+                "silence",
+                "candle"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it with the light off",
+              "say": "I will hold your sleeve.",
+              "mood": "peek",
+              "body": "Turn the light off, if you like, and say: The LORD is my light and my salvation; whom shall I fear?",
+              "note": "Or close your eyes. That is dark enough.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "The day had some light in it."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Which three good things did today have?",
+              "sub": "One is enough, if it was that kind of day.",
+              "say": "Small ones count. I had a good puddle.",
+              "mood": "happy",
+              "key": "threegood",
+              "kind": "gratitude",
+              "fields": 3
+            },
+            {
+              "type": "hold",
+              "title": "Say good night and thank you",
+              "say": "Good night to you too.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Good night"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for people who work at night",
+          "tag": "Evening · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Somebody thought of the night shift."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For those who are awake while you sleep",
+                "sub": "Those who work, and those who cannot sleep.",
+                "say": "Nurses, drivers, bakers. And owls.",
+                "mood": "curious",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Wish somebody a good night",
+          "tag": "Evening · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Somebody falls asleep a bit happier."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "One last message",
+                "say": "Keep it short. They are in pajamas.",
+                "mood": "happy",
+                "body": "Say good night to somebody today who does not hear it often."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-20",
+      "kind": "Question",
+      "theme": "shining",
+      "passage": "PHP.2",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Who made you see better?"
+        },
+        {
+          "kind": "read",
+          "title": "Read Philippians 2"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Matthew 5:16"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for lights"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "A light needs no argument",
+            "It only has to be there."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "About a dark room",
+              "say": "I bumped into the bucket. Twice.",
+              "mood": "peek",
+              "pages": [
+                "You come into a dark room. You could be angry with the dark. You could explain to it that it is wrong. It would stay dark.",
+                "Then somebody finds the switch. Nobody argues any more. You see the table, the door, and each other.",
+                "Some people are like that switch. They come in, and you can see again. Often they do not even know it."
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Who made you see better, just by being there?",
+              "sub": "You can leave out the name.",
+              "say": "I thought of somebody right away.",
+              "mood": "happy",
+              "key": "lightperson",
+              "kind": "reflection",
+              "starters": [
+                "When they came in…",
+                "They never said much, but…"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "Paul saw people shine",
+              "say": "No grumbling, he says, one line before.",
+              "mood": "excited",
+              "cards": [
+                "PHP.2.15"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Where could a small light help?",
+              "say": "Small ones are best for dark corners.",
+              "mood": "thinking",
+              "key": "corner",
+              "opts": [
+                "At home",
+                "In my class or at work",
+                "In a group chat",
+                "On my street"
+              ]
+            },
+            {
+              "type": "do",
+              "title": "Be there without grumbling",
+              "say": "Not even about the weather. Hard, I know.",
+              "mood": "determined",
+              "body": "Go to that place once today and do not complain about anything while you are there.",
+              "note": "If you do not feel safe there, choose another place."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "The light is yours to let out."
+          ],
+          "steps": [
+            {
+              "type": "order",
+              "title": "Where does the light go?",
+              "say": "Follow it. It ends up in heaven.",
+              "mood": "curious",
+              "items": [
+                "Let your light so shine before men,",
+                "that they may see your good works,",
+                "and glorify your Father",
+                "which is in heaven."
+              ],
+              "yes": "From you, to them, to Him."
+            },
+            {
+              "type": "cards",
+              "title": "Read it by a lamp or a window",
+              "say": "Good light here. Look at my wool!",
+              "mood": "proud",
+              "cards": [
+                "MAT.5.16"
+              ],
+              "big": true
+            },
+            {
+              "type": "confirm",
+              "title": "Say it, and switch on a light",
+              "say": "Click! I never get tired of that.",
+              "mood": "celebrate",
+              "ref": "MAT.5.16",
+              "note": "Say it while you turn on a lamp.",
+              "go": "Lit"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "He said it first: let there be light."
+          ],
+          "steps": [
+            {
+              "type": "multi",
+              "title": "Which lights do you like best?",
+              "sub": "Pick two.",
+              "say": "The one in the fridge. At midnight.",
+              "mood": "peek",
+              "key": "lights",
+              "n": 2,
+              "opts": [
+                "Morning sun",
+                "A candle",
+                "Street lamps in the rain",
+                "Stars",
+                "A window somebody left lit",
+                "The light in the fridge"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him who made light",
+              "sub": "{lights|for every light}",
+              "say": "Close your eyes. You can still see it.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": null
+    },
+    {
+      "day": "2027-02-21",
+      "kind": "Wisdom",
+      "theme": "habits",
+      "passage": "1TI.4",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "The smallest door"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize 1 Timothy 4:12"
+        },
+        {
+          "kind": "read",
+          "title": "Read 1 Timothy 4"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F0B860",
+          "bg": "#FFEFC4",
+          "done": [
+            "Through the door",
+            "Small, and every day. That grows."
+          ],
+          "steps": [
+            {
+              "type": "truth",
+              "title": "Can you practice being close to God?",
+              "say": "I practice sitting. I am quite good.",
+              "mood": "curious",
+              "text": "Paul tells Timothy to exercise in being close to God.",
+              "ok": true,
+              "yes": "Yes. Exercise is his own word.",
+              "no": "He does. Exercise is his own word.",
+              "why": "“Exercise thyself rather unto godliness,” he writes to Timothy. Training is never done in one day.",
+              "ref": "1TI.4.7-8"
+            },
+            {
+              "type": "story",
+              "title": "A trick for weak days",
+              "say": "It works for getting out of the barn, too.",
+              "mood": "thinking",
+              "pages": [
+                "There are days when you do not want to go to the gym. So do not promise to train. Only promise to go through the door.",
+                "Most days, once you are inside, you stay. And if you turn round and go home, you were still there. Tomorrow the door knows you."
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "What is your smallest door to God?",
+              "say": "Pick one you fit through on a bad day.",
+              "mood": "encouraging",
+              "key": "door",
+              "opts": [
+                "One verse before my phone",
+                "One thank-you while I wash my hands",
+                "One minute on the way",
+                "One sentence before I sleep"
+              ]
+            },
+            {
+              "type": "do",
+              "title": "Go through it once today",
+              "say": "Just the door. Nothing else.",
+              "mood": "jump",
+              "body": "Use your smallest door today, and choose the time for tomorrow.",
+              "note": "Missed a day? The door is still there."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Nobody is too young to be an example."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Timothy was young",
+              "sub": "“Conversation” here is the way you live. “Charity” is love.",
+              "say": "How old is young? Younger than Paul.",
+              "mood": "happy",
+              "cards": [
+                "1TI.4.12"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "An example in what?",
+              "say": "Some of them are missing. Look around.",
+              "mood": "thinking",
+              "ref": "1TI.4.12",
+              "blanks": [
+                "youth",
+                "example",
+                "charity",
+                "faith"
+              ],
+              "bank": [
+                "example",
+                "money",
+                "faith",
+                "youth",
+                "charity",
+                "noise"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it standing tall",
+              "say": "Chest out. Wool out. There.",
+              "mood": "proud",
+              "body": "“Let no man despise thy youth; but be thou an example of the believers.”",
+              "note": "Long past your youth? Say it over somebody young.",
+              "go": "I said it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone young",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "A good start to somebody’s road."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "A child or somebody just starting out",
+                "sub": "Ask that they meet God early, and gladly.",
+                "say": "Lambs! I am very fond of lambs.",
+                "mood": "excited",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Cheer on somebody who is learning",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "You made the next try easier."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Say it while they are still practicing",
+                "say": "Everybody wobbles first. Look at lambs.",
+                "mood": "encouraging",
+                "body": "Tell somebody who is learning something: I can see that you are getting better."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-22",
+      "kind": "Story",
+      "theme": "humble",
+      "passage": "MAT.21",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "The donkey’s day"
+        },
+        {
+          "kind": "read",
+          "title": "Read Matthew 21"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Give thanks for an animal"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Micah 6:8"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F29A4A",
+          "bg": "#FFE3C4",
+          "done": [
+            "It carried Him",
+            "And that was enough."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "The Lord has need of them",
+              "say": "At last! A story with an animal in it.",
+              "mood": "celebrate",
+              "pages": [
+                "Two friends of Jesus walk into a village. They find a donkey tied up, and her colt with her. If anybody asks, they only have to say: the Lord has need of them.",
+                "Mark adds that nobody had ever sat on this colt. They lay their coats on its back, and Jesus sits down.",
+                "Then it gets loud. Coats on the road, branches from the trees, people in front and people behind, and all of them shouting Hosanna.",
+                "You might expect a king on a war horse. He comes on a young donkey, with its mother close by. It does not have to fight, or to shine. It carries Him."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "What a prophet had said long before",
+              "say": "“Meek” means gentle, and not weak.",
+              "mood": "thinking",
+              "cards": [
+                "MAT.21.5"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "What could you carry for Him this week?",
+              "say": "I would take the snacks.",
+              "mood": "happy",
+              "key": "carry",
+              "opts": [
+                "A bag for somebody",
+                "A message that does good",
+                "A bit of somebody’s work",
+                "Good news"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "He has need of you",
+              "say": "Small legs are fine. Look at mine.",
+              "mood": "encouraging",
+              "body": "You do not have to be big, or first, or ready for everything. Say: Here I am, Lord. What can I carry?",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Three things. That is the whole list."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "So what does God want?",
+              "sub": "Right before this, Micah asks if God wants bigger and bigger gifts.",
+              "say": "People had long lists. This one is short.",
+              "mood": "curious",
+              "cards": [
+                "MIC.6.8"
+              ]
+            },
+            {
+              "type": "match",
+              "title": "Three things to do",
+              "say": "Two words each. Even I can do that.",
+              "mood": "happy",
+              "pairs": [
+                [
+                  "do",
+                  "justly"
+                ],
+                [
+                  "love",
+                  "mercy"
+                ],
+                [
+                  "walk",
+                  "humbly"
+                ]
+              ],
+              "yes": "Justly, mercy, humbly. All three."
+            },
+            {
+              "type": "confirm",
+              "title": "Say the three on three fingers",
+              "say": "Thumb first. Or last. You decide.",
+              "mood": "peek",
+              "body": "One finger for each: to do justly, and to love mercy, and to walk humbly with thy God.",
+              "go": "All three"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "He made them on purpose, all of them."
+          ],
+          "steps": [
+            {
+              "type": "pick",
+              "title": "Which animal makes you smile?",
+              "say": "No pressure. I am only standing here.",
+              "mood": "peek",
+              "key": "animal",
+              "opts": [
+                "A dog or a cat",
+                "A bird outside",
+                "A donkey, after this story",
+                "Sheep, obviously"
+              ],
+              "sayWhy": true
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him for that one",
+              "say": "Was it me? You can tell me later.",
+              "mood": "happy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who serves quietly",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "God knows who carried what."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Somebody who carries a lot without a word",
+                "sub": "At home, at church, at work.",
+                "say": "They should have a parade. With branches.",
+                "mood": "proud",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Do a small job unseen",
+          "tag": "Any time · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Shh. It stays between you and Him."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Nobody has to know",
+                "say": "I will not tell. I only say baa.",
+                "mood": "jump",
+                "body": "Do one small job today that helps somebody, and do not mention it."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-23",
+      "kind": "Word",
+      "theme": "purpose",
+      "passage": "EPH.2",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Made for something good"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for what you can do"
+        },
+        {
+          "kind": "read",
+          "title": "Read Ephesians 2"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Ephesians 2:10"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFEFC4",
+          "done": [
+            "First the gift, then the walk",
+            "The good is ready. You can walk in it."
+          ],
+          "steps": [
+            {
+              "type": "truth",
+              "title": "Which one comes first?",
+              "say": "Hen or egg? No. Gift or work?",
+              "mood": "curious",
+              "text": "We do good things so that God will save us.",
+              "ok": false,
+              "yes": "Right. He gives first.",
+              "no": "The other way round. He gives first.",
+              "why": "Paul calls it a gift, so nobody can boast. The good things come after, out of thanks.",
+              "ref": "EPH.2.9"
+            },
+            {
+              "type": "cards",
+              "title": "The gift, in one verse",
+              "say": "Free. I checked twice.",
+              "mood": "happy",
+              "cards": [
+                "EPH.2.8"
+              ],
+              "big": true
+            },
+            {
+              "type": "story",
+              "title": "The tasks change, you do not",
+              "say": "I was a lamb once. Different duties.",
+              "mood": "thinking",
+              "pages": [
+                "One year you walk a little brother to school. Another year you sit beside a grandmother and hold her cup. Later somebody needs the one thing only you know how to fix.",
+                "The tasks change all the time. What you are for stays the same: God made you, and He has good things ready for you to walk in."
+              ]
+            },
+            {
+              "type": "write",
+              "title": "What good thing is right in front of you?",
+              "sub": "It can be very ordinary. Most of it is.",
+              "say": "Look close. Closer. There!",
+              "mood": "encouraging",
+              "key": "infront",
+              "kind": "answer",
+              "starters": [
+                "Somebody near me needs…",
+                "I could finish…",
+                "I already do…"
+              ]
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "You are something He made with care."
+          ],
+          "steps": [
+            {
+              "type": "fill",
+              "title": "Whose work, and what for?",
+              "say": "Good works, good walks. I like both.",
+              "mood": "curious",
+              "ref": "EPH.2.10",
+              "blanks": [
+                "workmanship",
+                "good works",
+                "ordained",
+                "walk"
+              ],
+              "bank": [
+                "good works",
+                "walk",
+                "workmanship",
+                "run",
+                "ordained",
+                "luck"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "A word for something made by hand",
+              "sub": "“Workmanship”: something somebody made with skill.",
+              "say": "That is you. Not a factory thing.",
+              "mood": "proud",
+              "cards": [
+                "EPH.2.10"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it in front of a mirror",
+              "say": "Hello, workmanship!",
+              "mood": "celebrate",
+              "body": "Look at yourself and say: God made me with care, and He has good things ready for me to do.",
+              "note": "The screen of your phone is a mirror too.",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "And there is more you will learn."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "What can you do now that you once could not?",
+              "sub": "Swimming, listening, making soup, asking for help.",
+              "say": "I can open the gate. Do not tell anyone.",
+              "mood": "proud",
+              "key": "cando",
+              "kind": "gratitude",
+              "starters": [
+                "I learned to…",
+                "It used to be hard to…"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him, and those who helped",
+              "say": "Somebody held the saddle of your bike.",
+              "mood": "happy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone looking for work",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Their worth does not wait for an answer."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who does not know what comes next",
+                "sub": "Ask God to show them one good thing to walk in.",
+                "say": "Work, or a place, or a reason to get up.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Tell someone what they are good at",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "They may not have known."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Say it plainly",
+                "say": "No big speech. One line is plenty.",
+                "mood": "encouraging",
+                "body": "Tell somebody: you are good at this, and it helps people."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-24",
+      "kind": "Meet God",
+      "theme": "yes",
+      "passage": "PSA.40",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "A small yes"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 40:8"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "read",
+          "title": "Read Psalm 40"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "Yes",
+            "He can do a lot with a small one."
+          ],
+          "steps": [
+            {
+              "type": "letter",
+              "title": "A letter with a yes in it",
+              "say": "It wobbles a bit. That is allowed.",
+              "mood": "encouraging",
+              "lines": [
+                "Dear God,",
+                "I do not know all of it, and I say yes.",
+                "I asked for the whole map, and You showed me the next corner.",
+                "My yes is small today, and there are many questions in it.",
+                "Take it as it is, before I talk myself out of it.",
+                "And if I have forgotten it by noon, will You ask me again?"
+              ]
+            },
+            {
+              "type": "still",
+              "title": "He leaned down and heard",
+              "say": "Long ears help. His are better.",
+              "mood": "sleepy",
+              "ref": "PSA.40.1",
+              "seconds": 60
+            },
+            {
+              "type": "write",
+              "title": "What would your small yes be today?",
+              "sub": "“Not yet” is an honest answer too.",
+              "say": "Small is the right size.",
+              "mood": "thinking",
+              "key": "smallyes",
+              "kind": "prayer",
+              "starters": [
+                "Yes, I will…",
+                "Yes, even though…",
+                "Not yet, because…"
+              ],
+              "private": true
+            },
+            {
+              "type": "hold",
+              "title": "Say it to Him",
+              "sub": "One word can be a whole prayer.",
+              "say": "One word. He knows the rest.",
+              "mood": "happy",
+              "label": "Hold to say it",
+              "go": "Yes"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "A yes that is glad to be there."
+          ],
+          "steps": [
+            {
+              "type": "order",
+              "title": "Put this yes together",
+              "say": "Delight comes first. Notice that?",
+              "mood": "curious",
+              "items": [
+                "I delight",
+                "to do thy will, O my God:",
+                "yea, thy law",
+                "is within my heart."
+              ],
+              "yes": "And it starts with joy."
+            },
+            {
+              "type": "cards",
+              "title": "Read it once more, without hurry",
+              "sub": "“Delight” is being glad from the inside.",
+              "say": "Delight. What a good word to chew.",
+              "mood": "happy",
+              "cards": [
+                "PSA.40.8"
+              ]
+            },
+            {
+              "type": "confirm",
+              "title": "Say it as if you were glad",
+              "say": "Smile first. It changes the sound.",
+              "mood": "excited",
+              "ref": "PSA.40.8",
+              "note": "If you cannot be glad today, say it as a wish.",
+              "go": "I said it"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone with a big choice",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "May their yes be a free one."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who has to answer soon",
+                "sub": "Ask that they have peace, and time enough.",
+                "say": "Yes, no, or give me a minute.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Say yes to a small request",
+          "tag": "Any time · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "One small yes, and a big smile."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "The next small thing they ask",
+                "say": "Unless it is silly. Or too much. Then no.",
+                "mood": "peek",
+                "body": "Say yes to one small thing somebody asks of you today, and do it right away.",
+                "note": "You may still say no to what is not good for you."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-25",
+      "kind": "Question",
+      "theme": "your story",
+      "passage": "MRK.5",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Go home and tell them"
+        },
+        {
+          "kind": "read",
+          "title": "Read Mark 5"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Psalm 107:2"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Your road matters",
+            "Somebody is on the same one."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "The man nobody could help",
+              "sub": "Jesus is stronger than everything in this story.",
+              "say": "It starts sad. Stay with me.",
+              "mood": "sad",
+              "pages": [
+                "On the other side of the sea lives a man who is not himself any more. He stays among the graves, far from everybody. They have all tried, and nobody can help him.",
+                "Jesus gets out of the boat, and the man runs to Him. Jesus sets him free. When the others come to look, he is sitting there, dressed and calm.",
+                "Now he wants to get into the boat and go with Jesus. But Jesus has something else for him: go home to your friends, and tell them.",
+                "So he goes and tells it all over that country, and everybody is amazed."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "What exactly should he tell?",
+              "say": "Not a sermon. Just what happened.",
+              "mood": "curious",
+              "cards": [
+                "MRK.5.19"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "Before. What happened. Now. How does your road go?",
+              "sub": "Only what you like to tell. Still in it? You need not be alone with it: tell someone.",
+              "say": "Three lines. I will read none of them.",
+              "mood": "encouraging",
+              "key": "road",
+              "kind": "journal",
+              "fields": 3
+            },
+            {
+              "type": "pick",
+              "title": "Who might like to hear it one day?",
+              "say": "No need to do it today.",
+              "mood": "thinking",
+              "key": "hearit",
+              "opts": [
+                "A friend",
+                "Somebody at home",
+                "Somebody on the same road",
+                "Only God, for now"
+              ]
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "You may say so, too."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "“Say so!” says the psalm",
+              "sub": "“Redeemed” means set free, and brought back.",
+              "say": "I say so all the time. Baa.",
+              "mood": "excited",
+              "cards": [
+                "PSA.107.2"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Who should say so?",
+              "say": "Set free, and allowed to talk about it.",
+              "mood": "curious",
+              "ref": "PSA.107.2",
+              "blanks": [
+                "redeemed",
+                "say so",
+                "hand"
+              ],
+              "bank": [
+                "say so",
+                "hand",
+                "redeemed",
+                "be quiet",
+                "perfect",
+                "head"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "If you had to “say so” in one line, what would it be?",
+              "say": "One line fits in any talk.",
+              "mood": "happy",
+              "key": "sayso",
+              "kind": "reflection",
+              "starters": [
+                "God has been…",
+                "I used to think…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone in the middle of it",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Their story is not over yet."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who has no “now” to tell yet",
+                "sub": "Ask Jesus to come to them, as He came to that man.",
+                "say": "The middle is the longest part.",
+                "mood": "sad",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Ask for somebody’s story",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "You gave them room to tell it."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Ask, and then listen",
+                "say": "Listening: ears open, mouth shut. I try.",
+                "mood": "happy",
+                "body": "Ask somebody older than you: how did you get here? Let them take their time."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-26",
+      "kind": "Practice",
+      "theme": "keep going",
+      "passage": "GAL.6",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Once more, but smaller"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Galatians 6:9"
+        },
+        {
+          "kind": "read",
+          "title": "Read Galatians 6"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for slow things"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#F6C443",
+          "bg": "#FFF3D6",
+          "done": [
+            "Once more is enough for today",
+            "The season comes. It always has."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Which good thing are you tired of doing?",
+              "sub": "A good thing, not putting up with somebody who hurts you.",
+              "say": "Even good grass gets long.",
+              "mood": "thinking",
+              "key": "tiredof",
+              "kind": "reflection",
+              "starters": [
+                "I am tired of…",
+                "I still do it because…"
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "Paul knew people who were tired of it",
+              "sub": "“In due season”: when it is time, like a harvest.",
+              "say": "He does not say: try harder.",
+              "mood": "encouraging",
+              "cards": [
+                "GAL.6.9",
+                "GAL.6.10"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "How small can you make it today?",
+              "say": "Small steps. I only have short legs.",
+              "mood": "curious",
+              "key": "howsmall",
+              "opts": [
+                "Half of it",
+                "Five minutes",
+                "One message",
+                "Together with somebody"
+              ]
+            },
+            {
+              "type": "do",
+              "title": "Do it once more, in the small size",
+              "say": "And after that, a nap. That is the plan.",
+              "mood": "determined",
+              "body": "Do your good thing once more today, smaller than usual.",
+              "note": "Need a rest instead? A field rests too, and it is still a field."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "For the days when nothing seems to grow."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A verse for tired people",
+              "say": "I read it lying down.",
+              "mood": "sleepy",
+              "cards": [
+                "GAL.6.9"
+              ],
+              "big": true
+            },
+            {
+              "type": "order",
+              "title": "First the work, then the harvest",
+              "say": "Nobody reaps on a Monday. Or do they?",
+              "mood": "thinking",
+              "items": [
+                "And let us not be weary in well doing:",
+                "for in due season",
+                "we shall reap,",
+                "if we faint not."
+              ],
+              "yes": "In that order. The season is His part."
+            },
+            {
+              "type": "pick",
+              "title": "When will you need this verse most?",
+              "say": "I need it on Mondays. Every Monday.",
+              "mood": "curious",
+              "key": "whenverse",
+              "opts": [
+                "On Monday morning",
+                "When nobody says thank you",
+                "When it takes so long",
+                "Right now"
+              ]
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "He is not in a hurry either."
+          ],
+          "steps": [
+            {
+              "type": "multi",
+              "title": "What grows slowly and is worth it?",
+              "sub": "Pick two.",
+              "say": "Wool. Wool takes all year.",
+              "mood": "proud",
+              "key": "slow",
+              "n": 2,
+              "opts": [
+                "Bread dough",
+                "A friendship",
+                "A tree",
+                "Trust",
+                "Playing an instrument",
+                "Wool",
+                "A language"
+              ]
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him for what is still growing",
+              "sub": "{slow|for slow things}",
+              "say": "Shh. You can almost hear it.",
+              "mood": "sleepy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for a tired helper",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Somebody holds the helpers, too."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody who is always there for others",
+                "sub": "A parent, a teacher, a nurse, a friend.",
+                "say": "Who looks after them? You do, right now.",
+                "mood": "thinking",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Give a helper a break",
+          "tag": "Evening · anything counts",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Somebody got to sit down."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Ten minutes off for somebody",
+                "say": "Sitting down is an art. I can teach it.",
+                "mood": "jump",
+                "body": "Do one thing for somebody who always does things for others, so that they can sit down."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-27",
+      "kind": "Prayer",
+      "theme": "your circle",
+      "passage": "JHN.17",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "He prayed for you too"
+        },
+        {
+          "kind": "read",
+          "title": "Read John 17"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Practice gratitude"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize Hebrews 10:24"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Every name was heard",
+            "Yours was in His prayer already."
+          ],
+          "steps": [
+            {
+              "type": "story",
+              "title": "A prayer before the hardest day",
+              "say": "Come close. He speaks quietly here.",
+              "mood": "thinking",
+              "pages": [
+                "It is the night before the cross. Jesus knows what is coming. He looks up to heaven and prays.",
+                "He prays for His friends. Keep them, He asks. Let them be one. Let them have My joy in them.",
+                "And He goes on. He prays for everybody who will believe one day because of what these friends will tell. That means people who were not born yet. It means you."
+              ]
+            },
+            {
+              "type": "cards",
+              "title": "The verse with you in it",
+              "say": "There! Between the lines. That is you.",
+              "mood": "surprised",
+              "cards": [
+                "JHN.17.20"
+              ]
+            },
+            {
+              "type": "pick",
+              "title": "Whose name comes first today?",
+              "sub": "From your circle, or from your life.",
+              "say": "Start with one. The others will wait.",
+              "mood": "curious",
+              "key": "who",
+              "opts": "friends"
+            },
+            {
+              "type": "hold",
+              "title": "Pray for each of them by name",
+              "sub": "Begin with {who|the first one}. Then the next, slowly.",
+              "say": "One breath for each name. I do it too.",
+              "mood": "encouraging",
+              "label": "Hold to pray",
+              "go": "Amen"
+            },
+            {
+              "type": "do",
+              "title": "Let one of them know",
+              "say": "That message makes a whole day, I promise.",
+              "mood": "excited",
+              "body": "Write to one of them: I prayed for you today."
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "Push each other, gently, and to good things."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "A good kind of pushing",
+              "sub": "“Provoke” here means to spur each other on.",
+              "say": "I get pushed along a lot. By the dog.",
+              "mood": "peek",
+              "cards": [
+                "HEB.10.24"
+              ]
+            },
+            {
+              "type": "fill",
+              "title": "Spur on to what?",
+              "say": "Not to anger. Look again.",
+              "mood": "thinking",
+              "ref": "HEB.10.24",
+              "blanks": [
+                "consider",
+                "provoke",
+                "love",
+                "works"
+              ],
+              "bank": [
+                "love",
+                "consider",
+                "forget",
+                "works",
+                "provoke",
+                "words"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "What good thing could you cheer a friend on to?",
+              "say": "Somebody told me once: jump. So I jumped.",
+              "mood": "happy",
+              "key": "cheeron",
+              "kind": "reflection",
+              "starters": [
+                "They have always wanted…",
+                "They are good at…"
+              ]
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for your whole circle",
+          "tag": "Midday · 2 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "Nobody was left out."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "Once around the circle",
+                "sub": "No circle yet? Pray for the people around your table.",
+                "say": "Round and round. Nobody gets lost.",
+                "mood": "happy",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Spur somebody on",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "A gentle push in the right direction."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Cheer for their good idea",
+                "say": "Go, go, go! Like that, but with words.",
+                "mood": "celebrate",
+                "body": "Ask somebody about a good thing they want to do, and tell them: do it, I am with you."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "day": "2027-02-28",
+      "kind": "Meet God",
+      "theme": "made new",
+      "passage": "ISA.43",
+      "quests": [
+        {
+          "kind": "question",
+          "title": "Look how far you came"
+        },
+        {
+          "kind": "gratitude",
+          "title": "Thank Him for these weeks"
+        },
+        {
+          "kind": "read",
+          "title": "Read Isaiah 43"
+        },
+        {
+          "kind": "verse",
+          "title": "Memorize 2 Corinthians 5:17"
+        }
+      ],
+      "scripts": [
+        {
+          "quest": "question",
+          "color": "#6C7BD9",
+          "bg": "#DDE1F8",
+          "done": [
+            "Something new has begun",
+            "Thank you for walking with me. Baa."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "God says: look!",
+              "sub": "Just before this He speaks of the sea He once opened. Now comes something new.",
+              "say": "It is already growing. Can you see it?",
+              "mood": "excited",
+              "cards": [
+                "ISA.43.18-19"
+              ]
+            },
+            {
+              "type": "still",
+              "title": "He calls you by your name",
+              "say": "Listen for it. I will be very quiet.",
+              "mood": "sleepy",
+              "ref": "ISA.43.1",
+              "seconds": 60
+            },
+            {
+              "type": "letter",
+              "title": "A letter that is only half written",
+              "sub": "Finish each line in your head.",
+              "say": "You know the other half. I do not.",
+              "mood": "thinking",
+              "lines": [
+                "Dear God,",
+                "When I began, I was somebody who…",
+                "I thought that You would be…",
+                "Some days I felt You very near, like the day when…",
+                "Some days I did not, and still…",
+                "What I want to take with me is…"
+              ]
+            },
+            {
+              "type": "write",
+              "title": "How does your letter go on?",
+              "sub": "The end can stay open. He goes on with you.",
+              "say": "Take all the room you need.",
+              "mood": "encouraging",
+              "key": "halfletter",
+              "kind": "journal",
+              "starters": [
+                "When I began…",
+                "Now I…",
+                "Thank You for…"
+              ],
+              "private": true
+            },
+            {
+              "type": "hold",
+              "title": "Thank Him for the whole road",
+              "sub": "For the good days, and for the ones you only just managed.",
+              "say": "All the days. The short ones too.",
+              "mood": "celebrate",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        },
+        {
+          "quest": "verse",
+          "color": "#6FA8DC",
+          "bg": "#DCEBFA",
+          "done": [
+            "Verse learned",
+            "New, and it is still you."
+          ],
+          "steps": [
+            {
+              "type": "cards",
+              "title": "Read it, and stop at “behold”",
+              "sub": "“Creature” here means something God has made.",
+              "say": "Behold means: look at that!",
+              "mood": "surprised",
+              "cards": [
+                "2CO.5.17"
+              ]
+            },
+            {
+              "type": "order",
+              "title": "From old to new",
+              "say": "Old goes out, new comes in.",
+              "mood": "happy",
+              "items": [
+                "Therefore if any man be in Christ,",
+                "he is a new creature:",
+                "old things are passed away;",
+                "behold, all things are become new."
+              ],
+              "yes": "And it ends with new."
+            },
+            {
+              "type": "confirm",
+              "title": "Say it to the end",
+              "say": "Loud on the last word. Ready?",
+              "mood": "jump",
+              "ref": "2CO.5.17",
+              "note": "You learned many verses. Which one do you still know?",
+              "go": "I said it"
+            }
+          ]
+        },
+        {
+          "quest": "gratitude",
+          "color": "#7DB8E8",
+          "bg": "#D5ECFA",
+          "done": [
+            "Thank you heard",
+            "Put them in your pocket. They are yours."
+          ],
+          "steps": [
+            {
+              "type": "write",
+              "title": "Which three moments will you keep?",
+              "sub": "A verse, a person, a quiet minute.",
+              "say": "One of mine is you, showing up.",
+              "mood": "proud",
+              "key": "moments",
+              "kind": "gratitude",
+              "fields": 3
+            },
+            {
+              "type": "hold",
+              "title": "One thank-you for all of it",
+              "say": "Big breath, big thank-you.",
+              "mood": "happy",
+              "label": "Hold to thank",
+              "go": "Amen"
+            }
+          ]
+        }
+      ],
+      "goals": {
+        "pray": {
+          "title": "Pray for someone who starts today",
+          "tag": "Midday · 1 min",
+          "session": {
+            "color": "#F29A4A",
+            "bg": "#FFE3C4",
+            "done": [
+              "Prayer sent",
+              "You know how the first step feels."
+            ],
+            "steps": [
+              {
+                "type": "hold",
+                "title": "For somebody at the very beginning",
+                "sub": "With God, or with anything new.",
+                "say": "Beginnings wobble. Ask any lamb.",
+                "mood": "encouraging",
+                "label": "Hold to pray",
+                "go": "Amen"
+              }
+            ]
+          }
+        },
+        "love": {
+          "title": "Invite somebody along",
+          "tag": "Any time · 1 min",
+          "session": {
+            "color": "#6C7BD9",
+            "bg": "#DDE1F8",
+            "done": [
+              "Love shown",
+              "Come and see. That is all it takes."
+            ],
+            "steps": [
+              {
+                "type": "do",
+                "title": "Share one good thing from the road",
+                "say": "There is room next to me.",
+                "mood": "excited",
+                "body": "Send somebody a verse that helped you, and tell them why it did."
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "weeks": [
+    {
+      "week": "2027-02-07",
+      "quests": [
+        {
+          "kind": "pray",
+          "target": 4,
+          "title": "Come as you are: pray 4 days"
+        },
+        {
+          "kind": "verse",
+          "target": 3,
+          "title": "Learn a verse by heart 3 days"
+        },
+        {
+          "kind": "question",
+          "target": 5,
+          "title": "Sit down for the lesson 5 days"
+        }
+      ]
+    },
+    {
+      "week": "2027-02-14",
+      "quests": [
+        {
+          "kind": "circle-fire",
+          "target": 4,
+          "title": "Stand together by the fire 4 nights"
+        },
+        {
+          "kind": "read-word",
+          "target": 5,
+          "title": "Stand on the Word 5 days"
+        },
+        {
+          "kind": "gratitude",
+          "target": 3,
+          "title": "Spot a light and say thanks 3 days"
+        }
+      ]
+    },
+    {
+      "week": "2027-02-21",
+      "quests": [
+        {
+          "kind": "verse",
+          "target": 4,
+          "title": "Carry a verse with you 4 days"
+        },
+        {
+          "kind": "pray",
+          "target": 5,
+          "title": "Pray a small yes 5 days"
+        },
+        {
+          "kind": "question",
+          "target": 4,
+          "title": "Take the next step: 4 lessons"
+        }
+      ]
+    },
+    {
+      "week": "2027-02-28",
+      "quests": [
+        {
+          "kind": "gratitude",
+          "target": 4,
+          "title": "Look back with thanks 4 days"
+        },
+        {
+          "kind": "circle-fire",
+          "target": 5,
+          "title": "Keep the Circle fire going 5 nights"
+        },
+        {
+          "kind": "read-word",
+          "target": 6,
+          "title": "Go on in the Word 6 days"
+        }
+      ]
+    }
+  ],
+  "season": {
+    "id": "open-arms-2027",
+    "title": "Open Arms",
+    "starts": "2027-02-08T05:00:00Z",
+    "ends": "2027-03-01T05:00:00Z",
+    "look": "meadow",
+    "rewards": [
+      {
+        "coins": 20
+      },
+      {
+        "mixed": 2
+      },
+      {
+        "coins": 30
+      },
+      {
+        "flowers": 1
+      },
+      {
+        "mixed": 3
+      },
+      {
+        "coins": 40
+      },
+      {
+        "wear": "glasses:heart"
+      },
+      {
+        "coins": 50
+      },
+      {
+        "mixed": 4
+      },
+      {
+        "coins": 60
+      },
+      {
+        "good": 4
+      },
+      {
+        "wear": "hat:straw"
+      }
+    ],
+    "levels": [
+      {
+        "need": 25,
+        "gift": {
+          "coins": 40
+        }
+      },
+      {
+        "need": 70,
+        "gift": {
+          "mixed": 5
+        }
+      },
+      {
+        "need": 130,
+        "gift": {
+          "coins": 100
+        }
+      }
+    ]
+  },
+  "studies": [
+    {
+      "slug": "interrupted",
+      "title": "Interrupted",
+      "description": "Seven days in Acts when God had another plan than the people did.",
+      "position": 20,
+      "from_date": "2027-02-01",
+      "days": [
+        {
+          "title": "On the Way In",
+          "passage": "ACT.3.1-10",
+          "read_minutes": 2,
+          "question": "Peter and John were on their way to something else. When did a stop on the way turn out to be the main thing?"
+        },
+        {
+          "title": "Prayer After Trouble",
+          "passage": "ACT.4.23-31",
+          "read_minutes": 2,
+          "question": "They had been threatened, and they asked for courage, not for an easy life. What would you ask for?"
+        },
+        {
+          "title": "A Problem at the Table",
+          "passage": "ACT.6.1-7",
+          "read_minutes": 2,
+          "question": "Some people were being overlooked. How do we notice who is overlooked among us?"
+        },
+        {
+          "title": "The Chariot",
+          "passage": "ACT.8.29-35",
+          "read_minutes": 3,
+          "question": "Philip began with a question. Which question has somebody asked you that opened a good talk?"
+        },
+        {
+          "title": "Ananias Says But",
+          "passage": "ACT.9.10-19",
+          "read_minutes": 3,
+          "question": "Ananias was afraid, and he said so to God. What do you do when you are asked for something that scares you?"
+        },
+        {
+          "title": "The Roof",
+          "passage": "ACT.10.9-23",
+          "read_minutes": 3,
+          "question": "Peter did not understand it at first. What has God taken a long time to teach you?"
+        },
+        {
+          "title": "A New Name",
+          "passage": "ACT.11.19-26",
+          "read_minutes": 3,
+          "question": "Barnabas came, saw what was good, and was glad. Who has cheered you on like that, and what did it change?"
+        }
+      ]
+    },
+    {
+      "slug": "strange-land",
+      "title": "A Song in a Strange Land",
+      "description": "Seven songs for days far from home, and for the way back.",
+      "position": 21,
+      "from_date": "2027-02-08",
+      "days": [
+        {
+          "title": "Harps on the Trees",
+          "passage": "PSA.137.1-6",
+          "read_minutes": 2,
+          "question": "Where have you felt far from home, and what did you miss most?"
+        },
+        {
+          "title": "Talking to Myself",
+          "passage": "PSA.42.1-8",
+          "read_minutes": 3,
+          "question": "The singer asks his own soul why it is cast down. What do you say to yourself on a day like that?"
+        },
+        {
+          "title": "How Long?",
+          "passage": "PSA.13.1-6",
+          "read_minutes": 2,
+          "question": "This prayer begins with complaints and ends with a song. What do you think happened in between?"
+        },
+        {
+          "title": "From the Deep",
+          "passage": "PSA.130.1-8",
+          "read_minutes": 2,
+          "question": "The singer waits for God like a night watchman for the morning. What, and who, helps you through a long night?"
+        },
+        {
+          "title": "The Rock That Is Higher",
+          "passage": "PSA.61.1-5",
+          "read_minutes": 2,
+          "question": "Who or what has been a safe place for you?"
+        },
+        {
+          "title": "Like a Dream",
+          "passage": "PSA.126.1-6",
+          "read_minutes": 2,
+          "question": "They sowed in tears and came home singing. Which hard time are you glad to have behind you?"
+        },
+        {
+          "title": "A New Song",
+          "passage": "PSA.98.1-6",
+          "read_minutes": 2,
+          "question": "If our circle had a song this week, what would it be about?"
+        }
+      ]
+    },
+    {
+      "slug": "come-as-you-are",
+      "title": "Come As You Are",
+      "description": "Seven days with people who met Jesus just as they were.",
+      "position": 22,
+      "from_date": "2027-02-15",
+      "days": [
+        {
+          "title": "Up in a Tree",
+          "passage": "LUK.19.1-10",
+          "read_minutes": 3,
+          "question": "Jesus invited Himself to the house of Zacchaeus. What would it be like if He came to yours today?"
+        },
+        {
+          "title": "At Night",
+          "passage": "JHN.3.1-8",
+          "read_minutes": 3,
+          "question": "Nicodemus came in the dark with his questions. Which question would you bring Him?"
+        },
+        {
+          "title": "Louder",
+          "passage": "MRK.10.46-52",
+          "read_minutes": 2,
+          "question": "People told Bartimaeus to be quiet. What would you answer if Jesus asked what He should do for you?"
+        },
+        {
+          "title": "Only the Hem",
+          "passage": "MRK.5.25-34",
+          "read_minutes": 3,
+          "question": "She wanted to go unseen, and He let her tell everything. What makes it easier to tell the truth?"
+        },
+        {
+          "title": "Levi Throws a Party",
+          "passage": "LUK.5.27-32",
+          "read_minutes": 2,
+          "question": "Levi asked his old friends to come too. Who would you seat next to Jesus?"
+        },
+        {
+          "title": "Two Sisters",
+          "passage": "LUK.10.38-42",
+          "read_minutes": 2,
+          "question": "One is busy and one sits down. Which of the two do you know better in yourself?"
+        },
+        {
+          "title": "Show Me",
+          "passage": "JHN.20.24-29",
+          "read_minutes": 2,
+          "question": "Thomas said aloud what he could not believe, and Jesus came. How do we make room for doubts among us?"
+        }
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "small-yes-7",
+      "title": "One Small Yes",
+      "icon": "spark",
+      "minutes": 4,
+      "blurb": "Seven people who did not know all of it, and went anyway.",
+      "position": 20,
+      "days": [
+        "GEN.12.1-9",
+        "EXO.3.1-12",
+        "RUT.1.14-18",
+        "1SA.3.1-10",
+        "ISA.6.1-8",
+        "LUK.1.26-38",
+        "LUK.5.1-11"
+      ]
+    },
+    {
+      "id": "letters-psalms-10",
+      "title": "Letters to God",
+      "icon": "pray",
+      "minutes": 3,
+      "blurb": "Ten psalms that read like letters: glad, tired, troubled, thankful.",
+      "position": 21,
+      "days": [
+        "PSA.5",
+        "PSA.13",
+        "PSA.16",
+        "PSA.86",
+        "PSA.63",
+        "PSA.71",
+        "PSA.143",
+        "PSA.138",
+        "PSA.116",
+        "PSA.145"
+      ]
+    }
+  ]
+}
