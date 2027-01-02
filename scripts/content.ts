@@ -29,13 +29,10 @@ const read = (p: string) => {
 }
 const month = read(path)
 
-// What players have had already: the app's own sets, the first studies, January (written as SQL), and the other months.
-const DAILY =
-  /\('([\d-]+)', '([\w.]+)',\n {4}'(\[[^']+\])',\n {4}'(\[[^']+\])',\n {4}(?:'([^']+)'|null)\)/g
+// What players have had already: the app's own sets, the first studies, and the other months.
 const STUDY_DAY =
   /\((\d+), '((?:[^']|'')+)',\s*'(\w{3})',\s*(\d+),\s*(\d+),\s*(\d+),\s*\d+,\s*'((?:[^']|'')+)'\)/g
 const unq = (s: string) => s.replace(/''/g, "'")
-const january = text('supabase/content/2027-01.sql')
 const studies = (sql: string, slug: string) => ({
   slug,
   days: [...sql.matchAll(STUDY_DAY)].map(([, , title, b, c, v, w, question]) => ({
@@ -63,17 +60,6 @@ const app = {
   studies: [studies(text('supabase/seed.sql'), 'of the app')],
   plans: ['psalms-30', 'luke-24', 'proverbs-7', 'sermon-5'].map((id) => ({ id })),
 }
-const first = {
-  days: [...january.matchAll(DAILY)].map(([, day, passage, quests, sessions, goals]) => ({
-    day,
-    passage,
-    quests: JSON.parse(quests).filter((q: { kind: string }) => q.kind !== 'question'),
-    scripts: JSON.parse(sessions),
-    goals: goals ? JSON.parse(goals) : null,
-  })),
-  studies: [studies(january, 'new-beginnings')],
-  season: { id: 'new-beginnings-2027', title: 'New Beginnings' },
-}
 const dir = join(root, 'supabase/content')
 const others = readdirSync(dir)
   .filter((f) => f.endsWith('.json') && f !== basename(path))
@@ -86,8 +72,7 @@ const art = [
 ].map((m) => m[1])
 
 const problems = checkMonth(month, {
-  before: [app, first, ...others].flatMap(usesOf),
-  // January's rows have no kind or theme: they say nothing about the days around them
+  before: [app, ...others].flatMap(usesOf),
   others,
   art,
 })
@@ -123,7 +108,13 @@ if (command === 'sql') {
     }
     save(`.swap-${day}.sql`, sql)
   } else {
-    save('.sql', draftSql(month))
+    // <name>.before.sql, if there is one, is written by hand and runs first, in the same transaction
+    const before = path.replace(/(\.json)?$/, '.before.sql')
+    const own = existsSync(before) ? `\n${readFileSync(before, 'utf8').trim()}\n` : ''
+    save(
+      '.sql',
+      draftSql(month).replace('begin;\n', (b) => b + own),
+    )
     save('.publish.sql', publishSql(month))
   }
 }
