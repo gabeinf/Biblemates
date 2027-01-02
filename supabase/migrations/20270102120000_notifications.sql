@@ -64,6 +64,8 @@ begin
   -- noon, as for 'lit_day': the circle can read the row, and when somebody studied is theirs
   insert into activity (circle_id, actor_id, kind, meta, created_at)
   values (p_circle, p_user, news, jsonb_build_object('day', p_day), (p_day + time '12:00') at time zone 'UTC');
+exception when others then -- this runs while a study is saved, and news must never undo it
+  raise warning 'tell_lit: %', sqlerrm;
 end $$;
 revoke all on function public.tell_lit(uuid, uuid, date) from public, anon, authenticated;
 
@@ -148,7 +150,8 @@ begin
   return new;
 end $$;
 
--- As in 20261225130000_pasture_gifts.sql, with what was asked for. A tag that is not on the list is saved as none.
+-- As in 20261225130000_pasture_gifts.sql, with what was asked for. A planned session has words
+-- without ids (docs/content.md). What is not on the list is saved as none.
 create or replace function public.complete_guided_session(p_day date, p_session text, p_ctx jsonb default '{}')
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -194,11 +197,6 @@ begin
   end if;
   return jsonb_build_object('inserted', true, 'seeds', paid);
 end $$;
-
--- The example day (20261228120000_content_two_days.sql), while it still is as it came, asks with the same words. A planned session has
--- words without ids; the function above reads them too.
-update public.content_daily set goals = jsonb_set(goals, '{pray,session,steps,1,opts}', '["Healing", "Strength", "Wisdom", "Guidance", "Peace", "Joy"]')
- where status = 'draft' and goals #> '{pray,session,steps,1,opts}' = '["Peace", "Strength", "Wisdom", "Joy"]';
 
 -- As in 20261227150000_circle_activity.sql, with `mine`: who nudged me and who prayed for me, which only I am told. Beside `items`,
 -- because builds from before this have no words for these two.

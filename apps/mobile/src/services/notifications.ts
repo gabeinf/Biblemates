@@ -72,7 +72,7 @@ export async function registerForPush(userId: string, ask = false): Promise<stri
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
-  await syncTimezone(userId);
+  await syncTimezone(userId).catch((e) => console.warn('timezone sync', e)); // the phone is registered all the same
   return token;
 }
 

@@ -86,6 +86,10 @@ describe('getPushState', () => {
     expect(await getPushState('u1')).toBe('on')
     mockUpsert.mockResolvedValueOnce({ error: { message: 'row-level security' } })
     expect(await getPushState('u1')).toBe('lost')
+    mockUpsert
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { message: 'no time zone' } })
+    expect(await getPushState('u1')).toBe('on') // the token is there
   })
 
   it('tells a refusal from never having been asked, and asks only when told to', async () => {

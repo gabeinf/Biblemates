@@ -2,8 +2,6 @@
 -- changes hands. Each push is one `activity` row; the words are in supabase/functions/_shared/words.ts. The clock is the test's own.
 begin;
 select no_plan();
-select is((select goals #> '{pray,session,steps,1,opts}' from public.content_daily where day = '2027-01-04'),
-  '["Healing", "Strength", "Wisdom", "Guidance", "Peace", "Joy"]', 'the example day asks with the same words');
 
 create table public.t_clock (at timestamptz not null);
 insert into public.t_clock values ('2027-03-01 12:00+00');

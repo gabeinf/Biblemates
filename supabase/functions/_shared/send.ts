@@ -56,6 +56,7 @@ async function ask(path: string, body: unknown) {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
   });
   const answer = await res.json().catch(() => null);
   if (!res.ok || !answer?.data) throw new Error(answer?.errors?.[0]?.code ?? `http ${res.status}`);
