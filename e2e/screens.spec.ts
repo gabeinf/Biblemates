@@ -369,7 +369,7 @@ const SCREENS = [
   {
     path: '/profile',
     name: 'profile',
-    ready: (p: Page) => p.getByText('Reminders', { exact: true }),
+    ready: (p: Page) => p.getByText('Notifications', { exact: true }),
   },
 ]
 for (const { path, name, ready } of SCREENS) {
@@ -573,7 +573,7 @@ test('circle-setup leads to Settings, and from there to joining with a code', as
   )
   await page.getByRole('button', { name: 'Account & settings' }).click()
   await shoot(page, 'profile-no-circle', () =>
-    expect(page.getByText('Reminders', { exact: true })).toBeVisible({ timeout: 15_000 }),
+    expect(page.getByText('Notifications', { exact: true })).toBeVisible({ timeout: 15_000 }),
   )
   // the setup behind it has the same button, inert
   await page

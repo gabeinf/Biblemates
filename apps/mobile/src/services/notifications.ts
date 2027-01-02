@@ -23,21 +23,19 @@ export async function syncTimezone(userId: string) {
   if (error) throw new Error(error.message);
 }
 
-/** OS notification permission, for the prefs card. */
-export async function getPushPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
-  return (await Notifications.getPermissionsAsync()).status
-}
-
 const PRIMED_KEY = 'push-priming-answered';
 
-/** True until the user answers our explainer sheet, and only while the OS would still show its prompt. */
+/**
+ * True until the user says "Not now", and only while the OS would still show its prompt. A "yes" does not count as an answer for good: the
+ * keychain keeps it when the app is removed, and the OS forgets its own, so after a reinstall nobody was asked again.
+ */
 export async function shouldPrimePush(): Promise<boolean> {
-  if ((await getItemAsync(PRIMED_KEY)) !== null) return false;
+  if ((await getItemAsync(PRIMED_KEY)) === 'no') return false;
   const { status, canAskAgain } = await Notifications.getPermissionsAsync();
   return status === 'undetermined' && canAskAgain;
 }
 
-/** Remember the answer (so the sheet never returns); the OS prompt only follows a Yes. */
+/** Remember the answer (a "Not now" is for good); the OS prompt only follows a Yes. */
 export async function answerPushPriming(userId: string, yes: boolean) {
   await setItemAsync(PRIMED_KEY, yes ? 'yes' : 'no');
   if (yes) await registerForPush(userId, true);
@@ -74,8 +72,23 @@ export async function registerForPush(userId: string, ask = false): Promise<stri
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
-  await syncTimezone(userId);
+  await syncTimezone(userId).catch((e) => console.warn('timezone sync', e)); // the phone is registered all the same
   return token;
+}
+
+/** on: allowed, and the server has this phone's token. off: refused. ask: never asked. lost: allowed, but the phone could not be registered. */
+export type PushState = 'checking' | 'on' | 'off' | 'ask' | 'lost';
+
+/** Registers the phone if it may, and says how it stands. `ask`: show the OS prompt when it was never answered. */
+export async function getPushState(userId: string, ask = false): Promise<PushState> {
+  try {
+    if (await registerForPush(userId, ask)) return 'on';
+    const { status } = await Notifications.getPermissionsAsync();
+    return status === 'granted' ? 'lost' : status === 'denied' ? 'off' : 'ask';
+  } catch (e) {
+    console.warn('push registration', e);
+    return 'lost';
+  }
 }
 
 export async function unregisterPush() {

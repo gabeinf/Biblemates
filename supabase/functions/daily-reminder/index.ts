@@ -1,9 +1,11 @@
 // deno-lint-ignore-file no-explicit-any
 // Invoked hourly by pg_cron. Sends at most one reminder per user per local day,
 // at their chosen hour, and only if they haven't already done today's reading.
+// First it reads what became of the pushes of the last hour (checkReceipts).
 // Also about the shared streak (SQL streak_reminder), for a streak of 2 or more and outside quiet hours: in the evening to
 // whoever the day still waits for, and once on the morning after a missed day that can be repaired. Never says who missed it.
-import { adminClient, inQuietHours, isAuthorized, localNow, type PushMessage, sendExpoPush } from "../_shared/push.ts";
+import { adminClient, isAuthorized } from "../_shared/push.ts";
+import { checkReceipts, inQuietHours, localNow, type Push, sendExpoPush } from "../_shared/send.ts";
 import { eveningBody, morningBody, type Streak } from "../_shared/words.ts";
 
 const EVENING_HOUR = 20;
@@ -27,7 +29,7 @@ async function streakPushes(admin: any): Promise<number> {
     );
   if (!due.length) return 0;
   const { data: tokens } = await admin.from("push_tokens").select("token, user_id").in("user_id", due.map((p: any) => p.user_id));
-  const messages: PushMessage[] = [];
+  const messages: Push[] = [];
   for (const p of due) {
     const { data } = await admin.rpc("streak_reminder", { p_user: p.user_id });
     const s = data as Streak | null;
@@ -35,22 +37,26 @@ async function streakPushes(admin: any): Promise<number> {
     if (!s || s.n < MIN_STREAK || (morning ? !s.repair : !s.waiting)) continue;
     for (const t of tokens?.filter((t: any) => t.user_id === p.user_id) ?? []) {
       messages.push({
-        to: t.token,
-        body: morning ? morningBody(s) : eveningBody(s),
-        sound: "default",
-        data: { url: morning ? "/streak" : "/today" },
+        userId: p.user_id,
+        kind: "streak",
+        message: {
+          to: t.token,
+          body: morning ? morningBody(s) : eveningBody(s),
+          sound: "default",
+          data: { url: morning ? "/streak" : "/today" },
+        },
       });
     }
     if (morning) await admin.from("streak_people").update({ pushed: s.repair }).eq("user_id", p.user_id);
     else await admin.from("notification_prefs").update({ last_streak_nudge_on: p.local.date }).eq("user_id", p.user_id);
   }
-  await sendExpoPush(admin, messages);
-  return messages.length;
+  return await sendExpoPush(admin, messages);
 }
 
 Deno.serve(async (req) => {
   if (!isAuthorized(req)) return new Response("unauthorized", { status: 401 });
   const admin = adminClient();
+  await checkReceipts(admin).catch((e) => console.error("receipts", e.message)); // never in the way of a reminder
 
   const { data: prefs, error } = await admin
     .from("notification_prefs")
@@ -76,7 +82,7 @@ Deno.serve(async (req) => {
 
   const { data: tokens } = await admin.from("push_tokens").select("token, user_id").in("user_id", userIds);
 
-  const messages: PushMessage[] = [];
+  const messages: Push[] = [];
   const reminded: { user_id: string; date: string }[] = [];
 
   for (const p of due) {
@@ -107,14 +113,14 @@ Deno.serve(async (req) => {
     }
 
     for (const t of tokens?.filter((t) => t.user_id === p.user_id) ?? []) {
-      messages.push({ to: t.token, title, body, sound: "default", data: { url } });
+      messages.push({ userId: p.user_id, kind: "reminder", message: { to: t.token, title, body, sound: "default", data: { url } } });
     }
     reminded.push({ user_id: p.user_id, date: p.local.date });
   }
 
-  await sendExpoPush(admin, messages);
+  const sent = await sendExpoPush(admin, messages);
   for (const r of reminded) {
     await admin.from("notification_prefs").update({ last_reminder_on: r.date }).eq("user_id", r.user_id);
   }
-  return Response.json({ sent: messages.length + streaks });
+  return Response.json({ sent: sent + streaks });
 });

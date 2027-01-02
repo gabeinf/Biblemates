@@ -218,8 +218,19 @@ export function PickView({
     mood('happy')
   }
   const res = checked ? pickResult(step, sel) : null
+  // More than four single words stand two in a row: on a small phone six rows are taller than the card.
+  const pairs =
+    opts.length > 4 &&
+    !quiz &&
+    !step.sayWhy && // what those add below needs the whole width
+    opts.every((o) => /^\S{1,10}$/.test(optLabel(o)) && !(typeof o === 'object' && o.sub))
   return (
-    <View style={{ gap: 7 * u }}>
+    <View
+      style={{
+        gap: 7 * u,
+        ...(pairs && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }),
+      }}
+    >
       {opts.map((o, k) => {
         const label = optLabel(o)
         const sub = typeof o === 'object' ? o.sub : undefined
@@ -229,7 +240,7 @@ export function PickView({
         const tone = right ? ss.ok : wrong ? ss.no : color
         const lit = right || wrong || on
         return (
-          <View key={k}>
+          <View key={k} style={pairs && { width: '48.5%' }}>
             {lit && (
               <View
                 pointerEvents="none"

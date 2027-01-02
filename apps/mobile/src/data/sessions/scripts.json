@@ -16,10 +16,10 @@
     "goal": "pray",
     "color": "#F29A4A",
     "bg": "#FFE3C4",
-    "done": ["Prayer sent", "{who|Your friend} will see it in the Circle tonight."],
+    "done": ["Prayer sent", "{who|Your friend} will know you prayed."],
     "steps": [
       { "type": "pick", "key": "who", "title": "Who are you praying for?", "sub": "Someone who could use it today.", "say": "Who is on your heart today?", "mood": "curious", "opts": "friends" },
-      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": ["Peace", "Strength", "Wisdom", "Joy"] },
+      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": [{ "label": "Healing", "id": "healing" }, { "label": "Strength", "id": "strength" }, { "label": "Wisdom", "id": "wisdom" }, { "label": "Guidance", "id": "guidance" }, { "label": "Peace", "id": "peace" }, { "label": "Joy", "id": "joy" }] },
       { "type": "hold", "title": "Hold and pray for {who|your friend}", "sub": "Ask for {ask:lower|peace}. One minute is plenty.", "label": "Hold to pray", "go": "Amen", "say": "Close your eyes. I will keep watch.", "mood": "sleepy" }
     ]
   },
@@ -85,9 +85,9 @@
     "quest": "circle-prayed",
     "color": "#F6C443",
     "bg": "#FFF3D6",
-    "done": ["Prayer sent", "{who|Your friend} will see it in the Circle tonight."],
+    "done": ["Prayer sent", "{who|Your friend} will know you prayed."],
     "steps": [
-      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": ["Peace", "Strength", "Wisdom", "Joy"] },
+      { "type": "pick", "key": "ask", "title": "What will you ask for?", "sub": "For {who|your friend}.", "say": "Simple is good. One thing.", "mood": "thinking", "opts": [{ "label": "Healing", "id": "healing" }, { "label": "Strength", "id": "strength" }, { "label": "Wisdom", "id": "wisdom" }, { "label": "Guidance", "id": "guidance" }, { "label": "Peace", "id": "peace" }, { "label": "Joy", "id": "joy" }] },
       { "type": "hold", "title": "Hold and pray for {who|your friend}", "sub": "Ask for {ask:lower|peace}. One minute is plenty.", "label": "Hold to pray", "go": "Amen", "say": "Close your eyes. I will keep watch.", "mood": "sleepy" }
     ]
   }

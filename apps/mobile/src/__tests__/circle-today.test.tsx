@@ -8,7 +8,7 @@ import { CircleToday } from '../components/circle/Today'
 import type { Feed, FeedItem } from '../lib/circle-feed'
 import { dayKey } from '../lib/quests'
 
-let mockFeed: Feed | null = null
+let mockFeed: (Feed & { mine?: FeedItem[] }) | null = null
 let mockRefuse = false
 const mockCalls: string[] = []
 jest.mock('../lib/supabase', () => ({
@@ -113,6 +113,22 @@ describe('Today in your circle', () => {
     expect(screen.getByText('Boaz finished today’s study')).toBeTruthy()
     expect(screen.getByText('You posted a prayer')).toBeTruthy()
     expect(screen.getAllByTestId(/^today-(?!all)/)).toHaveLength(7)
+  })
+
+  it('tells me who prayed for me, with what they asked for, and who nudged me', async () => {
+    mockFeed = {
+      alone: false,
+      items: [],
+      mine: [
+        item({ kind: 'prayed', tag: 'healing' }),
+        item({ kind: 'prayed', userId: 'u3', name: 'Caleb' }),
+        item({ kind: 'nudged' }),
+      ],
+    }
+    await open()
+    expect(await screen.findByText('Boaz prayed for you: Healing')).toBeTruthy()
+    expect(screen.getByText('Caleb prayed for you')).toBeTruthy()
+    expect(screen.getByText('Boaz nudged you')).toBeTruthy()
   })
 
   it('shows a shared note with its verse; its writer deletes it with one tap', async () => {

@@ -14,8 +14,7 @@ jest.mock('../lib/supabase', () => ({
 }))
 jest.mock('../services/notifications', () => ({
   unregisterPush: () => mockUnregister(),
-  getPushPermission: async () => 'granted',
-  registerForPush: jest.fn(async () => 'registered'),
+  getPushState: async () => 'on',
 }))
 jest.mock('../hooks/use-auth-context', () => ({
   useAuthContext: () => ({ profile: { display_name: 'Me Self', avatar_url: null } }),

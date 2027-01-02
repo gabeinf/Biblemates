@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { answerPushPriming, registerForPush, shouldPrimePush, syncTimezone } from './notifications'
+import { answerPushPriming, getPushState, registerForPush, shouldPrimePush, syncTimezone } from './notifications'
 
 const mockStore = new Map<string, string>()
 const mockPerms = { status: 'undetermined', canAskAgain: true }
@@ -42,7 +42,14 @@ describe('push priming', () => {
     expect(mockRequest).not.toHaveBeenCalled()
     await answerPushPriming('u1', true)
     expect(mockRequest).toHaveBeenCalledTimes(1)
+    mockPerms.status = 'granted'
     expect(await shouldPrimePush()).toBe(false)
+  })
+
+  it('asks again after a reinstall: the keychain still has the Yes, the OS has forgotten it', async () => {
+    await answerPushPriming('u1', true)
+    mockPerms.status = 'undetermined'
+    expect(await shouldPrimePush()).toBe(true)
   })
 
   it('Not now: remembered, no OS prompt, never shown again', async () => {
@@ -70,6 +77,29 @@ describe('push priming', () => {
   it('launch registration never asks the OS', async () => {
     await registerForPush('u1')
     expect(mockRequest).not.toHaveBeenCalled()
+  })
+})
+
+describe('getPushState', () => {
+  it('is on only once the server has the token', async () => {
+    mockPerms.status = 'granted'
+    expect(await getPushState('u1')).toBe('on')
+    mockUpsert.mockResolvedValueOnce({ error: { message: 'row-level security' } })
+    expect(await getPushState('u1')).toBe('lost')
+    mockUpsert
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { message: 'no time zone' } })
+    expect(await getPushState('u1')).toBe('on') // the token is there
+  })
+
+  it('tells a refusal from never having been asked, and asks only when told to', async () => {
+    expect(await getPushState('u1')).toBe('ask')
+    mockPerms.status = 'denied'
+    expect(await getPushState('u1')).toBe('off')
+    expect(mockRequest).not.toHaveBeenCalled()
+    mockPerms.status = 'undetermined'
+    expect(await getPushState('u1', true)).toBe('on')
+    expect(mockRequest).toHaveBeenCalledTimes(1)
   })
 })
 

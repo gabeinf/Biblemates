@@ -79,13 +79,14 @@ export async function getMembers(circleId: string): Promise<CircleMember[]> {
   return members.map((m) => ({ ...m, profile: profiles.find((p) => p.id === m.user_id) ?? null }));
 }
 
-/** The last 14 days of my circle (SQL `circle_feed`). Null on a server that does not have it yet. */
+/** The last 14 days of my circle (SQL `circle_feed`), with who nudged or prayed for me (`mine`, missing on an older server). Null on a server that does not have it yet. */
 export async function getActivity(): Promise<Feed | null> {
   const { data, error } = await supabase.rpc('circle_feed');
   if (isMissing(error)) return null;
   if (error) throw new Error(error.message);
-  if (!Array.isArray((data as Feed | null)?.items)) throw new Error('bad circle_feed answer');
-  return data as Feed;
+  const feed = data as (Feed & { mine?: Feed['items'] }) | null;
+  if (!Array.isArray(feed?.items)) throw new Error('bad circle_feed answer');
+  return { alone: feed.alone, items: [...feed.items, ...(feed.mine ?? [])] };
 }
 
 /** A copy of one of my notes, for the circle to read. `id` is made by the caller, so a retry shares it once. */
