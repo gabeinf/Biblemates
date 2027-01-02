@@ -171,25 +171,34 @@ select is((select count(*)::int from public.studies where slug = 'kindness') + (
 delete from public.seasons;
 delete from public.circle_studies;
 delete from public.studies;
-update public.content_weekly set quests = jsonb_set(quests, '{0,title}', '"Mine"'); -- an example the owner has edited
-\ir ../../content/2027-01.sql
-select is((select quests -> 0 ->> 'title' from public.content_weekly where week = '2027-01-03'), 'Mine', 'what was edited stays');
-delete from public.content_weekly where week = '2027-01-03';
-\ir ../../content/2027-01.sql
+-- the draft season of the first January file, which the month asks to make room
+insert into public.seasons (id, title, starts, ends, stops, look, rewards, levels) values ('new-beginnings-2027', 'New Beginnings',
+  '2027-01-04 05:00+00', '2027-02-01 05:00+00', 1, 'meadow', '[{"coins": 20}]', '[{"need": 30, "gift": {"coins": 50}}]');
+-- without their own begin and commit, which would end this test
+\set month `sed '/^begin;$/d; /^commit;$/d' supabase/content/2027-01.sql`
+\set publish `sed '/^begin;$/d; /^commit;$/d' supabase/content/2027-01.publish.sql`
+:month
+select is((select string_agg(id, ' ') from public.seasons), 'every-hour-2027', 'the old draft season made room');
+update public.content_weekly set quests = jsonb_set(quests, '{0,title}', '"Mine"') where week in ('2027-01-03', '2027-01-10');
+update public.content_weekly set status = 'published' where week = '2027-01-03';
+:month
+select is((select string_agg(quests -> 0 ->> 'title', ', ' order by week) from public.content_weekly where week <= '2027-01-10'), 'Mine, Talk to God 4 times',
+  'again: what is published stays, a draft gets the words of the file');
+update public.content_weekly set status = 'draft' where week = '2027-01-03';
 create function pg_temp.month() returns text language sql as $$
   select (select count(*) from public.content_daily) || ' ' || (select count(*) from public.content_weekly) || ' ' || (select count(*) from public.studies) || ' '
-    || (select count(*) from public.study_days) || ' ' || (select count(*) from public.seasons) $$;
-select is(pg_temp.month(), '7 2 1 7 1', 'seven days, two weeks, a study of seven days and a season');
-select is((select string_agg(distinct status, ' ') from (select status from public.content_daily union all select status from public.content_weekly
-  union all select status from public.studies union all select status from public.seasons) s), 'draft', 'all of it drafts, after two runs');
-select is((select string_agg(to_char(day, 'DD'), ' ' order by day) from public.content_daily), '04 06 08 10 12 14 16', 'every second day');
-select is((select quests -> 0 ->> 'title' from public.content_daily where day = '2027-01-04'), 'Read Psalm 1', 'the example made room');
-select is((select sum((r ->> 'coins')::int) || ' ' || sum((r ->> 'rich')::int) || ' ' || count(*) from public.seasons, jsonb_array_elements(rewards) r), '570 11 14', 'the season is worth what the first was');
+    || (select count(*) from public.study_days) || ' ' || (select count(*) from public.seasons) || ' '
+    || (select count(*) from public.reading_plan_days where plan_id in ('who-god-says', 'when-it-is-heavy')) $$;
+select is(pg_temp.month(), '28 5 3 21 1 14', 'four weeks of days, five weeks, three studies of seven days, a season and two plans');
+create function pg_temp.states() returns text language sql as $$
+  select string_agg(distinct status, ' ') from (select status from public.content_daily union all select status from public.content_weekly
+    union all select status from public.studies union all select status from public.seasons
+    union all select status from public.reading_plans where id in ('who-god-says', 'when-it-is-heavy')) s $$;
+select is(pg_temp.states(), 'draft', 'all of it drafts, after two runs');
+select is((select string_agg(d::text, ' ') from (select generate_series('2027-01-04'::date, '2027-01-31', '1 day')::date except select day from public.content_daily) x(d)), null, 'no day is missing');
 
-update public.content_daily set status = 'published';
-update public.content_weekly set status = 'published';
-update public.studies set status = 'published';
-update public.seasons set status = 'published';
+:publish
+select is(pg_temp.states(), 'published', 'and all of it can be published');
 select is(public.weekly_quests('2027-01-10') -> 1 ->> 'target', '3', 'published, the server counts by the week');
 -- the whole road, a stop a day, by somebody new
 insert into auth.users (id) values (pg_temp.uid(5));
@@ -198,18 +207,18 @@ create function pg_temp.walk(p_day date) returns void language plpgsql as $$ beg
   perform public.season_step(pg_temp.uid(5), p_day);
 end $$;
 select pg_temp.as_user(5);
-select set_config('test.now', '2027-01-02 12:00+00', true);
-select is(public.season_open() -> 'next' ->> 'title', 'New Beginnings', 'announced before it starts');
-select pg_temp.walk('2027-01-04'::date + n) from generate_series(0, 15) n;
-select is((select count(*)::int from generate_series(1, 14) n, lateral public.season_collect('new-beginnings-2027', n) c), 14, 'every stop is reached and collected');
-select is((select sum((contents ->> 'coins')::int) || ' ' || sum((contents ->> 'rich')::int) || ' ' || count(*) from public.pasture_gifts where user_id = pg_temp.uid(5) and ref like 'season:new-beginnings-2027:%'),
-  '570 11 12', 'coins, packets and two decorations');
-select is((select string_agg(kind || ':' || id, ' ' order by id) from public.sheep_clothes where user_id = pg_temp.uid(5)), 'hat:flowers neck:scarf', 'and two things to wear');
+select set_config('test.now', '2027-01-05 12:00+00', true);
+select is(public.season_open() -> 'next' ->> 'title', 'Every Hour', 'announced before it starts');
+select pg_temp.walk('2027-01-11'::date + n) from generate_series(0, 13) n;
+select is((select count(*)::int from generate_series(1, 12) n, lateral public.season_collect('every-hour-2027', n) c), 12, 'every stop is reached and collected');
+select is((select sum((contents ->> 'coins')::int) || ' ' || sum((contents ->> 'rich')::int) || ' ' || count(*) from public.pasture_gifts where user_id = pg_temp.uid(5) and ref like 'season:every-hour-2027:%'),
+  '280 3 11', 'coins, packets and a lantern');
+select is((select string_agg(kind || ':' || id, ' ' order by id) from public.sheep_clothes where user_id = pg_temp.uid(5)), 'hat:beanie', 'and something to wear');
 -- and the study, a day a day
 select set_config('test.now', now()::text, true);
 insert into public.circles (id, name, created_by) values (pg_temp.uid(8), 'Five', pg_temp.uid(5));
 insert into public.circle_members (circle_id, user_id, role) values (pg_temp.uid(8), pg_temp.uid(5), 'owner');
-select is((public.start_study(pg_temp.sid('new-beginnings'))).status, 'active', 'the circle begins the study');
+select is((public.start_study(pg_temp.sid('if-you-only-knew'))).status, 'active', 'the circle begins the study');
 update public.circle_studies set started_on = current_date - 6 where circle_id = pg_temp.uid(8);
 set local role authenticated;
 insert into public.day_completions (circle_study_id, day_number) select id, n from public.circle_studies, generate_series(1, 7) n;
