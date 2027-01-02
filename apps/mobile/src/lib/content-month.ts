@@ -59,6 +59,7 @@ function fields(o: Obj, max: Record<string, number>, need: string[], bad: (m: st
   for (const k of need) if (o[k] === undefined || o[k] === '') bad(`${k} is missing`)
   for (const [k, v] of Object.entries(o)) {
     if (!Object.hasOwn(max, k)) bad(`unknown field "${k}"`)
+    else if (max[k] && !texts(v).length) bad(`${k} must be text`)
     else if (max[k])
       for (const t of texts(v)) {
         if (!t.trim()) bad(`${k} has an empty text`)

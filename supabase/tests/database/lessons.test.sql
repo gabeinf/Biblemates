@@ -1,7 +1,7 @@
 -- pgTAP, run by scripts/db-test.sh. The steps of 2027: what is refused, that an app from before them never gets one, that a month
 -- written as a file can be saved, published and swapped, and that a circle gets the next study before it reads one twice.
 begin;
-select plan(36);
+select plan(37);
 
 insert into auth.users (id) select ('00000000-0000-0000-0000-0000000000d' || n)::uuid from generate_series(1, 2) n;
 create function pg_temp.uid(n int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000d' || n)::uuid $$;
@@ -29,7 +29,7 @@ select throws_like(format('select pg_temp.step(%L)', s), '%step 1: ' || (s::json
   '{"type": "story", "pages": ["A"]}', '{"type": "letter", "lines": "Dear God,"}', '{"type": "still", "ref": "PSA.46.10", "seconds": 45}',
   '{"type": "still", "ref": "PSA.151.1", "seconds": 60}', '{"type": "order", "items": ["A", "B", "B"], "yes": "Y"}',
   '{"type": "match", "pairs": [["A", "1"], ["B", "1"], ["C", "3"]], "yes": "Y"}', '{"type": "match", "pairs": [["A", "1"], ["B"], ["C", "3"]], "yes": "Y"}',
-  '{"type": "truth", "text": "A", "ok": "no", "yes": "Y", "no": "N", "why": "W", "ref": "PSA.1.1"}', '{"type": "do"}']) s;
+  '{"type": "truth", "text": "A", "ok": "no", "yes": "Y", "no": "N", "why": "W", "ref": "PSA.1.1"}', '{"type": "do"}', '{"type": "do", "body": "Call", "note": 5}']) s;
 create function pg_temp.holds(n int) returns jsonb language sql as $$ select jsonb_agg('{"type": "hold", "label": "H"}'::jsonb) from generate_series(1, n) $$;
 select is(pg_temp.put('2030-01-01', pg_temp.holds(6)), 0, 'six of the first steps play everywhere');
 select is(pg_temp.put('2030-01-01', pg_temp.holds(8)), 1, 'eight need a new app');

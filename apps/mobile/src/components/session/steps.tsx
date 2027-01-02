@@ -4,7 +4,7 @@
  * and what was chosen (which Resume saves). The decisions themselves are pure functions in lib/session-engine.ts.
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { AccessibilityInfo, Platform, Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -81,6 +81,16 @@ export type StepApi = {
 export type Common = { api: StepApi; ctx: Ctx; color: string }
 
 // ---------------------------------------------------------------- cards
+
+/** iOS has no live regions: a voice says there what changed on the screen, but not what it began with. */
+export function useSaid(text: string) {
+  const said = useRef(text)
+  useEffect(() => {
+    if (said.current === text) return
+    said.current = text
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text)
+  }, [text])
+}
 
 /** Cream paper, one page at a time: the dock button goes on, and with `tap` the paper does too. */
 export function Pages({

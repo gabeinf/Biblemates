@@ -32,23 +32,35 @@ import {
   type WriteStep,
 } from '../../lib/session-scripts'
 import type { SheepMood } from '../../lib/rive-contract'
-import { remindTonight } from '../../services/remind'
+import { forgetReminder, remindTonight } from '../../services/remind'
 import { ss } from '../../theme/session'
 import { Txt } from '../quests/parts'
 import { WEB_NO_SELECT } from './parts'
-import { OptionRow, Pages, PickView, type Common } from './steps'
+import { OptionRow, Pages, PickView, useSaid, type Common } from './steps'
 import { WriteView, type WriteAt } from './write'
 
 // ---------------------------------------------------------------- story
 
+function StoryPage({ text }: { text: string }) {
+  useSaid(text)
+  return (
+    <Txt
+      testID="story-page"
+      size={13}
+      weight={400}
+      lineHeight={20}
+      color={ss.creamInk}
+      accessibilityLiveRegion="polite"
+    >
+      {text}
+    </Txt>
+  )
+}
+
 export function StoryView({ step, api, color }: Common & { step: StoryStep }) {
   return (
     <Pages n={step.pages.length} tap api={api} color={color}>
-      {(k) => (
-        <Txt testID="story-page" size={13} weight={400} lineHeight={20} color={ss.creamInk}>
-          {step.pages[k]}
-        </Txt>
-      )}
+      {(k) => <StoryPage text={step.pages[k]} />}
     </Pages>
   )
 }
@@ -86,7 +98,17 @@ export function LetterView({
       later: { label: 'Amen', onPress: next },
     })
   }, [mine, draft, step, dock, touch, next])
-  if (mine) return <WriteView step={write} ctx={ctx} color={color} api={api} where={where} />
+  if (mine)
+    return (
+      <WriteView
+        step={write}
+        ctx={ctx}
+        color={color}
+        api={api}
+        where={where}
+        opened={step.lines[0]}
+      />
+    )
   return (
     <View
       testID="letter"
@@ -235,10 +257,12 @@ export function OrderView({ step, api, color }: Common & { step: OrderStep }) {
     say(step.yes, 'excited')
     feedback('correct')
   }
+  const find = done ? 'All in order.' : `Tap the ${NTH[n]} one.`
+  useSaid(find)
   return (
     <View style={{ gap: 7 * u }}>
       <Txt size={9.5} weight={600} color={ss.muted} accessibilityLiveRegion="polite" testID="find">
-        {done ? 'All in order.' : `Tap the ${NTH[n]} one.`}
+        {find}
       </Txt>
       {shown.map((k) => (
         <OptionRow
@@ -260,7 +284,7 @@ export function OrderView({ step, api, color }: Common & { step: OrderStep }) {
 
 // ---------------------------------------------------------------- match
 
-export function MatchView({ step, ctx, api, color }: Common & { step: MatchStep }) {
+export function MatchView({ step, api, color }: Common & { step: MatchStep }) {
   const u = useDesignScale()
   const shown = useMemo(() => mixed(step.pairs.map((p) => p[1])), [step])
   const [n, setN] = useState(0)
@@ -283,6 +307,8 @@ export function MatchView({ step, ctx, api, color }: Common & { step: MatchStep 
     say(step.yes, 'excited')
     feedback('correct')
   }
+  const find = done ? 'Every pair is found.' : `Find the pair of: ${step.pairs[n][0]}`
+  useSaid(find)
   return (
     <View style={{ gap: 7 * u }}>
       <View
@@ -299,7 +325,7 @@ export function MatchView({ step, ctx, api, color }: Common & { step: MatchStep 
           weight={700}
           color={ss.creamInk}
           accessibilityLiveRegion="polite"
-          accessibilityLabel={done ? undefined : `Find the pair of: ${fill(step.pairs[n][0], ctx)}`}
+          accessibilityLabel={find}
           style={{ textAlign: 'center' }}
         >
           {done ? 'Every pair is found.' : `${step.pairs[n][0]} …`}
@@ -398,6 +424,7 @@ export function ScaleView({
 }: Common & { step: ScaleStep; where: WriteAt }) {
   const u = useDesignScale()
   const [sel, setSel] = useState(-1)
+  const [entry] = useState(newEntryId) // a double tap keeps one
   const { dock, say, touch, next } = api
   const question = fill(step.title, ctx)
   useEffect(() => {
@@ -407,7 +434,7 @@ export function ScaleView({
       go: () => {
         if (sel < 0) return
         saveEntry({
-          id: newEntryId(),
+          id: entry,
           day: where.day,
           kind: 'journal',
           question,
@@ -419,7 +446,7 @@ export function ScaleView({
       },
       later: { label: 'Skip', onPress: next },
     })
-  }, [sel, question, where, dock, next])
+  }, [sel, entry, question, where, dock, next])
   return (
     <View style={{ gap: 10 * u }}>
       <View
@@ -495,6 +522,7 @@ export function DoView({ step, ctx, api }: Common & { step: DoStep }) {
       ready: true,
       go: () => {
         touch()
+        void forgetReminder()
         next()
       },
       later: asked
@@ -504,7 +532,7 @@ export function DoView({ step, ctx, api }: Common & { step: DoStep }) {
             onPress: () => {
               touch()
               setAsked(true)
-              void remindTonight(body).then((at) =>
+              void remindTonight(fill(step.body, {})).then((at) =>
                 say(
                   at
                     ? `I will remind you at ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
@@ -515,7 +543,7 @@ export function DoView({ step, ctx, api }: Common & { step: DoStep }) {
             },
           },
     })
-  }, [asked, body, dock, say, touch, next, leave])
+  }, [asked, step, dock, say, touch, next, leave])
   return (
     <View
       style={{

@@ -137,7 +137,7 @@ One of each step that the app has since 2027:
    "starters": ["Today I noticed…", "I am thankful for…"], "private": true }]
 ```
 
-A phone whose app is too old for one of these steps never gets that day's row: it plays the app's own set.
+A phone whose app is too old for one of these steps never gets that day's row: it goes on with the row of the day before, or plays the app's own set.
 
 ## Weekly quests: `content_weekly`
 

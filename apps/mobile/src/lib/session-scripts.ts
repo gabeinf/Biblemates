@@ -290,6 +290,7 @@ export function validateScript(id: string, raw: unknown): string[] {
         break
       case 'do':
         if (!isStr(s.body)) at('do needs a body')
+        if (s.note !== undefined && !isStr(s.note)) at('note must be text')
         break
       case 'write': {
         if (!isStr(s.key)) at('write needs a key')

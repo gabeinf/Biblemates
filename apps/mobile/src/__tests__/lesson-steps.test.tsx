@@ -36,10 +36,12 @@ jest.mock('../hooks/queries', () => ({
 }))
 const mockPermission = { status: 'granted' }
 const mockAsk = jest.fn(async () => ({ status: 'granted' }))
+const mockCancel = jest.fn(async (_: string) => undefined)
 const mockSchedule = jest.fn(async (_: unknown) => 'id')
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: async () => mockPermission,
   requestPermissionsAsync: () => mockAsk(),
+  cancelScheduledNotificationAsync: (id: string) => mockCancel(id),
   scheduleNotificationAsync: (n: unknown) => mockSchedule(n),
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }))
@@ -111,6 +113,7 @@ describe('letter', () => {
     expect(label()).toBe('Make it mine')
     await fireEvent.press(dock())
     expect(screen.getByTestId('write-0').props.value).toBe('Dear God,\n')
+    expect(ready()).toBe(false) // the first line alone is no answer
     await fireEvent.changeText(screen.getByTestId('write-0'), 'Dear God,\nit is me.')
     await fireEvent.press(dock())
     expect(isDone()).toBe(true)
@@ -200,9 +203,7 @@ describe('truth', () => {
     expect(say()).toBe('Almost.')
     const right = screen.getByLabelText('Not quite, correct answer')
     expect(right.props.accessibilityState).toMatchObject({ disabled: true })
-    expect(
-      screen.getByText(/It was small\. 1 Kings 19:12: “.*a still small voice\.”/),
-    ).toBeTruthy()
+    expect(screen.getByText(/It was small\. 1 Kings 19:12: “.*a still small voice\.”/)).toBeTruthy()
     await fireEvent.press(dock())
     expect(isDone()).toBe(true)
   })
@@ -229,6 +230,7 @@ describe('do', () => {
   it('I did it finishes the quest', async () => {
     await play(step)
     await fireEvent.press(dock())
+    expect(mockCancel).toHaveBeenCalledWith('do-tonight') // nothing to be reminded of
     expect(getQuestState().done).toEqual(['answer-question'])
   })
 

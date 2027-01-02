@@ -110,6 +110,7 @@ describe('content:check', () => {
     ],
     ['no lesson', (m) => m.days[0].scripts.shift(), 'the session for "question" is missing'],
     ['no time to write', (m) => m.days[0].scripts[0].steps.pop(), 'and a write after it'],
+    ['a number', (m) => (m.days[0].goals.love.session.steps[0].note = 5), 'note must be text'],
     ['a goal', (m) => (m.days[0].goals.read = {}), 'goals: only pray and love, not "read"'],
     ['no week', (m) => (m.weeks = []), 'week 2027-02-28: this week is missing'],
     ['a week on a Monday', (m) => (m.weeks[0].week = '2027-03-01'), 'it must be a Sunday'],

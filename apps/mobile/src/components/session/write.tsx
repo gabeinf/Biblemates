@@ -1,5 +1,5 @@
 /** Answers in the player's own words: the `write` step, and a pick's "Say why". The text goes to the journal only. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useJournal } from '../../hooks/use-journal'
@@ -62,7 +62,7 @@ export function useDrafts(at: string, fields: number, api: StepApi, starters?: s
 const opening = (starter: string) => `${starter.replace(/[….\s]+$/, '')} `
 /** Nothing but a chip's words: not an answer yet. */
 const bare = (text: string, starters?: string[]) =>
-  !!starters?.some((s) => opening(s).trim() === text.trim())
+  !!starters?.some((s) => [s, opening(s)].some((o) => o.trim() === text.trim()))
 
 export function WriteView({
   step,
@@ -70,8 +70,11 @@ export function WriteView({
   color,
   api,
   where,
+  opened,
 }: {
   step: WriteStep
+  /** What the field was opened with: alone it is no answer. */
+  opened?: string
   ctx: Ctx
   color: string
   api: StepApi
@@ -79,7 +82,11 @@ export function WriteView({
 }) {
   const u = useDesignScale()
   const fields = step.fields ?? 1
-  const { texts, type, any } = useDrafts(where.at, fields, api, step.starters)
+  const given = useMemo(
+    () => (opened ? [opened, ...(step.starters ?? [])] : step.starters),
+    [opened, step],
+  )
+  const { texts, type, any } = useDrafts(where.at, fields, api, given)
   const [focused, setFocused] = useState(-1)
   const question = fill(step.title, ctx)
   const { dock, next } = api
@@ -94,13 +101,13 @@ export function WriteView({
           where,
           fields,
           { kind: step.kind ?? 'answer', question, ref: step.ref ?? null },
-          step.starters,
+          given,
         )
         next()
       },
       later: { label: 'Skip', onPress: next },
     })
-  }, [any, where, fields, step, question, dock, next])
+  }, [any, where, fields, step, given, question, dock, next])
 
   // A starter opens the field being written in, else the first empty one.
   const start = (s: string) => {

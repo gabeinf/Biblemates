@@ -80,6 +80,7 @@ import {
   MultiView,
   PickView,
   cardsFor,
+  useSaid,
   type StepApi,
 } from './steps'
 import {
@@ -191,6 +192,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
 
   // ---- the sheep: a line and a mood, each change pops
   const [line, setLine] = useState(() => stepSay(run, step.say, total))
+  useSaid(line)
   const [mood, setMoodRaw] = useState<SheepMood>(step.mood)
   const back = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const setMood = useCallback((m: SheepMood, returnTo?: SheepMood) => {

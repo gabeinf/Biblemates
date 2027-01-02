@@ -112,6 +112,7 @@ begin
       when 'scale' then null;
       when 'do' then
         if not content_text_ok(s -> 'body') then raise exception 'script step %: do needs a body', i; end if;
+        if s ? 'note' and not content_text_ok(s -> 'note') then raise exception 'script step %: do needs a note that is text, or none', i; end if;
       else raise exception 'script step %: unknown type', i;
     end case;
   end loop;
