@@ -12,6 +12,8 @@ export type FeedKind =
   | 'prayer'
   | 'praise'
   | 'note'
+  | 'prayed'
+  | 'nudged'
 
 export type FeedItem = {
   kind: FeedKind
@@ -22,6 +24,8 @@ export type FeedItem = {
   day?: string
   /** Of `lit`: the streak's number. */
   n?: number
+  /** Of `prayed`: what was asked for. */
+  tag?: string
   /** The rest, of a `note`. */
   noteId?: string
   book?: string
@@ -49,6 +53,8 @@ const WORDS: Record<FeedKind, string> = {
   prayer: 'posted a prayer',
   praise: 'posted a praise',
   note: 'shared a note',
+  prayed: 'prayed for you',
+  nudged: 'nudged you',
 }
 
 const dayOf = (i: FeedItem) => i.day ?? dayKey(new Date(i.at ?? 0))
@@ -71,6 +77,7 @@ export function feedLines(items: readonly FeedItem[], youId: string, now = new D
       let words = WORDS[i.kind]
       if (i.kind === 'studied' && day < today) words = 'finished the day’s study'
       if (i.kind === 'lit' && i.n) words += `. Day ${i.n}, together`
+      if (i.kind === 'prayed' && i.tag) words += `: ${i.tag[0].toUpperCase()}${i.tag.slice(1)}`
       line = { key, userId: i.userId, day, text: `${who} ${words}`, notes: [] }
       lines.set(key, line)
     }

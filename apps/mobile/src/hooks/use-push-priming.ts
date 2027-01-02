@@ -8,7 +8,7 @@ import { useSessionState } from './use-session-state'
 /**
  * Our explainer before the OS push prompt, offered once after the user's first finished guided session or reading
  * (the check-in celebration offers it too). It waits until they are back on a tab, never over a session or a reader,
- * and `shouldPrimePush` keeps it to a single answer for good. `clear`: nothing else is waiting for the screen (use-moments.ts).
+ * and `shouldPrimePush` asks no more after a "Not now". `clear`: nothing else is waiting for the screen (use-moments.ts).
  */
 export function usePushPriming(userId: string | null, clear: boolean) {
   const pathname = usePathname()

@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Alert, Linking } from 'react-native'
 import Settings from '../app/(main)/profile'
-import { registerForPush } from '../services/notifications'
+import type { PushState } from '../services/notifications'
 
-let mockPerm = 'granted'
+let mockPush: PushState = 'on'
+const mockPushState = jest.fn(async (_user: string, _ask: boolean) => mockPush)
 const mockMutate = jest.fn()
 const mockRefetch = jest.fn()
 const mockSignOut = jest.fn<() => Promise<{ error: Error | null }>>()
@@ -46,8 +47,7 @@ jest.mock('../lib/pasture-storage', () => ({
 jest.mock('../lib/supabase', () => ({ supabase: { auth: { signOut: () => mockSignOut() } } }))
 jest.mock('../services/notifications', () => ({
   unregisterPush: jest.fn(),
-  getPushPermission: async () => mockPerm,
-  registerForPush: jest.fn(async () => null),
+  getPushState: (user: string, ask: boolean) => mockPushState(user, ask),
 }))
 const mockUpdateProfile = jest.fn<(id: string, patch: unknown) => Promise<void>>(async () => {})
 const mockRefreshProfile = jest.fn(async () => {})
@@ -154,42 +154,50 @@ describe('Settings: notification permission', () => {
     jest.clearAllMocks()
   })
 
-  it('shows a Settings banner when the OS denied notifications', async () => {
-    mockPerm = 'denied'
+  it('says On, with nothing to press', async () => {
+    mockPush = 'on'
+    await render(<Settings />)
+    expect(await screen.findByText('On')).toBeTruthy()
+    for (const label of ['Open iPhone Settings', 'Turn on', 'Try again'])
+      expect(screen.queryByText(label)).toBeNull()
+    expect(mockPushState).toHaveBeenCalledWith('me', false) // looking never asks the OS
+  })
+
+  it('says Off in iPhone Settings, and opens them', async () => {
+    mockPush = 'off'
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
     await render(<Settings />)
-    fireEvent.press(await screen.findByText('Turn on in Settings'))
+    expect(await screen.findByText('Off in iPhone Settings')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Open iPhone Settings'))
     expect(open).toHaveBeenCalled()
   })
 
-  it('can request device permission even with reminders already enabled', async () => {
-    mockPerm = 'undetermined'
+  it.each([
+    ['ask', 'Off', 'Turn on'],
+    ['lost', 'Not connected', 'Try again'],
+  ] as const)('%s: says %s, and the button puts it right', async (state, words, button) => {
+    mockPush = state
     await render(<Settings />)
-    await fireEvent.press(await screen.findByText('Allow notifications'))
-    expect(registerForPush).toHaveBeenCalledWith('me', true)
-  })
-
-  it('rechecks registration when permission is granted and offers retry if missing', async () => {
-    mockPerm = 'granted'
-    await render(<Settings />)
-    await fireEvent.press(await screen.findByText('Retry notifications'))
-    expect(registerForPush).toHaveBeenCalledWith('me', true)
+    expect(await screen.findByText(words)).toBeTruthy()
+    mockPush = 'on'
+    await fireEvent.press(screen.getByText(button))
+    expect(mockPushState).toHaveBeenLastCalledWith('me', true)
+    expect(await screen.findByText('On')).toBeTruthy()
   })
 
   it('asks the OS when a reminder is switched on while undetermined', async () => {
-    mockPerm = 'undetermined'
+    mockPush = 'ask'
     await render(<Settings />)
-    await screen.findByText('Daily reading reminder')
-    expect(screen.queryByText('Turn on in Settings')).toBeNull()
+    await screen.findByText('Turn on')
     fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true)
-    await waitFor(() => expect(registerForPush).toHaveBeenCalledWith('me', true))
+    await waitFor(() => expect(mockPushState).toHaveBeenCalledWith('me', true))
   })
 })
 
 describe('Settings: time pickers', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockPerm = 'undetermined'
+    mockPush = 'ask'
     Object.assign(mockPrefs, {
       daily_reminder: true,
       reminder_hour: 20,
@@ -232,7 +240,7 @@ describe('Settings: failures', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockMutate.mockReset()
-    mockPerm = 'undetermined'
+    mockPush = 'ask'
     mockPrefsError = false
     Object.assign(mockPrefs, {
       daily_reminder: true,

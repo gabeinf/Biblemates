@@ -14,10 +14,14 @@ create or replace function public.notify_activity() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   perform net.http_post(
+    timeout_milliseconds := 30000, -- the default gives up while the function is still starting
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/push',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-function-secret', '<FUNCTION_SECRET>'),
     body := jsonb_build_object('type', 'INSERT', 'table', 'activity', 'record', to_jsonb(new))
   );
+  return new;
+exception when others then -- a push that cannot be asked for must not undo the nudge, the prayer or the study it tells of
+  raise warning 'notify_activity: %', sqlerrm;
   return new;
 end $$;
 

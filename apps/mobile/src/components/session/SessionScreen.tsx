@@ -276,7 +276,9 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     return () => sub.remove()
   }, [done, onClose])
 
+  const everyone = members.data
   const finish = useCallback(() => {
+    const inCircle = (who: Ctx[string]) => !!everyone?.some((m) => m.user_id === who)
     const info = finishGuided(id, ctxRef.current, passage, new Date(), startedOn)
     // Read the stores right after the finish wrote them: the Done numbers cannot wait for a render.
     const sd = { sprouts: getSessionState().done.length, questsDone: doneCount(getQuestState()) }
@@ -300,8 +302,8 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
           ? `All three goals walked.${shared === null || (shared && peopleNow(shared).alone) ? ' Your streak is safe.' : ''}`
           : id === 'read'
             ? `${planLine}${fill(lineText, vars)}`
-            : // nobody in the circle was prayed for: nobody will read it there
-              /Circle/.test(lineText) && !c.whoId
+            : // a promise only for a friend in the circle, and not when today's prayer was told before
+              /Circle|will know/.test(lineText) && !(info.completed && inCircle(c.whoId))
               ? 'He heard you.'
               : fill(lineText, vars),
       sprouts: sd.sprouts,
@@ -322,7 +324,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     setLine(
       allGoals && script.from === 'today' ? 'Day complete! You walked it all.' : 'You did it, baa!',
     )
-  }, [id, passage, target, script, startedOn, streak, shared, setMood])
+  }, [id, passage, target, script, startedOn, streak, shared, everyone, setMood])
 
   const next = useCallback(() => {
     const r = runRef.current

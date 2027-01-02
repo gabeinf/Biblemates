@@ -127,7 +127,8 @@ function SignedIn({ atRef }: { atRef: RefObject<Href | null> }) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const register = (retry = true) => {
       clearTimeout(timer)
-      registerForPush(userId).catch(() => {
+      registerForPush(userId).catch((e) => {
+        console.warn('push registration', e) // Settings says "Not connected"
         if (active && retry) timer = setTimeout(() => register(false), 15000)
       })
     }

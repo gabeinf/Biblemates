@@ -226,6 +226,7 @@ export function OptionRow({
   rightMark = '✓ Right',
   rightSaid = 'correct answer',
   role = 'radio',
+  half,
   onPress,
 }: {
   label: string
@@ -238,6 +239,8 @@ export function OptionRow({
   rightMark?: string
   rightSaid?: string
   role?: 'radio' | 'button'
+  /** Two stand in a row. */
+  half?: boolean
   onPress: () => void
 }) {
   const u = useDesignScale()
@@ -246,7 +249,7 @@ export function OptionRow({
   const tone = right ? ss.ok : wrong ? ss.no : color
   const lit = right || wrong || (selected && !locked)
   return (
-    <View>
+    <View style={half && { width: '48.5%' }}>
       {lit && (
         <View
           pointerEvents="none"
@@ -372,11 +375,23 @@ export function PickView({
     mood('happy')
   }
   const res = checked ? pickResult(step, sel) : null
+  // More than four single words stand two in a row: on a small phone six rows are taller than the card.
+  const pairs =
+    opts.length > 4 &&
+    !quiz &&
+    !step.sayWhy && // what those add below needs the whole width
+    opts.every((o) => /^\S{1,10}$/.test(optLabel(o)) && !(typeof o === 'object' && o.sub))
   return (
-    <View style={{ gap: 7 * u }}>
+    <View
+      style={{
+        gap: 7 * u,
+        ...(pairs && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }),
+      }}
+    >
       {opts.map((o, k) => (
         <OptionRow
           key={k}
+          half={pairs}
           testID={`opt-${k}`}
           label={optLabel(o)}
           sub={typeof o === 'object' ? o.sub : undefined}
