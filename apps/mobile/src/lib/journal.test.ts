@@ -58,10 +58,12 @@ it('reads back what it saved, drops yesterday’s drafts and survives junk', () 
     drafts: {
       '2027-03-31:q3:0:0': { id: 'd', text: 'kept' },
       '2027-03-30:q3:0:0': { id: 'o', text: 'old' },
+      new: { id: 'n', text: 'unfinished' },
+      'edit:e': { id: 'e', text: 'rewriting' },
     },
   }
   const back = parseJournal(JSON.stringify(j), now)
   expect(back.entries).toEqual(j.entries)
-  expect(Object.keys(back.drafts)).toEqual(['2027-03-31:q3:0:0'])
+  expect(Object.keys(back.drafts)).toEqual(['2027-03-31:q3:0:0', 'new', 'edit:e'])
   expect(parseJournal('{', now)).toEqual(emptyJournal())
 })

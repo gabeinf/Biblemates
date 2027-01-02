@@ -125,7 +125,11 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     studyDay && studyDay.book_id === passage.book && studyDay.chapter === passage.chapter
       ? studyDay.question
       : undefined
-  const [question, setQuestion] = useState(ofToday)
+  // A resumed run keeps the question it was on, even before (or without) the study being loaded.
+  const [question, setQuestion] = useState(() => {
+    const saved = sessions.progress[id]?.ctx.circleQuestion
+    return typeof saved === 'string' ? saved : ofToday
+  })
   if (!question && ofToday) setQuestion(ofToday)
   const script = useMemo(
     () =>
@@ -138,7 +142,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
                 type: 'write',
                 key: 'answer',
                 title: question,
-                say: 'Your circle reads this too. What do you think?',
+                say: 'Your circle is reading this too. Your answer stays with you.',
                 mood: 'thinking',
                 ref: `${passage.book}.${passage.chapter}`,
               } satisfies Step,
@@ -230,8 +234,12 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     [id, base, startedOn],
   )
   const keep = useCallback(() => {
-    if (resumable()) leaveSession(id, runRef.current.i, ctxRef.current)
-  }, [id, resumable])
+    if (resumable())
+      leaveSession(id, runRef.current.i, {
+        ...ctxRef.current,
+        ...(question && { circleQuestion: question }),
+      })
+  }, [id, question, resumable])
 
   const leave = useCallback(() => {
     const r = runRef.current
