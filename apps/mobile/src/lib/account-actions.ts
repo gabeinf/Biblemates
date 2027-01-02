@@ -1,5 +1,6 @@
 /** What a player can do with their account, in Settings and on the page before the app. */
 import { Alert } from 'react-native'
+import { forgetJournal } from './journal-store'
 import { refreshPro } from './pro'
 import { restore } from './purchases'
 import { supabase } from './supabase'
@@ -52,6 +53,7 @@ export const confirmDelete = () =>
                   try {
                     await unregisterPush() // needs the still-valid session, so before the delete
                     await deleteAccount()
+                    forgetJournal()
                     await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
                   } catch (e) {
                     Alert.alert(

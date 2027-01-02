@@ -7,7 +7,7 @@
     "done": ["{passage}, done", "He leads, you follow."],
     "steps": [
       { "type": "cards", "title": "Listen", "sub": "Three short pieces. Read slowly.", "say": "Read slowly. I will walk with you, baa.", "mood": "curious", "cards": "passage" },
-      { "type": "pick", "key": "line", "title": "Which line is for you today?", "sub": "No wrong answers. Pick what spoke to you.", "say": "Which words stayed with you?", "mood": "thinking", "opts": "lines" },
+      { "type": "pick", "key": "line", "title": "Which line is for you today?", "sub": "No wrong answers. Pick what spoke to you.", "say": "Which words stayed with you?", "mood": "thinking", "opts": "lines", "sayWhy": true },
       { "type": "hold", "title": "Say it back to Him", "sub": "“{line|He restoreth my soul.}”", "label": "Hold to pray", "go": "Amen", "say": "Hold the circle and pray that line.", "mood": "sleepy" }
     ]
   },
@@ -32,7 +32,7 @@
     "steps": [
       { "type": "pick", "key": "act", "title": "How will you show love today?", "sub": "Anything counts. Pick one.", "say": "Love is small and doable, baa.", "mood": "encouraging", "opts": ["Send an encouraging message", "Help with something", "Share a meal or a treat", "Give someone my full attention"] },
       { "type": "confirm", "title": "Go and do it", "body": "{act|Show love}.", "note": "Take your time. I will wait here.", "go": "I did it", "later": "Remind me later", "say": "Off you go! Come back when you are done.", "mood": "determined" },
-      { "type": "pick", "key": "feel", "title": "How did it feel?", "sub": "Noticing it helps it grow.", "say": "Tell me about it!", "mood": "happy", "opts": ["Warm", "Peaceful", "Joyful", "Hard but good"] }
+      { "type": "pick", "key": "feel", "title": "How did it feel?", "sub": "Noticing it helps it grow.", "say": "Tell me about it!", "mood": "happy", "opts": ["Warm", "Peaceful", "Joyful", "Hard but good"], "sayWhy": true }
     ]
   },
   "q0": {
@@ -74,10 +74,10 @@
     "quest": "practice-gratitude",
     "color": "#7DB8E8",
     "bg": "#D5ECFA",
-    "done": ["Gratitude shared", "Three thank-yous. Heard."],
+    "done": ["Thank-you said", "A thankful heart. He heard you."],
     "steps": [
-      { "type": "multi", "key": "things", "n": 3, "title": "What are you thankful for?", "sub": "Pick three.", "say": "Look around. What is good today?", "mood": "curious", "opts": ["Family", "Friends", "Food", "Sunshine", "Home", "Music", "A good book", "Rest"] },
-      { "type": "hold", "title": "Thank Him", "sub": "{things|three things}", "label": "Hold to thank", "go": "Amen", "say": "Hold the circle and say thank you.", "mood": "sleepy" }
+      { "type": "write", "key": "thanks", "title": "What are you thankful for?", "sub": "Three short things. One is enough.", "say": "Look around. What is good today?", "mood": "curious", "starters": ["I am thankful for…", "Today I noticed…", "Thank You for…"], "fields": 3, "kind": "gratitude", "private": true },
+      { "type": "hold", "title": "Thank Him", "sub": "For one thing, or for all of it.", "label": "Hold to thank", "go": "Amen", "say": "Hold the circle and say thank you.", "mood": "sleepy" }
     ]
   },
   "qc": {
