@@ -1,66 +1,12 @@
 // Triggered by a Database Webhook on INSERT into public.activity.
 // Turns circle activity into push notifications, respecting each member's prefs
 // and quiet hours.
-import { adminClient, inQuietHours, isAuthorized, localNow, type PushMessage, sendExpoPush } from "../_shared/push.ts";
-
-type Activity = {
-  id: string;
-  circle_id: string;
-  actor_id: string;
-  target_user_id: string | null;
-  kind:
-    | "joined"
-    | "completed_reading"
-    | "shared_reflection"
-    | "prayer_request"
-    | "encouraged"
-    | "milestone"
-    | "nudge"
-    | "plan_completed"
-    // the circle's news only; compose() has no words for the first two, so they are never pushed
-    | "lit_day"
-    | "repaired"
-    | "shared_note";
-  subject_id: string | null;
-  meta: Record<string, unknown>;
-};
+import { adminClient, isAuthorized } from "../_shared/push.ts";
+import { inQuietHours, localNow, type Push, sendExpoPush } from "../_shared/send.ts";
+import { type Activity, compose } from "../_shared/words.ts";
 
 // A nudge push is capped per recipient per local day; further nudges are stored but not pushed.
 const NUDGE_PUSHES_PER_DAY = 3;
-
-function compose(a: Activity, actor: string, plan?: string): { title?: string; body: string } | null {
-  switch (a.kind) {
-    case "completed_reading":
-      return { body: `${actor} finished today's reading. You're up next!` };
-    case "shared_reflection":
-      return a.meta?.verse
-        ? { body: `${actor} shared a reflection on a verse you can read today.` }
-        : { body: `${actor} shared something meaningful about today's reading.` };
-    case "prayer_request":
-      return a.meta?.post === "praise"
-        ? { body: `${actor} shared a praise with your circle.` }
-        : { body: `${actor} shared a prayer request with your circle.` };
-    case "encouraged":
-      return a.meta?.kind === "praying"
-        ? { body: `${actor} is praying for you today.` }
-        : { body: `${actor} was encouraged by your reflection ❤️` };
-    case "joined":
-      return { title: "Biblemates", body: `${actor} joined your circle. Say hello!` };
-    case "shared_note": // only a person's first of their day
-      return a.meta?.quiet ? null : { body: `${actor} shared a note with your circle.` };
-    case "milestone":
-      return { title: "Milestone 🎉", body: `Your circle completed ${a.meta?.study_title ?? "a study"} together!` };
-    case "nudge":
-      return { title: "Biblemates", body: `${actor} nudged you. Your fire is waiting.` };
-    case "plan_completed":
-      return {
-        title: "Biblemates",
-        body: `${actor} finished ${plan ?? "a reading plan"}. Cheer them on!`,
-      };
-    default:
-      return null;
-  }
-}
 
 Deno.serve(async (req) => {
   if (!isAuthorized(req)) return new Response("unauthorized", { status: 401 });
@@ -83,15 +29,16 @@ Deno.serve(async (req) => {
     recipients = [a.target_user_id];
   } else {
     const { data: members } = await admin.from("circle_members").select("user_id").eq("circle_id", a.circle_id);
-    recipients = (members ?? []).map((m) => m.user_id).filter((id) => a.kind === "milestone" || id !== a.actor_id);
+    recipients = (members ?? []).map((m) => m.user_id).filter((id) => a.kind === "milestone" || a.kind === "all_in" || id !== a.actor_id);
   }
   if (!recipients.length) return new Response("no recipients");
 
   const prefKey = a.kind === "encouraged" || a.kind === "nudge" ? "encouragements" : "circle_activity";
-  const { data: prefs } = await admin
+  const { data: prefs, error: prefsError } = await admin
     .from("notification_prefs")
     .select("user_id, circle_activity, encouragements, quiet_start, quiet_end, timezone")
     .in("user_id", recipients);
+  if (prefsError) return failed("prefs", prefsError.message); // who wants quiet is not known
 
   let nudgesToday: string[] = [];
   if (a.kind === "nudge") {
@@ -113,15 +60,27 @@ Deno.serve(async (req) => {
   );
   if (!allowed.size) return new Response("all muted");
 
-  const { data: tokens } = await admin.from("push_tokens").select("token, user_id").in("user_id", [...allowed]);
-  const messages: PushMessage[] = (tokens ?? []).map((t) => ({
-    to: t.token,
-    sound: "default",
-    title: message.title,
-    body: message.body,
-    data: { kind: a.kind, subjectId: a.subject_id, url: "/circle" },
+  const { data: tokens, error: tokensError } = await admin.from("push_tokens").select("token, user_id").in("user_id", [...allowed]);
+  if (tokensError) return failed("tokens", tokensError.message);
+  if (!tokens?.length) return new Response("no phone");
+  const pushes = tokens.map((t): Push => ({
+    userId: t.user_id,
+    kind: a.kind,
+    activityId: a.id,
+    message: {
+      to: t.token,
+      sound: "default",
+      title: message.title,
+      body: message.body,
+      data: { kind: a.kind, subjectId: a.subject_id, url: message.url },
+    },
   }));
-
-  await sendExpoPush(admin, messages);
-  return Response.json({ sent: messages.length });
+  const sent = await sendExpoPush(admin, pushes);
+  return Response.json({ sent, refused: pushes.length - sent });
 });
+
+/** The answer is kept for a few hours in net._http_response, the log for a day (docs/push-check.md). */
+function failed(step: string, message: string) {
+  console.error("push failed", step, message);
+  return new Response(`failed: ${step}`, { status: 500 });
+}

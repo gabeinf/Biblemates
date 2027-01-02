@@ -309,7 +309,7 @@ describe('leave and Resume', () => {
     expect(mockBack).toHaveBeenCalledTimes(1)
     expect(getSessionState().progress.pray).toEqual({
       step: 1,
-      ctx: { who: 'Rachel', whoId: 'r', ask: 'Wisdom' },
+      ctx: { who: 'Rachel', whoId: 'r', ask: 'Wisdom', askId: 'wisdom' },
     })
     expect(getSessionState().saves).toHaveLength(1) // queued for the server too
     await first.unmount()
@@ -318,7 +318,7 @@ describe('leave and Resume', () => {
     expect(screen.getByTestId('step-count').props.children).toBe('2 / 3')
     expect(say()).toBe('Welcome back! Step 2 of 3.')
     expect(screen.getByTestId('step-sub').props.children).toBe('For Rachel.')
-    await fireEvent.press(screen.getByTestId('opt-0')) // picking something ends the welcome
+    await fireEvent.press(screen.getByTestId('opt-4')) // picking something ends the welcome
     expect(dockReady()).toBe(true)
     await press('Continue')
     expect(screen.getByTestId('step-title').props.children).toBe('Hold and pray for Rachel')
@@ -482,13 +482,31 @@ describe('Done', () => {
     await press('Amen')
     expect(screen.getByLabelText('PRAYER SENT')).toBeTruthy()
     expect(screen.getByTestId('done-line').props.children).toBe(
-      'Rachel will see it in the Circle tonight.',
+      'Rachel will know you prayed.',
     )
     expect(getSessionState().pending[0].ctx).toMatchObject({
       who: 'Rachel',
       whoId: 'r',
-      ask: 'Peace',
+      ask: 'Healing',
+      askId: 'healing',
     })
+  })
+
+  it('promises nothing when nobody will be told: a friend who has left, or a second prayer today', async () => {
+    const pray = async () => {
+      await fireEvent.press(screen.getByTestId('opt-0'))
+      await press('Continue')
+      await fireEvent.press(screen.getByTestId('tap-instead'))
+      await press('Amen')
+      return screen.getByTestId('done-line').props.children
+    }
+    setCircleNow({ team: true, circle: { who: 'Dinah', whoId: 'gone', line: 'Exam' } })
+    const first = await render(open('qc'))
+    expect(await pray()).toBe('He heard you.')
+    await first.unmount()
+    setCircleNow({ team: true, circle: { who: 'Rachel', whoId: 'r', line: 'Exam' } })
+    await render(open('qc'))
+    expect(await pray()).toBe('He heard you.') // the quest was done today: the server hears of no second one
   })
 
   it('a Circle prayer picked up again is for whoever the card names now', async () => {
@@ -503,13 +521,13 @@ describe('Done', () => {
     await render(open('qc'))
     expect(screen.getByTestId('step-title').props.children).toBe('What will you ask for?')
     expect(screen.getByTestId('step-sub').props.children).toBe('For Rachel.')
-    await fireEvent.press(screen.getByTestId('opt-3'))
+    await fireEvent.press(screen.getByTestId('opt-5'))
     await press('Continue')
     await fireEvent.press(screen.getByTestId('tap-instead'))
     await press('Amen')
     expect(getSessionState().pending[0]).toMatchObject({
       id: 'qc',
-      ctx: { who: 'Rachel', whoId: 'r', ask: 'Joy' },
+      ctx: { who: 'Rachel', whoId: 'r', ask: 'Joy', askId: 'joy' },
     })
     expect(getQuestState().done).toEqual(['circle-prayed'])
   })

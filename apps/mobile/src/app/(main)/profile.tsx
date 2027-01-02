@@ -11,15 +11,15 @@ import { confirmDelete, restorePurchases, signOut } from '../../lib/account-acti
 import { allowChat, useChatAllowed } from '../../lib/chat-consent'
 import { manageSubscription, privacyUrl, termsUrl } from '../../lib/purchases'
 import { getLastTranslation, setLastTranslation } from '../../lib/reader-prefs'
-import { getPushPermission, registerForPush } from '../../services/notifications'
+import { getPushState, type PushState } from '../../services/notifications'
 import { updateProfile } from '../../services/profile'
 import { TRANSLATIONS } from '../../constants/books'
 import type { TranslationId } from '../../types/bible'
 import { AI_SENT } from '../../components/chat/AiCard'
 import { NameSheet } from '../../components/circle/NameSheet'
-import { GREEN, PlateButton } from '../../components/circle/parts'
 import { Txt } from '../../components/quests/parts'
 import { CircleSettings } from '../../components/settings/CircleSettings'
+import { PushLine } from '../../components/settings/PushLine'
 import {
   Chips,
   Failed,
@@ -65,36 +65,21 @@ export default function Settings() {
     setLastTranslation(t)
   }
 
-  const [perm, setPerm] = useState<Awaited<ReturnType<typeof getPushPermission>>>('granted')
-  const [pushFailed, setPushFailed] = useState(false)
-  const refreshPerm = useCallback(() => {
-    getPushPermission().then((status) => {
-      setPerm(status)
-      if (status === 'granted') {
-        registerForPush(userId).then((token) => setPushFailed(!token), () => setPushFailed(true))
-      }
-    }, () => setPushFailed(true))
-  }, [userId])
-  const enablePush = async () => {
-    try {
-      const token = await registerForPush(userId, true)
-      const permission = await getPushPermission()
-      setPerm(permission)
-      setPushFailed(!token && permission === 'granted')
-    } catch {
-      setPushFailed(true)
-    }
-  }
+  const [push, setPush] = useState<PushState>('checking')
+  const refreshPush = useCallback(
+    (ask = false) => void getPushState(userId, ask).then(setPush),
+    [userId],
+  )
   useEffect(() => {
-    refreshPerm()
-    // Coming back from system Settings should clear the banner.
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshPerm())
+    refreshPush()
+    // Coming back from the phone's Settings may have changed it.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshPush())
     return () => sub.remove()
-  }, [refreshPerm])
+  }, [refreshPush])
   // Turning a reminder on while the OS hasn't been asked yet is the moment to ask.
   const setReminder = (patch: Partial<NonNullable<typeof prefs.data>>, on: boolean) => {
     save(patch)
-    if (on && (perm === 'undetermined' || pushFailed)) void enablePush()
+    if (on && (push === 'ask' || push === 'lost')) refreshPush(true)
   }
 
   const p = prefs.data
@@ -122,7 +107,8 @@ export default function Settings() {
         <Row label="Sign out" onPress={signOut} />
       </Section>
 
-      <Section title="Reminders">
+      <Section title="Notifications">
+        <PushLine state={push} onAsk={() => refreshPush(true)} />
         {!p && prefs.isError && (
           <Failed
             text="We couldn’t load your notification settings."
@@ -132,32 +118,6 @@ export default function Settings() {
         {!p && !prefs.isError && <RowSkeleton count={4} avatar={0} />}
         {p && (
           <>
-            {perm !== 'denied' && (perm === 'undetermined' || pushFailed) && (
-              <>
-                <Note>{pushFailed
-                  ? 'This device couldn’t connect to notifications. Check your connection and try again.'
-                  : 'Allow notifications on this device for reminders, nudges and Circle activity.'}</Note>
-                <PlateButton
-                  {...GREEN}
-                  style={{ marginBottom: 6 * u }}
-                  label={pushFailed ? 'Retry notifications' : 'Allow notifications'}
-                  onPress={enablePush}
-                />
-              </>
-            )}
-            {perm === 'denied' && (
-              <>
-                <Note>
-                  Notifications are turned off for Biblemates, so reminders can’t reach you.
-                </Note>
-                <PlateButton
-                  {...GREEN}
-                  style={{ marginBottom: 6 * u }}
-                  label="Turn on in Settings"
-                  onPress={() => Linking.openSettings().catch(() => {})}
-                />
-              </>
-            )}
             <ToggleRow
               label="Daily reading reminder"
               sub="One gentle nudge per day, only if you haven’t read yet."
@@ -173,7 +133,7 @@ export default function Settings() {
             )}
             <ToggleRow
               label="Circle activity"
-              sub="When someone finishes the reading, shares a reflection or asks for prayer."
+              sub="When someone lights their flame, finishes the reading, shares a reflection or asks for prayer."
               value={p.circle_activity}
               onChange={(v) => setReminder({ circle_activity: v }, v)}
             />

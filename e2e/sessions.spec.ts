@@ -101,7 +101,7 @@ test('Sessions: finish read, leave and resume pray, finish love, Day complete', 
   await page.getByTestId('hold').click()
   await dock(page).click()
   await expect(page.getByLabel('PRAYER SENT')).toBeVisible()
-  await expect(page.getByTestId('done-line')).toHaveText('Caleb will see it in the Circle tonight.')
+  await expect(page.getByTestId('done-line')).toHaveText('Caleb will know you prayed.')
   await expect(page.getByTestId('sprout-count')).toHaveText('2 sprouts today')
   await expect(page.getByTestId('streak-title')).toHaveText('Streak safe')
   await page.getByRole('button', { name: 'Back to Today' }).click()

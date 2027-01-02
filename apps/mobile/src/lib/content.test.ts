@@ -251,8 +251,10 @@ describe('published rows', () => {
     const d = dailyFor(c, '2027-01-04')
     expect(Object.keys(d.scripts).sort()).toEqual(['love', 'pray', 'q0', 'q1', 'q2', 'q3'])
     expect(d.scripts.q0?.quest).toBe('read-luke-2')
-    for (const id of ['pray', 'love', 'q1', 'q2', 'q3'] as const)
+    for (const id of ['love', 'q1', 'q2', 'q3'] as const)
       expect(d.scripts[id]).toEqual(bundledSource.get(id)) // the app's own words
+    // its prayer has the words from before the tags (20270102120000_notifications.sql)
+    expect(d.scripts.pray?.steps.map((s) => s.type)).toEqual(['pick', 'pick', 'hold'])
   })
 })
 
