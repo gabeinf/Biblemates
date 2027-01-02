@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Alert, BackHandler, Pressable, View } from 'react-native'
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useJournal } from '../../hooks/use-journal'
 import type { Entry } from '../../lib/journal'
-import { dropDraft, getDraft, newEntryId, saveEntry, setDraft } from '../../lib/journal-store'
+import { dropDraft, getDraft, saveEntry, setDraft } from '../../lib/journal-store'
 import { dayKey } from '../../lib/quests'
 import { qc } from '../../theme/quests'
 import { sc } from '../../theme/study'
@@ -31,18 +31,20 @@ export function EntryPage({
 }) {
   const u = useDesignScale()
   const insets = useSafeAreaInsets()
-  // A new entry is a draft at every letter, so it survives the app closing.
-  const draftKey = `${dayKey(new Date())}:new:0:0`
+  // What is typed is a draft at every letter: it survives a swipe away or the app closing.
+  const draftKey = entry ? `edit:${entry.id}` : 'new'
   const { drafts } = useJournal()
-  const [edit, setEdit] = useState<string | null>(entry ? null : (getDraft(draftKey)?.text ?? ''))
-  const text = entry ? edit : (drafts[draftKey]?.text ?? '')
+  /** Null while the entry is only being read. */
+  const text = drafts[draftKey]?.text ?? (entry ? null : '')
   const ready = !!text?.trim() && text.trim() !== entry?.body
 
   const close = () => {
-    if (!entry || edit === null || edit === entry.body) return onClose()
+    if (!entry || text === null) return onClose()
+    const discard = () => dropDraft(draftKey)
+    if (text === entry.body) return discard()
     Alert.alert('Discard your changes?', undefined, [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => setEdit(null) },
+      { text: 'Discard', style: 'destructive', onPress: discard },
     ])
   }
   useEffect(() => {
@@ -58,11 +60,11 @@ export function EntryPage({
     const body = text!.trim()
     if (entry) {
       saveEntry({ ...entry, body })
-      setEdit(null)
+      dropDraft(draftKey)
       return
     }
     saveEntry({
-      id: getDraft(draftKey)?.id ?? newEntryId(),
+      id: getDraft(draftKey)!.id,
       day: dayKey(new Date()),
       kind: 'journal',
       question: '',
@@ -135,7 +137,7 @@ export function EntryPage({
           <AnswerField
             testID="entry-input"
             value={text}
-            onChange={(t) => (entry ? setEdit(t) : setDraft(draftKey, t))}
+            onChange={(t) => setDraft(draftKey, t)}
             label={entry?.question || 'Your entry'}
             placeholder="What is on your heart?"
             lines={6}
@@ -178,7 +180,7 @@ export function EntryPage({
             w={110}
             h={34}
             size={11}
-            onPress={() => (text === null ? setEdit(entry!.body) : save())}
+            onPress={() => (text === null ? setDraft(draftKey, entry!.body) : save())}
           />
         </View>
       </KeyboardStickyView>

@@ -24,7 +24,7 @@ export type Journal = {
   entries: Record<string, Entry>
   /** Ids the server has not had yet. */
   unsent: string[]
-  /** What is typed and not yet kept, by `day:session:step:field`, with the id its entry will have. */
+  /** Typed and not yet kept, with the id its entry has: `day:session:step:field`, `new`, or `edit:<id>`. */
   drafts: Record<string, { id: string; text: string }>
 }
 
@@ -88,7 +88,7 @@ const isEntry = (e: unknown): e is Entry =>
   typeof e.createdAt === 'number' &&
   typeof e.editedAt === 'number'
 
-/** Reads the saved JSON back. Drafts of earlier days are dropped, as their sessions are. */
+/** Reads the saved JSON back. A session's drafts go with its day; a new or edited entry's wait for their writer. */
 export function parseJournal(raw: string | null, now: Date): Journal {
   const fresh = emptyJournal()
   if (!raw) return fresh
@@ -101,7 +101,10 @@ export function parseJournal(raw: string | null, now: Date): Journal {
         .map((e) => [e.id, e]),
     )
     const drafts = Object.entries(isObj(p.drafts) ? p.drafts : {}).filter(
-      ([k, d]) => k.startsWith(dayKey(now)) && isObj(d) && typeof d.text === 'string',
+      ([k, d]) =>
+        (k.startsWith(dayKey(now)) || k === 'new' || k.startsWith('edit:')) &&
+        isObj(d) &&
+        typeof d.text === 'string',
     )
     return {
       entries,
