@@ -46,7 +46,26 @@ kinds, once each, in the order of the cards; titles have 36 characters:
 ```
 
 `scripts`: empty, or up to 4 sessions, each for another `quest`, with 1 to 6 steps. `ok` is the right answer, counted from 0. The
-other step types (`multi`, `hold`, `fill`, `confirm`) are in `apps/mobile/src/data/sessions/scripts.json`.
+other step types (`multi`, `hold`, `fill`, `confirm`, `write`) are in `apps/mobile/src/data/sessions/scripts.json`.
+
+`write` asks for an answer in the player's own words, which only they ever see (their Activity log); it can always be skipped.
+`starters` (up to 3) fill in the beginning, `fields` (1 to 3) asks for several short things, `kind` is `gratitude`, `prayer`,
+`reflection`, `answer` (the default) or `journal`, and `ref` ties it to a verse. A `pick` that is not a quiz can add `"sayWhy": true`.
+A build without `write` plays its own session for a row that has one.
+
+```json
+{
+  "type": "write",
+  "key": "thanks",
+  "title": "What are you thankful for?",
+  "sub": "One is enough.",
+  "say": "Tell me one good thing.",
+  "mood": "curious",
+  "starters": ["I am thankful for…", "Today I noticed…"],
+  "kind": "gratitude",
+  "private": true
+}
+```
 
 <!-- prettier-ignore -->
 ```json
