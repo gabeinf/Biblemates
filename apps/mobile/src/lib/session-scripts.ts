@@ -69,6 +69,25 @@ export type ConfirmStep = Base & {
   /** A secondary link that saves and leaves. */
   later?: string
 }
+export type StoryStep = Base & { type: 'story'; pages: string[] }
+/** A short prayer to God. `Make it mine` opens a field that begins with the first line. */
+export type LetterStep = Base & { type: 'letter'; lines: string[] }
+export type StillStep = Base & { type: 'still'; ref: string; seconds: 30 | 60 | 120 }
+/** `items` are in their right order; the phone mixes them. */
+export type OrderStep = Base & { type: 'order'; items: string[]; yes: string }
+export type MatchStep = Base & { type: 'match'; pairs: [string, string][]; yes: string }
+export type TruthStep = Base & {
+  type: 'truth'
+  text: string
+  ok: boolean
+  yes: string
+  no: string
+  why: string
+  ref: string
+}
+/** Five faces, kept in the journal. Nothing is counted. */
+export type ScaleStep = Base & { type: 'scale' }
+export type DoStep = Base & { type: 'do'; body: string; note?: string }
 /** An answer in the player's own words. It goes to their journal only, never into `Ctx`, which the server sees. */
 export type WriteStep = Base & {
   type: 'write'
@@ -86,8 +105,25 @@ export type WriteStep = Base & {
 export const WRITE_MAX = 1000
 export const ENTRY_KINDS = ['gratitude', 'prayer', 'reflection', 'answer', 'journal'] as const
 export type EntryKind = (typeof ENTRY_KINDS)[number]
-export type Step = CardsStep | PickStep | MultiStep | HoldStep | FillStep | ConfirmStep | WriteStep
+export type Step =
+  | CardsStep
+  | PickStep
+  | MultiStep
+  | HoldStep
+  | FillStep
+  | ConfirmStep
+  | StoryStep
+  | LetterStep
+  | StillStep
+  | OrderStep
+  | MatchStep
+  | TruthStep
+  | ScaleStep
+  | DoStep
+  | WriteStep
 export type StepType = Step['type']
+
+export const MAX_STEPS = 8
 
 export type Script = {
   from: 'today' | 'quests'
@@ -123,6 +159,13 @@ export function fill(text: string, ctx: Ctx): string {
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
+/** A list of `min` to `max` texts, no two the same. */
+const isTexts = (v: unknown, min: number, max: number): v is string[] =>
+  Array.isArray(v) &&
+  v.length >= min &&
+  v.length <= max &&
+  v.every(isStr) &&
+  new Set(v).size === v.length
 
 /** True when the ref points at verses that exist in the bundled KJV. */
 export function refExists(s: unknown): boolean {
@@ -146,8 +189,8 @@ export function validateScript(id: string, raw: unknown): string[] {
   if (!Array.isArray(raw.done) || raw.done.length !== 2 || !raw.done.every(isStr))
     bad('done must be [headline, line]')
   if (!!raw.goal === !!raw.quest) bad('exactly one of goal or quest is required')
-  if (!Array.isArray(raw.steps) || raw.steps.length < 1 || raw.steps.length > 6)
-    return [...errs, `${id}: 1 to 6 steps`]
+  if (!Array.isArray(raw.steps) || raw.steps.length < 1 || raw.steps.length > MAX_STEPS)
+    return [...errs, `${id}: 1 to ${MAX_STEPS} steps`]
   raw.steps.forEach((s: unknown, i: number) => {
     const at = (m: string) => bad(`step ${i + 1}: ${m}`)
     if (!isObj(s)) return at('not an object')
@@ -210,6 +253,44 @@ export function validateScript(id: string, raw: unknown): string[] {
       }
       case 'confirm':
         if (!isStr(s.body) && !refExists(s.ref)) at('confirm needs a body or a ref that exists')
+        break
+      case 'story':
+        if (!isTexts(s.pages, 2, 6)) at('story needs 2 to 6 different pages')
+        break
+      case 'letter':
+        if (!isTexts(s.lines, 2, 8)) at('letter needs 2 to 8 different lines')
+        break
+      case 'still':
+        if (!refExists(s.ref)) at('still needs a ref that exists in the KJV')
+        if (![30, 60, 120].includes(s.seconds as number)) at('seconds must be 30, 60 or 120')
+        break
+      case 'order':
+        if (!isTexts(s.items, 3, 5)) at('order needs 3 to 5 different items, in the right order')
+        if (!isStr(s.yes)) at('order needs a yes line')
+        break
+      case 'match': {
+        const pairs = Array.isArray(s.pairs) ? (s.pairs as unknown[]) : []
+        const side = (k: number) => pairs.map((p) => (Array.isArray(p) ? p[k] : null))
+        if (
+          !pairs.every((p) => Array.isArray(p) && p.length === 2) ||
+          !isTexts(side(0), 3, 4) ||
+          !isTexts(side(1), 3, 4)
+        )
+          at('match needs 3 or 4 pairs like ["left", "right"], nothing twice on a side')
+        if (!isStr(s.yes)) at('match needs a yes line')
+        break
+      }
+      case 'truth':
+        for (const k of ['text', 'yes', 'no', 'why'] as const)
+          if (!isStr(s[k])) at(`truth needs ${k}`)
+        if (typeof s.ok !== 'boolean') at('ok must be true or false')
+        if (!refExists(s.ref)) at('truth needs a ref that exists in the KJV')
+        break
+      case 'scale':
+        break
+      case 'do':
+        if (!isStr(s.body)) at('do needs a body')
+        if (s.note !== undefined && !isStr(s.note)) at('note must be text')
         break
       case 'write': {
         if (!isStr(s.key)) at('write needs a key')

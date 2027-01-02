@@ -541,6 +541,8 @@ export async function signIn(
     if (!backend.gifts && rpcName === 'claim_weekly_quests') return missing('PGRST202')
     if (!backend.gifts && url.pathname === '/rest/v1/pasture_gifts') return missing('PGRST205')
     if (!backend.content && /^\/rest\/v1\/content_/.test(url.pathname)) return missing('PGRST205')
+    if (rpcName === 'content_days')
+      return backend.content ? json(backend.content.daily) : missing('PGRST202')
     if (!backend.clothes && url.pathname === '/rest/v1/sheep_clothes') return missing('PGRST205')
     if (url.pathname === '/rest/v1/profiles' && route.request().method() === 'PATCH') {
       const { sheep_look: look } = route.request().postDataJSON() as {

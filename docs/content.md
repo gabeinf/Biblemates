@@ -7,29 +7,78 @@ Everything below is a row in Supabase. Open **Table Editor**, pick the table, **
   they do not, it plays its own session for that one.)
 - **Phones keep a copy** for days without a connection, so publish at least a day early.
 
-| What           | Table                                | Players get it               | Nothing planned                          |
-| -------------- | ------------------------------------ | ---------------------------- | ---------------------------------------- |
-| Quests         | `content_daily`                      | on its `day` and the next    | the app's own, 7 sets of two days        |
-| Today's goals  | `goals` in the same row              | with the quests              | the app's own words                      |
-| Weekly quests  | `content_weekly`                     | Sunday 18:00 to Sunday 18:00 | the app's own, 4 weeks in turn           |
-| Seasons        | `seasons`                            | from `starts` to `ends`      | "The next season is on its way"          |
-| Circle studies | `studies`, then `study_days`         | at once, or from `from_date` | circles repeat the oldest they have read |
-| Reading plans  | `reading_plans`, `reading_plan_days` | at once                      | the four the app came with               |
+| What           | Table                                | Players get it               | Nothing planned                             |
+| -------------- | ------------------------------------ | ---------------------------- | ------------------------------------------- |
+| Quests         | `content_daily`                      | on its `day` and the next    | what the player had longest ago             |
+| Today's goals  | `goals` in the same row              | with the quests              | the app's own words                         |
+| Weekly quests  | `content_weekly`                     | Sunday 18:00 to Sunday 18:00 | the app's own, 4 weeks in turn              |
+| Seasons        | `seasons`                            | from `starts` to `ends`      | "The next season is on its way"             |
+| Circle studies | `studies`, then `study_days`         | at once, or from `from_date` | the next study, or the one read longest ago |
+| Reading plans  | `reading_plans`, `reading_plan_days` | at once                      | the four the app came with                  |
 
 The pasture's story stays in the app: its chapters are tied to drawings and prices.
 
-## A month, in this order
+## A month is one JSON file
 
-`supabase/content/2027-01.sql` is January 2027, ready to edit: paste it in **SQL Editor** and choose **Run**. For the next month, copy
-the file and change dates, ids and words.
+`docs/content-example.json` is a whole one, with one day, week, season, study and plan. Copy it to `supabase/content/2027-03.json`, then:
 
-1. **Season**, a week before it starts: that is when "{title} starts in 3 days" begins to show.
-2. **Weeks**: 4 or 5 rows, one for each Sunday.
-3. **Days**: 15 rows, every second day. A gap is filled by the app's own.
-4. **Study**: one. A circle's owner picks it, or it comes up when the circle has read the ones before it.
-5. **Plan**: only if you want one. Four are always there.
-6. Read it all once more, then set `status` to `published`. Published late, a day counts for what is left of it, and a season counts
-   the days since its start.
+1. `pnpm content:check supabase/content/2027-03.json` names every problem in words. Correct them until there are none.
+2. `pnpm content:sql supabase/content/2027-03.json` writes two files next to it. `2027-03.sql` saves all of it as drafts: paste it in
+   **SQL Editor**, **Run**. Run again, drafts get the file's words, and what is published stays as it is.
+3. Read it once more in the Table Editor, then run `2027-03.publish.sql`. Published late, a day counts for what is left of it, and a
+   season counts the days since its start.
+4. **Another text for one day**, published or not: change it in the file, then
+   `pnpm content:sql supabase/content/2027-03.json --swap 2027-03-11` and run `2027-03.swap-2027-03-11.sql`. Phones have it within a day.
+
+```
+{ "month": "2027-03",          a day for each date, a week for each Sunday
+  "from": "2027-03-10",        only if it does not begin on the 1st
+  "days": [ … ], "weeks": [ … ], "season": { … }, "studies": [ … ], "plans": [ … ] }      the last three only if there are any
+```
+
+| Part   | Fields                                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| day    | `day`, `kind`, `theme` (24 characters, like `quiet`), `passage` (a chapter, `PSA.131`), `quests`, `scripts`, `goals`                                                  |
+| week   | `week` (a Sunday), `quests`                                                                                                                                           |
+| season | `id`, `title` (36), `starts`, `ends` (`2027-03-01T05:00:00Z`), `look`, `rewards`, `levels`                                                                            |
+| study  | `slug`, `title` (36), `description` (120), `position`, `from_date`, `days`: each `title` (60), `passage` (`PSA.23` or `PSA.23.1-6`), `read_minutes`, `question` (200) |
+| plan   | `id`, `title` (20), `icon`, `minutes`, `blurb` (80), `position`, `days`: `["RUT.1", "MAT.5.1-26"]`                                                                    |
+
+**The lesson** of a day is the session of its `question` quest, and `kind` is the word on that card: `Word`, `Meet God`, `Story`,
+`Wisdom`, `Prayer`, `Practice` or `Question`. A `Meet God` lesson has a `letter` or `still`, and a `write` after it. `question` and
+`verse` need a session each day. `read` has the app's own steps for the chapter, and the title `Read Psalm 131`; `gratitude` has the
+app's own too. Write another one if you like.
+
+**Nothing twice**, in the file, in the other months in `supabase/content`, or in what the app came with: a passage, a verse (again on the
+same day is fine), a question (the title of a `pick`, `multi` or `write`, the text of a `truth`, the question of a study), a title, a story
+page, a line of a letter, a `do`. No `kind` two days in a row, at least 4 in a week, and no `theme` more than twice in 7 days.
+
+## The steps
+
+A session has 1 to 8. Every step has `title` (60 characters), `say` (80: the sheep's line) and `mood`, and may have `sub` (90). Scripture is
+always a ref, like `PSA.23.1-2`: the app shows the King James text, so never type it yourself. `mood` is `idle`, `happy`, `excited`,
+`celebrate`, `sad`, `sleepy`, `surprised`, `determined`, `proud`, `peek`, `jump`, `thinking`, `curious` or `encouraging`.
+
+| Type      | What the player does            | Its fields, with the most characters of each                                                                         |
+| --------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `cards`   | reads Scripture                 | `cards`: refs, or `"passage"`; `big` for one short verse                                                             |
+| `pick`    | picks one                       | `opts` (2 or more, 60) and `key` (20); as a quiz `ok` (from 0), `yes` (80), `no` (80), `why` (160)                   |
+| `multi`   | picks `n`                       | `key`, `n`, `opts` (28)                                                                                              |
+| `hold`    | holds the ring to pray          | `label` (16), `go` (16)                                                                                              |
+| `fill`    | fills in the missing words      | `ref`, `blanks` in their order, `bank` (16) with every blank in it                                                   |
+| `confirm` | says it, or does it             | `body` (160) or `ref`; `note` (80), `go` (16), `later` (24)                                                          |
+| `story`   | taps through a story            | `pages`: 2 to 6 (240)                                                                                                |
+| `letter`  | reads a prayer written to God   | `lines`: 2 to 8 (140). `Make it mine` begins the player's own with the first line                                    |
+| `still`   | is quiet, with one line to read | `ref` (200 characters of Scripture), `seconds`: 30, 60 or 120                                                        |
+| `order`   | puts them in order              | `items`: 3 to 5 (60), in the right order: the app mixes them; `yes` (80)                                             |
+| `match`   | finds the pairs                 | `pairs`: 3 or 4 `["left", "right"]` (32), `yes` (80)                                                                 |
+| `truth`   | True or Not quite               | `text` (120), `ok`: `true` or `false`, `yes` (80), `no` (80), `why` (160), `ref`                                     |
+| `scale`   | picks one of five faces         | nothing more. The journal keeps it                                                                                   |
+| `do`      | does one small thing today      | `body` (120), `note` (80). `I did it` or `Remind me tonight`                                                         |
+| `write`   | writes a few words, or skips    | `key` (20), `starters`: up to 3 (32), `fields`: 1 to 3 short answers, `kind`, `ref`, `private`. The journal keeps it |
+
+`kind` of a `write` is what the journal files it under: `gratitude`, `prayer`, `reflection`, `answer` (if you leave it out) or `journal`. A
+`pick` that is not a quiz may have `"sayWhy": true`: an optional line of the player's own.
 
 ## Quests and Today's goals: `content_daily`
 
@@ -45,27 +94,7 @@ kinds, once each, in the order of the cards; titles have 36 characters:
 ]
 ```
 
-`scripts`: empty, or up to 4 sessions, each for another `quest`, with 1 to 6 steps. `ok` is the right answer, counted from 0. The
-other step types (`multi`, `hold`, `fill`, `confirm`, `write`) are in `apps/mobile/src/data/sessions/scripts.json`.
-
-`write` asks for an answer in the player's own words, which only they ever see (their Activity log); it can always be skipped.
-`starters` (up to 3) fill in the beginning, `fields` (1 to 3) asks for several short things, `kind` is `gratitude`, `prayer`,
-`reflection`, `answer` (the default) or `journal`, and `ref` ties it to a verse. A `pick` that is not a quiz can add `"sayWhy": true`.
-A build without `write` plays its own session for a row that has one.
-
-```jsonc
-{
-  "type": "write",
-  "key": "thanks",
-  "title": "What are you thankful for?",
-  "sub": "One is enough.",
-  "say": "Tell me one good thing.",
-  "mood": "curious",
-  "starters": ["I am thankful for…", "Today I noticed…"],
-  "kind": "gratitude",
-  "private": true
-}
-```
+`scripts`: empty, or up to 4 sessions, each for another `quest`, with 1 to 8 steps.
 
 <!-- prettier-ignore -->
 ```json
@@ -85,6 +114,30 @@ A build without `write` plays its own session for a row that has one.
 { "pray": { "title": "Pray for a friend", "tag": "Midday · 1 min" },
   "love": { "title": "Show love to someone", "tag": "Evening · anything counts" } }
 ```
+
+One of each step that the app has since 2027:
+
+<!-- prettier-ignore -->
+```json
+[{ "type": "story", "title": "The night by the sea", "say": "Hold on to my wool.", "mood": "surprised",
+   "pages": ["The sea was in front of them. The army was behind them. Nobody could see a way.", "Then the wind blew all night, and in the morning there was a road."] },
+ { "type": "letter", "title": "A letter to God", "sub": "Read it slowly.", "say": "You can make it yours.", "mood": "thinking",
+   "lines": ["Dear God,", "I came in a hurry, and You were not in one.", "Thank You for waiting for me."] },
+ { "type": "still", "title": "Be quiet with God", "say": "I will sit here with you.", "mood": "sleepy", "ref": "PSA.46.10", "seconds": 60 },
+ { "type": "order", "title": "What came first?", "say": "One at a time, baa.", "mood": "curious",
+   "items": ["God sends Moses to Pharaoh", "The sea opens", "The people sing"], "yes": "That is how it went!" },
+ { "type": "match", "title": "Who did what?", "say": "I know two of these.", "mood": "curious",
+   "pairs": [["Noah", "built an ark"], ["David", "kept sheep"], ["Ruth", "stayed"]], "yes": "All of them!" },
+ { "type": "truth", "title": "True, or not quite?", "say": "Think about it first.", "mood": "thinking",
+   "text": "God was in the earthquake when He spoke to Elijah.", "ok": false, "yes": "Yes, it was much quieter.", "no": "Almost. It was quieter.",
+   "why": "After the wind, the earthquake and the fire came a small voice.", "ref": "1KI.19.12" },
+ { "type": "scale", "title": "How full is your cup today?", "sub": "Only you see it.", "say": "Full or empty, I am here.", "mood": "curious" },
+ { "type": "do", "title": "One small thing", "body": "Send a friend one kind sentence.", "say": "Off you go!", "mood": "encouraging" },
+ { "type": "write", "key": "today", "title": "What did you notice?", "sub": "A few words are plenty.", "say": "Tell Him. I will wait.", "mood": "happy",
+   "starters": ["Today I noticed…", "I am thankful for…"], "private": true }]
+```
+
+A phone whose app is too old for one of these steps never gets that day's row: it goes on with the row of the day before, or plays the app's own set.
 
 ## Weekly quests: `content_weekly`
 

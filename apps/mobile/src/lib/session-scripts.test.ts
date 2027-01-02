@@ -106,7 +106,7 @@ describe('validateScript', () => {
       (s: any) => (s.steps[1].cards = ['LUK.15.99']),
       /refs that exist/,
     ],
-    ['no steps', (s: any) => (s.steps = []), /1 to 6 steps/],
+    ['no steps', (s: any) => (s.steps = []), /1 to 8 steps/],
     ['a missing title', (s: any) => delete s.steps[0].title, /title is required/],
   ])('rejects %s', (_, mutate, expected) => {
     const s = good()

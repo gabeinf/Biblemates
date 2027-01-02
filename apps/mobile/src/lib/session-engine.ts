@@ -115,6 +115,38 @@ export const holdRelease = (p: number): { reset: boolean; say: string | null } =
     ? { reset: true, say: 'Keep holding. I am right here.' }
     : { reset: false, say: null }
 
+// ---------------------------------------------------------------- order and match
+
+/** The places 0 to n-1, mixed: the same each time for the same words, and never in their right order. */
+export function mixed(words: readonly string[]): number[] {
+  let seed = [...words.join('|')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const out = words.map((_, i) => i)
+  for (let i = out.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) >>> 0
+    const j = (seed >>> 16) % (i + 1)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out.some((k, i) => k !== i) ? out : [...out.slice(1), out[0]]
+}
+
+// ---------------------------------------------------------------- still
+
+/** One breath, in and out. */
+export const BREATH_MS = 8000
+/** What is left of the quiet by the clock: a phone that slept in between has not stopped it. */
+export const quietLeft = (since: number, now: number, seconds: number) =>
+  Math.max(0, Math.ceil(seconds - (now - since) / 1000))
+
+// ---------------------------------------------------------------- a reminder for tonight
+
+/** 20:00 today; in the evening an hour from now, and never after 22:00. Null: too late today. */
+export function tonight(now: Date): Date | null {
+  const at = (h: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h)
+  const hour = new Date(now.getTime() + 3_600_000)
+  const when = hour > at(20) ? hour : at(20)
+  return when <= at(22) ? when : null
+}
+
 // ---------------------------------------------------------------- done screen
 
 export const MAX_SPROUTS = 7

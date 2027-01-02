@@ -6,6 +6,7 @@ import { restore } from './purchases'
 import { supabase } from './supabase'
 import { unregisterPush } from '../services/notifications'
 import { deleteAccount } from '../services/profile'
+import { forgetReminder } from '../services/remind'
 
 export async function restorePurchases() {
   try {
@@ -23,6 +24,7 @@ export async function restorePurchases() {
 export async function signOut() {
   try {
     await unregisterPush()
+    await forgetReminder()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   } catch (e) {
@@ -54,6 +56,7 @@ export const confirmDelete = () =>
                     await unregisterPush() // needs the still-valid session, so before the delete
                     await deleteAccount()
                     forgetJournal()
+                    await forgetReminder()
                     await supabase.auth.signOut({ scope: 'local' }) // the server-side user is already gone
                   } catch (e) {
                     Alert.alert(

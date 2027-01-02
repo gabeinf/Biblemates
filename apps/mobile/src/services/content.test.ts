@@ -5,6 +5,10 @@ const mockAnswers: Record<string, Answer> = {}
 const mockAsked: string[] = []
 jest.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: async (name: string, args: object) => (
+      mockAsked.push(`${name} ${JSON.stringify(args)}`),
+      mockAnswers[name]
+    ),
     from: (table: string) => {
       const q = {
         select: (columns: string) => (mockAsked.push(`${table}: ${columns}`), q),
@@ -23,12 +27,27 @@ import { fetchContent, fetchPlans } from './content'
 const NOW = new Date(2026, 11, 30, 23, 30) // a Wednesday night
 beforeEach(() => {
   mockAsked.length = 0
+  mockAnswers.content_days = { data: [{ day: '2026-12-30', kind: 'Word' }], error: null }
   mockAnswers.content_daily = { data: [{ day: '2026-12-30' }], error: null }
   mockAnswers.content_weekly = { data: [{ week: '2026-12-27' }], error: null }
 })
 
 describe('fetchContent', () => {
-  it('asks from yesterday, whose row may count today, to seven days ahead, and from the week that is running', async () => {
+  it('says what it can play, and asks from the week that is running', async () => {
+    await expect(fetchContent(NOW)).resolves.toEqual({
+      daily: [{ day: '2026-12-30', kind: 'Word' }],
+      weekly: [{ week: '2026-12-27' }],
+    })
+    expect(mockAsked).toEqual([
+      'content_days {"p_app":1}',
+      'content_weekly: week, quests',
+      'week >= 2026-12-27',
+      'week <= 2027-01-06',
+    ])
+  })
+
+  it('on a server from before, asks from yesterday, whose row may count today, to seven days ahead', async () => {
+    mockAnswers.content_days = { data: null, error: { code: 'PGRST202', message: 'no function' } }
     await expect(fetchContent(NOW)).resolves.toEqual({
       daily: [{ day: '2026-12-30' }],
       weekly: [{ week: '2026-12-27' }],
@@ -38,8 +57,6 @@ describe('fetchContent', () => {
         'content_daily: day, quests, passage, scripts, goals',
         'day >= 2026-12-29',
         'day <= 2027-01-06',
-        'week >= 2026-12-27',
-        'week <= 2027-01-06',
       ]),
     )
   })
@@ -51,6 +68,7 @@ describe('fetchContent', () => {
   })
 
   it('has no days, but its weeks, on a server without the newest columns', async () => {
+    mockAnswers.content_days = { data: null, error: { code: 'PGRST202', message: 'no function' } }
     mockAnswers.content_daily = { data: null, error: { code: '42703', message: 'no such column' } }
     await expect(fetchContent(NOW)).resolves.toEqual({
       daily: [],

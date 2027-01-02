@@ -10,11 +10,13 @@ import { classicContent } from '../../jest.content'
 import {
   dailyFor,
   DAYS_AHEAD,
-  EVERGREEN_DAYS,
   EVERGREEN_WEEKS,
   lastDay,
+  noteDay,
+  PASSAGES,
   parseContent,
   weeklyFor,
+  type Content,
   type ContentRows,
 } from './content'
 import {
@@ -65,30 +67,74 @@ beforeEach(() => {
 })
 
 describe('evergreen: nothing is scheduled', () => {
-  it('has seven different sets, each with all four quests and sessions that work', () => {
-    expect(EVERGREEN_DAYS).toHaveLength(7)
-    expect(new Set(EVERGREEN_DAYS.map((d) => titles(d.quests).join())).size).toBe(7)
-    for (const d of EVERGREEN_DAYS) {
-      expect(new Set(d.quests.map((q) => q.id)).size).toBe(4)
-      for (const [id, s] of Object.entries(d.scripts)) expect(validateScript(id, s)).toEqual([])
-      if (d.scripts.q0) expect(passageCards(d.passage)).toHaveLength(3) // "Three short pieces"
+  const on = (c: Content, day: string) => titles(dailyFor(c, day).quests)
+  /** The days of somebody who opens the app on each of them. */
+  const live = (from: string, n: number, daily: unknown[] = []) => {
+    let c = parseContent({ daily, weekly: [] })
+    return days(from, n).map((day) => {
+      const shown = dailyFor(c, day)
+      c = { ...c, had: noteDay(c, day) }
+      expect(dailyFor(c, day)).toBe(shown) // remembering it does not change it
+      expect(noteDay(c, day)).toBe(c.had)
+      return { day, shown, key: passageLabel(shown.passage) }
+    })
+  }
+
+  it('every chapter it can pick is there once, fits a quest, and plays', () => {
+    expect(new Set(PASSAGES.map(passageLabel)).size).toBe(PASSAGES.length)
+    expect(PASSAGES.length).toBeGreaterThan(60)
+    for (const p of PASSAGES.slice(1)) {
+      // Luke 2, the first, has a session of its own
+      expect(passageCards(p).length).toBeGreaterThan(0)
+      expect(passageCards(p).length).toBeLessThanOrEqual(6)
+    }
+    for (const { shown } of live('2026-12-27', 30)) {
+      expect(new Set(shown.quests.map((q) => q.id)).size).toBe(4)
+      for (const [id, s] of Object.entries(shown.scripts)) expect(validateScript(id, s)).toEqual([])
     }
   })
 
-  it('turns every second day, the same for everyone, and starts over after two weeks', () => {
-    const on = (day: string) => titles(dailyFor(EMPTY, day).quests)
-    expect(on('2026-12-27')).toContain('Read Luke 2')
-    expect(on('2026-12-28')).toEqual(on('2026-12-27'))
-    expect(on('2026-12-29')).toEqual([
+  it('a set is there for two days; a phone without a past takes the turn of the calendar', () => {
+    expect(on(EMPTY, '2026-12-27')).toContain('Read Luke 2')
+    expect(on(EMPTY, '2026-12-28')).toEqual(on(EMPTY, '2026-12-27'))
+    expect(on(EMPTY, '2026-12-29')).toEqual([
       'Answer one question',
       'Read Psalm 23',
       'Practice gratitude',
       'Memorize John 3:16',
     ])
-    expect(on('2026-12-30')).toEqual(on('2026-12-29'))
-    expect(on('2026-12-31')).not.toEqual(on('2026-12-29'))
-    expect(on('2027-01-10')).toEqual(on('2026-12-27'))
-    expect(on('2020-02-02')).toContain('Read Luke 2')
+    expect(on(EMPTY, '2026-12-30')).toEqual(on(EMPTY, '2026-12-29'))
+    expect(on(EMPTY, '2026-12-31')).not.toEqual(on(EMPTY, '2026-12-29'))
+    expect(on(EMPTY, '2020-02-02')).toContain('Read Luke 2')
+  })
+
+  it('no chapter comes back within 60 days, also in a year, and around scheduled ones', () => {
+    // every third day is scheduled, with chapters the app would pick too
+    const daily = days('2027-01-01', 400)
+      .filter((_, i) => i % 3 === 0 && i < 190)
+      .map((day, i) => row({ day, passage: `PSA.${PASSAGES[PASSAGES.length - 1 - i].chapter}` }))
+    for (const rows of [[], daily]) {
+      const last: Record<string, number> = {}
+      live('2027-01-01', 400, rows).forEach(({ key, day }, i) => {
+        const own = !rows.some((x) => [day, days(day, 1)[0]].includes(String(x.day)))
+        if (own && last[key] !== undefined && last[key] < i - 1)
+          expect({ key, day, ago: i - last[key] > 60 }).toEqual({ key, day, ago: true })
+        last[key] = i
+      })
+    }
+  })
+
+  it('takes what the player has not had, and then what was longest ago', () => {
+    const all = PASSAGES.map((p) => `${p.book}.${p.chapter}`)
+    const had = Object.fromEntries(
+      days('2026-09-01', all.length).map((d, i) => [d, `${all[i]}|sheep|PSA.23.1|*`]),
+    )
+    const pick = (h: Record<string, string>) => dailyFor({ ...EMPTY, had: h }, '2027-01-15')
+    expect(passageLabel(pick(had).passage)).toBe('Luke 2') // had first
+    const { [Object.keys(had)[40]]: _, ...missing } = had
+    expect(pick(missing).passage).toEqual(PASSAGES[40]) // never had
+    expect(pick(had).scripts.q1?.steps[0].title).toBe('Luke 2:8-11')
+    expect(pick(had).scripts.q2?.steps[0]).toMatchObject({ cards: ['JHN.3.16'] })
   })
 
   it('has four weeks, and the server counts by the same ones', () => {
@@ -123,6 +169,14 @@ describe('evergreen: nothing is scheduled', () => {
 })
 
 describe('published rows', () => {
+  it('name the kind of the lesson; one this version has no word for is left out', () => {
+    const kind = (k: unknown) =>
+      dailyFor(parseContent({ daily: [row({ kind: k })] }), '2027-01-04').kind
+    expect(kind('Meet God')).toBe('Meet God')
+    expect(kind('Dance')).toBeNull()
+    expect(kind(undefined)).toBeNull()
+  })
+
   it('are the quests of their day and week; a passage changes the read session', () => {
     const c = parseContent({
       daily: [row({ passage: 'JHN.3' })],
@@ -192,7 +246,8 @@ describe('published rows', () => {
   it('docs/content.md: every row to copy can be read, and its script is played', () => {
     const md = readFileSync('../../docs/content.md', 'utf8')
     const json = [...md.matchAll(/```json\n([\s\S]+?)```/g)].map((m) => JSON.parse(m[1]))
-    const [quests, scripts, goals, week] = json
+    const [quests, scripts, goals] = json.filter((b) => b[0]?.type !== 'story')
+    const week = json.find((b) => b[0]?.target)
     const c = parseContent({
       daily: [{ day: '2027-01-04', quests, passage: 'PSA.23', scripts, goals }],
       weekly: [{ week: '2027-01-03', quests: week }],
@@ -225,7 +280,7 @@ describe('published rows', () => {
     expect(Object.keys(c.weekly)).toEqual(['2027-01-03', '2027-01-10'])
     const seen = days('2027-01-04', 14).map((d) => dailyFor(c, d))
     expect(new Set(seen).size).toBe(7)
-    expect(seen.some((d) => EVERGREEN_DAYS.includes(d))).toBe(false)
+    expect(seen.every((d, i) => d !== dailyFor(EMPTY, days('2027-01-04', 14)[i]))).toBe(true)
     for (const row of daily) {
       const d = dailyFor(c, row.day)
       expect(d.scripts.q1?.steps).toEqual(row.scripts[0].steps) // left out if it could not be played
@@ -265,9 +320,7 @@ describe('a row counts for two days', () => {
     days(day, n)
       .map((d) => {
         const set = dailyFor(c, d)
-        return (
-          (EVERGREEN_DAYS.includes(set) ? '-' : set.passage.chapter) + (lastDay(c, d) ? '!' : '')
-        )
+        return (set === dailyFor(EMPTY, d) ? '-' : set.passage.chapter) + (lastDay(c, d) ? '!' : '')
       })
       .join(' ')
 
@@ -346,10 +399,10 @@ describe('on the phone', () => {
 
   it('a row that is published late, on its second day, counts for what is left of it', () => {
     const tue = at(2027, 1, 5)
-    expect(getDaily(tue)).toBe(dailyFor(EMPTY, '2027-01-05'))
+    expect(getDaily(tue).passage).toEqual(dailyFor(EMPTY, '2027-01-05').passage)
     setContent({ daily: [row({ passage: 'JHN.3' })], weekly: [] })
     expect(getDaily(tue).passage).toEqual({ book: 'JHN', chapter: 3 })
-    expect(getDaily(at(2027, 1, 6))).toBe(dailyFor(EMPTY, '2027-01-06'))
+    expect(getDaily(at(2027, 1, 6)).passage).toEqual(dailyFor(EMPTY, '2027-01-06').passage)
   })
 
   it('a scheduled goal has its own session', () => {
@@ -397,6 +450,7 @@ describe('on the phone', () => {
   it('a session gets today’s script, and one begun before midnight counts for its own day', () => {
     jest.useFakeTimers({ now: at(2026, 12, 30) })
     expect(getScript('q2').steps[0]).toMatchObject({ cards: ['JHN.3.16'] })
+    refreshQuests()
     jest.setSystemTime(at(2026, 12, 31))
     expect(getScript('q2').steps[0]).toMatchObject({ cards: ['PSA.23.1'] })
     const p = { book: 'PSA', chapter: 23 }

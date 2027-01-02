@@ -22,7 +22,15 @@ import {
   type QuestState,
   type WeeklyId,
 } from './quests'
-import { dailyFor, parseContent, type Content, type ContentRows } from './content'
+import {
+  dailyFor,
+  noteDay,
+  parseContent,
+  parseHad,
+  type Content,
+  type ContentRows,
+} from './content'
+import { readLocal, writeLocal } from './pasture-storage'
 import { bundledSource, setScriptSource } from './session-scripts'
 
 const storageKey = (userId: string) => `quests:v1:${userId}`
@@ -53,7 +61,7 @@ function write(key: string, value: string) {
 /** The same device storage, for the other per-user day stores (Today). */
 export { read as readSaved, write as writeSaved }
 
-// ---------------------------------------------------------------- what the quests are: the same for every player
+// ---------------------------------------------------------------- what the quests are: the rows are the same for every player
 const CONTENT = 'content:v1'
 let content: Content = parseContent(parsed(read(CONTENT)))
 
@@ -70,10 +78,21 @@ export function setContent(rows: ContentRows) {
   const raw = JSON.stringify(rows)
   if (raw === read(CONTENT)) return
   write(CONTENT, raw)
-  content = parseContent(rows)
+  content = parseContent(rows, content.had)
+  noteToday(new Date())
   notifyQuests()
 }
 export const getContent = () => content
+
+const hadKey = (userId: string) => `had:v1:${userId}`
+/** Remembers what today is about, so that it does not come back soon. Changes nothing on the screen: today stays what it is. */
+function noteToday(now: Date) {
+  if (!boundUser) return
+  const had = noteDay(content, dayKey(now))
+  if (had === content.had) return
+  content = { ...content, had }
+  writeLocal(hadKey(boundUser), JSON.stringify(had))
+}
 export const getDaily = (now = new Date()) => dailyFor(content, dayKey(now))
 setScriptSource({ get: (id) => getDaily().scripts[id] ?? bundledSource.get(id) })
 
@@ -96,6 +115,8 @@ export function bindQuestStore(userId: string | null, now = new Date()) {
   if (userId === boundUser) return
   boundUser = userId
   state = userId ? parseState(read(storageKey(userId)), now) : emptyState(now)
+  content = { ...content, had: userId ? parseHad(parsed(readLocal(hadKey(userId)))) : {} }
+  noteToday(now)
 }
 
 /** The user whose quests are loaded, so async work can tell when the account changed under it. */
@@ -113,7 +134,10 @@ export function subscribeQuests(listener: () => void) {
 }
 
 /** Applies the midnight / Sunday-evening resets. Call when the app returns to the foreground and at midnight. */
-export const refreshQuests = (now = new Date()) => commit(rollover(state, now))
+export const refreshQuests = (now = new Date()) => {
+  noteToday(now)
+  commit(rollover(state, now))
+}
 
 /** Finishes a daily quest. True only the first time that day. */
 export function completeDaily(id: DailyQuestId, now = new Date()): boolean {

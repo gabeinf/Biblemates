@@ -80,8 +80,19 @@ import {
   MultiView,
   PickView,
   cardsFor,
+  useSaid,
   type StepApi,
 } from './steps'
+import {
+  DoView,
+  LetterView,
+  MatchView,
+  OrderView,
+  ScaleView,
+  StillView,
+  StoryView,
+  TruthView,
+} from './lesson-steps'
 import { WriteView, type WriteAt } from './write'
 
 const MOOD_BACK_MS = 2400
@@ -176,10 +187,12 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     () => ({ at: `${startedOn}:${id}:${run.i}`, day: startedOn }),
     [startedOn, id, run.i],
   )
-  const typing = step.type === 'write' || (step.type === 'pick' && !!step.sayWhy)
+  const typing =
+    step.type === 'write' || step.type === 'letter' || (step.type === 'pick' && !!step.sayWhy)
 
   // ---- the sheep: a line and a mood, each change pops
   const [line, setLine] = useState(() => stepSay(run, step.say, total))
+  useSaid(line)
   const [mood, setMoodRaw] = useState<SheepMood>(step.mood)
   const back = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const setMood = useCallback((m: SheepMood, returnTo?: SheepMood) => {
@@ -718,7 +731,7 @@ function StepBody({
           step={step}
           opts={opts}
           where={where}
-          ref={step.opts === 'lines' ? `${passage.book}.${passage.chapter}` : null}
+          verse={step.opts === 'lines' ? `${passage.book}.${passage.chapter}` : null}
         />
       )
     }
@@ -732,5 +745,21 @@ function StepBody({
       return <ConfirmView {...common} step={step} />
     case 'write':
       return <WriteView {...common} step={step} where={where} />
+    case 'story':
+      return <StoryView {...common} step={step} />
+    case 'letter':
+      return <LetterView {...common} step={step} where={where} />
+    case 'still':
+      return <StillView {...common} step={step} />
+    case 'order':
+      return <OrderView {...common} step={step} />
+    case 'match':
+      return <MatchView {...common} step={step} />
+    case 'truth':
+      return <TruthView {...common} step={step} where={where} />
+    case 'scale':
+      return <ScaleView {...common} step={step} where={where} />
+    case 'do':
+      return <DoView {...common} step={step} />
   }
 }
