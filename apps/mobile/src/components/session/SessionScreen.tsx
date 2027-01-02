@@ -514,13 +514,17 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
                 style={{
                   marginTop: (WORK.top - tight.card) * u,
                   marginHorizontal: 12 * u,
-                  marginBottom: 12 * u,
+                  marginBottom: 3 * u,
                 }}
               >
                 <Plate radius={18} lift={3}>
-                  <View style={{ padding: 14 * u, gap: 12 * u }}>
-                    <View>{heading}</View>
-                    {stepBody}
+                  <View
+                    style={{ paddingTop: 16 * u, paddingHorizontal: 14 * u, paddingBottom: 14 * u }}
+                  >
+                    {heading}
+                    <View testID="step-body" style={{ marginTop: 12 * u }}>
+                      {stepBody}
+                    </View>
                   </View>
                 </Plate>
               </View>

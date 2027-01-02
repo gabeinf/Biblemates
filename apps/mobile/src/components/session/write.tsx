@@ -14,6 +14,7 @@ import {
 import { ss } from '../../theme/session'
 import { AnswerField } from '../journal/AnswerField'
 import { Txt } from '../quests/parts'
+import { SoftScroll } from '../ui/SoftScroll'
 import type { StepApi } from './steps'
 
 /** Where a step's words belong: drafts are kept by `at`, entries dated `day`. */
@@ -114,7 +115,14 @@ export function WriteView({
   return (
     <View style={{ gap: 7 * u }}>
       {!!step.starters?.length && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 * u }}>
+        // one row, so three fields and the chips fit a small phone
+        <SoftScroll
+          horizontal
+          color={ss.white}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 6 * u }}
+        >
           {step.starters.map((s, k) => (
             <Pressable
               key={k}
@@ -137,7 +145,7 @@ export function WriteView({
               </Txt>
             </Pressable>
           ))}
-        </View>
+        </SoftScroll>
       )}
       {texts.map((t, f) => (
         <AnswerField
