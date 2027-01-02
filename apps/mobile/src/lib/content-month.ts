@@ -33,7 +33,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const BASE = { type: 0, title: 60, sub: 90, say: 80, mood: 0 }
 export const STEP_FIELDS: Record<string, Record<string, number>> = {
   cards: { cards: 0, big: 0 },
-  pick: { key: 20, opts: 60, ok: 0, yes: 80, no: 80, why: 160 },
+  pick: { key: 20, opts: 60, ok: 0, yes: 80, no: 80, why: 160, sayWhy: 0 },
   multi: { key: 20, n: 0, opts: 28 },
   hold: { label: 16, go: 16 },
   fill: { ref: 0, blanks: 0, bank: 16 },
@@ -46,7 +46,7 @@ export const STEP_FIELDS: Record<string, Record<string, number>> = {
   truth: { text: 120, ok: 0, yes: 80, no: 80, why: 160, ref: 0 },
   scale: {},
   do: { body: 120, note: 80 },
-  write: { key: 20, starters: 32, private: 0 },
+  write: { key: 20, starters: 32, fields: 0, kind: 0, ref: 0, private: 0 },
 }
 const STILL_MAX = 200 // characters of Scripture that can be read under the ring
 

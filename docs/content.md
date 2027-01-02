@@ -59,23 +59,26 @@ A session has 1 to 8. Every step has `title` (60 characters), `say` (80: the she
 always a ref, like `PSA.23.1-2`: the app shows the King James text, so never type it yourself. `mood` is `idle`, `happy`, `excited`,
 `celebrate`, `sad`, `sleepy`, `surprised`, `determined`, `proud`, `peek`, `jump`, `thinking`, `curious` or `encouraging`.
 
-| Type      | What the player does            | Its fields, with the most characters of each                                                       |
-| --------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `cards`   | reads Scripture                 | `cards`: refs, or `"passage"`; `big` for one short verse                                           |
-| `pick`    | picks one                       | `opts` (2 or more, 60) and `key` (20); as a quiz `ok` (from 0), `yes` (80), `no` (80), `why` (160) |
-| `multi`   | picks `n`                       | `key`, `n`, `opts` (28)                                                                            |
-| `hold`    | holds the ring to pray          | `label` (16), `go` (16)                                                                            |
-| `fill`    | fills in the missing words      | `ref`, `blanks` in their order, `bank` (16) with every blank in it                                 |
-| `confirm` | says it, or does it             | `body` (160) or `ref`; `note` (80), `go` (16), `later` (24)                                        |
-| `story`   | taps through a story            | `pages`: 2 to 6 (240)                                                                              |
-| `letter`  | reads a prayer written to God   | `lines`: 2 to 8 (140). `Make it mine` begins the player's own with the first line                  |
-| `still`   | is quiet, with one line to read | `ref` (200 characters of Scripture), `seconds`: 30, 60 or 120                                      |
-| `order`   | puts them in order              | `items`: 3 to 5 (60), in the right order: the app mixes them; `yes` (80)                           |
-| `match`   | finds the pairs                 | `pairs`: 3 or 4 `["left", "right"]` (32), `yes` (80)                                               |
-| `truth`   | True or Not quite               | `text` (120), `ok`: `true` or `false`, `yes` (80), `no` (80), `why` (160), `ref`                   |
-| `scale`   | picks one of five faces         | nothing more. The journal keeps it                                                                 |
-| `do`      | does one small thing today      | `body` (120), `note` (80). `I did it` or `Remind me tonight`                                       |
-| `write`   | writes a few words, or skips    | `key` (20), `starters`: up to 3 (32), `private`. The journal keeps it                              |
+| Type      | What the player does            | Its fields, with the most characters of each                                                                         |
+| --------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `cards`   | reads Scripture                 | `cards`: refs, or `"passage"`; `big` for one short verse                                                             |
+| `pick`    | picks one                       | `opts` (2 or more, 60) and `key` (20); as a quiz `ok` (from 0), `yes` (80), `no` (80), `why` (160)                   |
+| `multi`   | picks `n`                       | `key`, `n`, `opts` (28)                                                                                              |
+| `hold`    | holds the ring to pray          | `label` (16), `go` (16)                                                                                              |
+| `fill`    | fills in the missing words      | `ref`, `blanks` in their order, `bank` (16) with every blank in it                                                   |
+| `confirm` | says it, or does it             | `body` (160) or `ref`; `note` (80), `go` (16), `later` (24)                                                          |
+| `story`   | taps through a story            | `pages`: 2 to 6 (240)                                                                                                |
+| `letter`  | reads a prayer written to God   | `lines`: 2 to 8 (140). `Make it mine` begins the player's own with the first line                                    |
+| `still`   | is quiet, with one line to read | `ref` (200 characters of Scripture), `seconds`: 30, 60 or 120                                                        |
+| `order`   | puts them in order              | `items`: 3 to 5 (60), in the right order: the app mixes them; `yes` (80)                                             |
+| `match`   | finds the pairs                 | `pairs`: 3 or 4 `["left", "right"]` (32), `yes` (80)                                                                 |
+| `truth`   | True or Not quite               | `text` (120), `ok`: `true` or `false`, `yes` (80), `no` (80), `why` (160), `ref`                                     |
+| `scale`   | picks one of five faces         | nothing more. The journal keeps it                                                                                   |
+| `do`      | does one small thing today      | `body` (120), `note` (80). `I did it` or `Remind me tonight`                                                         |
+| `write`   | writes a few words, or skips    | `key` (20), `starters`: up to 3 (32), `fields`: 1 to 3 short answers, `kind`, `ref`, `private`. The journal keeps it |
+
+`kind` of a `write` is what the journal files it under: `gratitude`, `prayer`, `reflection`, `answer` (if you leave it out) or `journal`. A
+`pick` that is not a quiz may have `"sayWhy": true`: an optional line of the player's own.
 
 ## Quests and Today's goals: `content_daily`
 

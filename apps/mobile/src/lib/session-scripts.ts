@@ -54,6 +54,8 @@ export type PickStep = Base & {
   yes?: string
   no?: string
   why?: string
+  /** Offers an optional line of the player's own under the picked answer. */
+  sayWhy?: boolean
 }
 export type MultiStep = Base & { type: 'multi'; key: string; n: number; opts: string[] }
 export type HoldStep = Base & { type: 'hold'; label: string; go?: string }
@@ -86,13 +88,23 @@ export type TruthStep = Base & {
 /** Five faces, kept in the journal. Nothing is counted. */
 export type ScaleStep = Base & { type: 'scale' }
 export type DoStep = Base & { type: 'do'; body: string; note?: string }
-/** An answer in the player's own words, kept in the journal. */
+/** An answer in the player's own words. It goes to their journal only, never into `Ctx`, which the server sees. */
 export type WriteStep = Base & {
   type: 'write'
   key: string
+  /** Up to 3 openings, as chips that fill in the beginning. */
   starters?: string[]
+  /** How many short fields, 1 to 3. One of them written is enough. */
+  fields?: number
+  /** What the journal files it under; `answer` when left out. */
+  kind?: EntryKind
+  ref?: string
   private?: boolean
 }
+/** The longest a written answer may be. */
+export const WRITE_MAX = 1000
+export const ENTRY_KINDS = ['gratitude', 'prayer', 'reflection', 'answer', 'journal'] as const
+export type EntryKind = (typeof ENTRY_KINDS)[number]
 export type Step =
   | CardsStep
   | PickStep
@@ -206,6 +218,8 @@ export function validateScript(id: string, raw: unknown): string[] {
           at('a quiz needs yes and no lines')
         if (s.ok === undefined && !isStr(s.key))
           at('a plain pick needs a key to remember the choice')
+        if (s.sayWhy !== undefined && (typeof s.sayWhy !== 'boolean' || s.ok !== undefined))
+          at('sayWhy is true or false, and not for a quiz')
         break
       }
       case 'multi':
@@ -277,11 +291,20 @@ export function validateScript(id: string, raw: unknown): string[] {
       case 'do':
         if (!isStr(s.body)) at('do needs a body')
         break
-      case 'write':
+      case 'write': {
         if (!isStr(s.key)) at('write needs a key')
-        if (s.starters !== undefined && !isTexts(s.starters, 1, 3))
-          at('starters must be 1 to 3 different texts')
+        const st = s.starters
+        if (st !== undefined && !(Array.isArray(st) && st.length <= 3 && st.every(isStr)))
+          at('starters must be up to 3 texts')
+        if (s.fields !== undefined && ![1, 2, 3].includes(s.fields as number))
+          at('fields must be 1 to 3')
+        if (s.kind !== undefined && !ENTRY_KINDS.includes(s.kind as EntryKind))
+          at(`unknown kind ${String(s.kind)}`)
+        if (s.ref !== undefined && !refExists(s.ref)) at('ref does not exist')
+        if (s.private !== undefined && typeof s.private !== 'boolean')
+          at('private is true or false')
         break
+      }
       default:
         at(`unknown step type ${String(s.type)}`)
     }
