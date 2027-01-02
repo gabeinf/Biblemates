@@ -38,10 +38,10 @@ describe('bundled scripts (the build-time check)', () => {
     expect([...SESSION_IDS].sort()).toEqual(['love', 'pray', 'q0', 'q1', 'q2', 'q3', 'qc', 'read'])
     const types = new Set<StepType>()
     for (const id of SESSION_IDS) for (const s of getScript(id).steps) types.add(s.type)
-    expect([...types].sort()).toEqual(['cards', 'confirm', 'fill', 'hold', 'multi', 'pick'])
+    expect([...types].sort()).toEqual(['cards', 'confirm', 'fill', 'hold', 'pick', 'write'])
     expect(getScript('read').steps.map((s) => s.type)).toEqual(['cards', 'pick', 'hold'])
     expect(getScript('q2').steps.map((s) => s.type)).toEqual(['cards', 'fill', 'confirm'])
-    expect(getScript('q3').steps.map((s) => s.type)).toEqual(['multi', 'hold'])
+    expect(getScript('q3').steps.map((s) => s.type)).toEqual(['write', 'hold'])
   })
 
   it('reach every Today goal and every daily quest', () => {
@@ -116,7 +116,8 @@ describe('validateScript', () => {
 
   it('checks multi, fill, hold and confirm steps', () => {
     const q3: any = clone(bundled.q3)
-    q3.steps[0].n = 99
+    const title = { title: 'T', say: 'S', mood: 'happy' }
+    q3.steps[0] = { ...title, type: 'multi', key: 'k', n: 99, opts: ['a', 'b', 'c'] }
     expect(validateScript('q3', q3).join('\n')).toMatch(/1 <= n <= options/)
     q3.steps[0].n = 3
     q3.steps[1].label = ''
@@ -129,6 +130,17 @@ describe('validateScript', () => {
     expect(validateScript('q2', q2).join('\n')).toMatch(/word bank/)
     q2.steps[2] = { ...q2.steps[2], ref: undefined, body: undefined }
     expect(validateScript('q2', q2).join('\n')).toMatch(/confirm needs/)
+  })
+
+  it('checks a write step and a pick that asks why', () => {
+    const q3: any = clone(bundled.q3)
+    Object.assign(q3.steps[0], { key: '', starters: ['a', 'b', 'c', 'd'], fields: 4, kind: 'x' })
+    const errs = validateScript('q3', q3).join('\n')
+    for (const m of [/needs a key/, /up to 3 texts/, /fields must be 1 to 3/, /unknown kind/])
+      expect(errs).toMatch(m)
+    const q1: any = clone(bundled.q1)
+    q1.steps[0].sayWhy = true // it is a quiz
+    expect(validateScript('q1', q1).join('\n')).toMatch(/sayWhy/)
   })
 
   it('flags a missing or unknown session id in the whole file', () => {

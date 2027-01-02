@@ -88,6 +88,8 @@ export type TodayBackend = {
   weather: Map<string, number>
   rpcs: string[]
   study: StudyBackend
+  /** `journal_entries` rows by id. */
+  journal: Map<string, Record<string, unknown>>
   sessions: SessionsBackend
   /** Gifts for the pasture by ref, like the table pasture_gifts; null: a server without that migration. */
   gifts: GiftsBackend | null
@@ -276,6 +278,7 @@ export async function signIn(
       rpcs: [],
     },
     sessions: { done: new Set(), progress: new Map(), prayers: [], rpcs: [] },
+    journal: new Map(),
     gifts: gifts ? new Map() : null,
     weekly: { 'read-word': 0, pray: 0, 'circle-fire': 0 },
     farm: null,
@@ -451,6 +454,11 @@ export async function signIn(
         },
       })
     if (url.pathname === '/auth/v1/user') return json(SESSION.user)
+    if (url.pathname === '/rest/v1/journal_entries') {
+      if (route.request().method() !== 'POST') return json([...backend.journal.values()])
+      for (const row of [route.request().postDataJSON()].flat()) backend.journal.set(row.id, row)
+      return json([])
+    }
     const rpcName = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)/)?.[1]
     if (
       circleRpc &&

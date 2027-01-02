@@ -279,7 +279,7 @@ test.describe('with motion on', () => {
   }) => {
     await signIn(page)
     await open(page, 'q3')
-    for (const k of [0, 1, 2]) await page.getByTestId(`chip-${k}`).click()
+    await page.getByTestId('write-0').fill('Rain.')
     await dock(page).click()
     await expect(page.getByRole('button', { name: 'Hold to thank' })).toBeVisible()
     await expect(say(page)).toHaveText('Hold the circle and say thank you.')
@@ -308,7 +308,7 @@ test.describe('with motion on', () => {
   }) => {
     await signIn(page)
     await open(page, 'q3')
-    for (const k of [0, 1, 2]) await page.getByTestId(`chip-${k}`).click()
+    await page.getByTestId('write-0').fill('Rain.')
     await dock(page).click()
     await page.getByTestId('tap-instead').click()
     await expect(say(page)).toHaveText('Amen. He heard you.')
