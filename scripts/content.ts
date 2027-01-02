@@ -111,7 +111,10 @@ if (command === 'sql') {
     // <name>.before.sql, if there is one, is written by hand and runs first, in the same transaction
     const before = path.replace(/(\.json)?$/, '.before.sql')
     const own = existsSync(before) ? `\n${readFileSync(before, 'utf8').trim()}\n` : ''
-    save('.sql', draftSql(month).replace('begin;\n', (b) => b + own))
+    save(
+      '.sql',
+      draftSql(month).replace('begin;\n', (b) => b + own),
+    )
     save('.publish.sql', publishSql(month))
   }
 }

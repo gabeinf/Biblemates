@@ -259,36 +259,23 @@ describe('published rows', () => {
     expect(c.weekly['2027-01-03']).toHaveLength(3)
   })
 
-  it('the first month: fourteen days without a gap, two weeks, and every session can be played', () => {
-    const sql = readFileSync('../../supabase/content/2027-01.sql', 'utf8')
-    const daily = [
-      ...sql.matchAll(
-        /\('([\d-]+)', '([\w.]+)',\n {4}'(\[[^']+\])',\n {4}'(\[[^']+\])',\n {4}(?:'([^']+)'|null)\)/g,
-      ),
-    ].map(([, day, passage, quests, scripts, goals]) => ({
-      day,
-      passage,
-      quests: JSON.parse(quests),
-      scripts: JSON.parse(scripts),
-      goals: goals ? JSON.parse(goals) : null,
-    }))
-    const weeks = [...sql.matchAll(/\('([\d-]+)', '(\[[^']+\])'\)/g)].map(([, week, quests]) => ({
-      week,
-      quests: JSON.parse(quests),
-    }))
-    const c = parseContent({ daily, weekly: weeks })
-    expect(Object.keys(c.weekly)).toEqual(['2027-01-03', '2027-01-10'])
-    const seen = days('2027-01-04', 14).map((d) => dailyFor(c, d))
-    expect(new Set(seen).size).toBe(7)
-    expect(seen.every((d, i) => d !== dailyFor(EMPTY, days('2027-01-04', 14)[i]))).toBe(true)
-    for (const row of daily) {
+  it('the first month: four weeks without a gap or a day twice, and every session can be played', () => {
+    const month = JSON.parse(readFileSync('../../supabase/content/2027-01.json', 'utf8'))
+    const c = parseContent({ daily: month.days, weekly: month.weeks })
+    expect(Object.keys(c.weekly)).toEqual(month.weeks.map((w: { week: string }) => w.week))
+    const all = days('2027-01-04', 28)
+    expect(month.days.map((d: { day: string }) => d.day)).toEqual(all)
+    expect(new Set(all.map((d) => dailyFor(c, d))).size).toBe(28)
+    for (const row of month.days) {
       const d = dailyFor(c, row.day)
-      expect(d.scripts.q1?.steps).toEqual(row.scripts[0].steps) // left out if it could not be played
-      expect(d.scripts.q2?.steps).toEqual(row.scripts[1].steps)
-      expect(d.quests[row.quests.findIndex((q: { kind: string }) => q.kind === 'read')].title).toBe(
-        `Read ${passageLabel(d.passage)}`,
-      )
-      expect(Object.keys(d.goals)).toHaveLength(row.goals ? 2 : 0)
+      const played = { question: d.scripts.q1, verse: d.scripts.q2, gratitude: d.scripts.q3 }
+      for (const s of row.scripts)
+        expect(played[s.quest as keyof typeof played]?.steps).toEqual(s.steps) // left out if it could not be played
+      expect(d.kind).toBe(row.kind)
+      for (const k of ['pray', 'love'] as const) {
+        expect(d.goals[k]?.title).toBe(row.goals?.[k]?.title)
+        if (row.goals?.[k]?.session) expect(d.scripts[k]?.steps).toEqual(row.goals[k].session.steps)
+      }
     }
   })
 

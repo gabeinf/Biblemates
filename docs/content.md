@@ -25,6 +25,7 @@ The pasture's story stays in the app: its chapters are tied to drawings and pric
 1. `pnpm content:check supabase/content/2027-03.json` names every problem in words. Correct them until there are none.
 2. `pnpm content:sql supabase/content/2027-03.json` writes two files next to it. `2027-03.sql` saves all of it as drafts: paste it in
    **SQL Editor**, **Run**. Run again, drafts get the file's words, and what is published stays as it is.
+   SQL of your own that must run first goes in `2027-03.before.sql`: `2027-03.sql` begins with it.
 3. Read it once more in the Table Editor, then run `2027-03.publish.sql`. Published late, a day counts for what is left of it, and a
    season counts the days since its start.
 4. **Another text for one day**, published or not: change it in the file, then
