@@ -21,6 +21,7 @@ Every Today goal and every Daily quest opens a short guided session (1 to 3 minu
 - `hold`: hold-to-pray ring, 2.4s, resets if released early (sheep says keep holding), "Tap instead" fallback, Space/Enter works, sleepy sheep while holding. Must respect reduced motion (no ring animation, just a tap).
 - `fill`: tap the missing words in order; wrong word shakes the blank.
 - `confirm`: body text, primary ("I did it"), optional secondary that saves and exits ("Remind me later").
+- `write`: a question and 1 to 3 fields (1 to 1,000 characters) for the player's own words, up to 3 `starters` as chips, and **Skip** (never shames). The text goes to the private journal (`journal_entries`), never into `ctx`; the draft survives the app closing. A `pick` with `sayWhy` offers one optional line.
 Sheep moods by id: curious 12, thinking 11, sleepy 5 (hold), celebrate 3, proud 8, happy 1, excited 2, encouraging 13, determined 7, jump 10.
 
 ## Scripts to ship (see `lab-source/session-scripts.js`, copy is placeholder and editable)
