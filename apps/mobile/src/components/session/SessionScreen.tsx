@@ -9,6 +9,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useDesignScale } from '../../hooks/use-design-scale'
 import { useLeave } from '../../hooks/use-leave'
 import {
@@ -81,6 +82,7 @@ import {
   cardsFor,
   type StepApi,
 } from './steps'
+import { WriteView, type WriteAt } from './write'
 
 const MOOD_BACK_MS = 2400
 
@@ -91,11 +93,10 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const insets = useSafeAreaInsets()
   const reduce = useReducedMotion()
   // Today's session, as it was when the screen opened: midnight changes neither the steps nor the day it counts for.
-  const [script] = useState(() => getScript(id))
+  const [base] = useState(() => getScript(id))
   const [startedOn] = useState(() => dayKey(new Date()))
   const [questPassage] = useState(() => getDaily().passage)
-  const goBack = useLeave(script.from === 'today' ? '/today' : '/quests')
-  const total = script.steps.length
+  const goBack = useLeave(base.from === 'today' ? '/today' : '/quests')
   const circle = useMyCircle().data // none yet for a player who has not made or joined a circle
   const { userId } = useAuthContext()
   const members = useMembers(circle?.id)
@@ -107,17 +108,50 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const toast = useToast()
 
   // What the session is about, resolved once: today's reading (or the read quest's), the friends of the circle, the Circle quest's friend.
-  const study = useCircleStudy(ofStudy ? circle?.id : undefined).data
-  const target = (study && currentDay(study)) || today.readTarget
+  const study = useCircleStudy(id === 'read' ? circle?.id : undefined).data
+  const studyDay = study ? currentDay(study) : null
+  const target = (ofStudy && studyDay) || today.readTarget
   const passage = useMemo<Passage>(
     () =>
-      script.quest
+      base.quest
         ? questPassage
         : target
           ? { book: target.book_id, chapter: target.chapter }
           : DEFAULT_PASSAGE,
-    [script, questPassage, target],
+    [base, questPassage, target],
   )
+  // The circle's question for today's reading, answered in the player's own words after it. Once known, it stays.
+  const ofToday =
+    studyDay && studyDay.book_id === passage.book && studyDay.chapter === passage.chapter
+      ? studyDay.question
+      : undefined
+  // A resumed run keeps the question it was on, even before (or without) the study being loaded.
+  const [question, setQuestion] = useState(() => {
+    const saved = sessions.progress[id]?.ctx.circleQuestion
+    return typeof saved === 'string' ? saved : ofToday
+  })
+  if (!question && ofToday) setQuestion(ofToday)
+  const script = useMemo(
+    () =>
+      question
+        ? {
+            ...base,
+            steps: [
+              ...base.steps,
+              {
+                type: 'write',
+                key: 'answer',
+                title: question,
+                say: 'Your circle is reading this too. Your answer stays with you.',
+                mood: 'thinking',
+                ref: `${passage.book}.${passage.chapter}`,
+              } satisfies Step,
+            ],
+          }
+        : base,
+    [base, question, passage],
+  )
+  const total = script.steps.length
   const friends = useMemo(
     () =>
       friendOptions({ members: members.data ?? [], prayers: prayers.data ?? [], me: userId ?? '' }),
@@ -138,6 +172,11 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   )
   const ctx = useMemo<Ctx>(() => ({ ...run.ctx, ...preset }), [preset, run.ctx])
   const step: Step = script.steps[run.i]
+  const where = useMemo<WriteAt>(
+    () => ({ at: `${startedOn}:${id}:${run.i}`, day: startedOn }),
+    [startedOn, id, run.i],
+  )
+  const typing = step.type === 'write' || (step.type === 'pick' && !!step.sayWhy)
 
   // ---- the sheep: a line and a mood, each change pops
   const [line, setLine] = useState(() => stepSay(run, step.say, total))
@@ -187,15 +226,27 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
     runRef.current = run
   })
 
+  // A quest of yesterday cannot be picked up again, nor a session that has other steps by now.
+  const resumable = useCallback(
+    () =>
+      !(base.quest && startedOn !== dayKey(new Date())) &&
+      JSON.stringify(getScript(id).steps) === JSON.stringify(base.steps),
+    [id, base, startedOn],
+  )
+  const keep = useCallback(() => {
+    if (resumable())
+      leaveSession(id, runRef.current.i, {
+        ...ctxRef.current,
+        ...(question && { circleQuestion: question }),
+      })
+  }, [id, question, resumable])
+
   const leave = useCallback(() => {
     const r = runRef.current
-    // A quest of yesterday cannot be picked up again, nor a session that has other steps by now.
-    const over = !!script.quest && startedOn !== dayKey(new Date())
-    const same = JSON.stringify(getScript(id).steps) === JSON.stringify(script.steps)
-    if (needsLeaveSheet(r) && !over && same) leaveSession(id, r.i, ctxRef.current)
+    if (needsLeaveSheet(r)) keep()
     track('session_left', { session: id, step: r.i })
     goBack()
-  }, [id, script, startedOn, goBack])
+  }, [id, keep, goBack])
 
   const onClose = useCallback(() => {
     if (needsLeaveSheet(runRef.current)) setSheet(true)
@@ -271,9 +322,9 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
 
   // The api is the same object for the life of the screen (steps put it in effect deps), so it reaches the latest
   // callbacks through refs instead of closing over them.
-  const latest = useRef({ next, leave, toast: toast.show })
+  const latest = useRef({ next, leave, keep, toast: toast.show })
   useEffect(() => {
-    latest.current = { next, leave, toast: toast.show }
+    latest.current = { next, leave, keep, toast: toast.show }
   })
   const api = useMemo<StepApi>(
     () => ({
@@ -288,6 +339,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
       next: () => latest.current.next(),
       toast: (t) => latest.current.toast(t),
       leave: () => latest.current.leave(),
+      keep: () => latest.current.keep(),
     }),
     [setMood],
   )
@@ -302,6 +354,47 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
   const body = measured ?? guess
   const [words, setWords] = useState(0)
   const less = squeeze(body / u, words)
+  // what of the footer still shows over an open keyboard
+  const foot =
+    (GAP + DOCK + (link ? LINK : 0)) * u + Math.max(insets.bottom, FOOT_MIN) - insets.bottom
+  const heading = (
+    <>
+      <Txt
+        testID="step-title"
+        accessibilityRole="header"
+        size={15}
+        weight={700}
+        lineHeight={18}
+        color={ss.ink}
+      >
+        {fill(step.title, ctx)}
+      </Txt>
+      {!!step.sub && (
+        <Txt
+          testID="step-sub"
+          size={10}
+          weight={500}
+          lineHeight={13}
+          color={ss.muted}
+          style={{ marginTop: 4 * u }}
+        >
+          {fill(step.sub, ctx)}
+        </Txt>
+      )}
+    </>
+  )
+  const stepBody = (
+    <StepBody
+      key={run.i}
+      step={step}
+      ctx={ctx}
+      color={script.color}
+      api={api}
+      passage={passage}
+      friends={friends}
+      where={where}
+    />
+  )
   const dockOnly = done
     ? {
         label: `Back to ${script.from === 'today' ? 'Today' : 'Quests'}`,
@@ -322,12 +415,15 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
       <SoftScroll
         testID="session-body"
         color={script.bg}
+        as={KeyboardAwareScrollView as never}
+        bottomOffset={foot + 16}
+        keyboardShouldPersistTaps="handled"
         bounces={false}
         showsVerticalScrollIndicator={false}
         onLayout={(e) => setMeasured(e.nativeEvent.layout.height)}
         style={{ flexBasis: 0 }}
         contentContainerStyle={
-          done
+          done || typing
             ? { minHeight: body }
             : { height: Math.max(body, (WORK.top - tight.card + WORK.least) * u) }
         }
@@ -414,66 +510,56 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
                 />
               </Pop>
             </Box>
-            <Box x={12} y={WORK.top - tight.card} w={275} style={{ bottom: 3 * u }}>
-              <Plate radius={18} lift={3} fill>
-                <View
-                  style={{
-                    flex: 1,
-                    paddingTop: 16 * u,
-                    paddingHorizontal: 14 * u,
-                  }}
-                >
-                  <Txt
-                    testID="step-title"
-                    accessibilityRole="header"
-                    size={15}
-                    weight={700}
-                    lineHeight={18}
-                    color={ss.ink}
+            {typing ? (
+              // in the flow, so it grows with what is written and the screen scrolls it clear of the keyboard
+              <View
+                style={{
+                  marginTop: (WORK.top - tight.card) * u,
+                  marginHorizontal: 12 * u,
+                  marginBottom: 3 * u,
+                }}
+              >
+                <Plate radius={18} lift={3}>
+                  <View
+                    style={{ paddingTop: 16 * u, paddingHorizontal: 14 * u, paddingBottom: 14 * u }}
                   >
-                    {fill(step.title, ctx)}
-                  </Txt>
-                  {!!step.sub && (
-                    <Txt
-                      testID="step-sub"
-                      size={10}
-                      weight={500}
-                      lineHeight={13}
-                      color={ss.muted}
-                      style={{ marginTop: 4 * u }}
+                    {heading}
+                    <View testID="step-body" style={{ marginTop: 12 * u }}>
+                      {stepBody}
+                    </View>
+                  </View>
+                </Plate>
+              </View>
+            ) : (
+              <Box x={12} y={WORK.top - tight.card} w={275} style={{ bottom: 3 * u }}>
+                <Plate radius={18} lift={3} fill>
+                  <View style={{ flex: 1, paddingTop: 16 * u, paddingHorizontal: 14 * u }}>
+                    {heading}
+                    <SoftScroll
+                      key={run.i}
+                      testID="step-body"
+                      color={ss.white}
+                      style={{ marginTop: 12 * u }}
+                      contentContainerStyle={{ paddingBottom: 14 * u }}
+                      showsVerticalScrollIndicator={false}
+                      keyboardShouldPersistTaps="handled"
                     >
-                      {fill(step.sub, ctx)}
-                    </Txt>
-                  )}
-                  <SoftScroll
-                    key={run.i}
-                    testID="step-body"
-                    color={ss.white}
-                    style={{ marginTop: 12 * u }}
-                    contentContainerStyle={{ paddingBottom: 14 * u }}
-                    showsVerticalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    <StepBody
-                      step={step}
-                      ctx={ctx}
-                      color={script.color}
-                      api={api}
-                      passage={passage}
-                      friends={friends}
-                    />
-                  </SoftScroll>
-                </View>
-              </Plate>
-            </Box>
+                      {stepBody}
+                    </SoftScroll>
+                  </View>
+                </Plate>
+              </Box>
+            )}
           </>
         )}
 
         {done && <DoneView d={done.d} less={less} onWords={setWords} />}
       </SoftScroll>
-      {/* on the bottom safe area, whatever the body above it does */}
-      <View
+      {/* on the bottom safe area, whatever the body above it does; over the keyboard while it is up */}
+      <KeyboardStickyView
+        offset={{ closed: 0, opened: insets.bottom }}
         style={{
+          backgroundColor: typing && !done ? script.bg : undefined,
           paddingTop: GAP * u,
           paddingHorizontal: 12 * u,
           paddingBottom: Math.max(insets.bottom, FOOT_MIN),
@@ -499,7 +585,7 @@ export function SessionScreen({ id, ofStudy }: { id: SessionId; ofStudy?: boolea
             />
           </View>
         )}
-      </View>
+      </KeyboardStickyView>
 
       <Toast text={toast.text} visible={toast.visible} top={150 + insets.top / u} />
 
@@ -605,7 +691,9 @@ function StepBody({
   api,
   passage,
   friends,
+  where,
 }: {
+  where: WriteAt
   step: Step
   ctx: Ctx
   color: string
@@ -624,7 +712,15 @@ function StepBody({
           : step.opts === 'friends'
             ? friends
             : step.opts
-      return <PickView {...common} step={step} opts={opts} />
+      return (
+        <PickView
+          {...common}
+          step={step}
+          opts={opts}
+          where={where}
+          ref={step.opts === 'lines' ? `${passage.book}.${passage.chapter}` : null}
+        />
+      )
     }
     case 'multi':
       return <MultiView {...common} step={step} />
@@ -634,5 +730,7 @@ function StepBody({
       return <FillView {...common} step={step} />
     case 'confirm':
       return <ConfirmView {...common} step={step} />
+    case 'write':
+      return <WriteView {...common} step={step} where={where} />
   }
 }

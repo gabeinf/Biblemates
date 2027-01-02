@@ -1,5 +1,5 @@
 /**
- * The six step types of a guided session. Each one owns its small local state (which card, what is picked, how long the
+ * The step types of a guided session. Each one owns its small local state (which card, what is picked, how long the
  * hold has run) and reports up through `StepApi`: the dock button (label, ready, what it does), the sheep's line and mood,
  * and what was chosen (which Resume saves). The decisions themselves are pure functions in lib/session-engine.ts.
  */
@@ -52,8 +52,10 @@ import { Pray } from '../quests/icons'
 import { Txt } from '../quests/parts'
 import { ss } from '../../theme/session'
 import { sup } from '../../lib/reader-verses'
+import { AnswerField } from '../journal/AnswerField'
 import { isShort } from './layout'
 import { TextLink, WEB_NO_SELECT } from './parts'
+import { keepDrafts, useDrafts, type WriteAt } from './write'
 
 export type StepApi = {
   /** What the dock button shows and does now. */
@@ -72,6 +74,8 @@ export type StepApi = {
   toast: (text: string) => void
   /** Save the Resume point and leave. */
   leave: () => void
+  /** Save the Resume point and stay. */
+  keep: () => void
 }
 
 type Common = { api: StepApi; ctx: Ctx; color: string }
@@ -169,11 +173,23 @@ export const cardsFor = (step: CardsStep, passage: Passage): Card[] =>
 
 // ---------------------------------------------------------------- pick (and quiz)
 
-export function PickView({ step, opts, api, color }: Common & { step: PickStep; opts: Option[] }) {
+export function PickView({
+  step,
+  opts,
+  ctx,
+  api,
+  color,
+  where,
+  ref,
+}: Common & { step: PickStep; opts: Option[]; where: WriteAt; ref: string | null }) {
   const u = useDesignScale()
   const [sel, setSel] = useState(-1)
   const [checked, setChecked] = useState(false)
   const quiz = step.ok !== undefined
+  const why = useDrafts(where.at, 1, api)
+  const [saying, setSaying] = useState(() => !!why.texts[0])
+  const picked = sel >= 0 ? optLabel(opts[sel]) : ''
+  const question = `${fill(step.title, ctx)} ${picked}`
   const { dock, say, mood, choose, next } = api
   useEffect(() => {
     dock({
@@ -188,10 +204,11 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
           feedback(r.good ? 'correct' : 'wrong')
           return
         }
+        if (step.sayWhy) keepDrafts(where, 1, { kind: 'reflection', question, ref })
         next()
       },
     })
-  }, [sel, checked, quiz, step, dock, say, next])
+  }, [sel, checked, quiz, step, dock, say, next, where, question, ref])
   const press = (k: number) => {
     if (checked) return
     setSel(k)
@@ -204,6 +221,8 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
   // More than four single words stand two in a row: on a small phone six rows are taller than the card.
   const pairs =
     opts.length > 4 &&
+    !quiz &&
+    !step.sayWhy && // what those add below needs the whole width
     opts.every((o) => /^\S{1,10}$/.test(optLabel(o)) && !(typeof o === 'object' && o.sub))
   return (
     <View
@@ -298,6 +317,25 @@ export function PickView({ step, opts, api, color }: Common & { step: PickStep; 
           </View>
         )
       })}
+      {step.sayWhy &&
+        sel >= 0 &&
+        (saying ? (
+          <AnswerField
+            testID="say-why"
+            value={why.texts[0]}
+            onChange={(t) => why.type(0, t)}
+            label={`Say why. ${question}`}
+            placeholder="Say why. Only you can read this."
+          />
+        ) : (
+          <TextLink
+            testID="say-why-open"
+            label="Say why (optional)"
+            onPress={() => setSaying(true)}
+            size={10}
+            color={ss.muted}
+          />
+        ))}
       {res && !!step.why && (
         <View
           testID="why"

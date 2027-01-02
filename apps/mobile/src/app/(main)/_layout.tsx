@@ -39,6 +39,7 @@ import { readerMoved } from '../../lib/reading-minutes'
 import { useSeasonSync } from '../../hooks/use-season'
 import { useStudyDay } from '../../hooks/use-study-day'
 import { useSessionSync } from '../../hooks/use-session-sync'
+import { useJournalSync } from '../../hooks/use-journal-sync'
 import { cc } from '../../theme/circle'
 import { oc } from '../../theme/onboarding'
 import { colors, typography } from '../../theme/tokens'
@@ -110,6 +111,7 @@ function SignedIn({ atRef }: { atRef: RefObject<Href | null> }) {
   useTodaySync(userId)
   useReadingSync(userId)
   useSessionSync(userId)
+  useJournalSync(userId)
   useRewardsSync(userId)
   useSeasonSync(userId)
 
