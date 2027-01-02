@@ -14,6 +14,7 @@ async function playStep(page: Page): Promise<boolean> {
   else if (await has(page, 'hold')) await page.getByTestId('hold').click()
   else if (await has(page, 'chip-0'))
     for (const k of [0, 1, 2]) await page.getByTestId(`chip-${k}`).click()
+  else if (await has(page, 'write-0')) await page.getByTestId('write-0').fill('Rain on the roof.')
   else if (await has(page, 'word-shepherd'))
     for (const w of ['shepherd', 'shall', 'want']) await page.getByTestId(`word-${w}`).click()
   else if ((await has(page, 'opt-0')) && (await dock(page).isDisabled()))
@@ -29,7 +30,7 @@ async function playStep(page: Page): Promise<boolean> {
 
 /**
  * Plays the open session to its Done screen with the simplest honest input on every step (first option, three chips, the
- * right words, a tap on the hold circle). `stopAt` leaves the session before finishing that 1-based step instead.
+ * right words, a line of writing, a tap on the hold circle). `stopAt` leaves the session before finishing that 1-based step instead.
  */
 export async function playSession(page: Page, stopAt?: number) {
   for (let guard = 0; guard < 24; guard++) {
