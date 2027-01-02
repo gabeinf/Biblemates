@@ -32,6 +32,7 @@ type Row = {
   tile: string
   icon: ReactNode
   label: string
+  sub?: string
   value?: string
   onPress?: () => void
 }
@@ -41,8 +42,7 @@ export function ProfileSheet({
   visible,
   onClose,
   chapters,
-  onNotes,
-  onHighlights,
+  onLog,
   onChat,
   onPlans,
 }: {
@@ -50,8 +50,7 @@ export function ProfileSheet({
   onClose: () => void
   /** Left out while it is not known yet: its place stays blank. */
   chapters?: number
-  onNotes: () => void
-  onHighlights: () => void
+  onLog: () => void
   onChat: () => void
   onPlans: () => void
 }) {
@@ -65,18 +64,12 @@ export function ProfileSheet({
   }
   const rows: Row[] = [
     {
-      id: 'notes',
+      id: 'log',
       tile: qc.tileBook,
       icon: <Book size={15 * u} />,
-      label: 'Notes',
-      onPress: go(onNotes),
-    },
-    {
-      id: 'highlights',
-      tile: sc.tileSeed,
-      icon: <Spark size={15 * u} />,
-      label: 'Highlights',
-      onPress: go(onHighlights),
+      label: 'Activity log',
+      sub: 'Journal, notes and highlights',
+      onPress: go(onLog),
     },
     {
       id: 'chat',
@@ -113,7 +106,7 @@ export function ProfileSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      height={314}
+      height={274}
       label="Your study"
       testID="profile-sheet"
     >
@@ -161,7 +154,7 @@ export function ProfileSheet({
                 onPress={r.onPress}
                 disabled={!r.onPress}
                 accessibilityRole={r.onPress ? 'button' : 'text'}
-                accessibilityLabel={r.value ? `${r.label}, ${r.value}` : r.label}
+                accessibilityLabel={[r.label, r.sub, r.value].filter(Boolean).join(', ')}
                 style={{
                   height: 40 * u,
                   flexDirection: 'row',
@@ -184,9 +177,16 @@ export function ProfileSheet({
                 >
                   {r.icon}
                 </View>
-                <Txt size={10.5} weight={600} color={qc.text}>
-                  {r.label}
-                </Txt>
+                <View style={{ flexShrink: 1 }}>
+                  <Txt size={10.5} weight={600} color={qc.text}>
+                    {r.label}
+                  </Txt>
+                  {r.sub && (
+                    <Txt size={8.5} weight={500} color={sc.rowValue} numberOfLines={1}>
+                      {r.sub}
+                    </Txt>
+                  )}
+                </View>
                 <View
                   style={{
                     marginLeft: 'auto',

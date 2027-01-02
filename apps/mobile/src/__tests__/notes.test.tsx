@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import Notes from '../app/(main)/notes'
+import { bindJournalStore, forgetJournal, getJournal, saveEntry } from '../lib/journal-store'
 import { emptyBase, viewOf } from '../lib/reading-state'
 import {
   bindReadingStore,
@@ -47,7 +48,9 @@ const rows = () => screen.queryAllByTestId(/^kept-[A-Z0-9]{3}:/).map((r) => r.pr
 
 beforeEach(() => {
   jest.clearAllMocks()
-  mockParams = {}
+  mockParams = { tab: 'notes' }
+  bindJournalStore('u1')
+  forgetJournal()
   mockBookmarks = { data: [], isError: false, refetch: jest.fn() }
   mockReflections = { data: [], isError: false, refetch: jest.fn() }
   setReadingFailed(false)
@@ -63,7 +66,7 @@ function three() {
   noteVerse('JHN', 1, 1, 'Word.', 2000)
 }
 
-describe('Notes and highlights', () => {
+describe('Activity log: notes, highlights and bookmarks', () => {
   it('says how to save one, and opens the Bible', async () => {
     await render(<Notes />)
     expect(screen.getByText('Tap a verse while you read to save it here.')).toBeTruthy()
@@ -160,12 +163,12 @@ describe('Notes and highlights', () => {
     },
   )
 
-  it('has no Reflections tab for who has none, and an old link then opens Notes', async () => {
+  it('has no Reflections tab for who has none, and an old link then opens All', async () => {
     mockParams = { tab: 'reflections' }
     three()
     await render(<Notes />)
     expect(screen.queryByRole('tab', { name: 'Reflections' })).toBeNull()
-    expect(rows()).toHaveLength(3)
+    expect(screen.getAllByTestId(/^log-Note-/)).toHaveLength(3)
   })
 
   it('shows my reflections and those shared with me; mine can be deleted, and a verse opens', async () => {
@@ -217,5 +220,92 @@ describe('Notes and highlights', () => {
     await render(<Notes />)
     await fireEvent.press(screen.getByLabelText('Back'))
     expect(mockBack).toHaveBeenCalled()
+  })
+})
+
+describe('Activity log: All and Journal', () => {
+  const now = new Date()
+  const ago = (days: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).getTime()
+  const key = (at: number) => {
+    const d = new Date(at)
+    const two = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+  }
+  const write = (id: string, at: number, body: string, kind: 'gratitude' | 'journal' = 'journal') =>
+    saveEntry({
+      id,
+      day: key(at),
+      kind,
+      question: kind === 'gratitude' ? 'What are you thankful for?' : '',
+      body,
+      ref: null,
+      createdAt: at,
+    })
+  const cards = () => screen.queryAllByTestId(/^log-/).map((r) => r.props.testID)
+
+  beforeEach(() => {
+    mockParams = {}
+  })
+
+  it('is what an old link opens: everything newest first, by day', async () => {
+    write('a', ago(1), 'Rain.', 'gratitude')
+    noteVerse('PSA', 23, 1, 'Shepherd.', ago(0))
+    highlightVerse('JHN', 3, 16, '#FFE9A8', ago(3))
+    await render(<Notes />)
+    expect(screen.getByRole('header', { name: 'Activity log' })).toBeTruthy()
+    expect(cards()).toEqual(['log-Note-PSA:23:1', 'log-a', 'log-Highlight-JHN:3:16'])
+    expect(screen.getByText('Today')).toBeTruthy()
+    expect(screen.getByText('Yesterday')).toBeTruthy()
+    expect(screen.getByText('What are you thankful for?')).toBeTruthy()
+    await fireEvent.changeText(screen.getByTestId('kept-search'), 'rain')
+    expect(cards()).toEqual(['log-a'])
+  })
+
+  it('has Woolly and one button when there is nothing, and writes a free entry', async () => {
+    await render(<Notes />)
+    await fireEvent.press(screen.getByRole('button', { name: 'New entry' }))
+    await fireEvent.changeText(screen.getByTestId('entry-input'), 'A quiet day.')
+    await fireEvent.press(screen.getByTestId('entry-save'))
+    expect(screen.queryByTestId('entry-page')).toBeNull()
+    expect(screen.getByText('A quiet day.')).toBeTruthy()
+    expect(Object.values(getJournal().entries)).toEqual([
+      expect.objectContaining({ kind: 'journal', body: 'A quiet day.' }),
+    ])
+  })
+
+  it('filters by kind, opens to read whole, edits, and deletes with Undo', async () => {
+    mockParams = { tab: 'journal' }
+    write('a', ago(1), 'Rain.', 'gratitude')
+    write('b', ago(0), 'Long day.')
+    await render(<Notes />)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Gratitude' }))
+    expect(cards()).toEqual(['log-a'])
+    await fireEvent.press(screen.getByTestId('log-a'))
+    expect(screen.getByTestId('entry-body').props.children).toBe('Rain.')
+    await fireEvent.press(screen.getByTestId('entry-save')) // Edit
+    await fireEvent.changeText(screen.getByTestId('entry-input'), 'Warm rain.')
+    await fireEvent.press(screen.getByTestId('entry-save'))
+    expect(getJournal().entries.a.body).toBe('Warm rain.')
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete entry' }))
+    expect(cards()).toEqual([])
+    await fireEvent.press(screen.getByLabelText('Undo'))
+    expect(cards()).toEqual(['log-a'])
+    expect(getJournal().entries.a).toMatchObject({ body: 'Warm rain.' })
+    expect(getJournal().entries.a.deleted).toBeUndefined()
+  })
+
+  it('brings back what was written one month ago', async () => {
+    const last = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+    const then = new Date(
+      now.getFullYear(),
+      now.getMonth() - 1,
+      Math.min(now.getDate(), last),
+      12,
+    ).getTime()
+    write('m', then, 'Praying for peace.')
+    await render(<Notes />)
+    await fireEvent.press(screen.getByTestId('month-ago'))
+    expect(screen.getByTestId('entry-body').props.children).toBe('Praying for peace.')
   })
 })
