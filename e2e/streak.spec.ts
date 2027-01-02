@@ -100,6 +100,9 @@ for (const size of [
     await expect(page).toHaveURL(/\/today$/) // asked once
 
     await page.goto('/streak', { waitUntil: 'networkidle' })
+    // On the 1st, yesterday is on last month's page.
+    if (day(1).slice(0, 7) !== day(0).slice(0, 7))
+      await page.getByRole('button', { name: 'Previous month' }).click({ timeout: 20_000 })
     await expect(page.getByLabel(/, missed$/)).toBeVisible({ timeout: 20_000 })
     await settle(page)
     await shot(page, `streak-page-${name}`)
